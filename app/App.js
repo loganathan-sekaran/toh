@@ -10,6 +10,7 @@ import { Button, Choices, Heading, Slider, percent, styles, useTheme } from './u
 import { DigitsLesson } from './DigitsLesson';
 import { Home, LessonShell } from './Shell';
 import { Concepts } from './Concepts';
+import { Practice } from './Practice';
 import { CONCEPTS } from './concepts';
 import { DesignNotes } from './DesignNotes';
 import { DESIGN_NOTES } from './design-notes';
@@ -559,6 +560,7 @@ function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack, sound,
         <TestIt c={c} tryScrambled={actions.tryScrambled} game={game} />
       </>
     ) },
+    { key: 'quiz', label: 'Quiz', render: () => <Practice lesson={view.game} c={c} toIdeas={() => setTab('ideas')} /> },
     { key: 'why', label: 'Why', render: () => (
       <DesignNotes key={view.game} notes={DESIGN_NOTES[view.game]} c={c} subject={game.name === 'Tower of Hanoi' ? 'the Tower of Hanoi learner' : `the ${game.name.toLowerCase()}`}
         onTry={(change) => actions.start({ ...DEFAULTS, game: view.game, ...change }, t.seed)} />
@@ -566,6 +568,18 @@ function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack, sound,
     { key: 'setup', label: 'Setup', render: () => <Settings t={actions} c={c} /> },
   ];
   return <LessonShell c={c} width={width} height={height} bottom={bottom} title={game.name} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
+}
+
+// The optional first class: ideas and a quiz, with nothing to train.
+function BasicsLesson({ c, width, height, bottom, active, onBack, sound, setSound }) {
+  const [tab, setTab] = useState('ideas');
+  const tabs = [
+    { key: 'ideas', label: 'Ideas', quiet: true, fill: true, render: () => (
+      <Concepts concepts={CONCEPTS.basics} c={c} active={active && tab === 'ideas'} sound={sound} setSound={setSound} onFinish={() => setTab('quiz')} finish="Take the quiz" />
+    ) },
+    { key: 'quiz', label: 'Quiz', quiet: true, render: () => <Practice lesson="basics" c={c} toIdeas={() => setTab('ideas')} /> },
+  ];
+  return <LessonShell c={c} width={width} height={height} bottom={bottom} title="The basics" onBack={onBack} tabs={tabs} tab={tab} setTab={setTab} />;
 }
 
 function Lessons() {
@@ -589,7 +603,8 @@ function Lessons() {
       <View style={{ flex: 1, display: lesson ? 'none' : 'flex' }}><Home c={c} width={width} bottom={insets.bottom} open={open} started={started} /></View>
       {started.map((key) => (
         <View key={key} style={{ flex: 1, display: lesson === key ? 'flex' : 'none' }}>
-          {key === 'digits' ? <DigitsLesson {...shared} active={lesson === key} /> : <PuzzleLesson {...shared} lesson={key} active={lesson === key} />}
+          {key === 'basics' ? <BasicsLesson {...shared} active={lesson === key} />
+            : key === 'digits' ? <DigitsLesson {...shared} active={lesson === key} /> : <PuzzleLesson {...shared} lesson={key} active={lesson === key} />}
         </View>
       ))}
     </View>

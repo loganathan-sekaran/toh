@@ -7,6 +7,7 @@ import { Button, Choices, Heading, Slider, percent, styles } from './ui';
 import { DesignNotes } from './DesignNotes';
 import { LessonShell } from './Shell';
 import { Concepts } from './Concepts';
+import { Practice } from './Practice';
 import { CONCEPTS } from './concepts';
 import { DESIGN_NOTES } from './design-notes';
 import VALUES from './setting-values';
@@ -333,6 +334,7 @@ export function DigitsLesson({ c, width, height, bottom, active, onBack, sound, 
         </Text>
       </View>
     ) },
+    { key: 'quiz', label: 'Quiz', render: () => <Practice lesson="digits" c={c} toIdeas={() => setTab('ideas')} /> },
     { key: 'why', label: 'Why', render: () => (
       <DesignNotes notes={DESIGN_NOTES.digits} c={c} subject="the digits lesson" onTry={(change) => { t.start({ ...DEFAULTS, ...change }); setTab('watch'); }} />
     ) },

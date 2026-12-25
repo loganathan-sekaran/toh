@@ -36,6 +36,8 @@ last 60 keep their moves but drop the practice and study details, to save memory
 - `Shell.js`: the home screen and the full-screen frame with tabs that every lesson uses.
 - `concepts.js`, `Concepts.js`: the ideas each lesson introduces, and the narrated walk
   through them (voice by `expo-speech`, with the same words as captions).
+- `practice.js`, `Practice.js`: the Quiz tab. Questions with an explanation for every
+  choice, mixed afresh each round, some with new numbers each time.
 - `ui.js`: buttons, sliders, colours and styles shared by the lessons.
 - `games.js`: everything else the app needs to know about a puzzle (sizes, the words for
   its moves, how to mark it). Add a puzzle here.
