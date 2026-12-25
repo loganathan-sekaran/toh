@@ -20,7 +20,7 @@ Nothing here is built yet beyond lesson one. This file records the direction.
 | Lesson | Problem | What it teaches |
 | --- | --- | --- |
 | 1 (built) | Tower of Hanoi | Reinforcement learning, exploration, why a small model generalises and a big one memorises |
-| 2 (built, without the GRU) | Memoriser versus rule-finder | The same puzzle with a table, a plain dense network (the old DQN), a GRU and the note-passing network, side by side. Each is then tested on new positions and bigger sizes, to show which ones memorised and which found the concept. Like chess opening preparation against real understanding. |
+| 2 (built, without the GRU) | Memoriser versus rule-finder | The same puzzle with a table, a plain dense network in the spirit of the old DQN, a GRU and the note-passing network, side by side. Each is then tested on new positions and bigger sizes, to show which ones memorised and which found the concept. Like chess opening preparation against real understanding. |
 | 3 | Other puzzles (river crossing, sliding tiles, a grid maze) | The same learner on a new problem, and where it stops working |
 | 4 | Handwritten digits | Convolution (CNN): filters, feature maps, what each layer sees |
 | 5 | Spoken digits or letters | Sequences (RNN): memory over time |

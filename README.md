@@ -32,11 +32,15 @@ and were perfect at 50). The tests also check 100 discs.
 
 The app lets you swap the model while everything else stays the same (`app/core/models.js`):
 
-| Model | What it keeps | After 150 attempts (3 random starts) | Best move on 10 discs |
+| Model | What it keeps | After 150 attempts (6 random starts) | Best move on 10 discs |
 | --- | --- | --- | --- |
-| Note reader | a rule, in 16 notes | finished 1 to 8 discs in about 35 attempts | 100% |
-| Lookup table | the best move for each exact position studied | reached 6 discs, after about 17,000 practice moves | 14% to 19% |
-| Dense network (32 hidden units, the shape of the original DQN) | weights tied to disc slots | reached 4 or 5 discs | about 30% |
+| Note reader | a rule, in 16 notes | mastered all 8 discs, in 30 to 62 attempts | 100% |
+| Lookup table | the best move for each exact position studied | mastered 6 discs, after about 16,000 practice moves | 15% to 17%, which is what guessing scores |
+| Dense network (one hidden layer of 32 units) | weights tied to disc slots | mastered 4 discs, stuck on 5 | 30% to 36% |
+
+The dense network is a plain one in the spirit of the original DQN, which has more layers
+and a different input. Widening it to 128 or 512 hidden units got it one disc further with
+the same score on 10 discs.
 
 The lookup table does learn every size it practises, but each extra disc triples the
 positions it has to study, and it knows nothing about a position it has not seen. This

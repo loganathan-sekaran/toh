@@ -27,11 +27,13 @@ class Table {
     return 0;
   }
 
-  shakeUp() {}
+  // Nothing to loosen: a memory has no habits. Saying so lets the learner report it truthfully.
+  shakeUp() { return false; }
 }
 
-// A dense network like the original DQN in this repository: one input for every
-// (disc slot, peg) pair, one hidden layer, one score per move. The smallest disc always
+// A plain dense network, in the spirit of the original DQN in this repository (which has
+// two or three hidden layers and a different input): one input for every (disc slot, peg)
+// pair, one hidden layer, one score per move. The smallest disc always
 // uses the last slot. What it learns about a slot says nothing about the next slot.
 class Dense {
   constructor(symbols, moves, random, hidden = 32, slots = 12) {
@@ -53,6 +55,7 @@ class Dense {
 
   forward(position) {
     const { H, A, S } = this, first = this.slots - position.length;
+    if (first < 0) throw new RangeError(`This network has ${this.slots} disc slots and cannot take ${position.length} discs`);
     const on = position.map((peg, i) => (first + i) * S + peg); // the inputs that are switched on
     const h = Float64Array.from(this.b1);
     for (const i of on) for (let j = 0; j < H; j++) h[j] += this.w1[i * H + j];
@@ -112,7 +115,7 @@ const MODELS = {
   },
   dense: {
     name: 'Dense network',
-    about: 'One input per disc slot, one hidden layer of 32 units. This is the shape of the original DQN in this repository. What it learns for one slot does not carry to the next.',
+    about: 'A plain dense network in the spirit of the original DQN in this repository: one input per disc slot and one hidden layer of 32 units. What it learns for one slot does not carry to the next.',
     study: 'backprop', largest: 12,
     create: (p, random) => new Dense(p.symbols, p.moves.length, random),
   },

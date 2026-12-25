@@ -390,7 +390,7 @@ function Study({ view, c, width }) {
         {x && !e && step >= 2 && (
           <Text style={{ color: c.ink, fontSize: 16, lineHeight: 22, marginTop: 10 }}>
             {MODELS[view.model].study === 'memory'
-              ? 'It writes the right move into its memory for this exact position. Positions it has not studied stay unknown.'
+              ? 'It writes the right moves into its memory for the positions it goes over in this session. Positions it has not studied stay unknown.'
               : 'Backpropagation nudges its weights towards the right move, as for the note reader. This model has no picture yet.'}
           </Text>
         )}
@@ -465,7 +465,7 @@ function Finished({ done, c, model }) {
       </Text>
       <Text style={[styles.body, { color: c.soft }]}>
         The {MODELS[model].name.toLowerCase()} took {done.attempts} attempts and {done.practised.toLocaleString()} practice moves.
-        {untouched.length > 0 && ` It never practised ${untouched.join(', ')} discs. The rule it found on smaller puzzles simply worked.`}
+        {untouched.length > 0 && ` It never practised ${untouched.join(', ')} discs.${model === 'reader' ? ' The rule it found on smaller puzzles simply worked.' : ''}`}
       </Text>
     </View>
   );

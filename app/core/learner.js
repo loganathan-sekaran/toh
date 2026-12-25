@@ -401,8 +401,9 @@ class Learner {
     this.failures[size] = (this.failures[size] || 0) + 1;
     result.practice = this.practice(size);
     result.shaken = this.failures[size] % this.patience === 0;
+    // A model can answer false: it has nothing to shake.
+    if (result.shaken && this.network.shakeUp(this.random) === false) result.shaken = false;
     if (result.shaken) {
-      this.network.shakeUp(this.random);
       if (this.network.snapshot) result.before = this.network.snapshot(); // so the picture shows the study alone
     }
     result.study = this.studyReport(size, () => this.study());
