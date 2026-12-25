@@ -4,7 +4,7 @@
 // controls stay put, and one panel at a time is shown below them, chosen with the tabs at
 // the bottom. A panel scrolls inside itself only if its content is longer than the space.
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 
 // Keeps a panel alive while it is hidden, so that what you did in it is still there when
 // you come back, without redrawing it while it cannot be seen.
@@ -81,8 +81,23 @@ export function LessonShell({ c, width, height, bottom, title, onBack, stage, st
   );
 }
 
-// Small drawings for the lesson cards, made of plain shapes.
+// Pictures for the lesson cards, rendered in Blender by scripts/make_pictures.py.
+const RENDERS = {
+  basics: require('./assets/lessons/basics.png'),
+  hanoi: require('./assets/lessons/hanoi.png'),
+  river: require('./assets/lessons/river.png'),
+  digits: require('./assets/lessons/digits.png'),
+};
+
+// Small drawings made of plain shapes, for a lesson that has no rendered picture yet.
 const PICTURES = {
+  networks: () => ( // three small networks of different shapes
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
+      {[[3, '#f2c230'], [5, '#7fd6cf'], [2, '#ef8a2b']].map(([n, color]) => (
+        <View key={color} style={{ gap: 4 }}>{Array.from({ length: n }, (_, i) => <View key={i} style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: color }} />)}</View>
+      ))}
+    </View>
+  ),
   basics: () => ( // three dots joined to one: examples in, an answer out
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <View style={{ gap: 5 }}>{['#f2c230', '#ef8a2b', '#8fd08a'].map((color) => <View key={color} style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: color }} />)}</View>
@@ -126,6 +141,7 @@ const PICTURES = {
 
 export const LESSONS = [
   { key: 'basics', name: 'Start here: the basics', kind: 'No experience needed', about: 'What AI is and how a machine learns, in nine short steps with a quiz.' },
+  { key: 'networks', name: 'Which network when?', kind: 'A guide', about: 'The kinds of network, what data each suits, and how to choose between them.' },
   { key: 'hanoi', name: 'Tower of Hanoi', kind: 'Reinforcement learning', about: 'A network finds the rule on small towers and uses it on big ones.' },
   { key: 'river', name: 'River crossing', kind: 'Reinforcement learning', about: 'The farmer, wolf, goat and cabbage. A puzzle where memorising is enough.' },
   { key: 'digits', name: 'Handwritten digits', kind: 'Supervised learning', about: 'A convolutional network learns to read digits. See its filters form.' },
@@ -141,11 +157,13 @@ export function Home({ c, width, bottom, open, started }) {
         Learn how AI learns. Small models train on this device while you watch every step. Pick a lesson.
       </Text>
       {LESSONS.map((lesson) => {
-        const Picture = PICTURES[lesson.key];
+        const Picture = PICTURES[lesson.key], render = RENDERS[lesson.key];
         return (
           <Pressable key={lesson.key} onPress={() => open(lesson.key)} accessibilityRole="button" accessibilityLabel={`${lesson.name}. ${lesson.kind}. ${lesson.about}`}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 14, borderRadius: 16, overflow: 'hidden', backgroundColor: c.panel, opacity: pressed ? 0.8 : 1 })}>
-            <View style={{ width: 96, alignSelf: 'stretch', minHeight: 104, backgroundColor: c.board, alignItems: 'center', justifyContent: 'center' }}><Picture /></View>
+            <View style={{ width: 112, alignSelf: 'stretch', minHeight: 112, backgroundColor: c.board, alignItems: 'center', justifyContent: 'center' }}>
+              {render ? <Image source={render} style={{ width: 100, height: 100 }} resizeMode="contain" accessibilityIgnoresInvertColors /> : <Picture />}
+            </View>
             <View style={{ flex: 1, paddingVertical: 12, paddingRight: 12 }}>
               <Text style={{ color: c.soft, fontSize: 13, fontWeight: '700' }}>{lesson.kind}{started.includes(lesson.key) ? '  ·  in progress' : ''}</Text>
               <Text style={{ color: c.ink, fontSize: 20, lineHeight: 25, fontWeight: '800' }}>{lesson.name}</Text>

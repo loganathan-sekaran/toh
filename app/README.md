@@ -38,6 +38,12 @@ last 60 keep their moves but drop the practice and study details, to save memory
   through them (voice by `expo-speech`, with the same words as captions).
 - `practice.js`, `Practice.js`: the Quiz tab. Questions with an explanation for every
   choice, mixed afresh each round, some with new numbers each time.
+- `Scores.js`: the Scores tab. For digits: accuracy on training, unseen and moved pictures,
+  the error over time, a confusion table and a plain-language diagnosis
+  (`evaluate` and `diagnose` in `core/digits.js`). For puzzles: attempts solved, solved
+  in the fewest moves, and agreement with practice.
+- `assets/lessons/*.png`, `scripts/make_pictures.py`: the lesson pictures and the Blender
+  script that renders them (`Blender -b --factory-startup -P scripts/make_pictures.py -- out`).
 - `ui.js`: buttons, sliders, colours and styles shared by the lessons.
 - `games.js`: everything else the app needs to know about a puzzle (sizes, the words for
   its moves, how to mark it). Add a puzzle here.

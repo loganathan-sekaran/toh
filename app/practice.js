@@ -233,7 +233,89 @@ const BASICS = [
   },
 ];
 
-const PRACTICE = { basics: BASICS, hanoi: HANOI, river: RIVER, digits: DIGITS };
+DIGITS.push(
+  q('Which mistakes it makes', 'The confusion table shows a large number in the row for 4 and the column for 9. What does it mean?',
+    'Many 4s were read as 9', 'Rows are the true digit and columns are the answer given.',
+    ['Many 9s were read as 4', 'That would be the row for 9 and the column for 4.'],
+    ['4 and 9 were both read correctly', 'Correct answers are on the diagonal, where the row and the column are the same digit.']),
+  q('The error, and each correction', 'During healthy training, what happens to the error (loss) and to the accuracy?',
+    'The error falls and the accuracy rises', 'Training pushes the error down, and more right answers follow.',
+    ['Both rise', 'A rising error means the corrections are making it worse, for example with steps that are too big.'],
+    ['Both fall', 'Falling accuracy with falling error does not happen in practice: lower error means more belief in the right answers.']),
+  (random) => {
+    const training = between(random, 93, 97), unseen = training - between(random, 0, 3), moved = between(random, 35, 60);
+    return q('Something a little different', `Scores: ${training}% on training pictures, ${unseen}% on unseen ones, ${moved}% when moved one pixel. What should you do?`,
+      'Train with pictures that are nudged about', 'It reads new pictures well but has never seen a digit in another position.',
+      ['Give it more of the same pictures', 'Training and unseen scores already agree, so it is not memorising. The weakness is position.'],
+      ['Nothing, it is finished', `${moved}% on pictures moved by a single pixel means it would fail on real handwriting.`]);
+  },
+);
+
+// "You have this problem: which would you pick?" A fresh problem is drawn each time.
+const CASES = [
+  ['photos of leaves, to tell healthy from diseased', 'Convolutional network', 'Pictures are a grid where nearby pixels belong together, which is what filters are built for.'],
+  ['X-ray pictures, to find broken bones', 'Convolutional network', 'It is a picture task, so sliding filters that find patterns anywhere are the natural fit.'],
+  ['a table of house sizes, ages and prices, to predict the price', 'Dense network', 'Plain rows of numbers have no grid or order to exploit, so a dense network is the usual start.'],
+  ['a table of customers with age, income and visits, to predict who will leave', 'Dense network', 'It is a table of numbers with no special layout, the home ground of a dense network.'],
+  ['sentences, to tell whether a review is happy or unhappy', 'Recurrent network or transformer', 'Text is a sequence, where order matters and length varies.'],
+  ['recordings of spoken words, to write down what was said', 'Recurrent network or transformer', 'Sound unfolds over time, so it needs a network that reads a sequence.'],
+  ['machine readings with no labels, to notice when something unusual happens', 'Autoencoder', 'It needs no labels: readings it cannot rebuild well are the unusual ones.'],
+  ['thousands of face photos, to create new faces that do not exist', 'Generative network', 'Making new examples is what generative networks are for.'],
+];
+const KINDS = {
+  'Convolutional network': 'That suits pictures and grids.',
+  'Dense network': 'That suits plain rows of numbers.',
+  'Recurrent network or transformer': 'That suits sequences such as text or sound.',
+  Autoencoder: 'That suits compressing or checking data without labels.',
+  'Generative network': 'That is for making new examples.',
+};
+
+const NETWORKS = [
+  (random) => {
+    const [problem, right, why] = pick(random, CASES);
+    const others = shuffled(Object.keys(KINDS).filter((kind) => kind !== right), random).slice(0, 3);
+    return q('How to choose', `You have ${problem}. Which would you try first?`, right, why,
+      ...others.map((kind) => [kind, `${KINDS[kind]} This problem is a different kind.`]));
+  },
+  q('Why there are different networks', 'What is the main difference between kinds of network?',
+    'How their steps are wired together', 'The wiring is chosen to match the shape of the data.',
+    ['The colour of their output', 'Networks have no colour. They differ in structure.'],
+    ['Only how many weights they have', 'Size matters, but two networks of the same size can be wired very differently.']),
+  q('Dense network', 'Why is a dense network a reasonable first thing to try on a table of numbers?',
+    'It assumes nothing about how the inputs are laid out', 'A table has no neighbours or order for a network to exploit.',
+    ['It is always the most accurate', 'Not on pictures or text, where networks built for those do better.'],
+    ['It needs no training', 'Every network has to be trained.']),
+  q('Convolutional network', 'What lets a convolutional network recognise a shape anywhere in a picture?',
+    'The same small filter is slid over every position', 'So what it learns in one place works in every place.',
+    ['It memorises every picture', 'It keeps a few small filters, not the pictures.'],
+    ['It looks at one pixel only', 'A filter looks at a small patch of pixels together.']),
+  q('Recurrent network', 'Why can a recurrent network read inputs of different lengths?',
+    'It reads one piece at a time with the same weights', 'Nothing in it is tied to a fixed length.',
+    ['It cuts every input to the same length', 'It does not need to. It simply keeps reading.'],
+    ['It has a separate set of weights for each length', 'That would not generalise. One set is reused at every step.']),
+  q('Attention and transformers', 'What does attention let a network do?',
+    'Let each piece of the input look at the others and weigh which matter', 'That is why it handles long sentences well.',
+    ['Read the input backwards', 'Direction is not the point. Looking across the whole input is.'],
+    ['Ignore most of the input for good', 'It weighs every piece afresh each time. Nothing is thrown away.']),
+  q('Autoencoder', 'An autoencoder is trained without labels. What is it asked to do?',
+    'Rebuild its own input after squeezing it into a few numbers', 'The squeeze forces it to keep only what matters.',
+    ['Guess a label nobody gave it', 'There are no labels at all. The input is its own target.'],
+    ['Sort the inputs by size', 'It learns a compact description, not an ordering.']),
+  q('Generative networks', 'In a generative adversarial network, what do the two networks do?',
+    'One makes fakes and the other tries to catch them', 'Each gets better by trying to beat the other.',
+    ['Both label pictures', 'Neither labels. One creates, the other judges real against fake.'],
+    ['One trains and the other rests', 'They train in turn, each against the other.']),
+  q('When not to use a network', 'A puzzle has ten positions and never changes. What is the sensible model?',
+    'A lookup table', 'When everything can be remembered, remembering is quickest and simplest.',
+    ['The largest network available', 'Extra power costs training time and gains nothing here.'],
+    ['A generative network', 'Nothing new needs to be created.']),
+  q('How to choose', 'After picking a network that seems to fit, what should you do?',
+    'Measure it and compare with something simpler', 'A choice is only justified by results on examples it has not seen.',
+    ['Trust the choice and stop', 'Even a sensible choice can lose to a simpler one, as the lessons show.'],
+    ['Make it as big as possible', 'Bigger is slower and can memorise. Size should follow from measurements.']),
+];
+
+const PRACTICE = { basics: BASICS, networks: NETWORKS, hanoi: HANOI, river: RIVER, digits: DIGITS };
 
 function shuffled(list, random) {
   const out = list.slice();

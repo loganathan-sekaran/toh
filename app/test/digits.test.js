@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const data = require('../core/digits-data.json');
-const { MODELS, Conv, Dense, Nearest, loadDigits, shift, accuracy, best, seededRandom } = require('../core/digits');
+const { MODELS, Conv, Dense, Nearest, loadDigits, shift, accuracy, evaluate, diagnose, best, seededRandom } = require('../core/digits');
 
 const examples = loadDigits(data, (text) => Buffer.from(text, 'base64'));
 const train = examples.slice(0, 1200), unseen = examples.slice(1200, 1500);
@@ -78,4 +78,18 @@ test('every model learns to read digits it has never seen, and can be looked bac
     assert.equal(accuracy(m.at(start), unseen), startScore, `${key} rewinds to its untrained self`);
     assert.ok(m.size() > 0);
   }
+});
+
+test('the report agrees with itself, and the diagnosis reads the scores as a practitioner would', () => {
+  const random = seededRandom(2), m = new Conv(random);
+  for (let step = 0; step < 200; step++) m.learn(Array.from({ length: 16 }, () => train[Math.floor(random() * train.length)]), 0.1);
+  const report = evaluate(m, unseen);
+  assert.equal(report.accuracy, accuracy(m, unseen));
+  assert.equal(report.confusion.flat().reduce((a, b) => a + b), unseen.length); // every picture is counted once
+  assert.equal(report.confusion.reduce((n, row, digit) => n + row[digit], 0), Math.round(report.accuracy * unseen.length)); // the diagonal is the right answers
+  assert.ok(report.loss > 0 && report.loss < evaluate(new Conv(seededRandom(2)), unseen).loss, 'training lowers the error');
+  assert.equal(diagnose({ training: 1, unseen: 0.63, moved: 0.4 }).name, 'Overfitting');
+  assert.equal(diagnose({ training: 0.4, unseen: 0.4, moved: 0.2 }).name, 'Not learned yet');
+  assert.equal(diagnose({ training: 0.95, unseen: 0.94, moved: 0.5 }).name, 'Easily thrown');
+  assert.equal(diagnose({ training: 0.95, unseen: 0.94, moved: 0.9 }).name, 'Healthy');
 });

@@ -2,7 +2,7 @@
 // pictures it has never seen, and keeps snapshots so training can be looked back over.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import data from './core/digits-data.json';
-import { MODELS, accuracy, best, loadDigits, seededRandom, shift } from './core/digits';
+import { MODELS, accuracy, best, evaluate, loadDigits, seededRandom, shift } from './core/digits';
 
 const fromBase64 = (text) => {
   const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/', out = [];
@@ -52,7 +52,11 @@ export function useDigits(active) {
 
   const mark = () => {
     const b = box.current, began = Date.now();
-    b.marks.push({ step: b.step, unseen: accuracy(b.model, UNSEEN), moved: accuracy(b.model, MOVED), size: b.model.size(), saved: b.model.save() });
+    const report = evaluate(b.model, UNSEEN);
+    // the training score is taken on up to 300 of the pictures it is learning from
+    const own = TRAIN.slice(0, Math.min(b.settings.examples, 300));
+    b.marks.push({ step: b.step, unseen: report.accuracy, loss: report.loss, confusion: report.confusion, training: accuracy(b.model, own),
+      moved: accuracy(b.model, MOVED), size: b.model.size(), saved: b.model.save() });
     // A model that is slow to mark is marked less often, so the screen keeps moving.
     b.markEvery = Date.now() - began > 40 ? 5 * MARK_EVERY : MARK_EVERY;
     // Keep the list bounded on a long run: thin out the oldest marks.

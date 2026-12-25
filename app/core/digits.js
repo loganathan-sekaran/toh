@@ -219,4 +219,35 @@ function accuracy(model, examples) {
   return right / examples.length;
 }
 
-module.exports = { MODELS, Conv, Dense, Nearest, loadDigits, shift, accuracy, best, softmax, seededRandom, SIZE, PIXELS, CLASSES };
+// A fuller report on a set of labelled examples:
+//   accuracy   share answered correctly
+//   loss       the average error: how little belief it gave the right answer (0 is perfect)
+//   confusion  confusion[truth][answer] = how many times a `truth` was read as `answer`
+function evaluate(model, examples) {
+  const confusion = Array.from({ length: CLASSES }, () => new Array(CLASSES).fill(0));
+  let right = 0, loss = 0;
+  for (const { x, label } of examples) {
+    const { p } = model.forward(x), answer = best(p);
+    confusion[label][answer]++;
+    if (answer === label) right++;
+    loss -= Math.log(Math.max(p[label], 1e-9));
+  }
+  return { accuracy: right / examples.length, loss: loss / examples.length, confusion };
+}
+
+// What the scores say, in the order a practitioner would check them. `scores` are shares
+// from 0 to 1: on the training pictures, on unseen pictures, and on unseen pictures moved.
+function diagnose({ training, unseen, moved }) {
+  if (training < 0.7) {
+    return { name: 'Not learned yet', text: 'It still gets many of its own training pictures wrong. Train for longer. If the scores have stopped moving, the learning rate may be too small, or too big.' };
+  }
+  if (training - unseen > 0.1) {
+    return { name: 'Overfitting', text: 'It does much better on the pictures it trained on than on new ones, so it has learned some of them by heart. Give it more pictures to learn from.' };
+  }
+  if (unseen - moved > 0.2) {
+    return { name: 'Easily thrown', text: 'It reads new pictures well, but not when they are moved by one pixel. Turn on moved copies in Design, so that it sees pictures in different positions while it trains.' };
+  }
+  return { name: 'Healthy', text: 'It scores about the same on its training pictures and on new ones, and copes when a picture is moved. This is what a working model looks like.' };
+}
+
+module.exports = { MODELS, Conv, Dense, Nearest, loadDigits, shift, accuracy, evaluate, diagnose, best, softmax, seededRandom, SIZE, PIXELS, CLASSES };

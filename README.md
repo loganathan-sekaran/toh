@@ -100,6 +100,22 @@ ideas and a quiz, with nothing to set up. Every lesson has a Quiz tab. Each roun
 questions in a new order with the choices shuffled, some questions use fresh numbers each
 time, and every choice, right or wrong, comes with its explanation.
 
+### Scores, and a guide to the kinds of network
+
+Each lesson has a Scores tab that introduces the measures used in training and evaluation
+and reads them for you. For digits: accuracy on the training pictures, on unseen pictures
+and on moved pictures, the error (loss) over time, a confusion table of which digit is
+taken for which, and a diagnosis such as "Overfitting" or "Easily thrown" with what to do
+about it. For the puzzles: attempts solved, solved in the fewest moves, and agreement
+with practice after each study.
+
+"Which network when?" is a second class on the home screen: dense, convolutional,
+recurrent, attention, autoencoder and generative networks, when not to use a network at
+all, and how to choose, with a quiz of "you have this problem, which would you pick?".
+
+The pictures on the home screen and the app icon are rendered with Blender by
+`app/scripts/make_pictures.py`.
+
 ### The reasoning behind each example
 
 Every example in the app has a "Why it is built this way" guide: the questions that came
