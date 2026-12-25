@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { hanoi, fewestMoves } = require('../core/hanoi');
 const { Learner, Network, seededRandom } = require('../core/learner');
+const { Table, Dense } = require('../core/models');
 
 test('the rules: only top discs move, never onto a smaller one', () => {
   assert.deepEqual(hanoi.play([0, 0], 1), [0, 2]); // smallest disc goes A to C
@@ -76,6 +77,30 @@ test('the study report and the pictures of the network are consistent', () => {
     assert.ok(Math.max(...example.blame.notes.flatMap((n) => [...n])) <= 1 + 1e-6);
   }
   assert.ok(seen > 0);
+});
+
+test('lookup table recalls what it studied and nothing else', () => {
+  const table = new Table(6);
+  table.learn([{ position: [0, 1], wanted: [0, 0, 0, 1, 0, 0] }]);
+  assert.equal(table.ranked([0, 1])[0], 3);
+  assert.deepEqual(table.ranked([0, 2]), [0, 1, 2, 3, 4, 5]); // never studied: fixed guess
+});
+
+test('dense network: gradient matches a numerical one, and it can fit a lesson', () => {
+  const batch = [{ position: [0, 2, 1], wanted: [0.7, 0.1, 0.2, 0, 0, 0] }, { position: [1], wanted: [0, 0, 0, 1, 0, 0] }];
+  const make = () => new Dense(3, 6, seededRandom(3), 5, 4);
+  const probe = make();
+  probe.learn(batch, 0);
+  probe.weights().forEach((w, k) => {
+    for (let i = 0; i < w.length; i++) {
+      const lossAt = (shift) => { const copy = make(); copy.weights()[k][i] += shift; return copy.learn(batch, 0); };
+      const slope = (lossAt(1e-5) - lossAt(-1e-5)) / 2e-5;
+      assert.ok(Math.abs(probe.adam[k].m[i] / 0.1 - slope) < 1e-6, `weights ${k}[${i}]`);
+    }
+  });
+  const net = make();
+  for (let i = 0; i < 300; i++) net.learn([batch[1]], 0.05);
+  assert.equal(net.ranked([1])[0], 3);
 });
 
 test('learns 1 to 8 discs in the fewest moves, and the rule carries to 100 discs', () => {
