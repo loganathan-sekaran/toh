@@ -46,6 +46,19 @@ The lookup table does learn every size it practises, but each extra disc triples
 positions it has to study, and it knows nothing about a position it has not seen. This
 comparison is in the JavaScript app only.
 
+### A second puzzle on the same learner
+
+The app also has the river crossing (farmer, wolf, goat, cabbage). Nothing in the learner
+changed for it. On this small puzzle with one fixed size, the lookup table and the dense
+network learn it in 2 attempts on every one of 20 random starts. The note reader needs
+more: 19 attempts in the middle case, usually between 10 and 70, and once 168.
+Memorising is a fine way to learn a problem that never grows. It fails on Hanoi because
+Hanoi grows.
+
+To add a puzzle: write its rules in `app/core/` (see `river.js`, about 40 lines), describe it in
+`app/games.js`, and draw it in `app/boards.js`. The river crossing is in the JavaScript app
+only.
+
 Things to know:
 
 - The network is a very small recurrent model with a discrete memory. A GRU with a

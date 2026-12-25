@@ -3,6 +3,8 @@ const assert = require('node:assert');
 const { hanoi, fewestMoves } = require('../core/hanoi');
 const { Learner, Network, seededRandom } = require('../core/learner');
 const { MODELS, Table, Dense } = require('../core/models');
+const { river, fewestCrossings, safe } = require('../core/river');
+const { GAMES } = require('../games');
 
 test('the rules: only top discs move, never onto a smaller one', () => {
   assert.deepEqual(hanoi.play([0, 0], 1), [0, 2]); // smallest disc goes A to C
@@ -132,6 +134,49 @@ test('every model in the registry works with the learner', () => {
     assert.ok(studied > 0);
   }
   assert.equal(new Table(6).shakeUp(), false);
+});
+
+test('river crossing: the rules, and 7 crossings is the fewest', () => {
+  assert.equal(river.play([0, 0, 0, 0], 0), null); // farmer alone leaves the wolf with the goat
+  assert.deepEqual(river.play([0, 0, 0, 0], 2), [1, 0, 1, 0]); // taking the goat is safe
+  assert.equal(river.play([1, 0, 1, 0], 1), null); // the wolf is on the other bank
+  assert.equal(fewestCrossings(river.start()), 7);
+  for (let i = 0; i < 50; i++) assert.ok(safe(river.scramble(4, Math.random)));
+});
+
+test('every game can describe every move, and every model learns the river crossing', () => {
+  for (const game of Object.values(GAMES)) {
+    const size = game.sizes[game.sizes.length - 1], random = seededRandom(5);
+    for (let i = 0; i < 40; i++) {
+      const position = game.hardStart(size, random);
+      assert.ok(!game.puzzle.isSolved(position) && position.join('') !== game.puzzle.start(size).join(''), 'a test start is mixed up');
+      game.puzzle.moves.forEach((_, move) => {
+        const next = game.puzzle.play(position, move);
+        const text = next ? game.moved({ position, move, next }) : game.refused({ position, move, next });
+        assert.ok(typeof text === 'string' && !text.includes('undefined'), text);
+        assert.ok(game.moveName(move).length > 0);
+        if (next && !game.puzzle.isSolved(position)) assert.ok(Math.abs(game.fewest(next) - game.fewest(position)) <= 1);
+      });
+    }
+  }
+  // every refusal on the river gives the true reason
+  for (let code = 0; code < 16; code++) {
+    const position = [8, 4, 2, 1].map((bit) => (code & bit ? 1 : 0));
+    if (!safe(position)) continue;
+    river.moves.forEach((_, move) => {
+      if (river.play(position, move)) return;
+      const text = GAMES.river.refused({ position, move }), away = move > 0 && position[move] !== position[0];
+      assert.equal(text.includes('other bank'), away, text);
+      if (!away) assert.ok(text.includes('would leave the'), text);
+    });
+  }
+  for (const [key, model] of Object.entries(MODELS)) {
+    const learner = new Learner(river, { seed: 1, createNetwork: (p, random) => model.create(p, random, { notes: 16 }) });
+    let result, rounds = 0;
+    do { result = learner.round(4); rounds++; } while (!result.mastered && rounds < 200);
+    assert.ok(result.mastered, `${key} learns the crossing`);
+    assert.equal(result.moves, 7);
+  }
 });
 
 test('learns 1 to 8 discs in the fewest moves, and the rule carries to 100 discs', () => {

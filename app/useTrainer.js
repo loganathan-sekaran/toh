@@ -6,12 +6,10 @@
 // A new round is only worked out when playback reaches the end of the last one.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Learner } from './core/learner';
-import { hanoi, fewestMoves } from './core/hanoi';
+import { GAMES } from './games';
 import { MODELS } from './core/models';
 
-export const LAST_SIZE = 8;
-export const DEFAULTS = { model: 'reader', rate: 0.01, curiosity: 0.1, practiceMoves: 120, notes: 16 };
-export const BIGGER = 10; // every model is marked on random positions of this size, which none of them practises
+export const DEFAULTS = { game: 'hanoi', model: 'reader', rate: 0.01, curiosity: 0.1, practiceMoves: 120, notes: 16 };
 // Milliseconds per step, slowest to fastest.
 export const SPEEDS = [1600, 900, 450, 200, 80, 25, 4];
 export const MAX_ATTEMPTS = 300; // a run that has not finished by then is stopped
@@ -19,21 +17,22 @@ const KEEP_DETAIL = 60; // older rounds keep their attempt but drop the rest, to
 export const STUDY_STEPS = 3; // compare, trace the blame back, change the weights
 
 // Tests the finished network on puzzles far bigger than anything it practised on.
-function challenge(learner, size, count = 500) {
+function challenge(learner, game, size, count = 500) {
+  const { puzzle, fewest } = game;
   let good = 0;
   for (let i = 0; i < count; i++) {
     let position;
-    do position = hanoi.scramble(size, Math.random); while (hanoi.isSolved(position));
-    const next = hanoi.play(position, learner.network.ranked(position)[0]);
-    if (next && fewestMoves(next) === fewestMoves(position) - 1) good++;
+    do position = puzzle.scramble(size, Math.random); while (puzzle.isSolved(position));
+    const next = puzzle.play(position, learner.network.ranked(position)[0]);
+    if (next && fewest(next) === fewest(position) - 1) good++;
   }
   return good / count;
 }
 
-const describe = (r) => {
+const describe = (r, game) => {
   if (!r.solved) return 'circles';
   if (r.refused) return 'slips';
-  return r.moves === fewestMoves(r.events[0].position) ? 'best' : 'long';
+  return r.moves === game.fewest(r.events[0].position) ? 'best' : 'long';
 };
 
 const stepsIn = (round, kind) => (kind === 'study' ? STUDY_STEPS : kind === 'practice' ? round.practice.length : round.events.length);
@@ -71,19 +70,27 @@ export function useTrainer() {
       runId: b.runId, kind, test: !!b.test, round, size: position.length, attempt: round.attempt,
       step: i, steps, last, position, moves, refused, delay: SPEEDS[b.speed], jump: b.jump,
       outcome: kind === 'attempt' && i === steps ? round.outcome : null,
-      fewest: fewestMoves(round.events[0].position),
+      fewest: b.game.fewest(round.events[0].position), game: b.settings.game,
       done: b.done && !b.done.gaveUp ? b.done : null, gaveUp: b.done && b.done.gaveUp ? b.done : null, ended: !!b.done && atEnd, atStart: !b.test && b.r === 0 && b.s === 0 && i === 0,
       practised: b.learner.totalMoves, notes: b.settings.notes, model: b.settings.model,
     });
     b.jump = false;
   }, []);
 
+  // How far the learning carries: marks on sizes that nobody practises, where the puzzle
+  // has any and the model can take them in.
+  const mark = (which) => {
+    const b = box.current, size = b.game[which];
+    return size && MODELS[b.settings.model].largest >= size ? challenge(b.learner, b.game, size) : null;
+  };
+
   // Work out the next round. Only happens at the very end of the timeline.
   const nextRound = useCallback(() => {
     const b = box.current, previous = b.rounds[b.rounds.length - 1];
-    const size = previous ? previous.size + (previous.mastered ? 1 : 0) : 1;
+    const { sizes } = b.game;
+    const size = previous ? sizes[sizes.indexOf(previous.size) + (previous.mastered ? 1 : 0)] : sizes[0];
     const result = b.learner.round(size);
-    b.rounds.push({ ...result, attempt: b.rounds.length + 1, outcome: describe(result) });
+    b.rounds.push({ ...result, attempt: b.rounds.length + 1, outcome: describe(result, b.game) });
     const old = b.rounds[b.rounds.length - 1 - KEEP_DETAIL];
     if (old && !old.trimmed) {
       Object.assign(old, { trimmed: true, practice: null, study: null, before: null, after: null });
@@ -95,11 +102,12 @@ export function useTrainer() {
     const b = box.current;
     clearTimeout(b.timer);
     if (b.learner && !b.done && b.rounds.length > 5) { // keep a note of runs that were given up on
-      const given = { attempts: b.rounds.length, reached: b.rounds[b.rounds.length - 1].size, bigger: challenge(b.learner, BIGGER), settings: b.settings, seed: b.seed };
+      const given = { attempts: b.rounds.length, reached: b.rounds[b.rounds.length - 1].size, bigger: mark('bigger'), settings: b.settings, seed: b.seed };
       setRuns((r) => [...r, given]);
     }
     Object.assign(b, {
-      learner: new Learner(hanoi, { ...settings, seed, createNetwork: (p, random) => MODELS[settings.model].create(p, random, settings) }), settings, seed,
+      game: GAMES[settings.game],
+      learner: new Learner(GAMES[settings.game].puzzle, { ...settings, seed, createNetwork: (p, random) => MODELS[settings.model].create(p, random, settings) }), settings, seed,
       runId: (b.runId || 0) + 1, rounds: [], r: 0, s: 0, i: 0, done: null, test: null, jump: true,
     });
     setHistory([]);
@@ -140,16 +148,15 @@ export function useTrainer() {
     if (b.r === b.rounds.length - 1) {
       if (b.done) return null;
       if (b.rounds.length >= MAX_ATTEMPTS && !round.mastered) {
-        b.done = { gaveUp: true, attempts: b.rounds.length, reached: round.size, bigger: challenge(b.learner, BIGGER) };
+        b.done = { gaveUp: true, attempts: b.rounds.length, reached: round.size, bigger: mark('bigger') };
         setRuns((r) => [...r, { ...b.done, settings: b.settings, seed: b.seed }]);
         return null;
       }
-      if (round.mastered && round.size === LAST_SIZE) {
+      if (round.mastered && round.size === b.game.sizes[b.game.sizes.length - 1]) {
         b.done = {
           attempts: b.rounds.length, practised: b.learner.totalMoves,
           practisedSizes: Object.keys(b.learner.books).map(Number),
-          bigger: challenge(b.learner, BIGGER),
-          fifty: MODELS[b.settings.model].largest >= 50 ? challenge(b.learner, 50) : null,
+          bigger: mark('bigger'), far: mark('far'),
         };
         setRuns((r) => [...r, { ...b.done, settings: b.settings, seed: b.seed }]);
         return null;
@@ -221,11 +228,10 @@ export function useTrainer() {
   // A fresh game from a mixed-up position, to see whether it follows a rule or a memory.
   const tryScrambled = (size) => {
     const b = box.current;
-    let position;
-    do position = hanoi.scramble(size, Math.random); while (fewestMoves(position) < 2 ** (size - 1));
+    const position = b.game.hardStart(size, Math.random);
     const result = b.learner.explain(b.learner.attempt(size, position));
     if (!b.test) b.resume = { r: b.r, kind: scenes(b.rounds[b.r])[b.s], i: b.i };
-    Object.assign(b, { test: { ...result, test: true, attempt: 0, outcome: describe(result) }, s: 0, i: 0, jump: true });
+    Object.assign(b, { test: { ...result, test: true, attempt: 0, outcome: describe(result, b.game) }, s: 0, i: 0, jump: true });
     draw();
     setPlaying(true);
   };

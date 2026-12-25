@@ -21,7 +21,7 @@ Nothing here is built yet beyond lesson one. This file records the direction.
 | --- | --- | --- |
 | 1 (built) | Tower of Hanoi | Reinforcement learning, exploration, why a small model generalises and a big one memorises |
 | 2 (built, without the GRU) | Memoriser versus rule-finder | The same puzzle with a table, a plain dense network in the spirit of the old DQN, a GRU and the note-passing network, side by side. Each is then tested on new positions and bigger sizes, to show which ones memorised and which found the concept. Like chess opening preparation against real understanding. |
-| 3 | Other puzzles (river crossing, sliding tiles, a grid maze) | The same learner on a new problem, and where it stops working |
+| 3 (river crossing built) | Other puzzles (river crossing, sliding tiles, a grid maze) | The same learner on a new problem, and where it stops working. On the fixed-size river crossing the memorising models win. |
 | 4 | Handwritten digits | Convolution (CNN): filters, feature maps, what each layer sees |
 | 5 | Spoken digits or letters | Sequences (RNN): memory over time |
 | 6 | Next-letter prediction on short text | Language models in miniature |
@@ -41,14 +41,15 @@ that changed). Still to do:
 
 ## How the code is laid out for this
 
-- `app/core/hanoi.js` is the only file that knows Tower of Hanoi. A new puzzle is a new
-  file with the same six things: `symbols`, `moves`, `start`, `scramble`, `isSolved`, `play`.
+- `app/core/hanoi.js` and `app/core/river.js` hold the rules of each puzzle: `symbols`,
+  `moves`, `start`, `scramble`, `isSolved`, `play`. `app/games.js` adds the words and the
+  marking for each puzzle, and `app/boards.js` its picture. A new puzzle touches only those.
 - `app/core/learner.js` knows nothing about the puzzle. A different network is passed in
   with `createNetwork`. It needs `ranked`, `learn` and `shakeUp`.
 - `app/core/models.js` lists the models the app offers. A new model is a class with those
   three methods and an entry in `MODELS`.
 - `app/useTrainer.js` turns a learner into something that can be played, paused and replayed.
-- `app/App.js` is the screen.
+- `app/App.js` is the screen. It knows no puzzle by name.
 - `scalable/` is the same learner in Python.
 
 ## Open questions
