@@ -15,6 +15,7 @@ const SETTINGS = [
 ];
 
 // A square grid of cells. Plain: brighter = more. Signed: teal above zero, orange below.
+// Weights are changed in place while training, so a grid is redrawn when its `version` changes.
 const Cells = memo(({ values, offset = 0, side, size, c, signed, scale = 1, ring }) => (
   <View style={{ width: size, height: size, backgroundColor: c.panel, borderRadius: 4, overflow: 'hidden', borderWidth: ring ? 2 : 0, borderColor: c.ink }}>
     {Array.from({ length: side }, (_, i) => (
@@ -26,7 +27,7 @@ const Cells = memo(({ values, offset = 0, side, size, c, signed, scale = 1, ring
       </View>
     ))}
   </View>
-));
+), (a, b) => a.version !== undefined && a.version === b.version && a.size === b.size && a.c === b.c && a.ring === b.ring);
 
 const largest = (values) => { let m = 1e-6; for (const v of values) m = Math.max(m, Math.abs(v)); return m; };
 
@@ -64,7 +65,7 @@ function Inside({ view, c, width }) {
           Its {F} filters. Each is a 3x3 pattern that it slides over the picture. Teal means "ink here helps", orange means "ink here counts against".
           They start random and take shape as it learns.
         </Text>
-        {row((f) => <Cells values={model.kernel} offset={f * 9} side={3} size={tile} c={c} signed scale={scale} />)}
+        {row((f) => <Cells values={model.kernel} offset={f * 9} side={3} size={tile} c={c} signed scale={scale} version={view.version} />)}
         <Text style={[styles.body, { color: c.soft, marginTop: 12 }]}>Where each filter found its pattern in this picture. Darker is a stronger match.</Text>
         {row((f) => <Cells values={out.maps} offset={f * 36} side={6} size={tile} c={c} scale={most} />)}
         <Text style={[styles.body, { color: c.soft, marginTop: 12 }]}>
@@ -78,6 +79,7 @@ function Inside({ view, c, width }) {
     const H = model.H, perRow = 6, tile = Math.floor((inner - 6 * (perRow - 1)) / perRow), scale = largest(model.w1), most = largest(out.hidden);
     // w1 is stored pixel by pixel, so gather one unit's 64 weights into a picture.
     const stencil = (j) => Float32Array.from({ length: 64 }, (_, i) => model.w1[i * H + j]);
+    const responds = Array.from({ length: H }, (_, j) => out.hidden[j] > 0.25 * most);
     return (
       <View style={styles.block}>
         <Heading c={c}>Inside the network</Heading>
@@ -86,7 +88,7 @@ function Inside({ view, c, width }) {
           A ring marks the units that respond to this picture.
         </Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-          {Array.from({ length: H }, (_, j) => <Cells key={j} values={stencil(j)} side={8} size={tile} c={c} signed scale={scale} ring={out.hidden[j] > 0.25 * most} />)}
+          {Array.from({ length: H }, (_, j) => <Cells key={j} values={stencil(j)} side={8} size={tile} c={c} signed scale={scale} ring={responds[j]} version={view.version} />)}
         </View>
       </View>
     );
@@ -104,12 +106,12 @@ function Inside({ view, c, width }) {
   );
 }
 
-// Marks over the course of training, as two rows of bars. Tap a bar to look back.
+// Marks over the course of training, as two rows of bars, with a slider to look back.
 function Progress({ view, c, look, width }) {
-  const { marks, at } = view, w = Math.max(2, Math.min(10, (width - 32) / marks.length - 1));
+  const { marks, at } = view, gap = marks.length > 100 ? 0 : 1;
   const row = (key, color) => (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 54, gap: 1, marginTop: 4 }}>
-      {marks.map((m, i) => <View key={i} style={{ width: w, height: Math.max(2, m[key] * 54), backgroundColor: color, opacity: i === at ? 1 : 0.45 }} />)}
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 54, gap, marginTop: 4 }}>
+      {marks.map((m, i) => <View key={i} style={{ flex: 1, maxWidth: 10, height: Math.max(2, m[key] * 54), backgroundColor: color, opacity: i === at ? 1 : 0.45 }} />)}
     </View>
   );
   const now = marks[at];
@@ -165,13 +167,15 @@ function Pad({ c, paint, size }) {
       <View {...responder.panHandlers} accessible accessibilityLabel="Drawing pad, 8 by 8" style={{ touchAction: 'none', cursor: 'crosshair' }}>
         <View pointerEvents="none"><Cells values={Float32Array.from(cells.current)} side={8} size={size} c={c} /></View>
       </View>
-      <Button c={c} title="Clear" onPress={() => { cells.current.fill(0); redraw((n) => n + 1); }} />
+      <Button c={c} title="Clear" onPress={() => { cells.current.fill(0); latest.current(new Float32Array(64)); redraw((n) => n + 1); }} />
     </View>
   );
 }
 
 function Settings({ t, c }) {
   const [draft, setDraft] = useState(DEFAULTS);
+  const { marks, settings } = t.view, last = marks[marks.length - 1];
+  const runs = last.step >= 50 ? [...t.runs, { ...last, steps: last.step, settings, current: true }] : t.runs;
   return (
     <View style={styles.block}>
       <Heading c={c}>Choose the model</Heading>
@@ -191,19 +195,19 @@ function Settings({ t, c }) {
       <View style={{ marginTop: 18 }}>
         <Button c={c} title={draft.moved ? 'Moved copies: on' : 'Moved copies: off'} onPress={() => setDraft((d) => ({ ...d, moved: !d.moved }))} />
         <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 6 }}>
-          When on, each training picture is also shown nudged by a pixel in a random direction. This is called data augmentation.
+          When on, each training picture is nudged by up to a pixel in a random direction before it is shown. This is called data augmentation.
         </Text>
       </View>
       <View style={[styles.buttons, { marginTop: 20 }]}>
         <Button c={c} main grow title="Train from scratch" onPress={() => t.start(draft)} />
       </View>
-      {t.runs.length > 0 && (
+      {runs.length > 0 && (
         <View style={{ marginTop: 22 }}>
           <Heading c={c}>Your runs</Heading>
-          {t.runs.map((r, i) => (
+          {runs.map((r, i) => (
             <View key={i} style={{ marginTop: 12 }}>
               <Text style={{ color: c.ink, fontSize: 15 }}>
-                Run {i + 1}: {MODELS[r.settings.model].name}, {r.settings.examples} pictures{r.settings.moved ? ' and moved copies' : ''}, rate {r.settings.rate}
+                {r.current ? 'This run so far' : `Run ${i + 1}`}: {MODELS[r.settings.model].name}, {r.settings.examples} pictures{r.settings.moved ? ' and moved copies' : ''}, rate {r.settings.rate}
               </Text>
               <View style={{ height: 12, borderRadius: 6, marginVertical: 5, backgroundColor: c.best, width: `${r.unseen * 100}%` }} />
               <Text style={{ color: c.soft, fontSize: 14 }}>
@@ -217,13 +221,17 @@ function Settings({ t, c }) {
   );
 }
 
-const KINDS = { training: 'A training picture', unseen: 'A picture it has never seen', moved: 'Moved one pixel right', drawn: 'Your drawing' };
+const KINDS = { training: 'A training picture', unseen: 'A picture it has never seen', moved: 'Moved to the right', drawn: 'Your drawing' };
 
-function verdict({ example, taught, settings }) {
+function verdict({ example, taught, settings, notice }) {
+  if (notice) return notice;
   const { label, says, kind } = example;
-  if (taught) return settings.model === 'nearest' ? 'It has now kept this picture.' : 'One correction made from this picture alone. The black lines show where each bar stood before.';
+  if (taught) {
+    const what = settings.model === 'nearest' ? 'It has now kept this picture.' : 'One correction made from this picture alone. The black lines show where each bar stood before.';
+    return taught.wasUnseen ? `${what} It has now seen this picture, so the score on unseen pictures is slightly flattered from here on.` : what;
+  }
   if (label === null) return `It reads your drawing as ${says}.`;
-  const start = kind === 'training' ? 'Before being corrected it said' : 'It says';
+  const start = kind === 'training' && example.asked ? 'Before being corrected it said' : 'It says';
   return says === label ? `${start} ${says}. Correct.` : `${start} ${says}, but this is a ${label}.`;
 }
 
@@ -231,7 +239,6 @@ export function DigitsLesson({ c, width, bottom, active }) {
   const t = useDigits(active), { view } = t;
   if (!view) return <View style={{ flex: 1 }} />;
   const { example } = view, picture = Math.min(168, width * 0.42), right = example.label === null || example.says === example.label;
-  const canLearn = MODELS[view.settings.model];
   return (
     <ScrollView contentContainerStyle={{ width, alignSelf: 'center', paddingBottom: bottom + 40 }}>
       <View style={styles.header}>
@@ -286,10 +293,15 @@ export function DigitsLesson({ c, width, bottom, active }) {
           <Button c={c} title="New picture" onPress={t.nextUnseen} />
           <Button c={c} title="Show a mistake" onPress={t.showMistake} />
           <Button c={c} title="Move it a pixel" onPress={t.nudge} />
-          <Button c={c} main title="Teach it this one" disabled={!canLearn || example.label === null} onPress={t.teach} />
+          <Button c={c} main title="Teach it this one" disabled={example.label === null} onPress={t.teach} />
         </View>
         <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700', marginTop: 16 }}>Or draw your own</Text>
         <Pad c={c} paint={t.paint} size={Math.min(200, width - 140)} />
+        {example.kind === 'drawn' && (
+          <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700', marginTop: 8 }}>
+            It reads your drawing as {example.says}, {Math.round(example.out.p[example.says] * 100)}% sure.
+          </Text>
+        )}
         <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 6 }}>
           Fill most of the pad. The training digits are thick and reach nearly to the edges, so a small or thin drawing is something new to it.
         </Text>

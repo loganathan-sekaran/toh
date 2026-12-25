@@ -2,7 +2,8 @@
 
 The Hanoi screen in `app/` is lesson one. The idea is an app where someone picks a
 problem, picks a model, changes the settings, and watches what that does to learning.
-Nothing here is built yet beyond lesson one. This file records the direction.
+Lessons 1 to 4 are built, as the table below says. This file records the direction for the
+rest.
 
 ## What every lesson has
 

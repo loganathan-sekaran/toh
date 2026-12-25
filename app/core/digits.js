@@ -8,7 +8,7 @@
 //   Nearest  pure memory: keeps the examples and answers with the most similar one
 //
 // Each has forward(x) -> { p, ...what it saw on the way }, learn(batch, rate) for one
-// correction, and save()/load() so training can be rewound.
+// correction, and save()/at() so an earlier moment of training can be looked at again.
 
 const SIZE = 8, PIXELS = 64, CLASSES = 10;
 
@@ -35,7 +35,8 @@ function softmax(scores) {
 }
 const best = (p) => { let b = 0; for (let c = 1; c < p.length; c++) if (p[c] > p[b]) b = c; return b; };
 
-// Unpacks the examples: two pixels per byte, 16 levels of ink.
+// Unpacks the examples: two pixels per byte, 16 levels of ink. (The source has 17 levels.
+// Its two darkest are stored as one.)
 function loadDigits(data, base64ToBytes) {
   const bytes = base64ToBytes(data.pixels), examples = [];
   for (let n = 0; n < data.count; n++) {
