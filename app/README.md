@@ -23,6 +23,8 @@ last 60 keep their moves but drop the practice and study details, to save memory
 ## Files
 
 - `core/hanoi.js`: the puzzle. The only file that knows the rules.
+- `core/models.js`: the models you can pick in the app (note reader, dense network, lookup
+  table). Add a model here.
 - `core/learner.js`: the reinforcement learner (Q-learning notebook plus a small network).
   Plain JavaScript, no dependencies, about 450 lines.
 - `useTrainer.js`: turns a run into a timeline of rounds (try, practise, study) that can be

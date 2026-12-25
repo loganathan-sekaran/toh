@@ -6,7 +6,8 @@ import {
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { hanoi, fewestMoves } from './core/hanoi';
-import { DEFAULTS, LAST_SIZE, SPEEDS, useTrainer } from './useTrainer';
+import { MODELS } from './core/models';
+import { BIGGER, DEFAULTS, LAST_SIZE, SPEEDS, useTrainer } from './useTrainer';
 
 const PEGS = ['A', 'B', 'C'];
 const DISCS = ['#f2c230', '#ef8a2b', '#e2513b', '#d13f7c', '#8f56c4', '#4a72d9', '#2ba6c9', '#58b368'];
@@ -33,7 +34,7 @@ const SETTINGS = [
   { key: 'practiceMoves', name: 'Practice moves after a failure', values: [15, 30, 60, 120, 240, 480],
     help: 'How much trial and error it gets before trying again.' },
   { key: 'notes', name: 'Network memory', values: [4, 6, 8, 12, 16, 24],
-    help: 'How many different notes it can hold while reading the discs. Too few and there is no room for the rule.' },
+    help: 'Note reader only. How many different notes it can hold while reading the discs. Too few and there is no room for the rule.' },
 ];
 const show = (s, v) => (s.percent ? `${Math.round(v * 100)}%` : String(v));
 
@@ -168,7 +169,9 @@ function whatHappened(view) {
   if (view.ended) return 'Finished. It solved every size from 1 to 8 discs.';
   if (kind === 'study') {
     return ['Study time. The board shows a position it has practised.', 'Comparing its own choice with what practice showed.',
-      'Tracing the blame backwards. This is backpropagation.', 'Weights corrected. Next: try again.'][step];
+      ...(MODELS[view.model].study === 'memory'
+        ? ['Writing the answers from practice into its memory.', 'Memory updated. Next: try again.']
+        : ['Tracing the blame backwards. This is backpropagation.', 'Weights corrected. Next: try again.'])][step];
   }
   if (outcome) {
     if (view.test || round.mastered) return `${OUTCOMES[outcome]}.`;
@@ -372,17 +375,30 @@ function Study({ view, c, width }) {
         <Heading c={c}>Learning from the mistake</Heading>
         <Text style={[styles.body, { color: c.soft }]}>
           Practice has settled the best move for {study.known} of the {study.met} positions it has met.
-          The network, using only its weights, picked that move in {study.rightBefore} of them.
+          The model, using only what it has stored, picked that move in {study.rightBefore} of them.
           {x ? ' The board shows one it got wrong.' : ' It already agrees on all of them, so this session only makes it more certain.'}
         </Text>
         {x && step >= 1 && (
           <>
             <Text style={{ color: c.ink, fontSize: 16, lineHeight: 22, marginTop: 12 }}>
-              The network picked <Text style={{ fontWeight: '800', color: c.circles }}>{moveName(x.move)}</Text>.
-              Practice says <Text style={{ fontWeight: '800', color: c.best }}>{moveName(x.wanted)}</Text> finishes sooner (green outline).
+              The model picked <Text style={{ fontWeight: '800', color: c.circles }}>{moveName(x.move)}</Text>.
+              Practice says <Text style={{ fontWeight: '800', color: c.best }}>{moveName(x.wanted)}</Text> finishes sooner{e ? ' (green outline)' : ''}.
             </Text>
             {e && <Diagram e={e} size={x.position.length} K={K} c={c} width={width} wanted={x.wanted} blame={step >= 2 ? x.blame : null} />}
           </>
+        )}
+        {x && !e && step >= 2 && (
+          <Text style={{ color: c.ink, fontSize: 16, lineHeight: 22, marginTop: 10 }}>
+            {MODELS[view.model].study === 'memory'
+              ? 'It writes the right moves into its memory for the positions it goes over in this session. Positions it has not studied stay unknown.'
+              : 'Backpropagation nudges its weights towards the right move, as for the note reader. This model has no picture yet.'}
+          </Text>
+        )}
+        {!round.after && step >= 3 && (
+          <Text style={{ color: c.ink, fontSize: 16, lineHeight: 22, marginTop: 10 }}>
+            It now picks the best move in {study.rightAfter} of {study.known} positions.
+            {x ? ` On the one above it now picks ${moveName(x.moveAfter)}, which is ${x.fixed ? 'right' : 'still wrong, so it will take more rounds'}.` : ''}
+          </Text>
         )}
         {e && step >= 2 && (
           <Text style={{ color: c.ink, fontSize: 16, lineHeight: 22 }}>
@@ -435,21 +451,34 @@ const History = memo(({ history, c, replay }) => {
   );
 }, (a, b) => a.history === b.history && a.c === b.c);
 
-function Finished({ done, c, tryScrambled }) {
+const percent = (share) => `${Math.floor(share * 1000) / 10}%`;
+
+function Finished({ done, c, model }) {
   const untouched = Array.from({ length: LAST_SIZE }, (_, i) => i + 1).filter((s) => !done.practisedSizes.includes(s));
+  const far = done.fifty !== null;
   return (
     <View style={[styles.finished, { backgroundColor: c.panel }]}>
-      <Text style={{ color: c.ink, fontSize: 34, fontWeight: '800' }}>{Math.floor(done.fifty * 1000) / 10}%</Text>
+      <Text style={{ color: c.ink, fontSize: 34, fontWeight: '800' }}>{percent(far ? done.fifty : done.bigger)}</Text>
       <Text style={[styles.body, { color: c.ink }]}>
-        best moves chosen in 500 random positions with 50 discs, a size it never saw.
+        best moves chosen in 500 random positions with {far ? 50 : BIGGER} discs, a size it never saw.
+        {far ? '' : ` ${BIGGER} discs is the most this model is marked on.`}
       </Text>
       <Text style={[styles.body, { color: c.soft }]}>
-        It took {done.attempts} attempts and {done.practised.toLocaleString()} practice moves.
-        {untouched.length > 0 && ` It never practised ${untouched.join(', ')} discs. The rule it found on smaller puzzles simply worked.`}
+        The {MODELS[model].name.toLowerCase()} took {done.attempts} attempts and {done.practised.toLocaleString()} practice moves.
+        {untouched.length > 0 && ` It never practised ${untouched.join(', ')} discs.${model === 'reader' ? ' The rule it found on smaller puzzles simply worked.' : ''}`}
       </Text>
-      <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700', marginTop: 14 }}>Is it a rule or a memory? Test it.</Text>
+    </View>
+  );
+}
+
+// A fresh mixed-up position at any moment, to see how far the model's knowledge reaches.
+function TestIt({ c, tryScrambled }) {
+  return (
+    <View style={styles.block}>
+      <Heading c={c}>Is it a rule or a memory? Test it</Heading>
       <Text style={[styles.body, { color: c.soft }]}>
-        Each tap mixes the discs up in a new way and lets it play. It has never been shown the answer for these positions.
+        Each tap mixes the discs up in a new way and lets it play, at any point in training.
+        Try a size bigger than it has reached, to see whether what it knows carries over.
       </Text>
       <View style={[styles.buttons, { flexWrap: 'wrap' }]}>
         {[3, 4, 5, 6, 7, 8].map((n) => <Button key={n} c={c} main title={`${n} discs`} onPress={() => tryScrambled(n)} />)}
@@ -458,10 +487,36 @@ function Finished({ done, c, tryScrambled }) {
   );
 }
 
+// Shown in place of the pictures for models that have no picture yet.
+function AboutModel({ model, c }) {
+  return (
+    <View style={styles.block}>
+      <Heading c={c}>The model: {MODELS[model].name.toLowerCase()}</Heading>
+      <Text style={[styles.body, { color: c.soft }]}>{MODELS[model].about}</Text>
+    </View>
+  );
+}
+
 function Settings({ t, c }) {
   const [draft, setDraft] = useState(DEFAULTS);
   return (
     <View style={styles.block}>
+      <Heading c={c}>Choose the model</Heading>
+      <Text style={[styles.body, { color: c.soft }]}>
+        All three are taught in exactly the same way. Train each one, test it on mixed-up positions, and compare the runs below.
+      </Text>
+      <View accessibilityRole="radiogroup" style={{ gap: 8, marginTop: 10, marginBottom: 26 }}>
+        {Object.entries(MODELS).map(([key, m]) => {
+          const on = draft.model === key;
+          return (
+            <Pressable key={key} onPress={() => setDraft((d) => ({ ...d, model: key }))} role="radio" aria-checked={on}
+              style={{ borderRadius: 12, borderWidth: 2, borderColor: on ? c.accent : c.line, backgroundColor: on ? c.panel : 'transparent', padding: 12 }}>
+              <Text style={{ color: c.ink, fontSize: 16, fontWeight: '800' }}>{m.name}{on ? '  ✓' : ''}</Text>
+              <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 2 }}>{m.about}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
       <Heading c={c}>Change how it learns</Heading>
       <Text style={[styles.body, { color: c.soft }]}>
         These are the hyperparameters: choices you make before training. Change one at a time, train again, and compare.
@@ -492,9 +547,9 @@ function Settings({ t, c }) {
             const most = Math.max(...t.runs.map((x) => x.attempts));
             return (
               <View key={i} style={{ marginTop: 12 }}>
-                <Text style={{ color: c.ink, fontSize: 15 }}>Run {i + 1}, start {r.seed}: {changed.join(', ') || 'standard settings'}</Text>
+                <Text style={{ color: c.ink, fontSize: 15 }}>Run {i + 1}, start {r.seed}: {MODELS[r.settings.model].name}, {changed.join(', ') || 'standard settings'}</Text>
                 <View style={{ height: 12, borderRadius: 6, marginVertical: 5, backgroundColor: r.reached ? c.circles : c.best, width: `${r.attempts / most * 100}%` }} />
-                <Text style={{ color: c.soft, fontSize: 14 }}>{r.reached ? `Stopped after ${r.attempts} attempts, still on ${r.reached} ${r.reached === 1 ? 'disc' : 'discs'}` : `Finished in ${r.attempts} attempts, ${Math.floor(r.fifty * 1000) / 10}% best moves on 50 discs`}</Text>
+                <Text style={{ color: c.soft, fontSize: 14 }}>{r.reached ? `Stopped after ${r.attempts} attempts, still on ${r.reached} ${r.reached === 1 ? 'disc' : 'discs'}` : `Finished 1 to 8 discs in ${r.attempts} attempts`}. Best move on {BIGGER} discs: {percent(r.bigger)}</Text>
               </View>
             );
           })}
@@ -577,8 +632,8 @@ function Screen() {
           </Pressable>
         </View>
 
-        {view.done && <Finished done={view.done} c={c} tryScrambled={actions.tryScrambled} />}
-        {view.kind === 'attempt' && <Inside view={view} c={c} width={width} />}
+        {view.done && <Finished done={view.done} c={c} model={view.model} />}
+        {view.kind === 'attempt' && (view.model === 'reader' ? <Inside view={view} c={c} width={width} /> : <AboutModel model={view.model} c={c} />)}
         {view.kind === 'attempt' && view.round.before && (
           <Weights now={view.round.before} e={view.last && view.last.glow ? view.last : null} K={view.notes} c={c} width={width} title="What it knows so far">
             These are its weights. One table per peg: if the disc it is reading is on that peg, each row (the note it holds) points
@@ -587,6 +642,7 @@ function Screen() {
         )}
         {view.kind === 'practice' && <Notebook view={view} c={c} />}
         {view.kind === 'study' && <Study view={view} c={c} width={width} />}
+        <TestIt c={c} tryScrambled={actions.tryScrambled} />
         <History history={t.history} c={c} replay={actions.replay} />
         <Settings t={actions} c={c} />
       </ScrollView>

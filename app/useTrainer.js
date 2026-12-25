@@ -7,9 +7,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Learner } from './core/learner';
 import { hanoi, fewestMoves } from './core/hanoi';
+import { MODELS } from './core/models';
 
 export const LAST_SIZE = 8;
-export const DEFAULTS = { rate: 0.01, curiosity: 0.1, practiceMoves: 120, notes: 16 };
+export const DEFAULTS = { model: 'reader', rate: 0.01, curiosity: 0.1, practiceMoves: 120, notes: 16 };
+export const BIGGER = 10; // every model is marked on random positions of this size, which none of them practises
 // Milliseconds per step, slowest to fastest.
 export const SPEEDS = [1600, 900, 450, 200, 80, 25, 4];
 export const MAX_ATTEMPTS = 300; // a run that has not finished by then is stopped
@@ -71,7 +73,7 @@ export function useTrainer() {
       outcome: kind === 'attempt' && i === steps ? round.outcome : null,
       fewest: fewestMoves(round.events[0].position),
       done: b.done && !b.done.gaveUp ? b.done : null, gaveUp: b.done && b.done.gaveUp ? b.done : null, ended: !!b.done && atEnd, atStart: !b.test && b.r === 0 && b.s === 0 && i === 0,
-      practised: b.learner.totalMoves, notes: b.settings.notes,
+      practised: b.learner.totalMoves, notes: b.settings.notes, model: b.settings.model,
     });
     b.jump = false;
   }, []);
@@ -93,11 +95,11 @@ export function useTrainer() {
     const b = box.current;
     clearTimeout(b.timer);
     if (b.learner && !b.done && b.rounds.length > 5) { // keep a note of runs that were given up on
-      const given = { attempts: b.rounds.length, reached: b.rounds[b.rounds.length - 1].size, settings: b.settings, seed: b.seed };
+      const given = { attempts: b.rounds.length, reached: b.rounds[b.rounds.length - 1].size, bigger: challenge(b.learner, BIGGER), settings: b.settings, seed: b.seed };
       setRuns((r) => [...r, given]);
     }
     Object.assign(b, {
-      learner: new Learner(hanoi, { ...settings, seed }), settings, seed,
+      learner: new Learner(hanoi, { ...settings, seed, createNetwork: (p, random) => MODELS[settings.model].create(p, random, settings) }), settings, seed,
       runId: (b.runId || 0) + 1, rounds: [], r: 0, s: 0, i: 0, done: null, test: null, jump: true,
     });
     setHistory([]);
@@ -138,7 +140,7 @@ export function useTrainer() {
     if (b.r === b.rounds.length - 1) {
       if (b.done) return null;
       if (b.rounds.length >= MAX_ATTEMPTS && !round.mastered) {
-        b.done = { gaveUp: true, attempts: b.rounds.length, reached: round.size };
+        b.done = { gaveUp: true, attempts: b.rounds.length, reached: round.size, bigger: challenge(b.learner, BIGGER) };
         setRuns((r) => [...r, { ...b.done, settings: b.settings, seed: b.seed }]);
         return null;
       }
@@ -146,7 +148,8 @@ export function useTrainer() {
         b.done = {
           attempts: b.rounds.length, practised: b.learner.totalMoves,
           practisedSizes: Object.keys(b.learner.books).map(Number),
-          fifty: challenge(b.learner, 50),
+          bigger: challenge(b.learner, BIGGER),
+          fifty: MODELS[b.settings.model].largest >= 50 ? challenge(b.learner, 50) : null,
         };
         setRuns((r) => [...r, { ...b.done, settings: b.settings, seed: b.seed }]);
         return null;

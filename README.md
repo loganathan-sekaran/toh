@@ -28,6 +28,24 @@ Practice is normally only needed up to 4 discs, and sizes 5 to 8 usually work at
 try. The Python version gave the same picture on 24 random starts (all 24 reached 8 discs
 and were perfect at 50). The tests also check 100 discs.
 
+### Memoriser versus rule-finder
+
+The app lets you swap the model while everything else stays the same (`app/core/models.js`):
+
+| Model | What it keeps | After 150 attempts (6 random starts) | Best move on 10 discs |
+| --- | --- | --- | --- |
+| Note reader | a rule, in 16 notes | mastered all 8 discs, in 30 to 62 attempts | 100% |
+| Lookup table | the best move for each exact position studied | mastered 6 discs, after about 16,000 practice moves | 15% to 17%, which is what guessing scores |
+| Dense network (one hidden layer of 32 units) | weights tied to disc slots | mastered 4 discs, stuck on 5 | 30% to 36% |
+
+The dense network is a plain one in the spirit of the original DQN, which has more layers
+and a different input. Widening it to 128 or 512 hidden units got it one disc further with
+the same score on 10 discs.
+
+The lookup table does learn every size it practises, but each extra disc triples the
+positions it has to study, and it knows nothing about a position it has not seen. This
+comparison is in the JavaScript app only.
+
 Things to know:
 
 - The network is a very small recurrent model with a discrete memory. A GRU with a
