@@ -59,6 +59,32 @@ To add a puzzle: write its rules in `app/core/` (see `river.js`, about 40 lines)
 `app/games.js`, and draw it in `app/boards.js`. The river crossing is in the JavaScript app
 only.
 
+### A second lesson: reading handwritten digits
+
+The app's "Digits" tab is the first lesson that is not a puzzle. Three models learn to read
+8x8 pixel digits from labelled examples (supervised learning, where the puzzles are
+reinforcement learning). You see the filters take shape, where they fire on each picture,
+and how the score on unseen pictures climbs. You can look back at any earlier moment of
+training, draw your own digit, and make a single correction from one picture.
+
+After 600 corrections from 1,200 pictures, over 8 random starts:
+
+| Model | Unseen pictures | Same pictures moved one pixel | Numbers it keeps |
+| --- | --- | --- | --- |
+| Convolutional network (6 filters) | 92% to 97% | 44% to 64% | 610 |
+| Dense network (24 hidden units) | 93% to 96% | 32% to 44% | 1,810 |
+| Nearest example (pure memory) | 99% | 67% | about 76,800 |
+
+Memory is the most accurate here, at over a hundred times the size. Every model drops
+sharply when the picture moves by a single pixel, unless training pictures are nudged at
+random (a switch in the app). With that on and 2,000 corrections, the convolutional network
+scores 91% to 96% unseen and 88% to 93% moved, the dense network 84% to 90% and 83% to 89%,
+and the memory 95% to 97% and 95% to 96% while filling its limit of 2,000 pictures.
+
+The pictures are the UCI "Optical Recognition of
+Handwritten Digits" test set (E. Alpaydin, C. Kaynak), CC BY 4.0, as shipped with
+scikit-learn. 1,600 of them are packed into `app/core/digits-data.json`.
+
 Things to know:
 
 - The network is a very small recurrent model with a discrete memory. A GRU with a

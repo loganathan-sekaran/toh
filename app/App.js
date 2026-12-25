@@ -1,25 +1,14 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, View,
-  useColorScheme, useWindowDimensions,
-} from 'react-native';
+import { memo, useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { BOARDS } from './boards';
 import { GAMES } from './games';
 import { MODELS } from './core/models';
 import { DEFAULTS, SPEEDS, useTrainer } from './useTrainer';
+import { Button, Choices, Heading, Slider, percent, styles, useTheme } from './ui';
+import { DigitsLesson } from './DigitsLesson';
 
-const LIGHT = {
-  page: '#ffffff', ink: '#12282c', soft: '#51666a', line: '#d5dfe0', panel: '#eef4f4',
-  board: '#0e5a5e', wood: '#e9c79a', onBoard: '#ffffff', accent: '#0e5a5e', onAccent: '#ffffff',
-  best: '#1f8a5b', long: '#c98a00', slips: '#d0662a', circles: '#c03a3a',
-};
-const DARK = {
-  page: '#0b1a1c', ink: '#eaf3f3', soft: '#9db2b5', line: '#27393c', panel: '#14282b',
-  board: '#0c4a4e', wood: '#d3ae7e', onBoard: '#ffffff', accent: '#7fd6cf', onAccent: '#06201f',
-  best: '#4fc48d', long: '#e8b339', slips: '#ee8a50', circles: '#ee6f6f',
-};
 const OUTCOMES = {
   best: 'Solved in the fewest moves', long: 'Solved, but took extra moves',
   slips: 'Solved, with illegal tries on the way', circles: 'Failed: went in circles',
@@ -36,65 +25,6 @@ const SETTINGS = [
     help: 'Note reader only. How many different notes it can hold while reading a position. Too few and there is no room for the rule.' },
 ];
 const show = (s, v) => (s.percent ? `${Math.round(v * 100)}%` : String(v));
-
-// On the web the page may be told to be light or dark by its host.
-function useTheme() {
-  const system = useColorScheme();
-  const [forced, setForced] = useState(null);
-  useEffect(() => {
-    if (Platform.OS !== 'web') return undefined;
-    const root = document.documentElement;
-    const read = () => setForced(root.dataset.theme || null);
-    read();
-    const watch = new MutationObserver(read);
-    watch.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-    return () => watch.disconnect();
-  }, []);
-  const dark = (forced || system) === 'dark';
-  return { dark, c: dark ? DARK : LIGHT };
-}
-
-function Slider({ value, count, onChange, c, label, text }) {
-  const width = useRef(1), latest = useRef(onChange);
-  latest.current = onChange;
-  const responder = useMemo(() => {
-    const set = (e) => latest.current(Math.max(0, Math.min(count - 1, Math.round((e.nativeEvent.locationX - 14) / (width.current - 28) * (count - 1)))));
-    return PanResponder.create({
-      onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: () => true,
-      onPanResponderTerminationRequest: () => false, onPanResponderGrant: set, onPanResponderMove: set,
-    });
-  }, [count]);
-  const step = (by) => onChange(Math.max(0, Math.min(count - 1, value + by)));
-  const web = Platform.OS === 'web' ? {
-    tabIndex: 0,
-    onKeyDown: (e) => { const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (by) { e.preventDefault(); step(by); } },
-  } : {};
-  return (
-    <View {...responder.panHandlers} {...web} accessible role="slider" aria-label={label}
-      aria-valuemin={0} aria-valuemax={count - 1} aria-valuenow={value} aria-valuetext={text}
-      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-      onAccessibilityAction={(e) => step(e.nativeEvent.actionName === 'increment' ? 1 : -1)}
-      onLayout={(e) => { width.current = e.nativeEvent.layout.width; }} style={styles.slider}>
-      <View pointerEvents="none" style={{ marginHorizontal: 14 }}>
-        <View style={{ height: 6, borderRadius: 3, backgroundColor: c.line }} />
-        <View style={{ position: 'absolute', height: 6, borderRadius: 3, backgroundColor: c.accent, width: `${value / (count - 1) * 100}%` }} />
-        <View style={{ position: 'absolute', left: `${value / (count - 1) * 100}%`, marginLeft: -13, top: -10, width: 26, height: 26,
-          borderRadius: 13, backgroundColor: c.accent, borderWidth: 3, borderColor: c.page }} />
-      </View>
-    </View>
-  );
-}
-
-function Button({ title, onPress, c, main, disabled, grow }) {
-  return (
-    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button"
-      style={({ pressed }) => [styles.button, grow && { flex: 1 }, { backgroundColor: main ? c.accent : c.panel, opacity: disabled ? 0.45 : pressed ? 0.75 : 1 }]}>
-      <Text style={{ color: main ? c.onAccent : c.ink, fontSize: 16, fontWeight: '700' }}>{title}</Text>
-    </Pressable>
-  );
-}
-
-const Heading = ({ children, c }) => <Text accessibilityRole="header" style={[styles.heading, { color: c.ink }]}>{children}</Text>;
 
 const STAGES = { attempt: 'Try', practice: 'Practise', study: 'Study' };
 
@@ -390,8 +320,6 @@ const History = memo(({ history, c, replay, game }) => {
   );
 }, (a, b) => a.history === b.history && a.c === b.c && a.game === b.game);
 
-const percent = (share) => `${Math.floor(share * 1000) / 10}%`;
-
 function Finished({ done, c, model, game }) {
   const untouched = game.sizes.filter((s) => !done.practisedSizes.includes(s));
   const size = done.far !== null ? game.far : game.bigger, score = done.far !== null ? done.far : done.bigger;
@@ -453,34 +381,12 @@ function Settings({ t, c }) {
   return (
     <View style={styles.block}>
       <Heading c={c}>Choose the puzzle</Heading>
-      <View accessibilityRole="radiogroup" style={{ gap: 8, marginTop: 10, marginBottom: 26 }}>
-        {Object.entries(GAMES).map(([key, g]) => {
-          const on = draft.game === key;
-          return (
-            <Pressable key={key} onPress={() => setDraft((d) => ({ ...d, game: key }))} role="radio" aria-checked={on}
-              style={{ borderRadius: 12, borderWidth: 2, borderColor: on ? c.accent : c.line, backgroundColor: on ? c.panel : 'transparent', padding: 12 }}>
-              <Text style={{ color: c.ink, fontSize: 16, fontWeight: '800' }}>{g.name}{on ? '  ✓' : ''}</Text>
-              <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 2 }}>{g.about}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <Choices options={GAMES} value={draft.game} onChange={(game) => setDraft((d) => ({ ...d, game }))} c={c} />
       <Heading c={c}>Choose the model</Heading>
       <Text style={[styles.body, { color: c.soft }]}>
         All three are taught in exactly the same way. Train each one, test it on mixed-up positions, and compare the runs below.
       </Text>
-      <View accessibilityRole="radiogroup" style={{ gap: 8, marginTop: 10, marginBottom: 26 }}>
-        {Object.entries(MODELS).map(([key, m]) => {
-          const on = draft.model === key;
-          return (
-            <Pressable key={key} onPress={() => setDraft((d) => ({ ...d, model: key }))} role="radio" aria-checked={on}
-              style={{ borderRadius: 12, borderWidth: 2, borderColor: on ? c.accent : c.line, backgroundColor: on ? c.panel : 'transparent', padding: 12 }}>
-              <Text style={{ color: c.ink, fontSize: 16, fontWeight: '800' }}>{m.name}{on ? '  ✓' : ''}</Text>
-              <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 2 }}>{m.about}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <Choices options={MODELS} value={draft.model} onChange={(model) => setDraft((d) => ({ ...d, model }))} c={c} />
       <Heading c={c}>Change how it learns</Heading>
       <Text style={[styles.body, { color: c.soft }]}>
         These are the hyperparameters: choices you make before training. Change one at a time, train again, and compare.
@@ -523,11 +429,9 @@ function Settings({ t, c }) {
   );
 }
 
-function Screen() {
-  const { dark, c } = useTheme();
+function PuzzleLesson({ c, width, bottom, active }) {
   const t = useTrainer();
-  const window = useWindowDimensions(), insets = useSafeAreaInsets();
-  const width = Math.min(window.width, 720);
+  useEffect(() => { if (!active) t.setPlaying(false); }, [active]); // don't run unseen
   const { view } = t;
   const game = view && GAMES[view.game], Board = view && BOARDS[view.game];
   const scroller = useRef(null);
@@ -538,9 +442,7 @@ function Screen() {
   const ended = view.ended;
   const stages = view.test || view.round.mastered ? ['attempt'] : ['attempt', 'practice', 'study'];
   return (
-    <View style={{ flex: 1, backgroundColor: c.page, paddingTop: insets.top }}>
-      <StatusBar style={dark ? 'light' : 'dark'} />
-      <ScrollView ref={scroller} contentContainerStyle={{ width, alignSelf: 'center', paddingBottom: insets.bottom + 40 }}>
+      <ScrollView ref={scroller} contentContainerStyle={{ width, alignSelf: 'center', paddingBottom: bottom + 40 }}>
         <View style={styles.header}>
           <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 28, lineHeight: 32, fontWeight: '800' }}>{game.heading}</Text>
           {game.sizes.length > 1 && <View style={styles.ladder}>
@@ -611,35 +513,35 @@ function Screen() {
         <History history={t.history} c={c} replay={actions.replay} game={game} />
         <Settings t={actions} c={c} />
       </ScrollView>
+  );
+}
+
+const LESSONS = { puzzles: 'Puzzles', digits: 'Digits' };
+
+function Lessons() {
+  const { dark, c } = useTheme();
+  const window = useWindowDimensions(), insets = useSafeAreaInsets();
+  const width = Math.min(window.width, 720);
+  const [lesson, setLesson] = useState('puzzles');
+  const shared = { c, width, bottom: insets.bottom };
+  return (
+    <View style={{ flex: 1, backgroundColor: c.page, paddingTop: insets.top }}>
+      <StatusBar style={dark ? 'light' : 'dark'} />
+      <View accessibilityRole="tablist" style={{ flexDirection: 'row', width, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 10, gap: 8 }}>
+        {Object.entries(LESSONS).map(([key, name]) => (
+          <Pressable key={key} onPress={() => setLesson(key)} role="tab" aria-selected={lesson === key}
+            style={{ flex: 1, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: lesson === key ? c.accent : c.panel }}>
+            <Text style={{ color: lesson === key ? c.onAccent : c.ink, fontSize: 16, fontWeight: '700' }}>{name}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {/* Both lessons stay alive, so switching does not lose a run. The hidden one is paused. */}
+      <View style={{ flex: 1, display: lesson === 'puzzles' ? 'flex' : 'none' }}><PuzzleLesson {...shared} active={lesson === 'puzzles'} /></View>
+      <View style={{ flex: 1, display: lesson === 'digits' ? 'flex' : 'none' }}><DigitsLesson {...shared} active={lesson === 'digits'} /></View>
     </View>
   );
 }
 
 export default function App() {
-  return <SafeAreaProvider><Screen /></SafeAreaProvider>;
+  return <SafeAreaProvider><Lessons /></SafeAreaProvider>;
 }
-
-const styles = StyleSheet.create({
-  header: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 14 },
-  ladder: { flexDirection: 'row', gap: 6, marginTop: 12 },
-  rung: { flex: 1, height: 34, borderRadius: 8, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  block: { paddingHorizontal: 16, paddingTop: 18 },
-  body: { fontSize: 16, lineHeight: 23, marginTop: 4 },
-  heading: { fontSize: 20, lineHeight: 26, fontWeight: '800' },
-  between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 6 },
-  buttons: { flexDirection: 'row', gap: 8, marginTop: 10 },
-  button: { minHeight: 48, borderRadius: 12, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
-  slider: { height: 44, justifyContent: 'center', touchAction: 'pan-y', cursor: 'pointer' },
-  check: { flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 10 },
-  tick: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  notes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  note: { borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, minWidth: 84 },
-  row: { flexDirection: 'row', borderTopWidth: 1, paddingVertical: 8, marginTop: 8 },
-  attempts: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  attempt: { minWidth: 40, height: 40, borderRadius: 8, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
-  key: { gap: 6, marginTop: 12 },
-  keyItem: { flexDirection: 'row', alignItems: 'center' },
-  stages: { flexDirection: 'row', gap: 6, marginTop: 8 },
-  stage: { borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5 },
-  finished: { marginHorizontal: 16, marginTop: 18, padding: 16, borderRadius: 14 },
-});

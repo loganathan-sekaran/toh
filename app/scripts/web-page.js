@@ -14,7 +14,7 @@ fs.writeFileSync(path.join(page, 'index.html'), `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <title>Watch it learn</title>
-<meta name="claude:search" content="A small model learns a puzzle live in the browser by reinforcement learning: the Tower of Hanoi from 1 to 8 discs, or the farmer, wolf, goat and cabbage river crossing. Watch every attempt, practice move and correction step by step on a teal board, forwards or backwards. Choose between a rule-finding network, a dense network and a lookup table, change hyperparameters such as learning rate and curiosity, and compare runs. An AI learning playground.">
+<meta name="claude:search" content="Small models learn live in the browser while you watch. In Puzzles, a model learns the Tower of Hanoi or the farmer, wolf, goat and cabbage river crossing by reinforcement learning, step by step, forwards or backwards. In Digits, a convolutional network, a dense network or a nearest-example memory learns to read handwritten digits, showing its filters and feature maps, with a drawing pad. Change models and hyperparameters and compare runs. An AI learning playground.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1a1c);--ink:light-dark(#12282c,#eaf3f3)}
