@@ -72,7 +72,7 @@ export function useTrainer() {
       outcome: kind === 'attempt' && i === steps ? round.outcome : null,
       fewest: b.game.fewest(round.events[0].position), game: b.settings.game,
       done: b.done && !b.done.gaveUp ? b.done : null, gaveUp: b.done && b.done.gaveUp ? b.done : null, ended: !!b.done && atEnd, atStart: !b.test && b.r === 0 && b.s === 0 && i === 0,
-      practised: b.learner.totalMoves, notes: b.settings.notes, model: b.settings.model,
+      practised: b.learner.totalMoves, notes: b.settings.notes, model: b.settings.model, settings: b.settings,
     });
     b.jump = false;
   }, []);

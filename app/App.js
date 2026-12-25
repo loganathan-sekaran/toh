@@ -8,6 +8,8 @@ import { MODELS } from './core/models';
 import { DEFAULTS, SPEEDS, useTrainer } from './useTrainer';
 import { Button, Choices, Heading, Slider, percent, styles, useTheme } from './ui';
 import { DigitsLesson } from './DigitsLesson';
+import { DesignNotes } from './DesignNotes';
+import { DESIGN_NOTES } from './design-notes';
 
 const OUTCOMES = {
   best: 'Solved in the fewest moves', long: 'Solved, but took extra moves',
@@ -378,6 +380,8 @@ function AboutModel({ model, c }) {
 
 function Settings({ t, c }) {
   const [draft, setDraft] = useState(DEFAULTS);
+  // A run started elsewhere (a "try it" button) shows its settings here too.
+  useEffect(() => { setDraft(t.view.settings); }, [t.view.runId]);
   return (
     <View style={styles.block}>
       <Heading c={c}>Choose the puzzle</Heading>
@@ -511,6 +515,8 @@ function PuzzleLesson({ c, width, bottom, active }) {
         {view.kind === 'study' && <Study view={view} c={c} width={width} />}
         <TestIt c={c} tryScrambled={actions.tryScrambled} game={game} />
         <History history={t.history} c={c} replay={actions.replay} game={game} />
+        <DesignNotes notes={DESIGN_NOTES[view.game]} c={c} subject={game.name === 'Tower of Hanoi' ? 'the Tower of Hanoi learner' : `the ${game.name.toLowerCase()}`}
+          onTry={(change) => actions.start({ ...DEFAULTS, game: view.game, ...change }, t.seed)} />
         <Settings t={actions} c={c} />
       </ScrollView>
   );

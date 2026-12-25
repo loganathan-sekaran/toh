@@ -1,9 +1,11 @@
 // Lesson: a model learns to read handwritten digits, and you watch what it looks at.
-import { memo, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, ScrollView, Text, View } from 'react-native';
 import { MODELS } from './core/digits';
 import { BATCH, DEFAULTS, MOVED, SPEEDS, UNSEEN, useDigits } from './useDigits';
 import { Button, Choices, Heading, Slider, percent, styles } from './ui';
+import { DesignNotes } from './DesignNotes';
+import { DESIGN_NOTES } from './design-notes';
 
 const ORANGE = '#ef8a2b';
 const SPEED_NAMES = ['1 a second', '2 a second', '5 a second', '15 a second', '50 a second', '200 a second'];
@@ -174,6 +176,8 @@ function Pad({ c, paint, size }) {
 
 function Settings({ t, c }) {
   const [draft, setDraft] = useState(DEFAULTS);
+  // A run started elsewhere (a "try it" button) shows its settings here too.
+  useEffect(() => { setDraft(t.view.settings); }, [t.view.runId]);
   const { marks, settings } = t.view, last = marks[marks.length - 1];
   const runs = last.step >= 50 ? [...t.runs, { ...last, steps: last.step, settings, current: true }] : t.runs;
   return (
@@ -237,10 +241,11 @@ function verdict({ example, taught, settings, notice }) {
 
 export function DigitsLesson({ c, width, bottom, active }) {
   const t = useDigits(active), { view } = t;
+  const scroller = useRef(null);
   if (!view) return <View style={{ flex: 1 }} />;
   const { example } = view, picture = Math.min(168, width * 0.42), right = example.label === null || example.says === example.label;
   return (
-    <ScrollView contentContainerStyle={{ width, alignSelf: 'center', paddingBottom: bottom + 40 }}>
+    <ScrollView ref={scroller} contentContainerStyle={{ width, alignSelf: 'center', paddingBottom: bottom + 40 }}>
       <View style={styles.header}>
         <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 28, lineHeight: 32, fontWeight: '800' }}>Watch it learn to read digits</Text>
       </View>
@@ -307,6 +312,7 @@ export function DigitsLesson({ c, width, bottom, active }) {
         </Text>
       </View>
 
+      <DesignNotes notes={DESIGN_NOTES.digits} c={c} subject="the digits lesson" onTry={(change) => { t.start({ ...DEFAULTS, ...change }); scroller.current && scroller.current.scrollTo({ y: 0, animated: true }); }} />
       <Settings t={t} c={c} />
       <Text style={{ color: c.soft, fontSize: 13, lineHeight: 18, paddingHorizontal: 16, marginTop: 24 }}>
         Digit pictures: Optical Recognition of Handwritten Digits (E. Alpaydin, C. Kaynak), UCI Machine Learning Repository, CC BY 4.0.

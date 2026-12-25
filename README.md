@@ -85,6 +85,14 @@ The pictures are the UCI "Optical Recognition of
 Handwritten Digits" test set (E. Alpaydin, C. Kaynak), CC BY 4.0, as shipped with
 scikit-learn. 1,600 of them are packed into `app/core/digits-data.json`.
 
+### The reasoning behind each example
+
+Every example in the app has a "Why it is built this way" guide: the questions that came
+up, what was tried, what was measured, and what was decided, for the choice of network and
+for each hyperparameter. Most steps have a button that starts a run with that one setting
+changed. The same text is in [`docs/DESIGN_NOTES.md`](docs/DESIGN_NOTES.md), and the numbers
+can be re-measured with `app/scripts/measure-hanoi.js` and `app/scripts/measure-digits.js`.
+
 Things to know:
 
 - The network is a very small recurrent model with a discrete memory. A GRU with a
