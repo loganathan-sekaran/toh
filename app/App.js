@@ -38,7 +38,7 @@ const STAGES = { attempt: 'Try', practice: 'Practise', study: 'Study' };
 
 function whatHappened(view) {
   const { last, outcome, size, kind, round, step } = view, game = GAMES[view.game];
-  if (view.ended && view.gaveUp) return `Stopped after ${view.gaveUp.attempts} attempts without getting past ${game.sizeLabel(view.gaveUp.reached)}. Try other settings in Setup.`;
+  if (view.ended && view.gaveUp) return `Stopped after ${view.gaveUp.attempts} attempts without getting past ${game.sizeLabel(view.gaveUp.reached)}. Try other settings in Design.`;
   if (view.ended) return `Finished. ${game.allDone}`;
   if (kind === 'study') {
     return ['Study time. The board shows a position it has practised.', 'Comparing its own choice with what practice showed.',
@@ -568,10 +568,12 @@ function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack, sound,
     { key: 'design', label: 'Design', render: () => (
       <>
         <Segments options={{ settings: 'Settings', why: 'Why this design' }} value={design} onChange={setDesign} c={c} />
-        {design === 'settings' ? <Settings t={actions} c={c} /> : (
+        {/* both stay alive, so sliders you have moved and the step you opened are kept */}
+        <View style={{ display: design === 'settings' ? 'flex' : 'none' }}><Settings t={actions} c={c} /></View>
+        <View style={{ display: design === 'why' ? 'flex' : 'none' }}>
           <DesignNotes key={view.game} notes={DESIGN_NOTES[view.game]} c={c} subject={game.name === 'Tower of Hanoi' ? 'the Tower of Hanoi learner' : `the ${game.name.toLowerCase()}`}
             onTry={(change) => actions.start({ ...DEFAULTS, game: view.game, ...change }, t.seed)} />
-        )}
+        </View>
       </>
     ) },
   ];

@@ -43,7 +43,9 @@ last 60 keep their moves but drop the practice and study details, to save memory
   (`evaluate` and `diagnose` in `core/digits.js`). For puzzles: attempts solved, solved
   in the fewest moves, and agreement with practice.
 - `assets/lessons/*.png`, `scripts/make_pictures.py`: the lesson pictures and the Blender
-  script that renders them (`Blender -b --factory-startup -P scripts/make_pictures.py -- out`).
+  script that renders them (`Blender -b --factory-startup -P scripts/make_pictures.py -- out`),
+  followed by `python3 scripts/trim_pictures.py out` (needs Pillow) to crop and size them
+  and to make the icon files.
 - `ui.js`: buttons, sliders, colours and styles shared by the lessons.
 - `games.js`: everything else the app needs to know about a puzzle (sizes, the words for
   its moves, how to mark it). Add a puzzle here.

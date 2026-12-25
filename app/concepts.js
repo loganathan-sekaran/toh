@@ -234,13 +234,13 @@ const BASICS = [
 const NETWORKS = [
   {
     term: 'Why there are different networks',
-    say: 'Every network is a chain of simple steps with weights. What differs is how the steps are wired together. The wiring is chosen to match the shape of the data: a table of numbers, a picture, a sentence.',
+    say: 'Every network is a chain of simple steps with weights. What differs is how the steps are wired together, and the wiring is chosen to match the shape of the data. Some names describe the wiring. Others, like autoencoder, describe the job a network is trained to do.',
     picture: { kind: 'flow', boxes: ['numbers', 'pictures', 'sequences', 'choices'], note: 'match the network to the data' },
     see: 'The lessons on the home screen each use a different kind.',
   },
   {
     term: 'Dense network',
-    say: 'In a dense network every input is connected to every unit. It makes no assumption about the data, so it suits plain rows of numbers, such as the size and age of a house. It is the usual first thing to try.',
+    say: 'In a dense network every input is connected to every unit. It assumes nothing about how the inputs are laid out, so it suits plain rows of numbers, such as the size and age of a house. It is the usual first thing to try.',
     picture: { kind: 'flow', boxes: ['inputs', 'units', 'units', 'answer'], note: 'everything connects to everything' },
     see: 'Tower of Hanoi and Handwritten digits both let you pick a dense network.',
   },
@@ -252,7 +252,7 @@ const NETWORKS = [
   },
   {
     term: 'Recurrent network',
-    say: 'A recurrent network reads its input one piece at a time and carries a memory along. The same weights are used at every step, so the input can be any length. Choose it for sequences: text, sound, or moves in a game.',
+    say: 'A recurrent network reads its input one piece at a time and carries a memory along. The same weights are used at every step, so the input can be any length. Choose it for sequences: sound, moves in a game, or short pieces of text.',
     picture: { kind: 'flow', boxes: ['read', 'remember', 'read', 'remember', 'answer'], note: 'one piece at a time, with a memory' },
     see: 'Tower of Hanoi: the note reader is a small recurrent network.',
   },
@@ -282,7 +282,7 @@ const NETWORKS = [
   },
   {
     term: 'How to choose',
-    say: 'Ask what the data looks like. Rows of numbers: dense. Pictures: convolutional. Sequences: recurrent, or a transformer if there is a lot of data. No labels: an autoencoder. Making new things: a generative network. Then measure, and compare with something simpler.',
+    say: 'Ask what the data looks like. Rows of numbers: dense. Pictures: convolutional. Sequences: recurrent, or a transformer if there is a lot of data. Then ask what the job is. Spotting the unusual with no labels: an autoencoder. Making new things: a generative network. Then measure, and compare with something simpler.',
     picture: { kind: 'flow', boxes: ['data shape', 'pick', 'train', 'measure', 'compare'], note: 'choose, then check with measurements' },
     see: 'The Design tab of each lesson shows this checking being done.',
   },

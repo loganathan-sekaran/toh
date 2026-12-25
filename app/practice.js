@@ -240,8 +240,8 @@ DIGITS.push(
     ['4 and 9 were both read correctly', 'Correct answers are on the diagonal, where the row and the column are the same digit.']),
   q('The error, and each correction', 'During healthy training, what happens to the error (loss) and to the accuracy?',
     'The error falls and the accuracy rises', 'Training pushes the error down, and more right answers follow.',
-    ['Both rise', 'A rising error means the corrections are making it worse, for example with steps that are too big.'],
-    ['Both fall', 'Falling accuracy with falling error does not happen in practice: lower error means more belief in the right answers.']),
+    ['Both rise', 'Over a healthy run the error comes down. An error on unseen pictures that keeps rising while training goes on is a sign of memorising.'],
+    ['Both fall', 'From one mark to the next both can dip for a moment, but over a healthy run the error goes down and the accuracy goes up.']),
   (random) => {
     const training = between(random, 93, 97), unseen = training - between(random, 0, 3), moved = between(random, 35, 60);
     return q('Something a little different', `Scores: ${training}% on training pictures, ${unseen}% on unseen ones, ${moved}% when moved one pixel. What should you do?`,
@@ -251,32 +251,32 @@ DIGITS.push(
   },
 );
 
-// "You have this problem: which would you pick?" A fresh problem is drawn each time.
+// "You have this problem: which would you try first?" A fresh problem is drawn each time.
+// Each problem lists its own wrong choices, with the reason each is wrong for that problem.
+const PIXELS = ['Dense network', 'It would treat every pixel as unrelated to its neighbours, and would have to learn each position separately.'];
+const NO_ORDER = ['Recurrent network', 'That reads a sequence in order. A picture has no reading order.'];
+const NOT_NEIGHBOURS = ['Convolutional network', 'Its filters look for patterns among neighbours. The columns of a table are not neighbours in that sense.'];
+const NOT_SEQUENCE = ['Recurrent network', 'The rows of this table are separate cases, not steps of one sequence.'];
+const TABLE = ['Lookup table', 'It can only answer for inputs it has stored exactly, and new ones are never exactly the same.'];
+const LABELLER = ['A network that only labels its input', 'Labelling says what something is. It does not make anything new.'];
+const NEEDS_LABELS = ['A network trained on labelled examples', 'There are no labels to train it on.'];
 const CASES = [
-  ['photos of leaves, to tell healthy from diseased', 'Convolutional network', 'Pictures are a grid where nearby pixels belong together, which is what filters are built for.'],
-  ['X-ray pictures, to find broken bones', 'Convolutional network', 'It is a picture task, so sliding filters that find patterns anywhere are the natural fit.'],
-  ['a table of house sizes, ages and prices, to predict the price', 'Dense network', 'Plain rows of numbers have no grid or order to exploit, so a dense network is the usual start.'],
-  ['a table of customers with age, income and visits, to predict who will leave', 'Dense network', 'It is a table of numbers with no special layout, the home ground of a dense network.'],
-  ['sentences, to tell whether a review is happy or unhappy', 'Recurrent network or transformer', 'Text is a sequence, where order matters and length varies.'],
-  ['recordings of spoken words, to write down what was said', 'Recurrent network or transformer', 'Sound unfolds over time, so it needs a network that reads a sequence.'],
-  ['machine readings with no labels, to notice when something unusual happens', 'Autoencoder', 'It needs no labels: readings it cannot rebuild well are the unusual ones.'],
-  ['thousands of face photos, to create new faces that do not exist', 'Generative network', 'Making new examples is what generative networks are for.'],
+  [['photos of leaves, to tell healthy from diseased', 'Convolutional network', 'Pictures are a grid where nearby pixels belong together, which is what sliding filters are built for.', PIXELS, NO_ORDER, TABLE],
+    ['X-ray pictures, to find broken bones', 'Convolutional network', 'It is a picture task, so filters that find a pattern anywhere are the natural fit.', PIXELS, NO_ORDER, TABLE],
+    ['a table of house sizes, ages and prices, to predict the price', 'Dense network', 'Plain rows of numbers have no grid or order to exploit, so a dense network is the usual start.', NOT_NEIGHBOURS, NOT_SEQUENCE, TABLE],
+    ['a table of customers with age, income and visits, to predict who will leave', 'Dense network', 'It is a table of numbers with no special layout, the home ground of a dense network.', NOT_NEIGHBOURS, NOT_SEQUENCE, TABLE]],
+  [['long recordings of speech, to write down what was said', 'Recurrent network or transformer', 'Speech unfolds over time and varies in length, so it needs a network that reads a sequence.', TABLE, LABELLER],
+    ['sentences in one language, to translate into another', 'Recurrent network or transformer', 'Both the input and the output are sequences of words, where order matters and length varies.', TABLE, LABELLER]],
+  [['machine readings with no labels, to notice when something unusual happens', 'Autoencoder', 'It needs no labels: it learns what normal readings look like, and the ones it cannot rebuild well are the unusual ones.', NEEDS_LABELS, TABLE],
+    ['thousands of face photos, to create new faces that do not exist', 'Generative network', 'Making new examples is what generative networks are trained for.', LABELLER, TABLE]],
 ];
-const KINDS = {
-  'Convolutional network': 'That suits pictures and grids.',
-  'Dense network': 'That suits plain rows of numbers.',
-  'Recurrent network or transformer': 'That suits sequences such as text or sound.',
-  Autoencoder: 'That suits compressing or checking data without labels.',
-  'Generative network': 'That is for making new examples.',
+const chooser = (group) => (random) => {
+  const [problem, right, why, ...wrong] = pick(random, group);
+  return q('How to choose', `You have ${problem}. Which would you try first?`, right, why, ...wrong);
 };
 
 const NETWORKS = [
-  (random) => {
-    const [problem, right, why] = pick(random, CASES);
-    const others = shuffled(Object.keys(KINDS).filter((kind) => kind !== right), random).slice(0, 3);
-    return q('How to choose', `You have ${problem}. Which would you try first?`, right, why,
-      ...others.map((kind) => [kind, `${KINDS[kind]} This problem is a different kind.`]));
-  },
+  ...CASES.map(chooser),
   q('Why there are different networks', 'What is the main difference between kinds of network?',
     'How their steps are wired together', 'The wiring is chosen to match the shape of the data.',
     ['The colour of their output', 'Networks have no colour. They differ in structure.'],
@@ -304,7 +304,7 @@ const NETWORKS = [
   q('Generative networks', 'In a generative adversarial network, what do the two networks do?',
     'One makes fakes and the other tries to catch them', 'Each gets better by trying to beat the other.',
     ['Both label pictures', 'Neither labels. One creates, the other judges real against fake.'],
-    ['One trains and the other rests', 'They train in turn, each against the other.']),
+    ['Both make fakes', 'Only one creates. The other judges real against fake.']),
   q('When not to use a network', 'A puzzle has ten positions and never changes. What is the sensible model?',
     'A lookup table', 'When everything can be remembered, remembering is quickest and simplest.',
     ['The largest network available', 'Extra power costs training time and gains nothing here.'],

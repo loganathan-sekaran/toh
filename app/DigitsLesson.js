@@ -342,16 +342,15 @@ export function DigitsLesson({ c, width, height, bottom, active, onBack, sound, 
     { key: 'design', label: 'Design', render: () => (
       <>
         <Segments options={{ settings: 'Settings', why: 'Why this design' }} value={design} onChange={setDesign} c={c} />
-        {design === 'why' ? (
+        <View style={{ display: design === 'why' ? 'flex' : 'none' }}>
           <DesignNotes notes={DESIGN_NOTES.digits} c={c} subject="the digits lesson" onTry={(change) => { t.start({ ...DEFAULTS, ...change }); setTab('watch'); }} />
-        ) : (
-          <>
-            <Settings t={{ ...t, start: (...a) => { t.start(...a); setTab('watch'); } }} c={c} />
-            <Text style={{ color: c.soft, fontSize: 13, lineHeight: 18, paddingHorizontal: 16, marginTop: 24 }}>
-              Digit pictures: Optical Recognition of Handwritten Digits (E. Alpaydin, C. Kaynak), UCI Machine Learning Repository, CC BY 4.0.
-            </Text>
-          </>
-        )}
+        </View>
+        <View style={{ display: design === 'settings' ? 'flex' : 'none' }}>
+          <Settings t={{ ...t, start: (...a) => { t.start(...a); setTab('watch'); } }} c={c} />
+          <Text style={{ color: c.soft, fontSize: 13, lineHeight: 18, paddingHorizontal: 16, marginTop: 24 }}>
+            Digit pictures: Optical Recognition of Handwritten Digits (E. Alpaydin, C. Kaynak), UCI Machine Learning Repository, CC BY 4.0.
+          </Text>
+        </View>
       </>
     ) },
   ];

@@ -53,8 +53,8 @@ export function useDigits(active) {
   const mark = () => {
     const b = box.current, began = Date.now();
     const report = evaluate(b.model, UNSEEN);
-    // the training score is taken on up to 300 of the pictures it is learning from
-    const own = TRAIN.slice(0, Math.min(b.settings.examples, 300));
+    // the training score is taken on up to 100 of the pictures it is learning from
+    const own = TRAIN.slice(0, Math.min(b.settings.examples, 100));
     b.marks.push({ step: b.step, unseen: report.accuracy, loss: report.loss, confusion: report.confusion, training: accuracy(b.model, own),
       moved: accuracy(b.model, MOVED), size: b.model.size(), saved: b.model.save() });
     // A model that is slow to mark is marked less often, so the screen keeps moving.

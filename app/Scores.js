@@ -1,6 +1,6 @@
 // The Scores tab: the numbers that say how well a model is doing, each with what it means.
 import { Text, View } from 'react-native';
-import { diagnose } from './core/digits';
+import { diagnose, puzzleVerdict, GAP } from './core/verdicts';
 import { Heading, percent, styles } from './ui';
 
 const ORANGE = '#ef8a2b';
@@ -22,7 +22,7 @@ function Measure({ name, value, share, colour, c, children }) {
 }
 
 // Values over the course of training, one thin bar per mark.
-function Trend({ values, top, colour, at, c }) {
+function Trend({ values, colour, at, c, top = Math.max(...values, 1e-6) }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 48, gap: values.length > 100 ? 0 : 1, marginTop: 6, backgroundColor: c.panel, borderRadius: 4, overflow: 'hidden' }}>
       {values.map((v, i) => <View key={i} style={{ flex: 1, maxWidth: 10, height: Math.max(2, Math.min(1, v / top) * 48), backgroundColor: colour, opacity: i === at ? 1 : 0.5 }} />)}
@@ -31,7 +31,7 @@ function Trend({ values, top, colour, at, c }) {
 }
 
 function Verdict({ verdict, c }) {
-  const good = verdict.name === 'Healthy';
+  const good = ['Healthy', 'Finished', 'Learning', 'Just starting'].includes(verdict.name);
   return (
     <View style={{ borderLeftWidth: 4, borderColor: good ? c.best : ORANGE, paddingLeft: 10, marginTop: 10 }}>
       <Text style={{ color: c.ink, fontSize: 17, fontWeight: '800' }}>{verdict.name}</Text>
@@ -42,7 +42,10 @@ function Verdict({ verdict, c }) {
 
 // Which digits get taken for which. Rows are the true digit, columns the answer given.
 function Confusion({ table, c, width }) {
-  const cell = Math.floor((width - 32 - 22) / 10), most = Math.max(1, ...table.flat());
+  const cell = Math.floor((width - 32 - 22) / 10);
+  // right answers and mistakes are shaded on their own scales, or a few mistakes would vanish
+  const mostRight = Math.max(1, ...table.map((row, digit) => row[digit]));
+  const mostWrong = Math.max(1, ...table.flatMap((row, truth) => row.filter((_, answer) => answer !== truth)));
   const slips = [];
   table.forEach((row, truth) => row.forEach((count, answer) => { if (truth !== answer && count > 0) slips.push({ truth, answer, count }); }));
   slips.sort((a, b) => b.count - a.count);
@@ -56,9 +59,10 @@ function Confusion({ table, c, width }) {
           <Text style={{ width: 22, color: c.soft, fontSize: 13 }}>{truth}</Text>
           {row.map((count, answer) => (
             <View key={answer} style={{ width: cell, height: Math.min(cell, 26), padding: 1 }}>
-              <View style={{ flex: 1, borderRadius: 3, alignItems: 'center', justifyContent: 'center',
-                backgroundColor: count === 0 ? c.panel : truth === answer ? c.best : ORANGE, opacity: count === 0 ? 1 : 0.35 + 0.65 * count / most }}>
-                {count > 0 && truth !== answer && <Text style={{ color: '#12282c', fontSize: 11, fontWeight: '800' }}>{count}</Text>}
+              <View style={{ flex: 1, borderRadius: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: c.panel, overflow: 'hidden' }}>
+                {count > 0 && <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: truth === answer ? c.best : ORANGE,
+                  opacity: truth === answer ? 0.35 + 0.65 * count / mostRight : 0.45 + 0.55 * count / mostWrong }} />}
+                {count > 0 && truth !== answer && <Text style={{ color: c.ink, fontSize: 12, fontWeight: '800' }}>{count}</Text>}
               </View>
             </View>
           ))}
@@ -74,21 +78,24 @@ function Confusion({ table, c, width }) {
 
 export function DigitScores({ view, c, width }) {
   const { marks, at } = view, now = marks[at], start = marks[0];
-  const gap = Math.round((now.training - now.unseen) * 100);
+  // The verdict reads the average of the last three marks, so it does not flicker.
+  const recent = marks.slice(Math.max(0, at - 2), at + 1), mean = (key) => recent.reduce((sum, m) => sum + m[key], 0) / recent.length;
+  const steady = { training: mean('training'), unseen: mean('unseen'), moved: mean('moved') };
+  const gap = Math.round((steady.training - steady.unseen) * 100);
   return (
     <View style={styles.block}>
       <Heading c={c}>How is it doing?</Heading>
       <Text style={[styles.body, { color: c.soft }]}>
         {view.lookingBack ? `As it was after ${now.step} corrections.` : `After ${now.step} corrections.`} Scores are taken every few corrections, on pictures set aside for the purpose.
       </Text>
-      <Verdict verdict={diagnose(now)} c={c} />
+      <Verdict verdict={diagnose(steady, view.settings)} c={c} />
 
       <Measure name="Accuracy on its training pictures" value={percent(now.training)} share={now.training} colour={c.accent} c={c}>
         The share it gets right of the pictures it is learning from. This says how well it remembers.
       </Measure>
       <Measure name="Accuracy on unseen pictures" value={percent(now.unseen)} share={now.unseen} colour={c.best} c={c}>
         The share it gets right of {300} pictures it has never trained on. This is the one that counts. Guessing would score 10%.
-        {gap > 2 ? ` It is ${gap} points below the training score. A big gap means it is memorising.` : ' It is close to the training score, which is what you want.'}
+        {gap > GAP * 100 ? ` Lately it is ${gap} points below the training score. A gap like that means it is memorising some pictures.` : ' It is close to the training score, which is what you want.'}
       </Measure>
       <Measure name="Accuracy when moved one pixel" value={percent(now.moved)} share={now.moved} colour={ORANGE} c={c}>
         The same unseen pictures, nudged sideways. This asks whether it copes with something a little different.
@@ -99,10 +106,10 @@ export function DigitScores({ view, c, width }) {
           <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>Error (loss) over time</Text>
           <Text style={{ color: c.ink, fontSize: 22, fontWeight: '800' }}>{now.loss.toFixed(2)}</Text>
         </View>
-        <Trend values={marks.map((m) => m.loss)} top={Math.max(start.loss, 0.5)} colour={c.circles} at={at} c={c} />
+        <Trend values={marks.map((m) => m.loss)} colour={c.circles} at={at} c={c} />
         <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 4 }}>
           The error measures how little belief it gave to the right answer, averaged over the unseen pictures. Zero would be perfect. It started at {start.loss.toFixed(2)}.
-          Training works by pushing this number down, and accuracy rises as a result.
+          Training pushes the error on the training pictures down, and this one usually follows. If it climbs while training goes on, the model is memorising.
         </Text>
       </View>
 
@@ -120,11 +127,7 @@ export function PuzzleScores({ history, view, c, game }) {
   const studies = history.filter((h) => h.study && h.study.known > 0);
   const last = studies[studies.length - 1];
   const sizes = game.sizes.filter((s) => history.some((h) => h.size === s && h.mastered)).length;
-  const here = history.filter((h) => h.size === view.round.size).length;
-  let verdict = { name: 'Healthy', text: 'It is learning: attempts are being solved, and its agreement with practice is rising.' };
-  if (tries < 3) verdict = { name: 'Just starting', text: 'Too few attempts to judge yet. Press Play in Watch and come back.' };
-  else if (here > 40) verdict = { name: 'Stuck', text: `It has spent ${here} attempts on ${game.sizeLabel(view.round.size)}. The model may be too small for the rule, or the learning rate may not suit it. Compare settings in Design.` };
-  else if (view.done) verdict = { name: 'Finished', text: 'It has mastered every size. The test on a size nobody practised, in Watch, says whether it learned a rule.' };
+  const verdict = puzzleVerdict({ history, done: !!view.done, gaveUp: !!view.gaveUp, model: view.model, sizeLabel: game.sizeLabel });
   return (
     <View style={styles.block}>
       <Heading c={c}>How is it doing?</Heading>
@@ -151,7 +154,7 @@ export function PuzzleScores({ history, view, c, game }) {
           <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>Agreement after each study</Text>
           <Trend values={studies.map((h) => h.study.rightAfter / h.study.known)} top={1} colour={ORANGE} at={studies.length - 1} c={c} />
           <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 4 }}>
-            It dips when a new size brings positions the model has not seen, then climbs again. That is learning in progress.
+            It can dip when a new size brings positions the model has not seen, and should climb again as it studies them.
           </Text>
         </View>
       )}
