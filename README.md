@@ -50,11 +50,12 @@ comparison is in the JavaScript app only.
 
 The app also has the river crossing (farmer, wolf, goat, cabbage). Nothing in the learner
 changed for it. On this small puzzle with one fixed size, the lookup table and the dense
-network learn it in 2 attempts and the note reader needs more (9 to 41 in three runs).
+network learn it in 2 attempts on every one of 20 random starts. The note reader needs
+more: 19 attempts in the middle case, usually between 10 and 70, and once 168.
 Memorising is a fine way to learn a problem that never grows. It fails on Hanoi because
 Hanoi grows.
 
-To add a puzzle: write its rules in `app/core/` (see `river.js`, 30 lines), describe it in
+To add a puzzle: write its rules in `app/core/` (see `river.js`, about 40 lines), describe it in
 `app/games.js`, and draw it in `app/boards.js`. The river crossing is in the JavaScript app
 only.
 

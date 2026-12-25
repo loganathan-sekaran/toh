@@ -30,6 +30,8 @@ const GAMES = {
     },
     moveName: (m) => hanoi.moves[m].map((p) => PEGS[p]).join(' to '),
     moveWidth: 54,
+    sizesText: (list) => `${list.join(', ')} discs`,
+    testNote: 'Try a size bigger than it has reached, to see whether what it knows carries over.',
     symbolNames: PEGS,
     itemName: (i, size) => String(size - i),
     tableTitle: (s) => `Disc on ${PEGS[s]}`,
@@ -59,11 +61,13 @@ const GAMES = {
     sizeLabel: () => 'the crossing', rowLabel: () => 'Crossing', testLabel: () => 'Mixed-up start',
     hardStart(size, random) {
       let p;
-      do p = river.scramble(size, random); while (river.isSolved(p));
+      do p = river.scramble(size, random); while (river.isSolved(p) || p.every((bank) => bank === 0));
       return p;
     },
     moveName: (m) => (m ? `With ${WHO[m]}` : 'Alone'),
-    moveWidth: 104,
+    moveWidth: 96,
+    sizesText: () => 'the crossing',
+    testNote: 'This puzzle has only 9 unsolved positions and practice visits them all, so here the test cannot tell a rule from a memory.',
     symbolNames: BANKS,
     itemName: (i) => title(WHO[i]),
     tableTitle: (s) => `On the ${BANKS[s]} bank`,
@@ -76,7 +80,10 @@ const GAMES = {
       const next = position.slice();
       next[0] = 1 - next[0];
       if (move) next[move] = next[0];
-      const eaten = next[1] === next[2] && next[0] !== next[2] ? 'the wolf with the goat' : 'the goat with the cabbage';
+      const pairs = [];
+      if (next[1] === next[2] && next[0] !== next[2]) pairs.push('the wolf with the goat');
+      if (next[2] === next[3] && next[0] !== next[2]) pairs.push('the goat with the cabbage');
+      const eaten = pairs.join(', and ');
       return `Tried to cross ${move ? `with the ${WHO[move]}` : 'alone'}, but that would leave ${eaten}.`;
     },
   },

@@ -20,6 +20,7 @@ function Token({ label, color, x, y, width, height, lit, lift, delay, jump }) {
     const go = (to, part) => Animated.timing(pos, {
       toValue: to, duration: delay * part, useNativeDriver: false, easing: Easing.inOut(Easing.quad),
     });
+    if (lift === from.y && lift === y) { go({ x, y }, 0.78).start(); return; } // nothing to lift over
     Animated.sequence([
       go({ x: from.x, y: lift }, 0.24), go({ x, y: lift }, 0.3), go({ x, y }, 0.24),
     ]).start();

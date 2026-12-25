@@ -79,12 +79,9 @@ export function useTrainer() {
 
   // How far the learning carries: marks on sizes that nobody practises, where the puzzle
   // has any and the model can take them in.
-  const marks = () => {
-    const b = box.current, { bigger, far } = b.game, { largest } = MODELS[b.settings.model];
-    return {
-      bigger: bigger && largest >= bigger ? challenge(b.learner, b.game, bigger) : null,
-      far: far && largest >= far ? challenge(b.learner, b.game, far) : null,
-    };
+  const mark = (which) => {
+    const b = box.current, size = b.game[which];
+    return size && MODELS[b.settings.model].largest >= size ? challenge(b.learner, b.game, size) : null;
   };
 
   // Work out the next round. Only happens at the very end of the timeline.
@@ -105,7 +102,7 @@ export function useTrainer() {
     const b = box.current;
     clearTimeout(b.timer);
     if (b.learner && !b.done && b.rounds.length > 5) { // keep a note of runs that were given up on
-      const given = { attempts: b.rounds.length, reached: b.rounds[b.rounds.length - 1].size, bigger: marks().bigger, settings: b.settings, seed: b.seed };
+      const given = { attempts: b.rounds.length, reached: b.rounds[b.rounds.length - 1].size, bigger: mark('bigger'), settings: b.settings, seed: b.seed };
       setRuns((r) => [...r, given]);
     }
     Object.assign(b, {
@@ -151,7 +148,7 @@ export function useTrainer() {
     if (b.r === b.rounds.length - 1) {
       if (b.done) return null;
       if (b.rounds.length >= MAX_ATTEMPTS && !round.mastered) {
-        b.done = { gaveUp: true, attempts: b.rounds.length, reached: round.size, bigger: marks().bigger };
+        b.done = { gaveUp: true, attempts: b.rounds.length, reached: round.size, bigger: mark('bigger') };
         setRuns((r) => [...r, { ...b.done, settings: b.settings, seed: b.seed }]);
         return null;
       }
@@ -159,7 +156,7 @@ export function useTrainer() {
         b.done = {
           attempts: b.rounds.length, practised: b.learner.totalMoves,
           practisedSizes: Object.keys(b.learner.books).map(Number),
-          ...marks(),
+          bigger: mark('bigger'), far: mark('far'),
         };
         setRuns((r) => [...r, { ...b.done, settings: b.settings, seed: b.seed }]);
         return null;

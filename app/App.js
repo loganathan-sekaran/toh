@@ -33,7 +33,7 @@ const SETTINGS = [
   { key: 'practiceMoves', name: 'Practice moves after a failure', values: [15, 30, 60, 120, 240, 480],
     help: 'How much trial and error it gets before trying again.' },
   { key: 'notes', name: 'Network memory', values: [4, 6, 8, 12, 16, 24],
-    help: 'Note reader only. How many different notes it can hold while reading the discs. Too few and there is no room for the rule.' },
+    help: 'Note reader only. How many different notes it can hold while reading a position. Too few and there is no room for the rule.' },
 ];
 const show = (s, v) => (s.percent ? `${Math.round(v * 100)}%` : String(v));
 
@@ -116,7 +116,7 @@ function whatHappened(view) {
   }
   if (!last) {
     if (kind === 'practice') return 'Practice: trial and error from mixed-up positions. Every move costs 1.';
-    return view.test ? 'Starting from a mixed-up position it was never shown.' : `Trying ${game.sizeLabel(size)} from the start, with no help.`;
+    return view.test ? 'Starting from a mixed-up position.' : `Trying ${game.sizeLabel(size)} from the start, with no help.`;
   }
   const cost = kind === 'practice' ? ' Cost 1.' : '';
   if (last.next) return `${game.moved(last)}${cost}${last.finished ? ' Solved, so nothing more to pay.' : ''}`;
@@ -130,7 +130,9 @@ const CHANGED = '#ef8a2b';
 // With `blame`, orange shows how much each note is held responsible for a wrong move.
 function Diagram({ e, size, K, c, width, blame, wanted, game }) {
   const A = game.puzzle.moves.length, inner = width - 32, movesW = Math.max(66, game.moveWidth + 12), colW = (inner - movesW) / size;
-  const dot = Math.max(5, Math.min(12, Math.floor(200 / K))), top = 40, rowH = (K * dot) / A;
+  const dot = Math.max(5, Math.min(12, Math.floor(200 / K))), top = 40;
+  // Tall enough for the notes, and for a readable row per move.
+  const tall = Math.max(K * dot, A * 28), rowH = tall / A;
   const y = (note) => top + note * dot + dot / 2;
   const lines = [];
   if (e) {
@@ -143,11 +145,11 @@ function Diagram({ e, size, K, c, width, blame, wanted, game }) {
     }
   }
   return (
-    <View style={{ height: top + K * dot + 8, marginTop: 10 }}>
+    <View style={{ height: top + tall + 8, marginTop: 10 }}>
       {Array.from({ length: size }, (_, i) => (
         <View key={i} style={{ position: 'absolute', left: colW * i, width: colW, alignItems: 'center' }}>
-          <Text style={{ color: c.ink, fontSize: 13, fontWeight: '700' }}>{game.itemName(i, size)}</Text>
-          <Text style={{ color: c.soft, fontSize: 13 }}>{e ? game.symbolNames[e.position[i]] : ' '}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: c.ink, fontSize: colW < 58 ? 11 : 13, lineHeight: 16, fontWeight: '700' }}>{game.itemName(i, size)}</Text>
+          <Text numberOfLines={1} style={{ color: c.soft, fontSize: 13, lineHeight: 16 }}>{e ? game.symbolNames[e.position[i]] : ' '}</Text>
           <View style={{ marginTop: top - 36 }}>
             {Array.from({ length: K }, (_, n) => (
               <View key={n} style={{ width: Math.min(colW - 6, 26), height: dot - 1, marginBottom: 1, borderRadius: 3, backgroundColor: c.panel }}>
@@ -364,7 +366,7 @@ const History = memo(({ history, c, replay, game }) => {
       <Text style={[styles.body, { color: c.soft }]}>Tap an attempt to watch it again.</Text>
       {sizes.map((s) => (
         <View key={s} style={[styles.row, { borderColor: c.line }]}>
-          <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700', width: 70, paddingTop: 10 }}>{game.rowLabel(s)}</Text>
+          <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700', width: 78, paddingTop: 10 }}>{game.rowLabel(s)}</Text>
           <View style={styles.attempts}>
             {history.filter((h) => h.size === s).map((h) => (
               <Pressable key={h.attempt} onPress={() => replay(h)} accessibilityRole="button"
@@ -415,7 +417,7 @@ function Finished({ done, c, model, game }) {
       </Text>
       <Text style={[styles.body, { color: c.soft }]}>
         The {MODELS[model].name.toLowerCase()} took {effort}.
-        {untouched.length > 0 && ` It never practised ${untouched.join(', ')} discs.${model === 'reader' ? ' The rule it found on smaller puzzles simply worked.' : ''}`}
+        {untouched.length > 0 && ` It never practised ${game.sizesText(untouched)}.${model === 'reader' ? ' The rule it found on smaller puzzles simply worked.' : ''}`}
       </Text>
     </View>
   );
@@ -427,8 +429,7 @@ function TestIt({ c, tryScrambled, game }) {
     <View style={styles.block}>
       <Heading c={c}>Is it a rule or a memory? Test it</Heading>
       <Text style={[styles.body, { color: c.soft }]}>
-        Each tap mixes things up in a new way and lets it play, at any point in training.
-        {game.sizes.length > 1 ? ' Try a size bigger than it has reached, to see whether what it knows carries over.' : ''}
+        Each tap mixes things up in a new way and lets it play, at any point in training. {game.testNote}
       </Text>
       <View style={[styles.buttons, { flexWrap: 'wrap' }]}>
         {game.testSizes.map((n) => <Button key={n} c={c} main title={game.testLabel(n)} onPress={() => tryScrambled(n)} />)}

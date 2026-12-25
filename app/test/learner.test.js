@@ -149,6 +149,7 @@ test('every game can describe every move, and every model learns the river cross
     const size = game.sizes[game.sizes.length - 1], random = seededRandom(5);
     for (let i = 0; i < 40; i++) {
       const position = game.hardStart(size, random);
+      assert.ok(!game.puzzle.isSolved(position) && position.join('') !== game.puzzle.start(size).join(''), 'a test start is mixed up');
       game.puzzle.moves.forEach((_, move) => {
         const next = game.puzzle.play(position, move);
         const text = next ? game.moved({ position, move, next }) : game.refused({ position, move, next });
@@ -157,6 +158,17 @@ test('every game can describe every move, and every model learns the river cross
         if (next && !game.puzzle.isSolved(position)) assert.ok(Math.abs(game.fewest(next) - game.fewest(position)) <= 1);
       });
     }
+  }
+  // every refusal on the river gives the true reason
+  for (let code = 0; code < 16; code++) {
+    const position = [8, 4, 2, 1].map((bit) => (code & bit ? 1 : 0));
+    if (!safe(position)) continue;
+    river.moves.forEach((_, move) => {
+      if (river.play(position, move)) return;
+      const text = GAMES.river.refused({ position, move }), away = move > 0 && position[move] !== position[0];
+      assert.equal(text.includes('other bank'), away, text);
+      if (!away) assert.ok(text.includes('would leave the'), text);
+    });
   }
   for (const [key, model] of Object.entries(MODELS)) {
     const learner = new Learner(river, { seed: 1, createNetwork: (p, random) => model.create(p, random, { notes: 16 }) });
