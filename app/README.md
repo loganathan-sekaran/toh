@@ -1,7 +1,7 @@
 # Watch it learn (React Native app)
 
-A small network learns Tower of Hanoi on the phone, from 1 disc up to 8, and you watch
-every attempt. One codebase for Android, iOS and the web, built with Expo.
+A small model learns a puzzle on the phone and you watch every attempt: Tower of Hanoi
+from 1 disc up to 8, or the farmer's river crossing. One codebase for Android, iOS and the web, built with Expo.
 
 ## Run it
 
@@ -22,7 +22,10 @@ last 60 keep their moves but drop the practice and study details, to save memory
 
 ## Files
 
-- `core/hanoi.js`: the puzzle. The only file that knows the rules.
+- `core/hanoi.js`, `core/river.js`: the rules of each puzzle.
+- `games.js`: everything else the app needs to know about a puzzle (sizes, the words for
+  its moves, how to mark it). Add a puzzle here.
+- `boards.js`: the picture of each puzzle.
 - `core/models.js`: the models you can pick in the app (note reader, dense network, lookup
   table). Add a model here.
 - `core/learner.js`: the reinforcement learner (Q-learning notebook plus a small network).

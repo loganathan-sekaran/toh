@@ -1,16 +1,15 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Animated, Easing, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, View,
+  PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, View,
   useColorScheme, useWindowDimensions,
 } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { hanoi, fewestMoves } from './core/hanoi';
+import { BOARDS } from './boards';
+import { GAMES } from './games';
 import { MODELS } from './core/models';
-import { BIGGER, DEFAULTS, LAST_SIZE, SPEEDS, useTrainer } from './useTrainer';
+import { DEFAULTS, SPEEDS, useTrainer } from './useTrainer';
 
-const PEGS = ['A', 'B', 'C'];
-const DISCS = ['#f2c230', '#ef8a2b', '#e2513b', '#d13f7c', '#8f56c4', '#4a72d9', '#2ba6c9', '#58b368'];
 const LIGHT = {
   page: '#ffffff', ink: '#12282c', soft: '#51666a', line: '#d5dfe0', panel: '#eef4f4',
   board: '#0e5a5e', wood: '#e9c79a', onBoard: '#ffffff', accent: '#0e5a5e', onAccent: '#ffffff',
@@ -55,69 +54,6 @@ function useTheme() {
   return { dark, c: dark ? DARK : LIGHT };
 }
 
-function Disc({ number, size, x, y, width, height, top, lift, delay, jump }) {
-  const pos = useRef(new Animated.ValueXY({ x, y })).current;
-  const was = useRef({ x, y, width });
-  useEffect(() => {
-    const from = was.current;
-    was.current = { x, y, width };
-    if (from.x === x && from.y === y) return;
-    pos.stopAnimation();
-    if (jump || delay < 60 || from.width !== width) { pos.setValue({ x, y }); return; }
-    const go = (to, part) => Animated.timing(pos, {
-      toValue: to, duration: delay * part, useNativeDriver: false, easing: Easing.inOut(Easing.quad),
-    });
-    Animated.sequence([
-      go({ x: from.x, y: lift }, 0.24), go({ x, y: lift }, 0.3), go({ x, y }, 0.24),
-    ]).start();
-  }, [x, y, width, delay, jump, lift, pos]);
-  return (
-    <Animated.View style={[styles.disc, { width, height, borderRadius: height / 2, backgroundColor: DISCS[number - 1],
-      left: pos.x, top: pos.y, borderColor: top ? '#ffffff' : 'rgba(0,0,0,0.18)' }]}>
-      <Text style={[styles.discText, { fontSize: Math.min(15, height * 0.68), lineHeight: height - 3 }]}>{number}</Text>
-    </Animated.View>
-  );
-}
-
-function Board({ view, c, width }) {
-  const { position, size, delay, last } = view;
-  const height = Math.round(Math.min(330, Math.max(230, width * 0.62)));
-  const base = height - 40, column = width / 3;
-  const thick = Math.min(30, (base - 74) / size);
-  const fresh = view.jump;
-  const count = [0, 0, 0];
-  const discs = position.map((peg, i) => {
-    const number = size - i, w = column * (0.3 + 0.56 * (size === 1 ? 0.6 : (number - 1) / (size - 1)));
-    const level = count[peg]++;
-    return { number, w, peg, x: column * (peg + 0.5) - w / 2, y: base - thick * (level + 1) };
-  });
-  const refused = last && !last.next && !view.outcome ? hanoi.moves[last.move] : null;
-  return (
-    <View style={{ height, width, backgroundColor: c.board }} accessible accessibilityRole="image" accessibilityLabel={`Discs, largest first, on pegs ${position.map((p) => PEGS[p]).join(' ')}`}>
-      {PEGS.map((name, p) => (
-        <View key={name} pointerEvents="none" style={StyleSheet.absoluteFill}>
-          <View style={{ position: 'absolute', left: column * (p + 0.5) - 5, width: 10, top: base - thick * size - 22,
-            bottom: 40, backgroundColor: c.wood, borderTopLeftRadius: 5, borderTopRightRadius: 5 }} />
-          <Text style={[styles.peg, { left: column * p, width: column, top: base + 13, color: c.onBoard }]}>
-            {name}{p === 2 ? ' (goal)' : ''}
-          </Text>
-        </View>
-      ))}
-      <View style={{ position: 'absolute', left: 5, right: 5, top: base, height: 10, borderRadius: 5, backgroundColor: c.wood }} />
-      {discs.map((d) => (
-        <Disc key={`${size}-${d.number}`} number={d.number} size={size} x={d.x} y={d.y} width={d.w} height={thick - 2}
-          top={last && last.next && last.position[size - d.number] !== last.next[size - d.number]}
-          lift={Math.max(4, base - thick * size - 22 - thick)} delay={delay} jump={fresh} />
-      ))}
-      {refused && (
-        <View style={[styles.refused, { left: column * (refused[1] + 0.5) - 48 }]}>
-          <Text style={styles.refusedText}>Not allowed</Text>
-        </View>
-      )}
-    </View>
-  );
-}
-
 function Slider({ value, count, onChange, c, label, text }) {
   const width = useRef(1), latest = useRef(onChange);
   latest.current = onChange;
@@ -160,13 +96,12 @@ function Button({ title, onPress, c, main, disabled, grow }) {
 
 const Heading = ({ children, c }) => <Text accessibilityRole="header" style={[styles.heading, { color: c.ink }]}>{children}</Text>;
 
-const moveName = (m) => hanoi.moves[m].map((p) => PEGS[p]).join(' to ');
 const STAGES = { attempt: 'Try', practice: 'Practise', study: 'Study' };
 
 function whatHappened(view) {
-  const { last, outcome, size, kind, round, step } = view;
-  if (view.ended && view.gaveUp) return `Stopped after ${view.gaveUp.attempts} attempts without getting past ${view.gaveUp.reached} ${view.gaveUp.reached === 1 ? 'disc' : 'discs'}. Try other settings below.`;
-  if (view.ended) return 'Finished. It solved every size from 1 to 8 discs.';
+  const { last, outcome, size, kind, round, step } = view, game = GAMES[view.game];
+  if (view.ended && view.gaveUp) return `Stopped after ${view.gaveUp.attempts} attempts without getting past ${game.sizeLabel(view.gaveUp.reached)}. Try other settings below.`;
+  if (view.ended) return `Finished. ${game.allDone}`;
   if (kind === 'study') {
     return ['Study time. The board shows a position it has practised.', 'Comparing its own choice with what practice showed.',
       ...(MODELS[view.model].study === 'memory'
@@ -181,12 +116,11 @@ function whatHappened(view) {
   }
   if (!last) {
     if (kind === 'practice') return 'Practice: trial and error from mixed-up positions. Every move costs 1.';
-    return view.test ? 'Starting from a mixed-up position it was never shown.' : `Trying ${size} ${size === 1 ? 'disc' : 'discs'} from the start, with no help.`;
+    return view.test ? 'Starting from a mixed-up position it was never shown.' : `Trying ${game.sizeLabel(size)} from the start, with no help.`;
   }
-  const [from, to] = hanoi.moves[last.move], cost = kind === 'practice' ? ' Cost 1.' : '';
-  if (last.next) return `Moved disc ${size - last.position.lastIndexOf(from)} from ${PEGS[from]} to ${PEGS[to]}.${cost}${last.finished ? ' Solved, so nothing more to pay.' : ''}`;
-  if (!last.position.includes(from)) return `Tried ${PEGS[from]} to ${PEGS[to]}, but ${PEGS[from]} is empty.${cost}`;
-  return `Tried ${PEGS[from]} to ${PEGS[to]}, but a bigger disc can't go on a smaller one.${cost}`;
+  const cost = kind === 'practice' ? ' Cost 1.' : '';
+  if (last.next) return `${game.moved(last)}${cost}${last.finished ? ' Solved, so nothing more to pay.' : ''}`;
+  return `${game.refused(last)}${cost}`;
 }
 
 const CHANGED = '#ef8a2b';
@@ -194,9 +128,9 @@ const CHANGED = '#ef8a2b';
 // The network drawn as it reads one position: a column of notes per disc, then the moves.
 // Teal brightness is how strongly it leans to each note. The ring is the note it settles on.
 // With `blame`, orange shows how much each note is held responsible for a wrong move.
-function Diagram({ e, size, K, c, width, blame, wanted }) {
-  const inner = width - 32, movesW = 66, colW = (inner - movesW) / size;
-  const dot = Math.max(5, Math.min(12, Math.floor(200 / K))), top = 40, rowH = (K * dot) / 6;
+function Diagram({ e, size, K, c, width, blame, wanted, game }) {
+  const A = game.puzzle.moves.length, inner = width - 32, movesW = Math.max(66, game.moveWidth + 12), colW = (inner - movesW) / size;
+  const dot = Math.max(5, Math.min(12, Math.floor(200 / K))), top = 40, rowH = (K * dot) / A;
   const y = (note) => top + note * dot + dot / 2;
   const lines = [];
   if (e) {
@@ -212,8 +146,8 @@ function Diagram({ e, size, K, c, width, blame, wanted }) {
     <View style={{ height: top + K * dot + 8, marginTop: 10 }}>
       {Array.from({ length: size }, (_, i) => (
         <View key={i} style={{ position: 'absolute', left: colW * i, width: colW, alignItems: 'center' }}>
-          <Text style={{ color: c.ink, fontSize: 13, fontWeight: '700' }}>{size - i}</Text>
-          <Text style={{ color: c.soft, fontSize: 13 }}>{e ? PEGS[e.position[i]] : ' '}</Text>
+          <Text style={{ color: c.ink, fontSize: 13, fontWeight: '700' }}>{game.itemName(i, size)}</Text>
+          <Text style={{ color: c.soft, fontSize: 13 }}>{e ? game.symbolNames[e.position[i]] : ' '}</Text>
           <View style={{ marginTop: top - 36 }}>
             {Array.from({ length: K }, (_, n) => (
               <View key={n} style={{ width: Math.min(colW - 6, 26), height: dot - 1, marginBottom: 1, borderRadius: 3, backgroundColor: c.panel }}>
@@ -227,14 +161,16 @@ function Diagram({ e, size, K, c, width, blame, wanted }) {
       ))}
       <View style={{ position: 'absolute', left: inner - movesW, width: movesW, top: 0 }}>
         <Text style={{ color: c.ink, fontSize: 13, fontWeight: '700', height: top - 4, textAlign: 'right' }}>Move</Text>
-        {hanoi.moves.map((_, m) => {
+        {game.puzzle.moves.map((_, m) => {
           const chosen = e && e.move === m, bad = chosen && (!e.next || (wanted !== undefined && wanted !== m));
+          const mark = wanted === m ? c.best : chosen ? (bad ? c.circles : c.ink) : 'transparent';
           return (
-            <View key={m} style={{ height: rowH, justifyContent: 'center', paddingLeft: 8 }}>
-              <View style={{ position: 'absolute', left: 8, top: 2, bottom: 2, borderRadius: 4, backgroundColor: bad ? c.circles : c.accent,
-                width: e ? `${Math.max(4, e.glow.moves[m] * 100)}%` : 0, opacity: chosen ? 1 : 0.35 }} />
-              {wanted === m && <View style={{ position: 'absolute', left: 6, right: 0, top: 0, bottom: 0, borderRadius: 5, borderWidth: 2, borderColor: c.best }} />}
-              <Text style={{ color: chosen ? c.onAccent : c.ink, fontSize: 13, fontWeight: chosen ? '800' : '400', paddingLeft: 5 }}>{moveName(m)}</Text>
+            <View key={m} style={{ height: rowH, paddingLeft: 8, paddingVertical: 1 }}>
+              <View style={{ flex: 1, justifyContent: 'center', borderRadius: 5, borderWidth: 2, borderColor: mark, paddingHorizontal: 4,
+                backgroundColor: chosen ? c.panel : 'transparent' }}>
+                <Text numberOfLines={1} style={{ color: bad ? c.circles : c.ink, fontSize: 13, fontWeight: chosen ? '800' : '400' }}>{game.moveName(m)}</Text>
+                <View style={{ height: 4, borderRadius: 2, backgroundColor: bad ? c.circles : c.accent, width: e ? `${Math.max(4, e.glow.moves[m] * 100)}%` : 0 }} />
+              </View>
             </View>
           );
         })}
@@ -245,17 +181,17 @@ function Diagram({ e, size, K, c, width, blame, wanted }) {
 }
 
 function Inside({ view, c, width }) {
-  const e = view.last && view.last.glow ? view.last : null;
+  const e = view.last && view.last.glow ? view.last : null, game = GAMES[view.game];
   return (
     <View style={styles.block}>
       <Heading c={c}>Inside the network</Heading>
       <Text style={[styles.body, { color: c.soft }]}>
-        It reads the discs from biggest to smallest. Each column is its memory after one disc: {view.notes} possible notes, and the
-        brighter a note glows the more it leans that way. The ringed note is the one it settles on. The last note picks the move.
+        {game.reading} Each column is its memory after one of them: {view.notes} possible notes, and the
+        brighter a note glows the more it leans that way. The ringed note is the one it settles on. The last note picks the move: the bar under each move shows how strongly, and the boxed one is its choice.
       </Text>
-      <Diagram e={e} size={view.size} K={view.notes} c={c} width={width} />
+      <Diagram e={e} size={view.size} K={view.notes} c={c} width={width} game={game} />
       <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20 }}>
-        Top row: disc number and the peg it is on. {e ? '' : 'Waiting for the next move.'}
+        {game.topRow} {e ? '' : 'Waiting for the next move.'}
         {e && !e.next ? 'Its favourite move was refused, so it will try the next brightest.' : ''}
       </Text>
     </View>
@@ -279,11 +215,11 @@ const Grid = memo(({ now, was, offset, rows, cols, c, width, height }) => (
 ));
 
 // The answer table is stored note by note. Drawn here with moves as rows.
-const AnswerGrid = memo(({ now, was, K, c, width }) => (
-  <View style={{ width, height: 6 * 14, backgroundColor: c.panel, borderRadius: 4, overflow: 'hidden' }}>
-    {hanoi.moves.map((_, m) => (
+const AnswerGrid = memo(({ now, was, K, A, c, width }) => (
+  <View style={{ width, height: A * 14, backgroundColor: c.panel, borderRadius: 4, overflow: 'hidden' }}>
+    {Array.from({ length: A }, (_, m) => (
       <View key={m} style={{ flex: 1, flexDirection: 'row' }}>
-        {Array.from({ length: K }, (_, n) => <View key={n} style={cellStyle(now[n * 6 + m], was ? Math.abs(now[n * 6 + m] - was[n * 6 + m]) : 0, c)} />)}
+        {Array.from({ length: K }, (_, n) => <View key={n} style={cellStyle(now[n * A + m], was ? Math.abs(now[n * A + m] - was[n * A + m]) : 0, c)} />)}
       </View>
     ))}
   </View>
@@ -291,16 +227,17 @@ const AnswerGrid = memo(({ now, was, K, c, width }) => (
 
 // Everything the network has learned so far: its weights, shown as probabilities.
 // With `was`, the cells that changed are orange. With `e`, boxes mark the cells in use.
-function Weights({ now, was, e, K, c, width, children, title }) {
-  const inner = width - 32, w = Math.floor((inner - 16) / 3), cell = w / K, answerCell = inner / K;
+function Weights({ now, was, e, K, c, width, children, title, game }) {
+  const S = game.symbolNames.length, A = game.puzzle.moves.length;
+  const inner = width - 32, w = Math.min(150, Math.floor((inner - 8 * (S - 1)) / S)), cell = w / K, answerCell = inner / K;
   return (
     <View style={styles.block}>
       <Heading c={c}>{title}</Heading>
       <Text style={[styles.body, { color: c.soft }]}>{children}</Text>
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
-        {PEGS.map((name, s) => (
+        {game.symbolNames.map((name, s) => (
           <View key={name}>
-            <Text style={{ color: c.ink, fontSize: 13, lineHeight: 16, fontWeight: '700', marginBottom: 3 }}>Disc on {name}</Text>
+            <Text style={{ color: c.ink, fontSize: 13, lineHeight: 16, fontWeight: '700', marginBottom: 3 }}>{game.tableTitle(s)}</Text>
             <Grid now={now.change} was={was && was.change} offset={s * K * K} rows={K} cols={K} c={c} width={w} height={w} />
             {e && e.position.map((peg, i) => peg === s && (
               <View key={i} pointerEvents="none" style={{ position: 'absolute', left: e.notes[i + 1] * cell - 2, top: 19 + e.notes[i] * cell - 2,
@@ -311,11 +248,11 @@ function Weights({ now, was, e, K, c, width, children, title }) {
       </View>
       <Text style={{ color: c.ink, fontSize: 13, fontWeight: '700', marginTop: 12, marginBottom: 3 }}>Which move each final note picks (one column per note)</Text>
       <View>
-        <AnswerGrid now={now.answer} was={was && was.answer} K={K} c={c} width={inner} />
+        <AnswerGrid now={now.answer} was={was && was.answer} K={K} A={A} c={c} width={inner} />
         {e && <View pointerEvents="none" style={{ position: 'absolute', left: e.notes[e.notes.length - 1] * answerCell - 2, top: e.move * 14 - 2,
           width: answerCell + 4, height: 18, borderWidth: 2, borderColor: c.ink, borderRadius: 3 }} />}
       </View>
-      <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 6 }}>Rows from the top: {hanoi.moves.map((_, m) => moveName(m)).join(', ')}.</Text>
+      <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 6 }}>Rows from the top: {game.puzzle.moves.map((_, m) => game.moveName(m)).join(', ')}.</Text>
     </View>
   );
 }
@@ -323,7 +260,7 @@ function Weights({ now, was, e, K, c, width, children, title }) {
 // Practice: the reward for the move just tried, and what the notebook now says about
 // the position it was tried from.
 function Notebook({ view, c }) {
-  const e = view.last;
+  const e = view.last, game = GAMES[view.game];
   const worst = e ? Math.max(1, ...Array.from(e.ratings, (v, m) => (e.tried[m] ? -v : 0))) : 1;
   const top = e ? Math.max(...Array.from(e.ratings).filter((_, m) => e.tried[m])) : 0;
   return (
@@ -340,12 +277,12 @@ function Notebook({ view, c }) {
           <Text style={{ color: c.ink, fontSize: 15, fontWeight: '700' }}>
             Its notebook page for the position it just moved from
           </Text>
-          {hanoi.moves.map((_, m) => {
+          {game.puzzle.moves.map((_, m) => {
             const tried = e.tried[m], n = Math.round(-e.ratings[m]), just = e.move === m;
             return (
               <View key={m} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 30, marginTop: 4, borderRadius: 6,
                 backgroundColor: just ? c.panel : 'transparent', paddingHorizontal: 6 }}>
-                <Text style={{ color: c.ink, fontSize: 14, width: 54, fontWeight: just ? '800' : '400' }}>{moveName(m)}</Text>
+                <Text style={{ color: c.ink, fontSize: 14, width: game.moveWidth, fontWeight: just ? '800' : '400' }}>{game.moveName(m)}</Text>
                 <View style={{ flex: 1, height: 12 }}>
                   {tried && <View style={{ height: 12, borderRadius: 6, width: `${Math.max(4, n / worst * 100)}%`,
                     backgroundColor: e.ratings[m] === top ? c.best : c.accent, opacity: e.ratings[m] === top ? 1 : 0.45 }} />}
@@ -368,7 +305,7 @@ function Notebook({ view, c }) {
 // Study: the network is corrected towards what practice showed, by backpropagation.
 function Study({ view, c, width }) {
   const { round, step, notes: K } = view, { study } = round, x = study.example;
-  const e = x && x.glow ? { ...x, next: true } : null;
+  const e = x && x.glow ? { ...x, next: true } : null, game = GAMES[view.game], moveName = game.moveName;
   return (
     <>
       <View style={styles.block}>
@@ -384,7 +321,7 @@ function Study({ view, c, width }) {
               The model picked <Text style={{ fontWeight: '800', color: c.circles }}>{moveName(x.move)}</Text>.
               Practice says <Text style={{ fontWeight: '800', color: c.best }}>{moveName(x.wanted)}</Text> finishes sooner{e ? ' (green outline)' : ''}.
             </Text>
-            {e && <Diagram e={e} size={x.position.length} K={K} c={c} width={width} wanted={x.wanted} blame={step >= 2 ? x.blame : null} />}
+            {e && <Diagram e={e} size={x.position.length} K={K} c={c} width={width} wanted={x.wanted} blame={step >= 2 ? x.blame : null} game={game} />}
           </>
         )}
         {x && !e && step >= 2 && (
@@ -402,13 +339,13 @@ function Study({ view, c, width }) {
         )}
         {e && step >= 2 && (
           <Text style={{ color: c.ink, fontSize: 16, lineHeight: 22 }}>
-            Backpropagation: the error at the move is traced backwards, disc by disc. Orange shows which notes are most to
+            Backpropagation: the error at the move is traced backwards, one step of reading at a time. Orange shows which notes are most to
             blame. The connections that led to those notes are weakened, and the ones leading towards the right move are strengthened.
           </Text>
         )}
       </View>
       {step >= 3 && round.after && (
-        <Weights now={round.after} was={round.before} K={K} c={c} width={width} title="What changed">
+        <Weights now={round.after} was={round.before} K={K} c={c} width={width} title="What changed" game={game}>
           Orange marks the connections that changed noticeably in this study session (40 small corrections over many positions).
           {round.shaken ? ' It had been stuck for a while, so its weights were first shaken loose, and it is relearning from the notebook.' : ''}
           The network now picks the best move in {study.rightAfter} of {study.known} positions.
@@ -419,15 +356,15 @@ function Study({ view, c, width }) {
   );
 }
 
-const History = memo(({ history, c, replay }) => {
-  const sizes = Array.from({ length: LAST_SIZE }, (_, i) => i + 1).filter((s) => history.some((h) => h.size === s));
+const History = memo(({ history, c, replay, game }) => {
+  const sizes = game.sizes.filter((s) => history.some((h) => h.size === s));
   return (
     <View style={styles.block}>
       <Heading c={c}>Every attempt so far</Heading>
       <Text style={[styles.body, { color: c.soft }]}>Tap an attempt to watch it again.</Text>
       {sizes.map((s) => (
         <View key={s} style={[styles.row, { borderColor: c.line }]}>
-          <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700', width: 66, paddingTop: 10 }}>{s} {s === 1 ? 'disc' : 'discs'}</Text>
+          <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700', width: 70, paddingTop: 10 }}>{game.rowLabel(s)}</Text>
           <View style={styles.attempts}>
             {history.filter((h) => h.size === s).map((h) => (
               <Pressable key={h.attempt} onPress={() => replay(h)} accessibilityRole="button"
@@ -449,22 +386,35 @@ const History = memo(({ history, c, replay }) => {
       </View>
     </View>
   );
-}, (a, b) => a.history === b.history && a.c === b.c);
+}, (a, b) => a.history === b.history && a.c === b.c && a.game === b.game);
 
 const percent = (share) => `${Math.floor(share * 1000) / 10}%`;
 
-function Finished({ done, c, model }) {
-  const untouched = Array.from({ length: LAST_SIZE }, (_, i) => i + 1).filter((s) => !done.practisedSizes.includes(s));
-  const far = done.fifty !== null;
+function Finished({ done, c, model, game }) {
+  const untouched = game.sizes.filter((s) => !done.practisedSizes.includes(s));
+  const size = done.far !== null ? game.far : game.bigger, score = done.far !== null ? done.far : done.bigger;
+  const effort = `${done.attempts} attempts and ${done.practised.toLocaleString()} practice moves`;
+  if (score === null) { // nothing bigger to mark it on
+    return (
+      <View style={[styles.finished, { backgroundColor: c.panel }]}>
+        <Text style={{ color: c.ink, fontSize: 34, fontWeight: '800' }}>{done.attempts} attempts</Text>
+        <Text style={[styles.body, { color: c.ink }]}>and {done.practised.toLocaleString()} practice moves for the {MODELS[model].name.toLowerCase()} to learn it.</Text>
+        <Text style={[styles.body, { color: c.soft }]}>
+          {game.bigger === null
+            ? 'This puzzle has one fixed size, so there is nothing bigger to test it on. Here a model that simply memorises does well. Train each model and compare.'
+            : 'This model cannot take in a bigger puzzle than it was built for, so it has no mark on a new size.'}
+        </Text>
+      </View>
+    );
+  }
   return (
     <View style={[styles.finished, { backgroundColor: c.panel }]}>
-      <Text style={{ color: c.ink, fontSize: 34, fontWeight: '800' }}>{percent(far ? done.fifty : done.bigger)}</Text>
+      <Text style={{ color: c.ink, fontSize: 34, fontWeight: '800' }}>{percent(score)}</Text>
       <Text style={[styles.body, { color: c.ink }]}>
-        best moves chosen in 500 random positions with {far ? 50 : BIGGER} discs, a size it never saw.
-        {far ? '' : ` ${BIGGER} discs is the most this model is marked on.`}
+        best moves chosen in 500 random positions with {game.sizeLabel(size)}, a size it never saw.
       </Text>
       <Text style={[styles.body, { color: c.soft }]}>
-        The {MODELS[model].name.toLowerCase()} took {done.attempts} attempts and {done.practised.toLocaleString()} practice moves.
+        The {MODELS[model].name.toLowerCase()} took {effort}.
         {untouched.length > 0 && ` It never practised ${untouched.join(', ')} discs.${model === 'reader' ? ' The rule it found on smaller puzzles simply worked.' : ''}`}
       </Text>
     </View>
@@ -472,16 +422,16 @@ function Finished({ done, c, model }) {
 }
 
 // A fresh mixed-up position at any moment, to see how far the model's knowledge reaches.
-function TestIt({ c, tryScrambled }) {
+function TestIt({ c, tryScrambled, game }) {
   return (
     <View style={styles.block}>
       <Heading c={c}>Is it a rule or a memory? Test it</Heading>
       <Text style={[styles.body, { color: c.soft }]}>
-        Each tap mixes the discs up in a new way and lets it play, at any point in training.
-        Try a size bigger than it has reached, to see whether what it knows carries over.
+        Each tap mixes things up in a new way and lets it play, at any point in training.
+        {game.sizes.length > 1 ? ' Try a size bigger than it has reached, to see whether what it knows carries over.' : ''}
       </Text>
       <View style={[styles.buttons, { flexWrap: 'wrap' }]}>
-        {[3, 4, 5, 6, 7, 8].map((n) => <Button key={n} c={c} main title={`${n} discs`} onPress={() => tryScrambled(n)} />)}
+        {game.testSizes.map((n) => <Button key={n} c={c} main title={game.testLabel(n)} onPress={() => tryScrambled(n)} />)}
       </View>
     </View>
   );
@@ -501,6 +451,19 @@ function Settings({ t, c }) {
   const [draft, setDraft] = useState(DEFAULTS);
   return (
     <View style={styles.block}>
+      <Heading c={c}>Choose the puzzle</Heading>
+      <View accessibilityRole="radiogroup" style={{ gap: 8, marginTop: 10, marginBottom: 26 }}>
+        {Object.entries(GAMES).map(([key, g]) => {
+          const on = draft.game === key;
+          return (
+            <Pressable key={key} onPress={() => setDraft((d) => ({ ...d, game: key }))} role="radio" aria-checked={on}
+              style={{ borderRadius: 12, borderWidth: 2, borderColor: on ? c.accent : c.line, backgroundColor: on ? c.panel : 'transparent', padding: 12 }}>
+              <Text style={{ color: c.ink, fontSize: 16, fontWeight: '800' }}>{g.name}{on ? '  ✓' : ''}</Text>
+              <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 2 }}>{g.about}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
       <Heading c={c}>Choose the model</Heading>
       <Text style={[styles.body, { color: c.soft }]}>
         All three are taught in exactly the same way. Train each one, test it on mixed-up positions, and compare the runs below.
@@ -547,9 +510,9 @@ function Settings({ t, c }) {
             const most = Math.max(...t.runs.map((x) => x.attempts));
             return (
               <View key={i} style={{ marginTop: 12 }}>
-                <Text style={{ color: c.ink, fontSize: 15 }}>Run {i + 1}, start {r.seed}: {MODELS[r.settings.model].name}, {changed.join(', ') || 'standard settings'}</Text>
+                <Text style={{ color: c.ink, fontSize: 15 }}>Run {i + 1}, start {r.seed}: {GAMES[r.settings.game].name}, {MODELS[r.settings.model].name.toLowerCase()}, {changed.join(', ') || 'standard settings'}</Text>
                 <View style={{ height: 12, borderRadius: 6, marginVertical: 5, backgroundColor: r.reached ? c.circles : c.best, width: `${r.attempts / most * 100}%` }} />
-                <Text style={{ color: c.soft, fontSize: 14 }}>{r.reached ? `Stopped after ${r.attempts} attempts, still on ${r.reached} ${r.reached === 1 ? 'disc' : 'discs'}` : `Finished 1 to 8 discs in ${r.attempts} attempts`}. Best move on {BIGGER} discs: {percent(r.bigger)}</Text>
+                <Text style={{ color: c.soft, fontSize: 14 }}>{r.reached ? `Stopped after ${r.attempts} attempts, still on ${GAMES[r.settings.game].sizeLabel(r.reached)}` : `Finished in ${r.attempts} attempts`}.{r.bigger === null ? '' : ` Best move on ${GAMES[r.settings.game].sizeLabel(GAMES[r.settings.game].bigger)}: ${percent(r.bigger)}`}</Text>
               </View>
             );
           })}
@@ -565,6 +528,7 @@ function Screen() {
   const window = useWindowDimensions(), insets = useSafeAreaInsets();
   const width = Math.min(window.width, 720);
   const { view } = t;
+  const game = view && GAMES[view.game], Board = view && BOARDS[view.game];
   const scroller = useRef(null);
   if (!view) return <View style={{ flex: 1, backgroundColor: c.page }} />;
   const toTop = () => scroller.current && scroller.current.scrollTo({ y: 0, animated: true });
@@ -577,18 +541,18 @@ function Screen() {
       <StatusBar style={dark ? 'light' : 'dark'} />
       <ScrollView ref={scroller} contentContainerStyle={{ width, alignSelf: 'center', paddingBottom: insets.bottom + 40 }}>
         <View style={styles.header}>
-          <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 28, lineHeight: 32, fontWeight: '800' }}>Watch it learn Hanoi</Text>
-          <View style={styles.ladder}>
-            {Array.from({ length: LAST_SIZE }, (_, i) => i + 1).map((s) => {
+          <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 28, lineHeight: 32, fontWeight: '800' }}>{game.heading}</Text>
+          {game.sizes.length > 1 && <View style={styles.ladder}>
+            {game.sizes.map((s) => {
               const passed = t.history.some((h) => h.size === s && h.mastered), now = s === view.size;
               return (
-                <View key={s} accessible accessibilityLabel={`${s} discs ${passed ? 'learned' : now ? 'in progress' : 'not started'}`}
+                <View key={s} accessible accessibilityLabel={`${game.sizeLabel(s)} ${passed ? 'learned' : now ? 'in progress' : 'not started'}`}
                   style={[styles.rung, { backgroundColor: passed ? c.best : c.panel, borderColor: now ? c.ink : 'transparent' }]}>
                   <Text style={{ color: passed ? c.page : c.ink, fontSize: 15, fontWeight: '700' }}>{s}</Text>
                 </View>
               );
             })}
-          </View>
+          </View>}
         </View>
 
         <Board view={view} c={c} width={width} />
@@ -596,7 +560,7 @@ function Screen() {
         <View style={styles.block}>
           <View style={styles.between}>
             <Text style={{ color: c.ink, fontSize: 18, fontWeight: '800' }}>
-              {view.test ? `Test from a mixed-up start, ${view.size} discs` : `Attempt ${view.attempt}`}
+              {view.test ? `Test from a mixed-up start${game.sizes.length > 1 ? `, ${game.sizeLabel(view.size)}` : ''}` : `Attempt ${view.attempt}`}
             </Text>
             <Text style={{ color: c.soft, fontSize: 15 }}>
               {view.kind === 'attempt' ? `${view.moves} ${view.moves === 1 ? 'move' : 'moves'} (fewest possible ${view.fewest})`
@@ -632,18 +596,18 @@ function Screen() {
           </Pressable>
         </View>
 
-        {view.done && <Finished done={view.done} c={c} model={view.model} />}
+        {view.done && <Finished done={view.done} c={c} model={view.model} game={game} />}
         {view.kind === 'attempt' && (view.model === 'reader' ? <Inside view={view} c={c} width={width} /> : <AboutModel model={view.model} c={c} />)}
         {view.kind === 'attempt' && view.round.before && (
-          <Weights now={view.round.before} e={view.last && view.last.glow ? view.last : null} K={view.notes} c={c} width={width} title="What it knows so far">
-            These are its weights. One table per peg: if the disc it is reading is on that peg, each row (the note it holds) points
-            to a column (the note it switches to). Boxes mark the connections used for the current move.
+          <Weights now={view.round.before} e={view.last && view.last.glow ? view.last : null} K={view.notes} c={c} width={width} title="What it knows so far" game={game}>
+            These are its weights, one table for each place a piece can be. If the piece it is reading is there, each row (the note it
+            holds) points to a column (the note it switches to). Boxes mark the connections used for the current move.
           </Weights>
         )}
         {view.kind === 'practice' && <Notebook view={view} c={c} />}
         {view.kind === 'study' && <Study view={view} c={c} width={width} />}
-        <TestIt c={c} tryScrambled={actions.tryScrambled} />
-        <History history={t.history} c={c} replay={actions.replay} />
+        <TestIt c={c} tryScrambled={actions.tryScrambled} game={game} />
+        <History history={t.history} c={c} replay={actions.replay} game={game} />
         <Settings t={actions} c={c} />
       </ScrollView>
     </View>
@@ -658,11 +622,6 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 14 },
   ladder: { flexDirection: 'row', gap: 6, marginTop: 12 },
   rung: { flex: 1, height: 34, borderRadius: 8, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  disc: { position: 'absolute', borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  discText: { color: '#1b1b1b', fontWeight: '800' },
-  peg: { position: 'absolute', textAlign: 'center', fontSize: 14, fontWeight: '700' },
-  refused: { position: 'absolute', top: 8, width: 96, borderRadius: 8, backgroundColor: '#c03a3a', paddingVertical: 4 },
-  refusedText: { color: '#ffffff', textAlign: 'center', fontSize: 14, fontWeight: '700' },
   block: { paddingHorizontal: 16, paddingTop: 18 },
   body: { fontSize: 16, lineHeight: 23, marginTop: 4 },
   heading: { fontSize: 20, lineHeight: 26, fontWeight: '800' },

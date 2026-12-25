@@ -109,13 +109,13 @@ class Dense {
 const MODELS = {
   reader: {
     name: 'Note reader',
-    about: 'Reads the discs one at a time and carries a small note from disc to disc. Too little memory to memorise positions, so it has to find a rule.',
+    about: 'Reads the position one piece at a time and carries a small note from piece to piece. Too little memory to memorise many positions, so on a growing puzzle it has to find a rule.',
     study: 'backprop', largest: Infinity,
     create: (p, random, { notes }) => new Network(p.symbols, p.moves.length, random, notes),
   },
   dense: {
     name: 'Dense network',
-    about: 'A plain dense network in the spirit of the original DQN in this repository: one input per disc slot and one hidden layer of 32 units. What it learns for one slot does not carry to the next.',
+    about: 'A plain dense network in the spirit of the original DQN in this repository: one input for each piece and place, and one hidden layer of 32 units. What it learns for one piece does not carry to the next.',
     study: 'backprop', largest: 12,
     create: (p, random) => new Dense(p.symbols, p.moves.length, random),
   },
