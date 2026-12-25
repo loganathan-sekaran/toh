@@ -13,7 +13,9 @@ rest.
    choice is visible.
 3. **Settings you can change** (hyperparameters), each explained in one plain sentence.
 4. **A fair comparison.** Same random start, one change, results side by side.
-5. **"Show me the real code."** The same model written in TensorFlow or PyTorch, to copy
+5. **The reasoning.** Why this network and these settings: what was tried, what was
+   measured, what was decided. Built for lessons 1, 3 and 4 (see `DESIGN_NOTES.md`).
+6. **"Show me the real code."** The same model written in TensorFlow or PyTorch, to copy
    into a real project.
 
 ## Lessons, in order

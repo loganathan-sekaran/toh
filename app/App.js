@@ -8,6 +8,9 @@ import { MODELS } from './core/models';
 import { DEFAULTS, SPEEDS, useTrainer } from './useTrainer';
 import { Button, Choices, Heading, Slider, percent, styles, useTheme } from './ui';
 import { DigitsLesson } from './DigitsLesson';
+import { DesignNotes } from './DesignNotes';
+import { DESIGN_NOTES } from './design-notes';
+import VALUES from './setting-values';
 
 const OUTCOMES = {
   best: 'Solved in the fewest moves', long: 'Solved, but took extra moves',
@@ -15,13 +18,13 @@ const OUTCOMES = {
 };
 const SPEED_NAMES = ['Very slow', 'Slow', 'Steady', 'Quick', 'Fast', 'Very fast', 'Blur'];
 const SETTINGS = [
-  { key: 'rate', name: 'Learning rate', values: [0.001, 0.003, 0.01, 0.03, 0.1, 0.3],
+  { key: 'rate', name: 'Learning rate', values: VALUES.puzzles.rate,
     help: 'How big a correction the network makes each time it studies. Too small is slow. Too big makes it jump around.' },
-  { key: 'curiosity', name: 'Curiosity (exploration)', values: [0, 0.05, 0.1, 0.3, 0.6, 1],
+  { key: 'curiosity', name: 'Curiosity (exploration)', values: VALUES.puzzles.curiosity,
     help: 'How often practice picks a random move, not the most promising one.', percent: true },
-  { key: 'practiceMoves', name: 'Practice moves after a failure', values: [15, 30, 60, 120, 240, 480],
+  { key: 'practiceMoves', name: 'Practice moves after a failure', values: VALUES.puzzles.practiceMoves,
     help: 'How much trial and error it gets before trying again.' },
-  { key: 'notes', name: 'Network memory', values: [4, 6, 8, 12, 16, 24],
+  { key: 'notes', name: 'Network memory', values: VALUES.puzzles.notes,
     help: 'Note reader only. How many different notes it can hold while reading a position. Too few and there is no room for the rule.' },
 ];
 const show = (s, v) => (s.percent ? `${Math.round(v * 100)}%` : String(v));
@@ -378,6 +381,8 @@ function AboutModel({ model, c }) {
 
 function Settings({ t, c }) {
   const [draft, setDraft] = useState(DEFAULTS);
+  // A run started elsewhere (a "try it" button) shows its settings here too.
+  useEffect(() => { setDraft(t.view.settings); }, [t.view.runId]);
   return (
     <View style={styles.block}>
       <Heading c={c}>Choose the puzzle</Heading>
@@ -511,6 +516,8 @@ function PuzzleLesson({ c, width, bottom, active }) {
         {view.kind === 'study' && <Study view={view} c={c} width={width} />}
         <TestIt c={c} tryScrambled={actions.tryScrambled} game={game} />
         <History history={t.history} c={c} replay={actions.replay} game={game} />
+        <DesignNotes key={view.game} notes={DESIGN_NOTES[view.game]} c={c} subject={game.name === 'Tower of Hanoi' ? 'the Tower of Hanoi learner' : `the ${game.name.toLowerCase()}`}
+          onTry={(change) => actions.start({ ...DEFAULTS, game: view.game, ...change }, t.seed)} />
         <Settings t={actions} c={c} />
       </ScrollView>
   );

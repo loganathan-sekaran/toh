@@ -26,6 +26,11 @@ last 60 keep their moves but drop the practice and study details, to save memory
 - `core/hanoi.js`, `core/river.js`: the rules of each puzzle.
 - `core/digits.js`, `useDigits.js`, `DigitsLesson.js`: the digits lesson (models, training
   with look-back, screen). `core/digits-data.json` holds the pictures.
+- `design-notes.js`, `DesignNotes.js`: the step-by-step reasoning behind each example, and
+  the guide that shows it. `npm run notes` writes it to `docs/DESIGN_NOTES.md`.
+- `scripts/measure-hanoi.js`, `measure-river.js`, `measure-digits.js`: re-measure the
+  numbers quoted in the reasoning.
+- `setting-values.js`: the values each slider offers.
 - `ui.js`: buttons, sliders, colours and styles shared by the lessons.
 - `games.js`: everything else the app needs to know about a puzzle (sizes, the words for
   its moves, how to mark it). Add a puzzle here.
