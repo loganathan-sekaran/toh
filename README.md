@@ -20,12 +20,13 @@ The new learner works differently:
   learns to agree with it.
 - It starts on 1 disc and moves up when it solves a size cleanly and can find no shortcut.
 
-Results from 120 random starts: all reached 8 discs, typically after about 36 attempts and
-3,400 practice moves, and all 120 finished picking the best move in every one of 300 random
-positions with 50 discs. In 119 runs every size was passed in the minimum number of moves.
-One run moved on from a size with a longer solution and corrected itself later. Practice
-is normally only needed up to 4 discs, and sizes 5 to 8 usually work at the first try. The
-tests also check 100 discs.
+Results from 120 random starts of the JavaScript learner: all reached 8 discs, with the
+minimum number of moves at every size, typically after about 35 attempts and 3,300 practice
+moves. 119 of them then picked the best move in every one of 300 random positions with 50
+discs. One found a rule that holds up to 8 discs but not far beyond (62% at 50 discs).
+Practice is normally only needed up to 4 discs, and sizes 5 to 8 usually work at the first
+try. The Python version gave the same picture on 24 random starts (all 24 reached 8 discs
+and were perfect at 50). The tests also check 100 discs.
 
 Things to know:
 

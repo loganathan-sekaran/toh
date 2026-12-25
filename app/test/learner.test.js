@@ -28,7 +28,8 @@ test('the hand-written gradient matches a numerical one', () => {
   const net = new Network(3, 6, seededRandom(3), 5);
   const batch = [{ position: [0, 2, 1], wanted: [0.7, 0.1, 0.2, 0, 0, 0] }, { position: [1], wanted: [0, 0, 0, 1, 0, 0] }];
   for (const name of ['change', 'answer']) {
-    for (const i of [0, 7, 13, 21]) {
+    const size = name === 'change' ? 3 * 5 * 5 : 5 * 6;
+    for (let i = 0; i < size; i++) {
       const lossAt = (shift) => {
         const copy = new Network(3, 6, seededRandom(3), 5);
         copy[name][i] += shift;
@@ -42,6 +43,39 @@ test('the hand-written gradient matches a numerical one', () => {
       assert.ok(Math.abs(mine - slope) < 1e-6, `${name}[${i}]: ${mine} vs ${slope}`);
     }
   }
+});
+
+test('lessons only teach moves that are truly best', () => {
+  for (let seed = 1; seed <= 5; seed++) {
+    const learner = new Learner(hanoi, { seed });
+    for (const size of [1, 2, 3, 3, 4, 4]) {
+      learner.practice(size);
+      for (const { position, wanted } of learner.books[size].lessons()) {
+        const next = hanoi.play(position, wanted.indexOf(Math.max(...wanted)));
+        assert.ok(next && fewestMoves(next) === fewestMoves(position) - 1, `seed ${seed}, position ${position}`);
+      }
+    }
+  }
+});
+
+test('the study report and the pictures of the network are consistent', () => {
+  const learner = new Learner(hanoi, { seed: 4 });
+  let seen = 0;
+  for (let round = 0; round < 12; round++) {
+    const result = learner.round(2);
+    if (!result.study) continue;
+    const { study } = result;
+    assert.ok(study.rightBefore <= study.known && study.rightAfter <= study.known && study.known <= study.met);
+    if (!study.example) continue;
+    seen++;
+    const { example } = study;
+    assert.notEqual(example.move, example.wanted);
+    assert.equal(example.glow.notes.length, example.position.length);
+    for (const column of example.glow.notes) assert.ok(Math.abs(column.reduce((a, b) => a + b) - 1) < 1e-5); // a blend adds up to 1
+    assert.ok(Math.abs(example.blame.moves.reduce((a, b) => a + b)) < 1e-5); // errors at the moves cancel out
+    assert.ok(Math.max(...example.blame.notes.flatMap((n) => [...n])) <= 1 + 1e-6);
+  }
+  assert.ok(seen > 0);
 });
 
 test('learns 1 to 8 discs in the fewest moves, and the rule carries to 100 discs', () => {

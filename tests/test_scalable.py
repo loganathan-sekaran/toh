@@ -45,6 +45,16 @@ def test_gradient_matches_numerical():
             assert abs(probe.adam[k][0][index] / 0.1 - slope) < 1e-6  # first Adam step stores 0.1 * gradient
 
 
+def test_lessons_only_teach_truly_best_moves():
+    for seed in range(1, 6):
+        learner = Learner(puzzle, seed=seed)
+        for size in (1, 2, 3, 3, 4, 4):
+            learner.practice(size)
+            for position, wanted in learner.books[size].lessons():
+                landed = puzzle.play(position, int(wanted.argmax()))
+                assert landed and fewest_moves(landed) == fewest_moves(position) - 1
+
+
 def test_learns_and_the_rule_carries_to_100_discs():
     for seed in (1, 2, 3):
         learner, size = Learner(puzzle, seed=seed), 1

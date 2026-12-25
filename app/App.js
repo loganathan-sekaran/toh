@@ -92,7 +92,7 @@ function Board({ view, c, width }) {
   });
   const refused = last && !last.next && !view.outcome ? hanoi.moves[last.move] : null;
   return (
-    <View style={{ height, width, backgroundColor: c.board }} accessibilityLabel={`Discs, largest first, on pegs ${position.map((p) => PEGS[p]).join(' ')}`}>
+    <View style={{ height, width, backgroundColor: c.board }} accessible accessibilityRole="image" accessibilityLabel={`Discs, largest first, on pegs ${position.map((p) => PEGS[p]).join(' ')}`}>
       {PEGS.map((name, p) => (
         <View key={name} pointerEvents="none" style={StyleSheet.absoluteFill}>
           <View style={{ position: 'absolute', left: column * (p + 0.5) - 5, width: 10, top: base - thick * size - 22,
@@ -164,6 +164,7 @@ const STAGES = { attempt: 'Try', practice: 'Practise', study: 'Study' };
 
 function whatHappened(view) {
   const { last, outcome, size, kind, round, step } = view;
+  if (view.ended && view.gaveUp) return `Stopped after ${view.gaveUp.attempts} attempts without getting past ${view.gaveUp.reached} ${view.gaveUp.reached === 1 ? 'disc' : 'discs'}. Try other settings below.`;
   if (view.ended) return 'Finished. It solved every size from 1 to 8 discs.';
   if (kind === 'study') {
     return ['Study time. The board shows a position it has practised.', 'Comparing its own choice with what practice showed.',
@@ -296,7 +297,7 @@ function Weights({ now, was, e, K, c, width, children, title }) {
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
         {PEGS.map((name, s) => (
           <View key={name}>
-            <Text style={{ color: c.ink, fontSize: 13, fontWeight: '700', marginBottom: 3 }}>Disc on {name}</Text>
+            <Text style={{ color: c.ink, fontSize: 13, lineHeight: 16, fontWeight: '700', marginBottom: 3 }}>Disc on {name}</Text>
             <Grid now={now.change} was={was && was.change} offset={s * K * K} rows={K} cols={K} c={c} width={w} height={w} />
             {e && e.position.map((peg, i) => peg === s && (
               <View key={i} pointerEvents="none" style={{ position: 'absolute', left: e.notes[i + 1] * cell - 2, top: 19 + e.notes[i] * cell - 2,
@@ -364,7 +365,7 @@ function Notebook({ view, c }) {
 // Study: the network is corrected towards what practice showed, by backpropagation.
 function Study({ view, c, width }) {
   const { round, step, notes: K } = view, { study } = round, x = study.example;
-  const e = x && { ...x, next: true };
+  const e = x && x.glow ? { ...x, next: true } : null;
   return (
     <>
       <View style={styles.block}>
@@ -380,28 +381,29 @@ function Study({ view, c, width }) {
               The network picked <Text style={{ fontWeight: '800', color: c.circles }}>{moveName(x.move)}</Text>.
               Practice says <Text style={{ fontWeight: '800', color: c.best }}>{moveName(x.wanted)}</Text> finishes sooner (green outline).
             </Text>
-            <Diagram e={e} size={x.position.length} K={K} c={c} width={width} wanted={x.wanted} blame={step >= 2 ? x.blame : null} />
+            {e && <Diagram e={e} size={x.position.length} K={K} c={c} width={width} wanted={x.wanted} blame={step >= 2 ? x.blame : null} />}
           </>
         )}
-        {x && step >= 2 && (
+        {e && step >= 2 && (
           <Text style={{ color: c.ink, fontSize: 16, lineHeight: 22 }}>
             Backpropagation: the error at the move is traced backwards, disc by disc. Orange shows which notes are most to
             blame. The connections that led to those notes are weakened, and the ones leading towards the right move are strengthened.
           </Text>
         )}
       </View>
-      {step >= 3 && (
+      {step >= 3 && round.after && (
         <Weights now={round.after} was={round.before} K={K} c={c} width={width} title="What changed">
           Orange marks the connections that changed noticeably in this study session (40 small corrections over many positions).
+          {round.shaken ? ' It had been stuck for a while, so its weights were first shaken loose, and it is relearning from the notebook.' : ''}
           The network now picks the best move in {study.rightAfter} of {study.known} positions.
-          {x ? ` On the one above it now picks ${moveName(x.moveAfter)}, which is ${x.moveAfter === x.wanted ? 'right' : 'still wrong, so it will take more rounds'}.` : ''}
+          {x ? ` On the one above it now picks ${moveName(x.moveAfter)}, which is ${x.fixed ? 'right' : 'still wrong, so it will take more rounds'}.` : ''}
         </Weights>
       )}
     </>
   );
 }
 
-function History({ history, c, replay }) {
+const History = memo(({ history, c, replay }) => {
   const sizes = Array.from({ length: LAST_SIZE }, (_, i) => i + 1).filter((s) => history.some((h) => h.size === s));
   return (
     <View style={styles.block}>
@@ -431,7 +433,7 @@ function History({ history, c, replay }) {
       </View>
     </View>
   );
-}
+}, (a, b) => a.history === b.history && a.c === b.c);
 
 function Finished({ done, c, tryScrambled }) {
   const untouched = Array.from({ length: LAST_SIZE }, (_, i) => i + 1).filter((s) => !done.practisedSizes.includes(s));
@@ -525,7 +527,7 @@ function Screen() {
             {Array.from({ length: LAST_SIZE }, (_, i) => i + 1).map((s) => {
               const passed = t.history.some((h) => h.size === s && h.mastered), now = s === view.size;
               return (
-                <View key={s} accessibilityLabel={`${s} discs ${passed ? 'learned' : now ? 'in progress' : 'not started'}`}
+                <View key={s} accessible accessibilityLabel={`${s} discs ${passed ? 'learned' : now ? 'in progress' : 'not started'}`}
                   style={[styles.rung, { backgroundColor: passed ? c.best : c.panel, borderColor: now ? c.ink : 'transparent' }]}>
                   <Text style={{ color: passed ? c.page : c.ink, fontSize: 15, fontWeight: '700' }}>{s}</Text>
                 </View>

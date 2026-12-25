@@ -14,15 +14,19 @@ npm test              # checks the rules, the maths and that learning works
 npm run page          # builds a self-contained web page in dist/page/
 ```
 
-Only the web build has been run and tested so far. The Android and iOS builds use the
-same code and only standard Expo modules, but have not been run on a device yet.
+Only the web build has been run and tested so far. The Android bundle compiles
+(`npx expo export --platform android`), but the app has not been run on a device yet.
+
+A run that has not finished after 300 attempts is stopped, and attempts older than the
+last 60 keep their moves but drop the practice and study details, to save memory.
 
 ## Files
 
 - `core/hanoi.js`: the puzzle. The only file that knows the rules.
 - `core/learner.js`: the reinforcement learner (Q-learning notebook plus a small network).
-  Plain JavaScript, no dependencies, about 300 lines.
-- `useTrainer.js`: plays the learner's attempts back one move at a time.
+  Plain JavaScript, no dependencies, about 450 lines.
+- `useTrainer.js`: turns a run into a timeline of rounds (try, practise, study) that can be
+  played, paused and stepped forwards or backwards.
 - `App.js`: the screen.
 
 See `../docs/LEARNING_APP_PLAN.md` for where this is going.

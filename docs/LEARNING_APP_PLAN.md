@@ -28,12 +28,13 @@ Nothing here is built yet beyond lesson one. This file records the direction.
 
 ## Seeing inside the model
 
-Lesson one already shows, for every move, which note lights up after each disc and how
-strongly each move is favoured, plus the weight tables with the cells that the last
-correction changed. Still to do:
+Lesson one already shows each failed attempt as three stages that can be stepped forwards
+and backwards: the try, the practice (cost of every move and the notebook's ratings), and
+the study (one position it gets wrong, the blame traced back disc by disc, and the weights
+that changed). Still to do:
 
-- Step through one correction slowly: the error at the output, then the blame flowing back
-  disc by disc (backpropagation through time), then the weights moving.
+- Step through a single correction. The weight picture shows the total of one study
+  session, which is 40 small corrections.
 - The same views for other models, so a dense layer, a GRU and a convolution each have a
   picture.
 - A loss curve and an "agreement with practice" curve over attempts.
@@ -41,7 +42,7 @@ correction changed. Still to do:
 ## How the code is laid out for this
 
 - `app/core/hanoi.js` is the only file that knows Tower of Hanoi. A new puzzle is a new
-  file with the same five things: `symbols`, `moves`, `start`, `scramble`, `isSolved`, `play`.
+  file with the same six things: `symbols`, `moves`, `start`, `scramble`, `isSolved`, `play`.
 - `app/core/learner.js` knows nothing about the puzzle. A different network is passed in
   with `createNetwork`. It needs `ranked`, `learn` and `shakeUp`.
 - `app/useTrainer.js` turns a learner into something that can be played, paused and replayed.

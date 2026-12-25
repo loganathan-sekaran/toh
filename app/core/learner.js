@@ -34,6 +34,9 @@ const best = (list, from = 0, to = list.length) => {
   return b - from;
 };
 
+// Two moves can be equally good. Either one counts as the best.
+const isBest = (wanted, move) => wanted[move] >= Math.max(...wanted) - 1e-9;
+
 // ---------------------------------------------------------------- network
 class Network {
   constructor(symbols, moves, random, notes = 16) {
@@ -255,13 +258,13 @@ class Notebook {
   }
 
   // Positions worth teaching: those where hope and proof agree, so no untried move
-  // could still turn out better.
+  // could still turn out better. What is taught comes from proof only: a move counts
+  // for as much as the best finish that has really been played through it.
   lessons(sharpness = 4) {
     const out = [];
     for (const p of this.pages.values()) {
-      const top = Math.max(...p.value);
-      if (p.solved || top !== p.proven) continue;
-      const e = Array.from(p.value, (v) => Math.exp(sharpness * (v - top)));
+      if (p.solved || Math.max(...p.value) !== p.proven) continue;
+      const e = p.leadsTo.map((to) => (to ? Math.exp(sharpness * (to.proven - 1 - p.proven)) : 0));
       const sum = e.reduce((a, b) => a + b);
       out.push({ position: p.position, wanted: e.map((x) => x / sum) });
     }
@@ -352,7 +355,7 @@ class Learner {
   agreement(size) {
     const lessons = this.books[size] ? this.books[size].lessons() : [];
     if (!lessons.length) return 0;
-    return lessons.filter((l) => this.network.ranked(l.position)[0] === best(l.wanted)).length / lessons.length;
+    return lessons.filter((l) => isBest(l.wanted, this.network.ranked(l.position)[0])).length / lessons.length;
   }
 
   // How many moves the network needs from here, or Infinity if it slips up on the way.
@@ -363,7 +366,7 @@ class Learner {
 
   // Self-check, with no outside help: at points along its own route, and from some scrambled
   // positions, would one different move and then carrying on have been quicker?
-  foundShortcut({ size, events }, samples = 40) {
+  foundShortcut({ size, events }, samples = 150) {
     const positions = [];
     for (let i = 0; i < samples; i++) {
       positions.push(this.puzzle.scramble(size, this.random));
@@ -398,7 +401,10 @@ class Learner {
     this.failures[size] = (this.failures[size] || 0) + 1;
     result.practice = this.practice(size);
     result.shaken = this.failures[size] % this.patience === 0;
-    if (result.shaken) this.network.shakeUp(this.random);
+    if (result.shaken) {
+      this.network.shakeUp(this.random);
+      if (this.network.snapshot) result.before = this.network.snapshot(); // so the picture shows the study alone
+    }
     result.study = this.studyReport(size, () => this.study());
     if (this.network.snapshot) result.after = this.network.snapshot();
     return result;
@@ -410,21 +416,23 @@ class Learner {
     const { network } = this;
     const lessons = Object.values(this.books).flatMap((b) => b.lessons());
     const picks = () => lessons.map((l) => network.ranked(l.position)[0]);
-    const right = (p) => p.filter((m, i) => m === best(lessons[i].wanted)).length;
+    const right = (p) => p.filter((m, i) => isBest(lessons[i].wanted, m)).length;
     const before = picks();
-    const wrong = lessons.map((l, i) => i).filter((i) => before[i] !== best(lessons[i].wanted));
+    const wrong = lessons.map((l, i) => i).filter((i) => !isBest(lessons[i].wanted, before[i]));
     const pick = wrong.filter((i) => lessons[i].position.length === size);
     const at = (pick.length ? pick : wrong)[0];
     let example = null;
-    if (at !== undefined && network.blend) {
+    if (at !== undefined) {
       const { position, wanted } = lessons[at];
-      example = { position, wanted: best(wanted), move: before[at], notes: network.read(position),
-        glow: network.blend(position), blame: network.blame(position, wanted) };
+      example = { position, wanted: best(wanted), move: before[at] };
+      if (network.blend) { // extras for drawing the inside of this kind of network
+        Object.assign(example, { notes: network.read(position), glow: network.blend(position), blame: network.blame(position, wanted) });
+      }
     }
     const met = Object.values(this.books).reduce((n, b) => n + b.pages.size, 0);
     study();
     const after = picks();
-    if (example) example.moveAfter = after[at];
+    if (example) Object.assign(example, { moveAfter: after[at], fixed: isBest(lessons[at].wanted, after[at]) });
     return { met, known: lessons.length, rightBefore: right(before), rightAfter: right(after), example };
   }
 

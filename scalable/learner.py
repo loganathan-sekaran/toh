@@ -118,11 +118,16 @@ class Notebook:
         return i
 
     def write(self, row, move, landed):
-        self.leads_to[row, move] = self.row(landed)
+        """Q-learning: this move cost 1, plus the best known way to finish from where it led."""
+        to = self.row(landed)
+        self.leads_to[row, move] = to
+        self.value[row, move] = -1 + (0 if self.solved[to] else self.value[to].max())
+        if not self.solved[row]:
+            self.proven[row] = max(self.proven[row], self.proven[to] - 1)
 
     def replay(self, rounds=50):
-        """Q-learning with experience replay: each tried move cost 1, plus the best known
-        way to finish from where it led. Repeating lets news travel back quickly."""
+        """Experience replay: go over every remembered move again with the same rule, so
+        news travels back quickly."""
         tried, to = self.leads_to >= 0, np.maximum(self.leads_to, 0)
         for _ in range(rounds):
             onward = np.where(self.solved[to], 0, self.value[to].max(-1))
@@ -136,11 +141,13 @@ class Notebook:
 
     def lessons(self, sharpness=4):
         """Positions worth teaching: those where hope and proof agree, so no untried move
-        could still turn out better."""
-        top = self.value.max(1)
+        could still turn out better. What is taught comes from proof only: a move counts
+        for as much as the best finish that has really been played through it."""
+        tried, to = self.leads_to >= 0, np.maximum(self.leads_to, 0)
+        via_proof = np.where(tried, self.proven[to] - 1, -np.inf)
         out = []
-        for i in np.flatnonzero(~self.solved & (top == self.proven)):
-            e = np.exp(sharpness * (self.value[i] - top[i]))
+        for i in np.flatnonzero(~self.solved & (self.value.max(1) == self.proven)):
+            e = np.exp(sharpness * (via_proof[i] - self.proven[i]))
             out.append((self.positions[i], e / e.sum()))
         return out
 
@@ -180,7 +187,9 @@ class Learner:
     def practice(self, size):
         """Trial and error from scrambled positions, writing every result in the notebook."""
         puzzle, rng = self.puzzle, self.rng
-        book = self.books.setdefault(size, Notebook(puzzle, size))
+        if size not in self.books:
+            self.books[size] = Notebook(puzzle, size)
+        book = self.books[size]
         position = None
         for _ in range(self.practice_moves):
             while position is None or puzzle.is_solved(position):
@@ -211,13 +220,14 @@ class Learner:
         lessons = self.books[size].lessons() if size in self.books else []
         if not lessons:
             return 0
-        return sum(self.network.ranked(p)[0] == int(w.argmax()) for p, w in lessons) / len(lessons)
+        # two moves can be equally good, and either one counts
+        return sum(w[self.network.ranked(p)[0]] >= w.max() - 1e-9 for p, w in lessons) / len(lessons)
 
     def moves_needed(self, position):
         result = self.attempt(len(position), position)
         return result["moves"] if result["solved"] and not result["refused"] else np.inf
 
-    def found_shortcut(self, result, samples=40):
+    def found_shortcut(self, result, samples=150):
         """Self-check, with no outside help: at points along its own route, and from some
         scrambled positions, would one different move and then carrying on have been quicker?"""
         positions = []
