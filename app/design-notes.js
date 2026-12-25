@@ -1,11 +1,13 @@
 // Why each example is built the way it is: the questions that came up, what was tried,
 // what was measured, and what was decided. Shown in the app as a step-by-step guide.
 //
-// Every number here was measured with the scripts in scripts/measure-*.js, or comes from
-// the record of building this (the earlier attempts no longer exist as code). A step can
+// The numbers in the result rows were measured with the scripts in scripts/measure-*.js.
+// Statements about earlier attempts come from the record of building this (those attempts
+// no longer exist as code), as do the 120-run figures in the last Hanoi steps. A step can
 // carry `tryIt`: settings the reader can load to see the effect for themselves.
 //
-// `rows` are results: [setting, outcome, share 0..1 for the bar or null, true if chosen].
+// `rows` are results: [setting, outcome, bar, true if chosen]. `bar` is a share from 0 to 1,
+// or 'failed' for a setting that did not finish, or null for no bar.
 
 const HANOI = [
   {
@@ -28,12 +30,12 @@ const HANOI = [
     question: 'How much memory should it carry from disc to disc?',
     text: [
       'First try: a standard recurrent cell (a GRU) with 32 free-form numbers of memory. It played the sizes it trained on (up to 5 discs) perfectly, then chose the best move only 23% of the time on 8 discs and 16% on 20. It had memorised the small puzzles.',
-      'So the memory was cut down to a handful of distinct "notes", one held at a time. Too few to memorise positions, which leaves finding the rule as the only way to succeed. The rule itself can be written with 6 notes, one for each move it might end up choosing.',
+      'So the memory was cut down to a handful of distinct "notes", one held at a time. Too few to memorise positions, which leaves finding the rule as the only way to succeed. The rule itself can be written with 6 notes, one for each move it might end up choosing. Fewer cannot work, because one note can only stand for one favourite move. Six is enough, because the move it has in mind also says where the smaller discs must go.',
       'Measured over 16 runs each, stopping at 200 attempts:',
     ],
     bar: 'share of runs that finished',
     rows: [
-      ['4 notes', 'no run got past 2 discs', 0, false],
+      ['4 notes', 'no run got past 2 discs', 'failed', false],
       ['6 notes', '6 of 16 finished, the rest stuck on 3 discs', 6 / 16, false],
       ['8 notes', 'all finished, 60 attempts', 1, false],
       ['12 notes', 'all finished, 38 attempts', 1, false],
@@ -50,7 +52,7 @@ const HANOI = [
       'First try: let the network learn straight from that cost (a policy-gradient method). It did learn to solve small puzzles, but with detours, such as 3 discs in 8 moves and 5 discs in 37 to 39 where 31 is possible, and then it stopped improving. A cost that only arrives at the end of a long game is a weak signal for a network.',
       'What worked was splitting the job in two. A notebook (Q-learning) learns from the cost on small puzzles, where it can become exact. The network then learns to agree with the notebook, by ordinary backpropagation, which is a strong and steady signal.',
     ],
-    decision: 'Q-learning notebook on small puzzles, and the network learns from the notebook. The notebook is thrown away at the end.',
+    decision: 'Q-learning notebook on small puzzles, and the network learns from the notebook. The notebook is not needed once the network has learned.',
   },
   {
     question: 'How curious should practice be?',
@@ -94,14 +96,14 @@ const HANOI = [
     ],
     bar: 'attempts needed (shorter is better)',
     rows: [
-      ['0.001', 'no run got past 2 discs', null, false],
+      ['0.001', 'no run got past 2 discs', 'failed', false],
       ['0.003', 'all finished, 79 attempts', 79 / 88, false],
       ['0.01', 'all finished, 35 attempts', 35 / 88, true],
       ['0.03', 'all finished, 28 attempts', 28 / 88, false],
       ['0.1', 'all finished, 50 attempts', 50 / 88, false],
       ['0.3', 'all finished, 77 attempts', 77 / 88, false],
     ],
-    decision: '0.01. Too small never gets going, too large keeps overshooting. Anything from 0.01 to 0.03 works well, and 0.03 was a little quicker in this measurement. A single run varies from 30 to 62 attempts, so that gap is within the noise, and the more careful value was kept.',
+    decision: '0.01. Too small never gets going, too large keeps overshooting. Anything from 0.01 to 0.03 works well, and 0.03 was a little quicker in this measurement. A single run at 0.01 took anywhere from 23 to 62 attempts, so that gap is within the noise, and the more careful value was kept.',
     tryIt: [['Try 0.001', { rate: 0.001 }], ['Try 0.3', { rate: 0.3 }]],
   },
   {
@@ -109,14 +111,14 @@ const HANOI = [
     text: [
       'It starts on 1 disc and moves up one size at a time. Starting small matters: on a big puzzle a beginner almost never stumbles on the solution, so it gets nothing to learn from.',
       'Moving up too early is the danger. Solving a size once proves little, so two checks are made. On sizes up to 4 the network must agree with the notebook on every position the notebook is sure of. On every size it checks itself: from many positions, would playing one different move and then carrying on have been quicker? If so, it is not yet playing the shortest way.',
-      'That self-check first looked at 40 positions. In 120 runs, one moved on with a longer route than necessary. With 150 positions, none of 120 did.',
+      'That self-check first looked at 80 positions (40 mixed-up ones and 40 from its own route). In 120 runs, one moved on with a longer route than necessary. With 300 positions, none of 120 did.',
     ],
-    decision: 'Start at 1 disc. Move up only after agreeing with the notebook and passing the self-check on 150 positions. After 15 failures in a row on one size, loosen the weights and relearn from the notebook.',
+    decision: 'Start at 1 disc. Move up only after agreeing with the notebook and passing the self-check on 300 positions. After every 15 failures on one size, loosen the weights and relearn from the notebook.',
   },
   {
     question: 'Did it work, and what went wrong on the way?',
     text: [
-      'Over 120 runs, all learned 1 to 8 discs with the fewest moves at every size, in about 35 attempts. 119 then chose the best move in all 300 random positions with 50 discs. One found a rule that holds up to 8 discs but not far beyond, which the end-of-run score reveals.',
+      'Over 120 runs, all learned 1 to 8 discs with the fewest moves at every size, in about 35 attempts. 119 then chose the best move in every random position with 50 discs they were tested on. One found a rule that holds up to 8 discs but not far beyond, which the end-of-run score reveals.',
       'A review of the code found a real mistake. When two moves looked equally good only because one had not been tried far enough, practice could teach the network the wrong one. Lessons now come only from moves that practice has proven. Measuring, and having the work checked, mattered as much as the design.',
     ],
     decision: 'Keep the test on sizes nobody practised. It is the only number that says whether a rule was learned.',
@@ -140,11 +142,11 @@ const RIVER = [
     ],
     bar: 'attempts needed (shorter is better)',
     rows: [
-      ['Lookup table', '2 attempts, every run', 2 / 70, true],
-      ['Dense network', '2 attempts, every run', 2 / 70, false],
-      ['Note reader', '19 in the middle case, usually 10 to 70, once 168', 19 / 70, false],
+      ['Lookup table', '2 attempts in 19 runs, 3 in one', 2 / 157, true],
+      ['Dense network', '2 attempts, every run', 2 / 157, false],
+      ['Note reader', '19 in the middle case, from 7 to 157', 19 / 157, false],
     ],
-    decision: 'A lookup table. The note reader has to squeeze ten positions through a narrow memory that was designed for a growing puzzle, and gains nothing for the effort. Use the simplest model that covers the whole problem.',
+    decision: 'A lookup table. The note reader has to learn by many small corrections what a table simply writes down, and gains nothing for the effort. Use the simplest model that covers the whole problem. The app still starts this puzzle with the note reader, so that you can see the difference for yourself.',
     tryIt: [['Try the lookup table', { model: 'table' }], ['Try the note reader', { model: 'reader' }]],
   },
   {
@@ -246,7 +248,7 @@ const DIGITS = [
     question: 'Does it cope with something a little different?',
     text: [
       'The unseen pictures were moved one pixel to the right. The convolutional network dropped from 92%-97% to 44%-58%, and the dense network to 32%-44%. Nothing in the training pictures had taught them that position does not matter.',
-      'The fix is to nudge each training picture by up to a pixel in a random direction (data augmentation). With that on, the convolutional network scores 75% to 88% on moved pictures after 600 corrections and 90% to 92% after 2,000, while staying at 94% to 96% on unmoved ones.',
+      'The fix is to nudge each training picture by up to a pixel in a random direction (data augmentation). With that on, the convolutional network scores 75% to 88% on moved pictures after 600 corrections and 90% to 92% after 2,000. It costs a little on unmoved pictures at first (89% to 93% after 600) and is back to 94% to 96% after 2,000.',
     ],
     decision: 'Off by default, so that you can see the failure first. Turn "moved copies" on to see the fix. If the pictures you will meet can vary in some way, the training pictures must vary that way too.',
     tryIt: [['Try with moved copies', { moved: true }]],
@@ -254,8 +256,8 @@ const DIGITS = [
   {
     question: 'Would plain memory have done?',
     text: [
-      'The third model keeps every picture it is shown and answers with the label of the most similar one. It scores 99% on unseen pictures and 67% on moved ones, better than both networks. With moved copies it scores 95% to 97% on both.',
-      'The price is size and speed. It keeps about 76,800 numbers where the convolutional network keeps 610, it has to compare against all of them for every answer, and it stops learning when its memory is full.',
+      'The third model keeps every picture it is shown and answers with the label of the most similar one. It scores 99% on unseen pictures and 67% on moved ones, better than both networks. With moved copies and 2,000 corrections (3 runs) it scores 95% to 97% on unseen pictures and 95% to 96% on moved ones.',
+      'The price is size and speed. It keeps 76,800 numbers for the 1,200 pictures where the convolutional network keeps 610, and it has to compare against all of them for every answer. With moved copies it fills its limit of 2,000 pictures (128,000 numbers) and then learns nothing more.',
     ],
     decision: 'Memory is a fair choice here: the data is small and new pictures look like stored ones. A network earns its place when there is too much to store, or answers must be quick, or new cases differ from old ones.',
     tryIt: [['Try the nearest-example memory', { model: 'nearest' }]],

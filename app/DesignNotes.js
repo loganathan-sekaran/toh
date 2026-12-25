@@ -30,13 +30,14 @@ export function DesignNotes({ notes, c, onTry, subject }) {
                 ))}
                 {step.rows && (
                   <View style={{ marginTop: 10, gap: 8 }}>
-                    <Text style={{ color: c.soft, fontSize: 14 }}>Bars show the {step.bar}.</Text>
+                    <Text style={{ color: c.soft, fontSize: 14 }}>Bars show the {step.bar}. A full red bar means it did not finish.</Text>
                     {step.rows.map(([setting, outcome, share, chosen]) => (
                       <View key={setting} style={{ borderRadius: 8, padding: 8, backgroundColor: chosen ? c.panel : 'transparent', borderWidth: chosen ? 2 : 0, borderColor: c.accent }}>
                         <Text style={{ color: c.ink, fontSize: 15, lineHeight: 20 }}>
                           <Text style={{ fontWeight: '800' }}>{setting}{chosen ? ' (chosen)' : ''}: </Text>{outcome}
                         </Text>
-                        {share !== null && (
+                        {share === 'failed' && <View style={{ height: 8, borderRadius: 4, backgroundColor: c.circles, marginTop: 5 }} />}
+                        {typeof share === 'number' && (
                           <View style={{ height: 8, borderRadius: 4, backgroundColor: c.line, marginTop: 5 }}>
                             <View style={{ height: 8, borderRadius: 4, backgroundColor: chosen ? c.best : c.accent, width: `${Math.max(1, share * 100)}%` }} />
                           </View>

@@ -6,13 +6,14 @@ import { BATCH, DEFAULTS, MOVED, SPEEDS, UNSEEN, useDigits } from './useDigits';
 import { Button, Choices, Heading, Slider, percent, styles } from './ui';
 import { DesignNotes } from './DesignNotes';
 import { DESIGN_NOTES } from './design-notes';
+import VALUES from './setting-values';
 
 const ORANGE = '#ef8a2b';
 const SPEED_NAMES = ['1 a second', '2 a second', '5 a second', '15 a second', '50 a second', '200 a second'];
 const SETTINGS = [
-  { key: 'rate', name: 'Learning rate', values: [0.003, 0.01, 0.03, 0.1, 0.3, 1],
+  { key: 'rate', name: 'Learning rate', values: VALUES.digits.rate,
     help: 'How big each correction is. Too small is slow. Too big and it overshoots.' },
-  { key: 'examples', name: 'Pictures to learn from', values: [20, 50, 100, 300, 1200],
+  { key: 'examples', name: 'Pictures to learn from', values: VALUES.digits.examples,
     help: 'How many different labelled pictures it gets. With few, it can learn them by heart and still fail on new ones.' },
 ];
 

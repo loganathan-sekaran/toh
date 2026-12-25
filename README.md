@@ -91,7 +91,7 @@ Every example in the app has a "Why it is built this way" guide: the questions t
 up, what was tried, what was measured, and what was decided, for the choice of network and
 for each hyperparameter. Most steps have a button that starts a run with that one setting
 changed. The same text is in [`docs/DESIGN_NOTES.md`](docs/DESIGN_NOTES.md), and the numbers
-can be re-measured with `app/scripts/measure-hanoi.js` and `app/scripts/measure-digits.js`.
+in its tables can be re-measured with the `measure-*.js` scripts in `app/scripts/`.
 
 Things to know:
 

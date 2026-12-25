@@ -1,7 +1,7 @@
 # Why each example is built the way it is
 
 Written from `app/design-notes.js` by `npm run notes`. Edit that file, not this one. The same text is shown in the app under "Why it is built this way".
-The numbers come from `app/scripts/measure-hanoi.js` and `app/scripts/measure-digits.js`.
+The numbers in the tables come from `app/scripts/measure-hanoi.js`, `measure-river.js` and `measure-digits.js`.
 
 ## Tower of Hanoi
 
@@ -25,7 +25,7 @@ It reads the biggest disc first, because that is how the puzzle is solved by han
 
 First try: a standard recurrent cell (a GRU) with 32 free-form numbers of memory. It played the sizes it trained on (up to 5 discs) perfectly, then chose the best move only 23% of the time on 8 discs and 16% on 20. It had memorised the small puzzles.
 
-So the memory was cut down to a handful of distinct "notes", one held at a time. Too few to memorise positions, which leaves finding the rule as the only way to succeed. The rule itself can be written with 6 notes, one for each move it might end up choosing.
+So the memory was cut down to a handful of distinct "notes", one held at a time. Too few to memorise positions, which leaves finding the rule as the only way to succeed. The rule itself can be written with 6 notes, one for each move it might end up choosing. Fewer cannot work, because one note can only stand for one favourite move. Six is enough, because the move it has in mind also says where the smaller discs must go.
 
 Measured over 16 runs each, stopping at 200 attempts:
 
@@ -48,7 +48,7 @@ First try: let the network learn straight from that cost (a policy-gradient meth
 
 What worked was splitting the job in two. A notebook (Q-learning) learns from the cost on small puzzles, where it can become exact. The network then learns to agree with the notebook, by ordinary backpropagation, which is a strong and steady signal.
 
-**Decision.** Q-learning notebook on small puzzles, and the network learns from the notebook. The notebook is thrown away at the end.
+**Decision.** Q-learning notebook on small puzzles, and the network learns from the notebook. The notebook is not needed once the network has learned.
 
 ### 5. How curious should practice be?
 
@@ -95,7 +95,7 @@ The learning rate sets how far the weights move on each correction. Median attem
 | 0.1 | all finished, 50 attempts |
 | 0.3 | all finished, 77 attempts |
 
-**Decision.** 0.01. Too small never gets going, too large keeps overshooting. Anything from 0.01 to 0.03 works well, and 0.03 was a little quicker in this measurement. A single run varies from 30 to 62 attempts, so that gap is within the noise, and the more careful value was kept.
+**Decision.** 0.01. Too small never gets going, too large keeps overshooting. Anything from 0.01 to 0.03 works well, and 0.03 was a little quicker in this measurement. A single run at 0.01 took anywhere from 23 to 62 attempts, so that gap is within the noise, and the more careful value was kept.
 
 ### 8. When is it ready for a bigger puzzle?
 
@@ -103,13 +103,13 @@ It starts on 1 disc and moves up one size at a time. Starting small matters: on 
 
 Moving up too early is the danger. Solving a size once proves little, so two checks are made. On sizes up to 4 the network must agree with the notebook on every position the notebook is sure of. On every size it checks itself: from many positions, would playing one different move and then carrying on have been quicker? If so, it is not yet playing the shortest way.
 
-That self-check first looked at 40 positions. In 120 runs, one moved on with a longer route than necessary. With 150 positions, none of 120 did.
+That self-check first looked at 80 positions (40 mixed-up ones and 40 from its own route). In 120 runs, one moved on with a longer route than necessary. With 300 positions, none of 120 did.
 
-**Decision.** Start at 1 disc. Move up only after agreeing with the notebook and passing the self-check on 150 positions. After 15 failures in a row on one size, loosen the weights and relearn from the notebook.
+**Decision.** Start at 1 disc. Move up only after agreeing with the notebook and passing the self-check on 300 positions. After every 15 failures on one size, loosen the weights and relearn from the notebook.
 
 ### 9. Did it work, and what went wrong on the way?
 
-Over 120 runs, all learned 1 to 8 discs with the fewest moves at every size, in about 35 attempts. 119 then chose the best move in all 300 random positions with 50 discs. One found a rule that holds up to 8 discs but not far beyond, which the end-of-run score reveals.
+Over 120 runs, all learned 1 to 8 discs with the fewest moves at every size, in about 35 attempts. 119 then chose the best move in every random position with 50 discs they were tested on. One found a rule that holds up to 8 discs but not far beyond, which the end-of-run score reveals.
 
 A review of the code found a real mistake. When two moves looked equally good only because one had not been tried far enough, practice could teach the network the wrong one. Lessons now come only from moves that practice has proven. Measuring, and having the work checked, mattered as much as the design.
 
@@ -131,11 +131,11 @@ Attempts needed to learn the 7 crossings, over 20 runs each:
 
 | Setting | Result |
 | --- | --- |
-| **Lookup table (chosen)** | 2 attempts, every run |
+| **Lookup table (chosen)** | 2 attempts in 19 runs, 3 in one |
 | Dense network | 2 attempts, every run |
-| Note reader | 19 in the middle case, usually 10 to 70, once 168 |
+| Note reader | 19 in the middle case, from 7 to 157 |
 
-**Decision.** A lookup table. The note reader has to squeeze ten positions through a narrow memory that was designed for a growing puzzle, and gains nothing for the effort. Use the simplest model that covers the whole problem.
+**Decision.** A lookup table. The note reader has to learn by many small corrections what a table simply writes down, and gains nothing for the effort. Use the simplest model that covers the whole problem. The app still starts this puzzle with the note reader, so that you can see the difference for yourself.
 
 ### 3. Were the settings tuned again?
 
@@ -230,14 +230,14 @@ With few pictures a network can learn them by heart. The sign is a perfect score
 
 The unseen pictures were moved one pixel to the right. The convolutional network dropped from 92%-97% to 44%-58%, and the dense network to 32%-44%. Nothing in the training pictures had taught them that position does not matter.
 
-The fix is to nudge each training picture by up to a pixel in a random direction (data augmentation). With that on, the convolutional network scores 75% to 88% on moved pictures after 600 corrections and 90% to 92% after 2,000, while staying at 94% to 96% on unmoved ones.
+The fix is to nudge each training picture by up to a pixel in a random direction (data augmentation). With that on, the convolutional network scores 75% to 88% on moved pictures after 600 corrections and 90% to 92% after 2,000. It costs a little on unmoved pictures at first (89% to 93% after 600) and is back to 94% to 96% after 2,000.
 
 **Decision.** Off by default, so that you can see the failure first. Turn "moved copies" on to see the fix. If the pictures you will meet can vary in some way, the training pictures must vary that way too.
 
 ### 8. Would plain memory have done?
 
-The third model keeps every picture it is shown and answers with the label of the most similar one. It scores 99% on unseen pictures and 67% on moved ones, better than both networks. With moved copies it scores 95% to 97% on both.
+The third model keeps every picture it is shown and answers with the label of the most similar one. It scores 99% on unseen pictures and 67% on moved ones, better than both networks. With moved copies and 2,000 corrections (3 runs) it scores 95% to 97% on unseen pictures and 95% to 96% on moved ones.
 
-The price is size and speed. It keeps about 76,800 numbers where the convolutional network keeps 610, it has to compare against all of them for every answer, and it stops learning when its memory is full.
+The price is size and speed. It keeps 76,800 numbers for the 1,200 pictures where the convolutional network keeps 610, and it has to compare against all of them for every answer. With moved copies it fills its limit of 2,000 pictures (128,000 numbers) and then learns nothing more.
 
 **Decision.** Memory is a fair choice here: the data is small and new pictures look like stored ones. A network earns its place when there is too much to store, or answers must be quick, or new cases differ from old ones.

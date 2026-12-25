@@ -1,12 +1,17 @@
 const test = require('node:test');
 const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
 const { DESIGN_NOTES } = require('../design-notes');
+const VALUES = require('../setting-values');
+const { MODELS: PUZZLE_MODELS } = require('../core/models');
+const { MODELS: DIGIT_MODELS } = require('../core/digits');
+const { render } = require('../scripts/write-design-notes');
 
-// The values each control in the app offers. A "try it" button must stay within them.
+// The values each control in the app offers, from the same lists the screens use.
 const ALLOWED = {
-  hanoi: { notes: [4, 6, 8, 12, 16, 24], rate: [0.001, 0.003, 0.01, 0.03, 0.1, 0.3], curiosity: [0, 0.05, 0.1, 0.3, 0.6, 1],
-    practiceMoves: [15, 30, 60, 120, 240, 480], model: ['reader', 'dense', 'table'] },
-  digits: { rate: [0.003, 0.01, 0.03, 0.1, 0.3, 1], examples: [20, 50, 100, 300, 1200], moved: [true, false], model: ['conv', 'dense', 'nearest'] },
+  hanoi: { ...VALUES.puzzles, model: Object.keys(PUZZLE_MODELS) },
+  digits: { ...VALUES.digits, moved: [true, false], model: Object.keys(DIGIT_MODELS) },
 };
 ALLOWED.river = ALLOWED.hanoi;
 
@@ -20,7 +25,7 @@ test('every example has design notes, and every step is complete', () => {
       assert.ok(step.decision.length > 20, step.question);
       for (const [setting, outcome, share, chosen] of step.rows || []) {
         assert.ok(setting && outcome, step.question);
-        assert.ok(share === null || (share >= 0 && share <= 1), `${step.question}: ${setting}`);
+        assert.ok(share === null || share === 'failed' || (share >= 0 && share <= 1), `${step.question}: ${setting}`);
         assert.equal(typeof chosen, 'boolean');
       }
       if (step.rows) assert.ok(step.rows.filter((r) => r[3]).length <= 1, `${step.question}: one chosen row at most`);
@@ -41,4 +46,14 @@ test('every "try it" button changes a real setting to a value the app offers', (
       }
     }
   }
+});
+
+test('rows and buttons are distinct within a step, and the written copy is up to date', () => {
+  for (const steps of Object.values(DESIGN_NOTES)) {
+    for (const step of steps) {
+      for (const list of [step.rows || [], step.tryIt || []]) assert.equal(new Set(list.map((r) => r[0])).size, list.length, step.question);
+    }
+  }
+  const written = fs.readFileSync(path.join(__dirname, '..', '..', 'docs', 'DESIGN_NOTES.md'), 'utf8');
+  assert.equal(written, render(), 'run `npm run notes`');
 });

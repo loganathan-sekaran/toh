@@ -5,20 +5,28 @@ const path = require('path');
 const { DESIGN_NOTES } = require('../design-notes');
 
 const TITLES = { hanoi: 'Tower of Hanoi', river: 'River crossing', digits: 'Handwritten digits' };
-const lines = ['# Why each example is built the way it is', '',
-  'Written from `app/design-notes.js` by `npm run notes`. Edit that file, not this one. The same text is shown in the app under "Why it is built this way".',
-  'The numbers come from `app/scripts/measure-hanoi.js` and `app/scripts/measure-digits.js`.', ''];
-for (const [key, steps] of Object.entries(DESIGN_NOTES)) {
-  lines.push(`## ${TITLES[key]}`, '');
-  steps.forEach((step, i) => {
-    lines.push(`### ${i + 1}. ${step.question}`, '', ...step.text.flatMap((p) => [p, '']));
-    if (step.rows) {
-      lines.push('| Setting | Result |', '| --- | --- |');
-      for (const [setting, outcome, , chosen] of step.rows) lines.push(`| ${chosen ? `**${setting} (chosen)**` : setting} | ${outcome} |`);
-      lines.push('');
-    }
-    lines.push(`**Decision.** ${step.decision}`, '');
-  });
+function render() {
+  const lines = ['# Why each example is built the way it is', '',
+    'Written from `app/design-notes.js` by `npm run notes`. Edit that file, not this one. The same text is shown in the app under "Why it is built this way".',
+    'The numbers in the tables come from `app/scripts/measure-hanoi.js`, `measure-river.js` and `measure-digits.js`.', ''];
+  for (const [key, steps] of Object.entries(DESIGN_NOTES)) {
+    lines.push(`## ${TITLES[key]}`, '');
+    steps.forEach((step, i) => {
+      lines.push(`### ${i + 1}. ${step.question}`, '', ...step.text.flatMap((p) => [p, '']));
+      if (step.rows) {
+        lines.push('| Setting | Result |', '| --- | --- |');
+        for (const [setting, outcome, , chosen] of step.rows) lines.push(`| ${chosen ? `**${setting} (chosen)**` : setting} | ${outcome} |`);
+        lines.push('');
+      }
+      lines.push(`**Decision.** ${step.decision}`, '');
+    });
+  }
+  return lines.join('\n');
 }
-fs.writeFileSync(path.join(__dirname, '..', '..', 'docs', 'DESIGN_NOTES.md'), lines.join('\n'));
-console.log('docs/DESIGN_NOTES.md written');
+
+if (require.main === module) {
+  fs.writeFileSync(path.join(__dirname, '..', '..', 'docs', 'DESIGN_NOTES.md'), render());
+  console.log('docs/DESIGN_NOTES.md written');
+}
+
+module.exports = { render };
