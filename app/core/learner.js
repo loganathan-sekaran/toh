@@ -93,6 +93,36 @@ class Network {
     return into;
   }
 
+  // For showing backpropagation on one example: the error at the moves, traced back
+  // through the notes disc by disc. Changes nothing. `notes[i][n]` is how much note n
+  // after disc i is to blame (0 to 1), `moves[a]` is how far move a is from what was wanted.
+  blame(position, wanted) {
+    const { K, A, P } = this, T = position.length, h = [new Float64Array(K)];
+    h[0][0] = 1;
+    for (let t = 0; t < T; t++) {
+      const next = new Float64Array(K), base = position[t] * K * K;
+      for (let i = 0; i < K; i++) for (let j = 0; j < K; j++) next[j] += h[t][i] * P[base + i * K + j];
+      h.push(next);
+    }
+    const score = new Float64Array(A);
+    for (let i = 0; i < K; i++) for (let a = 0; a < A; a++) score[a] += h[T][i] * this.answer[i * A + a];
+    const top = Math.max(...score), e = score.map((x) => Math.exp(x - top)), sum = e.reduce((x, y) => x + y);
+    const moves = Float32Array.from(e, (x, a) => x / sum - wanted[a]);
+    let back = new Float64Array(K);
+    for (let i = 0; i < K; i++) for (let a = 0; a < A; a++) back[i] += moves[a] * this.answer[i * A + a];
+    const notes = Array(T);
+    let most = 1e-12;
+    for (let t = T - 1; t >= 0; t--) {
+      notes[t] = Float32Array.from(back, (b, i) => Math.abs(b * h[t + 1][i]));
+      most = Math.max(most, ...notes[t]);
+      const prev = new Float64Array(K), base = position[t] * K * K;
+      for (let i = 0; i < K; i++) for (let j = 0; j < K; j++) prev[i] += P[base + i * K + j] * back[j];
+      back = prev;
+    }
+    notes.forEach((n) => n.forEach((v, i) => { n[i] = v / most; }));
+    return { notes, moves };
+  }
+
   // A copy of everything it knows right now, as probabilities, for before/after pictures.
   snapshot() {
     const answer = new Float32Array(this.K * this.A);
@@ -285,8 +315,11 @@ class Learner {
       const page = book.page(position);
       const move = random() < this.curiosity ? Math.floor(random() * puzzle.moves.length) : this.mostPromising(page);
       const next = puzzle.play(position, move);
+      const was = page.leadsTo[move] ? page.value[move] : null; // null = never tried before
       book.write(page, move, next || position);
-      events.push({ move, position, next });
+      // For display: the notebook's ratings for this position, right after this try.
+      events.push({ move, position, next, was, ratings: Float32Array.from(page.value),
+        tried: page.leadsTo.map((to) => !!to), finished: !!next && puzzle.isSolved(next) });
       position = next || position;
       this.totalMoves++;
     }
@@ -366,9 +399,33 @@ class Learner {
     result.practice = this.practice(size);
     result.shaken = this.failures[size] % this.patience === 0;
     if (result.shaken) this.network.shakeUp(this.random);
-    this.study();
+    result.study = this.studyReport(size, () => this.study());
     if (this.network.snapshot) result.after = this.network.snapshot();
     return result;
+  }
+
+  // Runs the study session and records, for display, how the network compared with the
+  // notebook before and after, with one position it got wrong as a worked example.
+  studyReport(size, study) {
+    const { network } = this;
+    const lessons = Object.values(this.books).flatMap((b) => b.lessons());
+    const picks = () => lessons.map((l) => network.ranked(l.position)[0]);
+    const right = (p) => p.filter((m, i) => m === best(lessons[i].wanted)).length;
+    const before = picks();
+    const wrong = lessons.map((l, i) => i).filter((i) => before[i] !== best(lessons[i].wanted));
+    const pick = wrong.filter((i) => lessons[i].position.length === size);
+    const at = (pick.length ? pick : wrong)[0];
+    let example = null;
+    if (at !== undefined && network.blend) {
+      const { position, wanted } = lessons[at];
+      example = { position, wanted: best(wanted), move: before[at], notes: network.read(position),
+        glow: network.blend(position), blame: network.blame(position, wanted) };
+    }
+    const met = Object.values(this.books).reduce((n, b) => n + b.pages.size, 0);
+    study();
+    const after = picks();
+    if (example) example.moveAfter = after[at];
+    return { met, known: lessons.length, rightBefore: right(before), rightAfter: right(after), example };
   }
 
   // Adds what the network was "thinking" at each move, for display only.

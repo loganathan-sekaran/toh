@@ -83,11 +83,7 @@ function Board({ view, c, width }) {
   const height = Math.round(Math.min(330, Math.max(230, width * 0.62)));
   const base = height - 40, column = width / 3;
   const thick = Math.min(30, (base - 74) / size);
-  const jump = useRef({});
-  // A new game puts the discs straight into place, with no flying.
-  const game = `${view.runId}-${view.kind}-${view.attempt}-${view.replaying}-${size}`;
-  const fresh = jump.current.game !== game || (view.kind === 'practice' && last && last.next !== position);
-  useEffect(() => { jump.current.game = game; });
+  const fresh = view.jump;
   const count = [0, 0, 0];
   const discs = position.map((peg, i) => {
     const number = size - i, w = column * (0.3 + 0.56 * (size === 1 ? 0.6 : (number - 1) / (size - 1)));
@@ -163,27 +159,38 @@ function Button({ title, onPress, c, main, disabled, grow }) {
 
 const Heading = ({ children, c }) => <Text accessibilityRole="header" style={[styles.heading, { color: c.ink }]}>{children}</Text>;
 
+const moveName = (m) => hanoi.moves[m].map((p) => PEGS[p]).join(' to ');
+const STAGES = { attempt: 'Try', practice: 'Practise', study: 'Study' };
+
 function whatHappened(view) {
-  const { last, outcome, size, kind, done, replaying, mastered, shaken } = view;
-  if (done && !replaying) return 'Finished. It solved every size from 1 to 8 discs.';
-  if (outcome) {
-    if (replaying || mastered) return `${OUTCOMES[outcome]}.`;
-    if (shaken) return `${OUTCOMES[outcome]}. Stuck for a while, so it loosens its habits and tries afresh.`;
-    if (outcome === 'best') return 'Solved in the fewest moves, but still unsure from other positions, so it practises more.';
-    return `${OUTCOMES[outcome]}. Practising before the next try.`;
+  const { last, outcome, size, kind, round, step } = view;
+  if (view.ended) return 'Finished. It solved every size from 1 to 8 discs.';
+  if (kind === 'study') {
+    return ['Study time. The board shows a position it has practised.', 'Comparing its own choice with what practice showed.',
+      'Tracing the blame backwards. This is backpropagation.', 'Weights corrected. Next: try again.'][step];
   }
-  if (!last) return kind === 'practice' ? 'Practising from mixed-up positions.' : (view.test ? 'Starting from a mixed-up position it was never shown.' : `Trying ${size} ${size === 1 ? 'disc' : 'discs'} from the start.`);
-  const [from, to] = hanoi.moves[last.move];
-  if (last.next) return `Moved disc ${size - last.position.lastIndexOf(from)} from ${PEGS[from]} to ${PEGS[to]}.`;
-  if (!last.position.includes(from)) return `Tried ${PEGS[from]} to ${PEGS[to]}, but ${PEGS[from]} is empty.`;
-  return `Tried ${PEGS[from]} to ${PEGS[to]}, but a bigger disc can't go on a smaller one.`;
+  if (outcome) {
+    if (view.test || round.mastered) return `${OUTCOMES[outcome]}.`;
+    if (round.shaken) return `${OUTCOMES[outcome]}. Stuck for a while, so it will loosen its habits and start afresh.`;
+    if (outcome === 'best') return 'Solved in the fewest moves, but still unsure from other positions. Next: practise, then study.';
+    return `${OUTCOMES[outcome]}. Next: practise, then study.`;
+  }
+  if (!last) {
+    if (kind === 'practice') return 'Practice: trial and error from mixed-up positions. Every move costs 1.';
+    return view.test ? 'Starting from a mixed-up position it was never shown.' : `Trying ${size} ${size === 1 ? 'disc' : 'discs'} from the start, with no help.`;
+  }
+  const [from, to] = hanoi.moves[last.move], cost = kind === 'practice' ? ' Cost 1.' : '';
+  if (last.next) return `Moved disc ${size - last.position.lastIndexOf(from)} from ${PEGS[from]} to ${PEGS[to]}.${cost}${last.finished ? ' Solved, so nothing more to pay.' : ''}`;
+  if (!last.position.includes(from)) return `Tried ${PEGS[from]} to ${PEGS[to]}, but ${PEGS[from]} is empty.${cost}`;
+  return `Tried ${PEGS[from]} to ${PEGS[to]}, but a bigger disc can't go on a smaller one.${cost}`;
 }
 
+const CHANGED = '#ef8a2b';
+
 // The network drawn as it reads one position: a column of notes per disc, then the moves.
-// Brightness is how strongly it leans to each note. The ring is the note it settles on.
-function Inside({ view, c, width }) {
-  const { last, size, notes: K } = view;
-  const e = last && last.glow ? last : null;
+// Teal brightness is how strongly it leans to each note. The ring is the note it settles on.
+// With `blame`, orange shows how much each note is held responsible for a wrong move.
+function Diagram({ e, size, K, c, width, blame, wanted }) {
   const inner = width - 32, movesW = 66, colW = (inner - movesW) / size;
   const dot = Math.max(5, Math.min(12, Math.floor(200 / K))), top = 40, rowH = (K * dot) / 6;
   const y = (note) => top + note * dot + dot / 2;
@@ -198,42 +205,51 @@ function Inside({ view, c, width }) {
     }
   }
   return (
+    <View style={{ height: top + K * dot + 8, marginTop: 10 }}>
+      {Array.from({ length: size }, (_, i) => (
+        <View key={i} style={{ position: 'absolute', left: colW * i, width: colW, alignItems: 'center' }}>
+          <Text style={{ color: c.ink, fontSize: 13, fontWeight: '700' }}>{size - i}</Text>
+          <Text style={{ color: c.soft, fontSize: 13 }}>{e ? PEGS[e.position[i]] : ' '}</Text>
+          <View style={{ marginTop: top - 36 }}>
+            {Array.from({ length: K }, (_, n) => (
+              <View key={n} style={{ width: Math.min(colW - 6, 26), height: dot - 1, marginBottom: 1, borderRadius: 3, backgroundColor: c.panel }}>
+                <View style={[StyleSheet.absoluteFill, { borderRadius: 3, backgroundColor: c.accent, opacity: e ? Math.sqrt(e.glow.notes[i][n]) : 0 }]} />
+                {blame && <View style={[StyleSheet.absoluteFill, { borderRadius: 3, backgroundColor: CHANGED, opacity: Math.sqrt(blame.notes[i][n]) }]} />}
+                {e && e.notes[i + 1] === n && <View style={[StyleSheet.absoluteFill, { borderRadius: 3, borderWidth: 1.5, borderColor: c.ink }]} />}
+              </View>
+            ))}
+          </View>
+        </View>
+      ))}
+      <View style={{ position: 'absolute', left: inner - movesW, width: movesW, top: 0 }}>
+        <Text style={{ color: c.ink, fontSize: 13, fontWeight: '700', height: top - 4, textAlign: 'right' }}>Move</Text>
+        {hanoi.moves.map((_, m) => {
+          const chosen = e && e.move === m, bad = chosen && (!e.next || (wanted !== undefined && wanted !== m));
+          return (
+            <View key={m} style={{ height: rowH, justifyContent: 'center', paddingLeft: 8 }}>
+              <View style={{ position: 'absolute', left: 8, top: 2, bottom: 2, borderRadius: 4, backgroundColor: bad ? c.circles : c.accent,
+                width: e ? `${Math.max(4, e.glow.moves[m] * 100)}%` : 0, opacity: chosen ? 1 : 0.35 }} />
+              {wanted === m && <View style={{ position: 'absolute', left: 6, right: 0, top: 0, bottom: 0, borderRadius: 5, borderWidth: 2, borderColor: c.best }} />}
+              <Text style={{ color: chosen ? c.onAccent : c.ink, fontSize: 13, fontWeight: chosen ? '800' : '400', paddingLeft: 5 }}>{moveName(m)}</Text>
+            </View>
+          );
+        })}
+      </View>
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>{lines}</View>
+    </View>
+  );
+}
+
+function Inside({ view, c, width }) {
+  const e = view.last && view.last.glow ? view.last : null;
+  return (
     <View style={styles.block}>
       <Heading c={c}>Inside the network</Heading>
       <Text style={[styles.body, { color: c.soft }]}>
-        It reads the discs from biggest to smallest. Each column is its memory after one disc: {K} possible notes, and the
+        It reads the discs from biggest to smallest. Each column is its memory after one disc: {view.notes} possible notes, and the
         brighter a note glows the more it leans that way. The ringed note is the one it settles on. The last note picks the move.
       </Text>
-      <View style={{ height: top + K * dot + 8, marginTop: 10 }}>
-        {Array.from({ length: size }, (_, i) => (
-          <View key={i} style={{ position: 'absolute', left: colW * i, width: colW, alignItems: 'center' }}>
-            <Text style={{ color: c.ink, fontSize: 13, fontWeight: '700' }}>{size - i}</Text>
-            <Text style={{ color: c.soft, fontSize: 13 }}>{e ? PEGS[e.position[i]] : ''}</Text>
-            <View style={{ marginTop: top - 36 }}>
-              {Array.from({ length: K }, (_, n) => (
-                <View key={n} style={{ width: Math.min(colW - 6, 26), height: dot - 1, marginBottom: 1, borderRadius: 3, backgroundColor: c.panel }}>
-                  <View style={{ flex: 1, borderRadius: 3, backgroundColor: c.accent, opacity: e ? Math.sqrt(e.glow.notes[i][n]) : 0,
-                    borderWidth: e && e.notes[i + 1] === n ? 1.5 : 0, borderColor: c.ink }} />
-                </View>
-              ))}
-            </View>
-          </View>
-        ))}
-        <View style={{ position: 'absolute', left: inner - movesW, width: movesW, top: 0 }}>
-          <Text style={{ color: c.ink, fontSize: 13, fontWeight: '700', height: top - 4, textAlign: 'right' }}>Move</Text>
-          {hanoi.moves.map(([from, to], m) => {
-            const chosen = e && e.move === m;
-            return (
-              <View key={m} style={{ height: rowH, justifyContent: 'center', paddingLeft: 8 }}>
-                <View style={{ position: 'absolute', left: 8, top: 2, bottom: 2, borderRadius: 4, backgroundColor: chosen && !e.next ? c.circles : c.accent,
-                  width: e ? `${Math.max(4, e.glow.moves[m] * 100)}%` : 0, opacity: chosen ? 1 : 0.35 }} />
-                <Text style={{ color: chosen ? c.onAccent : c.ink, fontSize: 13, fontWeight: chosen ? '800' : '400', paddingLeft: 5 }}>{PEGS[from]} to {PEGS[to]}</Text>
-              </View>
-            );
-          })}
-        </View>
-        <View pointerEvents="none" style={StyleSheet.absoluteFill}>{lines}</View>
-      </View>
+      <Diagram e={e} size={view.size} K={view.notes} c={c} width={width} />
       <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20 }}>
         Top row: disc number and the peg it is on. {e ? '' : 'Waiting for the next move.'}
         {e && !e.next ? 'Its favourite move was refused, so it will try the next brightest.' : ''}
@@ -242,40 +258,41 @@ function Inside({ view, c, width }) {
   );
 }
 
-const CHANGED = '#ef8a2b';
+const cellStyle = (p, d, c) => ({ flex: 1, backgroundColor: d > 0.03 ? CHANGED : c.accent, opacity: d > 0.03 ? Math.min(1, 0.4 + d * 1.5) : p });
+
 // One table of weights as a grid of cells. Brighter = stronger. Orange = just corrected.
 const Grid = memo(({ now, was, offset, rows, cols, c, width, height }) => (
   <View style={{ width, height, backgroundColor: c.panel, borderRadius: 4, overflow: 'hidden' }}>
     {Array.from({ length: rows }, (_, i) => (
       <View key={i} style={{ flex: 1, flexDirection: 'row' }}>
         {Array.from({ length: cols }, (_, j) => {
-          const p = now[offset + i * cols + j], d = was ? Math.abs(p - was[offset + i * cols + j]) : 0;
-          return <View key={j} style={{ flex: 1, backgroundColor: d > 0.03 ? CHANGED : c.accent, opacity: d > 0.03 ? Math.min(1, 0.4 + d * 1.5) : p }} />;
+          const p = now[offset + i * cols + j];
+          return <View key={j} style={cellStyle(p, was ? Math.abs(p - was[offset + i * cols + j]) : 0, c)} />;
         })}
       </View>
     ))}
   </View>
 ));
 
+// The answer table is stored note by note. Drawn here with moves as rows.
+const AnswerGrid = memo(({ now, was, K, c, width }) => (
+  <View style={{ width, height: 6 * 14, backgroundColor: c.panel, borderRadius: 4, overflow: 'hidden' }}>
+    {hanoi.moves.map((_, m) => (
+      <View key={m} style={{ flex: 1, flexDirection: 'row' }}>
+        {Array.from({ length: K }, (_, n) => <View key={n} style={cellStyle(now[n * 6 + m], was ? Math.abs(now[n * 6 + m] - was[n * 6 + m]) : 0, c)} />)}
+      </View>
+    ))}
+  </View>
+));
+
 // Everything the network has learned so far: its weights, shown as probabilities.
-function Weights({ view, c, width }) {
-  const { result, notes: K, last, outcome, kind } = view;
-  if (!result || !result.before) return null;
-  const corrected = !!result.after && (!!outcome || kind === 'practice');
-  const now = corrected ? result.after : result.before, was = corrected ? result.before : null;
-  const inner = width - 32, w = Math.floor((inner - 16) / 3), cell = w / K;
-  const e = last && last.glow && !corrected ? last : null;
-  const answerCell = inner / K;
-  let amount = 0;
-  if (was) for (let i = 0; i < now.change.length; i++) amount += Math.abs(now.change[i] - was.change[i]) > 0.03;
+// With `was`, the cells that changed are orange. With `e`, boxes mark the cells in use.
+function Weights({ now, was, e, K, c, width, children, title }) {
+  const inner = width - 32, w = Math.floor((inner - 16) / 3), cell = w / K, answerCell = inner / K;
   return (
     <View style={styles.block}>
-      <Heading c={c}>{corrected ? 'What it just corrected' : 'What it knows so far'}</Heading>
-      <Text style={[styles.body, { color: c.soft }]}>
-        {corrected
-          ? `After practising, it compared its choices with what practice showed and nudged every connection that pointed the wrong way. This is backpropagation. Orange marks the ${amount} connections that changed noticeably.`
-          : 'These are its weights. One table per peg: if the disc it is reading is on that peg, each row (the note it holds) points to a column (the note it switches to). Boxes mark the connections used for the current move.'}
-      </Text>
+      <Heading c={c}>{title}</Heading>
+      <Text style={[styles.body, { color: c.soft }]}>{children}</Text>
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
         {PEGS.map((name, s) => (
           <View key={name}>
@@ -289,31 +306,100 @@ function Weights({ view, c, width }) {
         ))}
       </View>
       <Text style={{ color: c.ink, fontSize: 13, fontWeight: '700', marginTop: 12, marginBottom: 3 }}>Which move each final note picks (one column per note)</Text>
-      <View style={{ flexDirection: 'row' }}>
-        <View>
-          <AnswerGrid now={now.answer} was={was && was.answer} K={K} c={c} width={inner} />
-          {e && <View pointerEvents="none" style={{ position: 'absolute', left: e.notes[e.notes.length - 1] * answerCell - 2, top: e.move * 14 - 2,
-            width: answerCell + 4, height: 18, borderWidth: 2, borderColor: c.ink, borderRadius: 3 }} />}
-        </View>
+      <View>
+        <AnswerGrid now={now.answer} was={was && was.answer} K={K} c={c} width={inner} />
+        {e && <View pointerEvents="none" style={{ position: 'absolute', left: e.notes[e.notes.length - 1] * answerCell - 2, top: e.move * 14 - 2,
+          width: answerCell + 4, height: 18, borderWidth: 2, borderColor: c.ink, borderRadius: 3 }} />}
       </View>
-      <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 6 }}>Rows from the top: {hanoi.moves.map(([a, b]) => `${PEGS[a]} to ${PEGS[b]}`).join(', ')}.</Text>
+      <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 6 }}>Rows from the top: {hanoi.moves.map((_, m) => moveName(m)).join(', ')}.</Text>
     </View>
   );
 }
 
-// The answer table is stored note by note. Drawn here with moves as rows.
-const AnswerGrid = memo(({ now, was, K, c, width }) => (
-  <View style={{ width, height: 6 * 14, backgroundColor: c.panel, borderRadius: 4, overflow: 'hidden' }}>
-    {hanoi.moves.map((_, m) => (
-      <View key={m} style={{ flex: 1, flexDirection: 'row' }}>
-        {Array.from({ length: K }, (_, n) => {
-          const p = now[n * 6 + m], d = was ? Math.abs(p - was[n * 6 + m]) : 0;
-          return <View key={n} style={{ flex: 1, backgroundColor: d > 0.03 ? CHANGED : c.accent, opacity: d > 0.03 ? Math.min(1, 0.4 + d * 1.5) : p }} />;
-        })}
+// Practice: the reward for the move just tried, and what the notebook now says about
+// the position it was tried from.
+function Notebook({ view, c }) {
+  const e = view.last;
+  const worst = e ? Math.max(1, ...Array.from(e.ratings, (v, m) => (e.tried[m] ? -v : 0))) : 1;
+  const top = e ? Math.max(...Array.from(e.ratings).filter((_, m) => e.tried[m])) : 0;
+  return (
+    <View style={styles.block}>
+      <Heading c={c}>Learning from reward</Heading>
+      <Text style={[styles.body, { color: c.soft }]}>
+        Nobody tells it which move is good. The only signal is the cost: 1 for every move, legal or not, until the puzzle is solved.
+        In a notebook it keeps, for each position, its guess of how many moves each choice will take to finish. After every try it
+        rewrites one line: 1 for this move, plus the best line of wherever it landed. Good news travels backwards from the solved
+        position one line at a time. This is Q-learning.
+      </Text>
+      {e && (
+        <View style={{ marginTop: 12 }}>
+          <Text style={{ color: c.ink, fontSize: 15, fontWeight: '700' }}>
+            Its notebook page for the position it just moved from
+          </Text>
+          {hanoi.moves.map((_, m) => {
+            const tried = e.tried[m], n = Math.round(-e.ratings[m]), just = e.move === m;
+            return (
+              <View key={m} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 30, marginTop: 4, borderRadius: 6,
+                backgroundColor: just ? c.panel : 'transparent', paddingHorizontal: 6 }}>
+                <Text style={{ color: c.ink, fontSize: 14, width: 54, fontWeight: just ? '800' : '400' }}>{moveName(m)}</Text>
+                <View style={{ flex: 1, height: 12 }}>
+                  {tried && <View style={{ height: 12, borderRadius: 6, width: `${Math.max(4, n / worst * 100)}%`,
+                    backgroundColor: e.ratings[m] === top ? c.best : c.accent, opacity: e.ratings[m] === top ? 1 : 0.45 }} />}
+                </View>
+                <Text style={{ color: just ? c.ink : c.soft, fontSize: 14, marginLeft: 8, fontWeight: just ? '700' : '400' }}>
+                  {!tried ? 'not tried yet' : `${just ? `${e.was === null ? 'new' : Math.round(-e.was)} → ` : ''}${n} ${n === 1 ? 'move' : 'moves'}`}
+                </Text>
+              </View>
+            );
+          })}
+          <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 6 }}>
+            Shorter is better. Green is what it now believes is the best move here. The highlighted line is the one it just rewrote.
+          </Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+// Study: the network is corrected towards what practice showed, by backpropagation.
+function Study({ view, c, width }) {
+  const { round, step, notes: K } = view, { study } = round, x = study.example;
+  const e = x && { ...x, next: true };
+  return (
+    <>
+      <View style={styles.block}>
+        <Heading c={c}>Learning from the mistake</Heading>
+        <Text style={[styles.body, { color: c.soft }]}>
+          Practice has settled the best move for {study.known} of the {study.met} positions it has met.
+          The network, using only its weights, picked that move in {study.rightBefore} of them.
+          {x ? ' The board shows one it got wrong.' : ' It already agrees on all of them, so this session only makes it more certain.'}
+        </Text>
+        {x && step >= 1 && (
+          <>
+            <Text style={{ color: c.ink, fontSize: 16, lineHeight: 22, marginTop: 12 }}>
+              The network picked <Text style={{ fontWeight: '800', color: c.circles }}>{moveName(x.move)}</Text>.
+              Practice says <Text style={{ fontWeight: '800', color: c.best }}>{moveName(x.wanted)}</Text> finishes sooner (green outline).
+            </Text>
+            <Diagram e={e} size={x.position.length} K={K} c={c} width={width} wanted={x.wanted} blame={step >= 2 ? x.blame : null} />
+          </>
+        )}
+        {x && step >= 2 && (
+          <Text style={{ color: c.ink, fontSize: 16, lineHeight: 22 }}>
+            Backpropagation: the error at the move is traced backwards, disc by disc. Orange shows which notes are most to
+            blame. The connections that led to those notes are weakened, and the ones leading towards the right move are strengthened.
+          </Text>
+        )}
       </View>
-    ))}
-  </View>
-));
+      {step >= 3 && (
+        <Weights now={round.after} was={round.before} K={K} c={c} width={width} title="What changed">
+          Orange marks the connections that changed noticeably in this study session (40 small corrections over many positions).
+          The network now picks the best move in {study.rightAfter} of {study.known} positions.
+          {x ? ` On the one above it now picks ${moveName(x.moveAfter)}, which is ${x.moveAfter === x.wanted ? 'right' : 'still wrong, so it will take more rounds'}.` : ''}
+        </Weights>
+      )}
+    </>
+  );
+}
 
 function History({ history, c, replay }) {
   const sizes = Array.from({ length: LAST_SIZE }, (_, i) => i + 1).filter((s) => history.some((h) => h.size === s));
@@ -427,7 +513,8 @@ function Screen() {
   const toTop = () => scroller.current && scroller.current.scrollTo({ y: 0, animated: true });
   const actions = { ...t, start: (...a) => { t.start(...a); toTop(); }, replay: (h) => { t.replay(h); toTop(); },
     tryScrambled: (n) => { t.tryScrambled(n); toTop(); } };
-  const ended = view.done && !view.replaying;
+  const ended = view.ended;
+  const stages = view.test || view.round.mastered ? ['attempt'] : ['attempt', 'practice', 'study'];
   return (
     <View style={{ flex: 1, backgroundColor: c.page, paddingTop: insets.top }}>
       <StatusBar style={dark ? 'light' : 'dark'} />
@@ -452,18 +539,27 @@ function Screen() {
         <View style={styles.block}>
           <View style={styles.between}>
             <Text style={{ color: c.ink, fontSize: 18, fontWeight: '800' }}>
-              {view.test ? `Test from a mixed-up start, ${view.size} discs` : `${view.replaying ? 'Replay, attempt' : view.kind === 'practice' ? 'Practice after attempt' : 'Attempt'} ${view.attempt}`}
+              {view.test ? `Test from a mixed-up start, ${view.size} discs` : `Attempt ${view.attempt}`}
             </Text>
             <Text style={{ color: c.soft, fontSize: 15 }}>
-              {view.moves} {view.moves === 1 ? 'move' : 'moves'}{view.kind === 'attempt' ? ` (fewest possible ${view.fewest})` : ''}
+              {view.kind === 'attempt' ? `${view.moves} ${view.moves === 1 ? 'move' : 'moves'} (fewest possible ${view.fewest})`
+                : view.kind === 'practice' ? `Practice move ${view.step} of ${view.steps}` : `Step ${view.step} of ${view.steps}`}
             </Text>
+          </View>
+          <View style={styles.stages}>
+            {stages.map((k, i) => (
+              <View key={k} style={[styles.stage, { backgroundColor: k === view.kind ? c.accent : c.panel }]}>
+                <Text style={{ color: k === view.kind ? c.onAccent : c.soft, fontSize: 14, fontWeight: '700' }}>{i + 1}. {STAGES[k]}</Text>
+              </View>
+            ))}
           </View>
           <Text accessibilityLiveRegion="polite" style={{ color: view.outcome ? c[view.outcome] : c.ink, fontSize: 16, lineHeight: 22, minHeight: 44, marginTop: 4, fontWeight: view.outcome ? '700' : '400' }}>
             {whatHappened(view)}
           </Text>
           <View style={styles.buttons}>
+            <Button c={c} grow title="Back" disabled={view.atStart} onPress={t.back} />
             <Button c={c} main grow title={t.playing ? 'Pause' : 'Play'} disabled={ended} onPress={() => t.setPlaying(!t.playing)} />
-            <Button c={c} grow title="One move" disabled={ended} onPress={t.step} />
+            <Button c={c} grow title="Step" disabled={ended} onPress={t.step} />
             <Button c={c} grow title="Skip" disabled={ended} onPress={t.skip} />
           </View>
           <View style={[styles.between, { marginTop: 16 }]}>
@@ -475,13 +571,20 @@ function Screen() {
             <View style={[styles.tick, { borderColor: c.accent, backgroundColor: t.showPractice ? c.accent : 'transparent' }]}>
               <Text style={{ color: c.onAccent, fontWeight: '800', fontSize: 15, lineHeight: 20 }}>{t.showPractice ? '✓' : ''}</Text>
             </View>
-            <Text style={{ color: c.ink, fontSize: 16, flex: 1 }}>Also show the practice between attempts</Text>
+            <Text style={{ color: c.ink, fontSize: 16, flex: 1 }}>Show the practice moves (turn off to go faster)</Text>
           </Pressable>
         </View>
 
         {view.done && <Finished done={view.done} c={c} tryScrambled={actions.tryScrambled} />}
         {view.kind === 'attempt' && <Inside view={view} c={c} width={width} />}
-        <Weights view={view} c={c} width={width} />
+        {view.kind === 'attempt' && view.round.before && (
+          <Weights now={view.round.before} e={view.last && view.last.glow ? view.last : null} K={view.notes} c={c} width={width} title="What it knows so far">
+            These are its weights. One table per peg: if the disc it is reading is on that peg, each row (the note it holds) points
+            to a column (the note it switches to). Boxes mark the connections used for the current move.
+          </Weights>
+        )}
+        {view.kind === 'practice' && <Notebook view={view} c={c} />}
+        {view.kind === 'study' && <Study view={view} c={c} width={width} />}
         <History history={t.history} c={c} replay={actions.replay} />
         <Settings t={actions} c={c} />
       </ScrollView>
@@ -518,5 +621,7 @@ const styles = StyleSheet.create({
   attempt: { minWidth: 40, height: 40, borderRadius: 8, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
   key: { gap: 6, marginTop: 12 },
   keyItem: { flexDirection: 'row', alignItems: 'center' },
+  stages: { flexDirection: 'row', gap: 6, marginTop: 8 },
+  stage: { borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5 },
   finished: { marginHorizontal: 16, marginTop: 18, padding: 16, borderRadius: 14 },
 });
