@@ -50,13 +50,15 @@ that changed). Still to do:
 
 - `app/core/hanoi.js` and `app/core/river.js` hold the rules of each puzzle: `symbols`,
   `moves`, `start`, `scramble`, `isSolved`, `play`. `app/games.js` adds the words and the
-  marking for each puzzle, and `app/boards.js` its picture. A new puzzle touches only those.
+  marking for each puzzle, and `app/boards.js` its picture. A new puzzle also needs an entry on the home screen (`app/Shell.js`) and its ideas
+  (`app/concepts.js`).
 - `app/core/learner.js` knows nothing about the puzzle. A different network is passed in
   with `createNetwork`. It needs `ranked`, `learn` and `shakeUp`.
 - `app/core/models.js` lists the models the app offers. A new model is a class with those
   three methods and an entry in `MODELS`.
 - `app/useTrainer.js` turns a learner into something that can be played, paused and replayed.
-- `app/App.js` is the screen. It knows no puzzle by name.
+- `app/Shell.js` is the home screen and the frame of every lesson. `app/App.js` holds the
+  puzzle lesson, which knows no puzzle by name, and `app/DigitsLesson.js` the digits lesson.
 - `scalable/` is the same learner in Python.
 
 ## Open questions

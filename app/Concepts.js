@@ -2,7 +2,7 @@
 // aloud, and shows the same words as a caption. It plays through by itself and can be
 // paused, stepped, or muted.
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Platform, Pressable, Text, View } from 'react-native';
+import { Animated, AppState, Easing, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import * as Speech from 'expo-speech';
 import { Button } from './ui';
 
@@ -10,13 +10,14 @@ const ORANGE = '#ef8a2b';
 const canSpeak = Platform.OS !== 'web' || (typeof window !== 'undefined' && 'speechSynthesis' in window);
 
 // One clock for every picture: runs from 0 to 1 and starts again.
-function useClock(ms = 4200) {
+function useClock(running, ms = 4200) {
   const clock = useRef(new Animated.Value(0)).current;
   useEffect(() => {
+    if (!running) return undefined; // nothing moves while nobody is looking
     const loop = Animated.loop(Animated.timing(clock, { toValue: 1, duration: ms, easing: Easing.linear, useNativeDriver: false }));
     loop.start();
     return () => loop.stop();
-  }, [clock, ms]);
+  }, [clock, ms, running]);
   return clock;
 }
 // Fully on around `at`, off elsewhere.
@@ -98,56 +99,70 @@ function Cards({ count, clock, c }) {
 
 const PICTURES = { flow: Flow, bars: Bars, grid: Grid, cards: Cards };
 
-export function Concepts({ concepts, c, active, onFinish }) {
+// `mode` is how the walkthrough is running: 'tour' reads each idea and moves on by itself,
+// 'step' reads the idea on screen and waits, 'paused' is silent.
+export function Concepts({ concepts, c, active, sound, setSound, onFinish }) {
   const [at, setAt] = useState(0);
-  const [touring, setTouring] = useState(true); // plays through by itself
-  const [sound, setSound] = useState(true);
-  const clock = useClock();
+  const [mode, setMode] = useState('tour');
+  const [foreground, setForeground] = useState(true);
+  const running = active && foreground;
+  const clock = useClock(running);
+  const scroller = useRef(null);
   const concept = concepts[at], Picture = PICTURES[concept.picture.kind], last = at === concepts.length - 1;
 
-  // Read the current idea aloud, then move on. Without a voice, the caption is given
-  // time to be read before moving on.
+  // Fall silent when the app is put in the background.
   useEffect(() => {
-    if (!active) return undefined;
-    let timer = null, cancelled = false;
-    let moved = false;
+    const watch = AppState.addEventListener('change', (state) => setForeground(state === 'active'));
+    return () => watch.remove();
+  }, []);
+
+  // Read the current idea aloud, then move on if touring. Without a voice, the caption
+  // is given time to be read before moving on.
+  useEffect(() => {
+    if (scroller.current) scroller.current.scrollTo({ y: 0, animated: false });
+    if (!running || mode === 'paused') return undefined;
+    let timer = null, over = false;
     const next = () => {
-      if (cancelled || moved || !touring || last) return;
-      moved = true;
+      if (over) return;
+      over = true;
       clearTimeout(timer);
-      timer = setTimeout(() => setAt((i) => i + 1), 700);
+      if (mode === 'tour' && !last) timer = setTimeout(() => setAt((i) => i + 1), 700);
     };
     const text = `${concept.term}. ${concept.say}`, readingTime = 75 * text.length;
     if (sound && canSpeak) {
-      try { Speech.stop(); Speech.speak(text, { rate: 0.95, onDone: next }); } catch (e) { /* no voice here: the timer below carries on */ }
-      // Some devices have a speech engine but no voice installed, and never say they are done.
-      timer = setTimeout(next, readingTime + 4000);
-    } else if (touring) timer = setTimeout(next, readingTime);
-    return () => { cancelled = true; clearTimeout(timer); if (canSpeak) { try { Speech.stop(); } catch (e) { /* no voice here */ } } };
-  }, [at, active, sound, touring]);
+      // Some devices have a speech engine but no voice installed, and never say they are
+      // done. So a timer stands by, and waits much longer once speech is heard to start.
+      const wait = (ms) => { clearTimeout(timer); timer = setTimeout(next, ms); };
+      try { Speech.speak(text, { rate: 0.95, onStart: () => { if (!over) wait(3 * readingTime + 8000); }, onDone: next }); } catch (e) { /* no voice here */ }
+      wait(readingTime + 4000);
+    } else timer = setTimeout(next, readingTime);
+    return () => { over = true; clearTimeout(timer); if (canSpeak) { try { Speech.stop(); } catch (e) { /* no voice here */ } } };
+  }, [at, running, sound, mode]);
 
-  const go = (step) => { setTouring(false); setAt((i) => Math.max(0, Math.min(concepts.length - 1, i + step))); };
+  const go = (step) => { setMode('step'); setAt((i) => Math.max(0, Math.min(concepts.length - 1, i + step))); };
   return (
-    <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text style={{ color: c.soft, fontSize: 14, fontWeight: '700' }}>Idea {at + 1} of {concepts.length}</Text>
-        <Pressable onPress={() => setSound(!sound)} role="switch" aria-checked={sound} accessibilityLabel="Voice"
-          style={{ minHeight: 44, paddingHorizontal: 12, borderRadius: 22, justifyContent: 'center', backgroundColor: c.panel }}>
-          <Text style={{ color: c.ink, fontSize: 14, fontWeight: '700' }}>{sound && canSpeak ? 'Voice on' : 'Voice off'}</Text>
-        </Pressable>
-      </View>
-      <View style={{ minHeight: 128, alignItems: 'center', justifyContent: 'center', marginTop: 6 }} accessible accessibilityRole="image" accessibilityLabel={concept.picture.note}>
-        <Picture {...concept.picture} clock={clock} c={c} />
-        <Text style={{ color: c.soft, fontSize: 13, marginTop: 6 }}>{concept.picture.note}</Text>
-      </View>
-      <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 20, lineHeight: 25, fontWeight: '800', marginTop: 8 }}>{concept.term}</Text>
-      <Text accessibilityLiveRegion="polite" style={{ color: c.ink, fontSize: 16, lineHeight: 23, marginTop: 4 }}>{concept.say}</Text>
-      <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 6 }}>Where to see it: {concept.see}</Text>
-      <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+    <View style={{ flex: 1 }}>
+      <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={{ color: c.soft, fontSize: 14, fontWeight: '700' }}>Idea {at + 1} of {concepts.length}</Text>
+          <Pressable onPress={() => setSound(!sound)} disabled={!canSpeak} role="switch" aria-checked={sound && canSpeak} accessibilityLabel="Voice"
+            style={{ minHeight: 44, paddingHorizontal: 12, borderRadius: 22, justifyContent: 'center', backgroundColor: c.panel }}>
+            <Text style={{ color: c.ink, fontSize: 14, fontWeight: '700' }}>{!canSpeak ? 'No voice on this device' : sound ? 'Voice on' : 'Voice off'}</Text>
+          </Pressable>
+        </View>
+        <View style={{ minHeight: 118, alignItems: 'center', justifyContent: 'center', marginTop: 4 }} accessible accessibilityRole="image" accessibilityLabel={concept.picture.note}>
+          <Picture {...concept.picture} clock={clock} c={c} />
+          <Text style={{ color: c.soft, fontSize: 13, marginTop: 6 }}>{concept.picture.note}</Text>
+        </View>
+        <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 20, lineHeight: 25, fontWeight: '800', marginTop: 8 }}>{concept.term}</Text>
+        <Text style={{ color: c.ink, fontSize: 16, lineHeight: 23, marginTop: 4 }}>{concept.say}</Text>
+        <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 6 }}>Where to see it: {concept.see}</Text>
+      </ScrollView>
+      <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingVertical: 8 }}>
         <Button c={c} grow title="‹ Previous" disabled={at === 0} onPress={() => go(-1)} />
         {last
           ? <Button c={c} main grow title="Start" onPress={onFinish} />
-          : <Button c={c} main grow title={touring ? 'Pause' : 'Play'} onPress={() => setTouring(!touring)} />}
+          : <Button c={c} main grow title={mode === 'tour' ? 'Pause' : 'Play'} onPress={() => setMode(mode === 'tour' ? 'paused' : 'tour')} />}
         <Button c={c} grow title="Next ›" disabled={last} onPress={() => go(1)} />
       </View>
     </View>

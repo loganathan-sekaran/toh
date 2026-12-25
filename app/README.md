@@ -1,4 +1,4 @@
-# Watch it learn (React Native app)
+# AI Tutor (React Native app)
 
 A home screen lists the lessons: Tower of Hanoi and the farmer's river crossing
 (reinforcement learning), and handwritten digits (supervised learning). A lesson fills the
@@ -46,6 +46,6 @@ last 60 keep their moves but drop the practice and study details, to save memory
   Plain JavaScript, no dependencies, about 450 lines.
 - `useTrainer.js`: turns a run into a timeline of rounds (try, practise, study) that can be
   played, paused and stepped forwards or backwards.
-- `App.js`: the screen.
+- `App.js`: the app root and the puzzle lesson.
 
 See `../docs/LEARNING_APP_PLAN.md` for where this is going.

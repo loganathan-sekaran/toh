@@ -56,12 +56,13 @@ Memorising is a fine way to learn a problem that never grows. It fails on Hanoi 
 Hanoi grows.
 
 To add a puzzle: write its rules in `app/core/` (see `river.js`, about 40 lines), describe it in
-`app/games.js`, and draw it in `app/boards.js`. The river crossing is in the JavaScript app
+`app/games.js`, draw it in `app/boards.js`, list it on the home screen in `app/Shell.js`, and
+introduce its ideas in `app/concepts.js`. The river crossing is in the JavaScript app
 only.
 
 ### A second lesson: reading handwritten digits
 
-The app's "Digits" tab is the first lesson that is not a puzzle. Three models learn to read
+The "Handwritten digits" lesson is the first that is not a puzzle. Three models learn to read
 8x8 pixel digits from labelled examples (supervised learning, where the puzzles are
 reinforcement learning). You see the filters take shape, where they fire on each picture,
 and how the score on unseen pictures climbs. You can look back at any earlier moment of

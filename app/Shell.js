@@ -3,39 +3,80 @@
 // A lesson fills the screen and does not scroll as a page: the picture, the status and the
 // controls stay put, and one panel at a time is shown below them, chosen with the tabs at
 // the bottom. A panel scrolls inside itself only if its content is longer than the space.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
-export function LessonShell({ c, width, bottom, title, onBack, stage, status, transport, tabs, tab, setTab }) {
-  // The introduction needs the room, and nothing is running yet, so it hides the controls.
-  const panel = useRef(null), current = tabs.find((t) => t.key === tab) || tabs[0];
-  useEffect(() => { if (panel.current) panel.current.scrollTo({ y: 0, animated: false }); }, [tab]);
+// Keeps a panel alive while it is hidden, so that what you did in it is still there when
+// you come back, without redrawing it while it cannot be seen.
+function Keep({ visible, fill, render }) {
+  const drawn = useRef(null);
+  if (visible) drawn.current = render();
+  if (fill) return <View style={{ flex: 1, display: visible ? 'flex' : 'none' }}>{drawn.current}</View>;
   return (
-    <View style={{ flex: 1, width, alignSelf: 'center' }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', height: 48, paddingHorizontal: 8 }}>
-        <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Back to lessons"
-          style={{ minWidth: 48, height: 44, paddingHorizontal: 8, justifyContent: 'center' }}>
-          <Text style={{ color: c.accent, fontSize: 17, fontWeight: '700' }}>‹ Lessons</Text>
-        </Pressable>
-        <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, color: c.ink, fontSize: 18, fontWeight: '800', textAlign: 'right', paddingRight: 8 }}>{title}</Text>
-      </View>
-      {stage}
+    <ScrollView style={{ flex: 1, display: visible ? 'flex' : 'none' }} contentContainerStyle={{ paddingBottom: 16 }}>{drawn.current}</ScrollView>
+  );
+}
+
+// A tab can be `quiet` (hides the status and controls, for the introduction) and `fill`
+// (lays out its own space and does its own scrolling).
+export function LessonShell({ c, width, height, bottom, title, onBack, stage, status, transport, tabs, tab, setTab }) {
+  const current = tabs.find((t) => t.key === tab) || tabs[0];
+  const [visited, setVisited] = useState([current.key]);
+  useEffect(() => { setVisited((list) => (list.includes(current.key) ? list : [...list, current.key])); }, [current.key]);
+  // On a very short window nothing fits, so the lesson scrolls as a whole there. On a short
+  // one the introduction is given the stage's room.
+  const cramped = height < 560, showStage = !(current.quiet && height < 780);
+  const fixed = (
+    <>
+      {showStage && stage}
       {!current.quiet && status}
       {!current.quiet && transport}
-      <ScrollView ref={panel} style={{ flex: 1, borderTopWidth: 1, borderColor: c.line, marginTop: 8 }} contentContainerStyle={{ paddingBottom: 16 }}>
-        {current.render()}
-      </ScrollView>
-      <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: c.line, paddingBottom: bottom, backgroundColor: c.page }}>
-        {tabs.map((t) => {
-          const on = t.key === current.key;
-          return (
-            <Pressable key={t.key} onPress={() => setTab(t.key)} role="tab" aria-selected={on}
-              style={{ flex: 1, height: 52, alignItems: 'center', justifyContent: 'center', borderTopWidth: 3, borderColor: on ? c.accent : 'transparent' }}>
-              <Text numberOfLines={1} style={{ color: on ? c.accent : c.soft, fontSize: 14, fontWeight: on ? '800' : '600' }}>{t.label}</Text>
-            </Pressable>
-          );
-        })}
+    </>
+  );
+  const bar = (
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: c.line, paddingBottom: bottom, backgroundColor: c.page }}>
+      {tabs.map((t) => {
+        const on = t.key === current.key;
+        return (
+          <Pressable key={t.key} onPress={() => setTab(t.key)} role="tab" aria-selected={on}
+            style={{ flex: 1, height: 52, alignItems: 'center', justifyContent: 'center', borderTopWidth: 3, borderColor: on ? c.accent : 'transparent' }}>
+            <Text numberOfLines={1} style={{ color: on ? c.accent : c.soft, fontSize: 14, fontWeight: on ? '800' : '600' }}>{t.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+  const top = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', height: 48, paddingHorizontal: 8 }}>
+      <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Back to lessons"
+        style={{ minWidth: 48, height: 44, paddingHorizontal: 8, justifyContent: 'center' }}>
+        <Text style={{ color: c.accent, fontSize: 17, fontWeight: '700' }}>‹ Lessons</Text>
+      </Pressable>
+      <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, color: c.ink, fontSize: 18, fontWeight: '800', textAlign: 'right', paddingRight: 8 }}>{title}</Text>
+    </View>
+  );
+  if (cramped) {
+    return (
+      <View style={{ flex: 1, width, alignSelf: 'center' }}>
+        {top}
+        <ScrollView style={{ flex: 1 }}>
+          {fixed}
+          <View style={{ minHeight: current.fill ? 380 : 0, borderTopWidth: 1, borderColor: c.line, marginTop: 8 }}>{current.render()}</View>
+        </ScrollView>
+        {bar}
       </View>
+    );
+  }
+  return (
+    <View style={{ flex: 1, width, alignSelf: 'center' }}>
+      {top}
+      {fixed}
+      <View style={{ flex: 1, borderTopWidth: 1, borderColor: c.line, marginTop: 8 }}>
+        {tabs.filter((t) => visited.includes(t.key) || t.key === current.key).map((t) => (
+          <Keep key={t.key} visible={t.key === current.key} fill={t.fill} render={t.render} />
+        ))}
+      </View>
+      {bar}
     </View>
   );
 }
@@ -87,9 +128,9 @@ const COMING = ['Decision boundaries', 'Next letter (recurrent network)', 'Squee
 export function Home({ c, width, bottom, open, started }) {
   return (
     <ScrollView contentContainerStyle={{ width, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: bottom + 24 }}>
-      <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 34, lineHeight: 38, fontWeight: '800', marginTop: 20 }}>Watch it learn</Text>
+      <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 34, lineHeight: 38, fontWeight: '800', marginTop: 20 }}>AI Tutor</Text>
       <Text style={{ color: c.soft, fontSize: 16, lineHeight: 23, marginTop: 6 }}>
-        Small models learn on this device while you watch every step. Pick a lesson.
+        Learn how AI learns. Small models train on this device while you watch every step. Pick a lesson.
       </Text>
       {LESSONS.map((lesson) => {
         const Picture = PICTURES[lesson.key];

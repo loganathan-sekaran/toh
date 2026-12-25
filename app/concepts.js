@@ -28,8 +28,8 @@ const HANOI = [
   },
   {
     term: 'Exploring',
-    say: 'If it only repeated what already works, it might never find something better. So sometimes it tries a move it has not tried before.',
-    picture: { kind: 'flow', boxes: ['known', 'known', 'new?', 'known', 'new?'], note: 'curiosity' },
+    say: 'If it only repeated what already works, it might never find something better. So now and then it makes a random move, just to see what happens.',
+    picture: { kind: 'flow', boxes: ['best', 'best', 'random', 'best', 'random'], note: 'curiosity' },
     see: 'Setup: the Curiosity slider.',
   },
   {

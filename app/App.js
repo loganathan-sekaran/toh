@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import { BackHandler, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { BackHandler, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { BOARDS } from './boards';
@@ -36,7 +36,7 @@ const STAGES = { attempt: 'Try', practice: 'Practise', study: 'Study' };
 
 function whatHappened(view) {
   const { last, outcome, size, kind, round, step } = view, game = GAMES[view.game];
-  if (view.ended && view.gaveUp) return `Stopped after ${view.gaveUp.attempts} attempts without getting past ${game.sizeLabel(view.gaveUp.reached)}. Try other settings below.`;
+  if (view.ended && view.gaveUp) return `Stopped after ${view.gaveUp.attempts} attempts without getting past ${game.sizeLabel(view.gaveUp.reached)}. Try other settings in Setup.`;
   if (view.ended) return `Finished. ${game.allDone}`;
   if (kind === 'study') {
     return ['Study time. The board shows a position it has practised.', 'Comparing its own choice with what practice showed.',
@@ -433,10 +433,14 @@ function Settings({ t, c }) {
   );
 }
 
-function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack }) {
+function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack, sound, setSound }) {
   const t = useTrainer(lesson);
   const [tab, setTab] = useState('ideas');
   useEffect(() => { if (!active) t.setPlaying(false); }, [active]); // don't run unseen
+  const boardHeight = Math.round(Math.max(150, Math.min(300, height * (tab === 'ideas' ? 0.2 : 0.27))));
+  // When the board changes height, the pieces are put in place, not flown there.
+  const drawnAt = useRef(boardHeight), resized = drawnAt.current !== boardHeight;
+  useEffect(() => { drawnAt.current = boardHeight; });
   const { view } = t;
   const game = view && GAMES[view.game], Board = view && BOARDS[view.game];
   if (!view) return <View style={{ flex: 1, backgroundColor: c.page }} />;
@@ -445,7 +449,6 @@ function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack }) {
     tryScrambled: (n) => { t.tryScrambled(n); setTab('watch'); } };
   const ended = view.ended;
   const stages = view.test || view.round.mastered ? ['attempt'] : ['attempt', 'practice', 'study'];
-  const boardHeight = Math.round(Math.max(150, Math.min(300, height * (tab === 'ideas' ? 0.2 : 0.27))));
 
   const stage = (
     <View>
@@ -462,7 +465,7 @@ function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack }) {
           })}
         </View>
       )}
-      <Board view={view} c={c} width={width} height={boardHeight} />
+      <Board view={resized ? { ...view, jump: true } : view} c={c} width={width} height={boardHeight} />
     </View>
   );
 
@@ -480,7 +483,7 @@ function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack }) {
           ))}
         </View>
       </View>
-      <Text accessibilityLiveRegion="polite" numberOfLines={2} style={{ color: view.outcome ? c[view.outcome] : c.ink, fontSize: 15, lineHeight: 20, height: 40, marginTop: 4, fontWeight: view.outcome ? '700' : '400' }}>
+      <Text accessibilityLiveRegion="polite" numberOfLines={3} style={{ color: view.outcome ? c[view.outcome] : c.ink, fontSize: 15, lineHeight: 20, height: 60, marginTop: 4, fontWeight: view.outcome ? '700' : '400' }}>
         {whatHappened(view)}
       </Text>
     </View>
@@ -498,8 +501,8 @@ function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack }) {
   const counts = view.kind === 'attempt' ? `${view.moves} ${view.moves === 1 ? 'move' : 'moves'} so far. The fewest possible is ${view.fewest}.`
     : view.kind === 'practice' ? `Practice move ${view.step} of ${view.steps}.` : `Study step ${view.step} of ${view.steps}.`;
   const tabs = [
-    { key: 'ideas', label: 'Ideas', quiet: true, render: () => (
-      <Concepts concepts={CONCEPTS[view.game]} c={c} active={active} onFinish={() => { setTab('watch'); t.setPlaying(true); }} />
+    { key: 'ideas', label: 'Ideas', quiet: true, fill: true, render: () => (
+      <Concepts concepts={CONCEPTS[view.game]} c={c} active={active && tab === 'ideas'} sound={sound} setSound={setSound} onFinish={() => { setTab('watch'); t.setPlaying(true); }} />
     ) },
     { key: 'watch', label: 'Watch', render: () => (
       <>
@@ -562,7 +565,7 @@ function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack }) {
     ) },
     { key: 'setup', label: 'Setup', render: () => <Settings t={actions} c={c} /> },
   ];
-  return <LessonShell c={c} width={width} bottom={bottom} title={game.name} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
+  return <LessonShell c={c} width={width} height={height} bottom={bottom} title={game.name} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
 }
 
 function Lessons() {
@@ -570,16 +573,18 @@ function Lessons() {
   const window = useWindowDimensions(), insets = useSafeAreaInsets();
   const width = Math.min(window.width, 720), height = window.height - insets.top;
   const [lesson, setLesson] = useState(null); // null = the home screen
-  const [started, setStarted] = useState([]); // lessons opened so far stay alive, so a run is not lost
+  const [started, setStarted] = useState([]);
+  const [sound, setSound] = useState(true); // the tutor's voice, for every lesson // lessons opened so far stay alive, so a run is not lost
   const open = (key) => { setStarted((list) => (list.includes(key) ? list : [...list, key])); setLesson(key); };
   // The Android back button returns to the list of lessons.
   useEffect(() => {
+    if (Platform.OS !== 'android') return undefined;
     const press = BackHandler.addEventListener('hardwareBackPress', () => { if (!lesson) return false; setLesson(null); return true; });
     return () => press.remove();
   }, [lesson]);
-  const shared = { c, width, height, bottom: insets.bottom, onBack: () => setLesson(null) };
+  const shared = { c, width, height, bottom: insets.bottom, onBack: () => setLesson(null), sound, setSound };
   return (
-    <View style={{ flex: 1, backgroundColor: c.page, paddingTop: insets.top }}>
+    <View style={{ flex: 1, backgroundColor: c.page, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }}>
       <StatusBar style={dark ? 'light' : 'dark'} />
       <View style={{ flex: 1, display: lesson ? 'none' : 'flex' }}><Home c={c} width={width} bottom={insets.bottom} open={open} started={started} /></View>
       {started.map((key) => (

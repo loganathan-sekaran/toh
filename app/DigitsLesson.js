@@ -235,15 +235,14 @@ function verdict({ example, taught, settings, notice }) {
   if (notice) return notice;
   const { label, says, kind } = example;
   if (taught) {
-    const what = settings.model === 'nearest' ? 'It has now kept this picture.' : 'One correction made from this picture alone. The black lines show where each bar stood before.';
-    return taught.wasUnseen ? `${what} It has now seen this picture, so the score on unseen pictures is slightly flattered from here on.` : what;
+    return settings.model === 'nearest' ? 'It has now kept this picture.' : 'One correction made from this picture alone. The black lines show where each bar stood before.';
   }
   if (label === null) return `It reads your drawing as ${says}.`;
   const start = kind === 'training' && example.asked ? 'Before being corrected it said' : 'It says';
   return says === label ? `${start} ${says}. Correct.` : `${start} ${says}, but this is a ${label}.`;
 }
 
-export function DigitsLesson({ c, width, height, bottom, active, onBack }) {
+export function DigitsLesson({ c, width, height, bottom, active, onBack, sound, setSound }) {
   const t = useDigits(active), { view } = t;
   const [tab, setTab] = useState('ideas');
   if (!view) return <View style={{ flex: 1 }} />;
@@ -272,7 +271,7 @@ export function DigitsLesson({ c, width, height, bottom, active, onBack }) {
           {view.lookingBack ? `Looking back: after ${view.step} of ${view.frontier}` : `${view.step} corrections so far`}
         </Text>
       </View>
-      <Text accessibilityLiveRegion="polite" numberOfLines={2} style={{ color: right ? c.ink : c.circles, fontSize: 15, lineHeight: 20, height: 40, marginTop: 4, fontWeight: right ? '400' : '700' }}>
+      <Text accessibilityLiveRegion="polite" numberOfLines={3} style={{ color: right ? c.ink : c.circles, fontSize: 15, lineHeight: 20, height: 60, marginTop: 4, fontWeight: right ? '400' : '700' }}>
         {verdict(view)}
       </Text>
     </View>
@@ -286,8 +285,8 @@ export function DigitsLesson({ c, width, height, bottom, active, onBack }) {
   );
 
   const tabs = [
-    { key: 'ideas', label: 'Ideas', quiet: true, render: () => (
-      <Concepts concepts={CONCEPTS.digits} c={c} active={active} onFinish={() => { setTab('watch'); t.setPlaying(true); }} />
+    { key: 'ideas', label: 'Ideas', quiet: true, fill: true, render: () => (
+      <Concepts concepts={CONCEPTS.digits} c={c} active={active && tab === 'ideas'} sound={sound} setSound={setSound} onFinish={() => { setTab('watch'); t.setPlaying(true); }} />
     ) },
     { key: 'watch', label: 'Watch', render: () => (
       <>
@@ -317,6 +316,11 @@ export function DigitsLesson({ c, width, height, bottom, active, onBack }) {
           <Button c={c} title="Move it a pixel" onPress={t.nudge} />
           <Button c={c} main title="Teach it this one" disabled={example.label === null} onPress={t.teach} />
         </View>
+        {view.taught && view.taught.wasUnseen && (
+          <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 8 }}>
+            It has now learned from a picture that was held back, so the score on unseen pictures is slightly flattered from here on.
+          </Text>
+        )}
         <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700', marginTop: 16 }}>Or draw your own</Text>
         <Pad c={c} paint={t.paint} size={Math.min(176, width - 140)} />
         {example.kind === 'drawn' && (
@@ -341,5 +345,5 @@ export function DigitsLesson({ c, width, height, bottom, active, onBack }) {
       </>
     ) },
   ];
-  return <LessonShell c={c} width={width} bottom={bottom} title="Handwritten digits" onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
+  return <LessonShell c={c} width={width} height={height} bottom={bottom} title="Handwritten digits" onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
 }

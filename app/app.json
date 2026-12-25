@@ -1,14 +1,14 @@
 {
   "expo": {
-    "name": "Watch it learn",
-    "slug": "watch-it-learn",
+    "name": "AI Tutor",
+    "slug": "ai-tutor",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "io.github.loganathansekaran.watchitlearn"
+      "bundleIdentifier": "io.github.loganathansekaran.aitutor"
     },
     "android": {
       "adaptiveIcon": {
@@ -17,7 +17,7 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "package": "io.github.loganathansekaran.watchitlearn"
+      "package": "io.github.loganathansekaran.aitutor"
     },
     "web": {
       "favicon": "./assets/favicon.png",
