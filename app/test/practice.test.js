@@ -3,8 +3,9 @@ const assert = require('node:assert');
 const { PRACTICE, buildRound } = require('../practice');
 const { CONCEPTS } = require('../concepts');
 
-// A repeatable stream of "random" numbers, different for each seed.
-const stream = (seed) => { let a = seed; return () => { a = (a * 1664525 + 1013904223) % 4294967296; return a / 4294967296; }; };
+// A repeatable stream of "random" numbers that spreads evenly over 0 to 1 from the first
+// number on, so that a few hundred streams reach every value a question can be made with.
+const stream = (seed) => { let i = 0; return () => { i++; return (seed * 0.6180339887 * i + i * i * 0.7548776662) % 1; }; };
 
 function check(question, lesson) {
   assert.ok(question.ask.endsWith('?'), question.ask);
@@ -21,7 +22,10 @@ test('every lesson with ideas has practice questions, and every question is soun
     assert.ok(bank.length >= 6, lesson);
     for (const item of bank) {
       if (typeof item !== 'function') { check(item, lesson); continue; }
-      for (let seed = 1; seed <= 60; seed++) check(item(stream(seed)), lesson); // made-up numbers must always give a sound question
+      // made-up numbers must always give a sound question, whatever numbers come up
+      const seen = new Set();
+      for (let seed = 1; seed <= 600; seed++) { const question = item(stream(seed)); check(question, lesson); seen.add(question.ask); }
+      assert.ok(seen.size >= 2, `${[...seen][0]}: the numbers really vary`);
     }
   }
 });

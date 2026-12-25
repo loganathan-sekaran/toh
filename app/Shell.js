@@ -71,7 +71,7 @@ export function LessonShell({ c, width, height, bottom, title, onBack, stage, st
     <View style={{ flex: 1, width, alignSelf: 'center' }}>
       {top}
       {fixed}
-      <View style={{ flex: 1, borderTopWidth: 1, borderColor: c.line, marginTop: 8 }}>
+      <View style={{ flex: 1, borderTopWidth: 1, borderColor: c.line, marginTop: stage ? 8 : 0 }}>
         {tabs.filter((t) => visited.includes(t.key) || t.key === current.key).map((t) => (
           <Keep key={t.key} visible={t.key === current.key} fill={t.fill} render={t.render} />
         ))}

@@ -22,7 +22,7 @@ const HANOI = [
     ['Because the learner is told the shortest solution', 'It never is. It only ever sees the cost.']),
   q('Exploring', 'The Curiosity setting is at 100%. What happens in practice?',
     'Every practice move is random', 'It never uses what the notebook already knows, so it wanders. In the measurements this took about twice as many attempts.',
-    ['It learns fastest', 'Some exploring helps, but all exploring means never building on what it has found.'],
+    ['It learns fastest', 'A little exploring does no harm, but all exploring means never building on what it has found.'],
     ['It stops practising', 'It still practises. It just chooses every move at random.']),
   q('A neural network and its weights', 'What changes inside a network when it learns?',
     'Its weights', 'The weights are the numbers that decide its answers. Learning adjusts them a little at a time.',
@@ -53,7 +53,7 @@ const HANOI = [
     ['It needs more practice moves', 'More practice does not help when the model cannot represent the answer.'],
     ['The learning rate is too high', 'The limit here is the size of the memory, whatever the learning rate.']),
   (random) => {
-    const n = between(random, 3, 8), best = 2 ** n - 1;
+    const n = between(random, 4, 8), best = 2 ** n - 1;
     return q('The cost of a move', `What is the fewest number of moves for a tower of ${n} discs?`,
       String(best), `Each extra disc doubles the work and adds one: 2 to the power ${n}, minus 1.`,
       [String(2 ** n), `Close. It is one less: 2 to the power ${n}, minus 1.`],
@@ -101,6 +101,23 @@ const RIVER = [
     ['3', 'The boat only holds one passenger, and some have to be brought back.'],
     ['4', 'One crossing each is not enough, because the farmer must also row back.'],
     ['9', 'It can be done in 7.']),
+  q('Positions and moves', 'Why is it safe to leave the wolf alone with the cabbage?',
+    'The wolf does not eat cabbage', 'Only two pairs are dangerous: the wolf with the goat, and the goat with the cabbage.',
+    ['The farmer can see them from the boat', 'Watching does not help. What matters is who is left together.'],
+    ['It is not safe', 'It is. The goat is the one that cannot be left with either of the others.']),
+  q('Positions and moves', 'The wolf has just been taken across, and the goat is already there. What must the farmer do next?',
+    'Take the goat back', 'Otherwise the wolf would be left alone with the goat. Going backwards for one step is part of the shortest solution.',
+    ['Row back alone', 'That leaves the wolf with the goat on the far bank.'],
+    ['Take the wolf back', 'That only undoes the last crossing.']),
+  q('When memory is enough', 'How many safe positions does this puzzle have in all?',
+    '10', 'There are 16 ways to place four things on two banks, and 6 of them leave something to be eaten.',
+    ['16', 'That counts every arrangement, including the ones where something gets eaten.'],
+    ['4', 'There are four things to move, but many more ways to arrange them.'],
+    ['7', 'Seven is the number of crossings in the shortest solution.']),
+  q('Choosing the model', 'Here the lookup table needs 2 attempts and the rule-finding network about 19. What does that show?',
+    'A more capable model is not always the better choice', 'On a small, fixed problem the simplest model that covers it wins.',
+    ['The network is broken', 'It works. It is simply doing more than this puzzle needs.'],
+    ['Lookup tables are always best', 'On the Tower of Hanoi the table cannot cope with a new size at all.']),
   (random) => {
     const [who, left] = pick(random, [['wolf', 'the goat with the cabbage'], ['cabbage', 'the wolf with the goat']]);
     return q('Positions and moves', `From the start, the farmer tries to take the ${who}. Why is that refused?`,
@@ -148,24 +165,25 @@ const DIGITS = [
     ['It cannot be tested', 'It is tested on the same unseen pictures as the others.'],
     ['It needs a label for every pixel', 'It needs one label per picture, like the others.']),
   (random) => {
-    const train = between(random, 97, 100), unseen = between(random, 55, 72), count = pick(random, [20, 30, 50]);
+    // the unseen scores are in the range measured for each number of pictures
+    const [count, low] = pick(random, [[20, 60], [50, 76]]), train = 100, unseen = low + between(random, 0, 6);
     return q('Overfitting', `Trained on ${count} pictures, it scores ${train}% on those and ${unseen}% on new pictures. What has happened?`,
       'Overfitting: it learned those pictures by heart', 'A high score on its own pictures with a much lower one on new pictures is the sign.',
       ['It needs a higher learning rate', `It already fits its training pictures at ${train}%. The trouble is new pictures.`],
-      ['It is working well', `${unseen}% on new pictures is what counts, and that is poor.`],
+      ['It is working well', `${unseen}% on new pictures is what counts, and with enough pictures it reaches over 90%.`],
       ['The test pictures are wrong', 'The same test pictures give over 90% when it trains on enough examples.']);
   },
   (random) => {
     const train = between(random, 30, 55), unseen = train - between(random, 0, 4);
     return q('The error, and each correction', `After 600 corrections it scores ${train}% on its training pictures and ${unseen}% on new ones. What is the likeliest cause?`,
-      'It has not learned enough yet: the learning rate is too small or it needs longer', 'Both scores are low and close together, so it is not memorising. It simply has not got there.',
+      'It has not learned enough yet: the learning rate is too small or it needs longer', 'Both scores are low and close together, so it is not memorising. Of these three, not having learned enough yet is the one that fits.',
       ['Overfitting', 'Overfitting shows a high training score and a low unseen one. Here both are low.'],
       ['Too many training pictures', 'More pictures do not hold the training score down like this.']);
   },
   (random) => {
     const total = pick(random, [200, 300, 400, 500]), right = Math.round(total * between(random, 80, 97) / 100);
     const share = Math.round(1000 * right / total) / 10;
-    return q('Overfitting', `It answers ${right} of ${total} unseen pictures correctly. What is its accuracy?`,
+    return q('Accuracy', `It answers ${right} of ${total} unseen pictures correctly. What is its accuracy?`,
       `${share}%`, `Accuracy is the share it gets right: ${right} divided by ${total}.`,
       [`${Math.round(1000 * (total - right) / total) / 10}%`, 'That is the share it got wrong, which is the error rate.'],
       [`${right}%`, 'That is the count of right answers, not the share.'],
@@ -234,4 +252,7 @@ function buildRound(lesson, random = Math.random, count = 6) {
   });
 }
 
-module.exports = { PRACTICE, buildRound, shuffled };
+// Whether a new round of this lesson can bring questions the last one did not have.
+const hasMore = (lesson, count = 6) => PRACTICE[lesson].length > count;
+
+module.exports = { PRACTICE, buildRound, shuffled, hasMore };

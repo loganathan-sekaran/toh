@@ -437,7 +437,8 @@ function Settings({ t, c }) {
 function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack, sound, setSound }) {
   const t = useTrainer(lesson);
   const [tab, setTab] = useState('ideas');
-  useEffect(() => { if (!active) t.setPlaying(false); }, [active]); // don't run unseen
+  // Nothing runs while it cannot be seen: on another lesson, or behind the quiz.
+  useEffect(() => { if (!active || tab === 'quiz') t.setPlaying(false); }, [active, tab]);
   const boardHeight = Math.round(Math.max(150, Math.min(300, height * (tab === 'ideas' ? 0.2 : 0.27))));
   // When the board changes height, the pieces are put in place, not flown there.
   const drawnAt = useRef(boardHeight), resized = drawnAt.current !== boardHeight;
@@ -560,7 +561,7 @@ function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack, sound,
         <TestIt c={c} tryScrambled={actions.tryScrambled} game={game} />
       </>
     ) },
-    { key: 'quiz', label: 'Quiz', render: () => <Practice lesson={view.game} c={c} toIdeas={() => setTab('ideas')} /> },
+    { key: 'quiz', label: 'Quiz', quiet: true, fill: true, render: () => <Practice lesson={view.game} c={c} toIdeas={() => setTab('ideas')} /> },
     { key: 'why', label: 'Why', render: () => (
       <DesignNotes key={view.game} notes={DESIGN_NOTES[view.game]} c={c} subject={game.name === 'Tower of Hanoi' ? 'the Tower of Hanoi learner' : `the ${game.name.toLowerCase()}`}
         onTry={(change) => actions.start({ ...DEFAULTS, game: view.game, ...change }, t.seed)} />
@@ -577,7 +578,7 @@ function BasicsLesson({ c, width, height, bottom, active, onBack, sound, setSoun
     { key: 'ideas', label: 'Ideas', quiet: true, fill: true, render: () => (
       <Concepts concepts={CONCEPTS.basics} c={c} active={active && tab === 'ideas'} sound={sound} setSound={setSound} onFinish={() => setTab('quiz')} finish="Take the quiz" />
     ) },
-    { key: 'quiz', label: 'Quiz', quiet: true, render: () => <Practice lesson="basics" c={c} toIdeas={() => setTab('ideas')} /> },
+    { key: 'quiz', label: 'Quiz', quiet: true, fill: true, render: () => <Practice lesson="basics" c={c} toIdeas={() => setTab('ideas')} /> },
   ];
   return <LessonShell c={c} width={width} height={height} bottom={bottom} title="The basics" onBack={onBack} tabs={tabs} tab={tab} setTab={setTab} />;
 }

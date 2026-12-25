@@ -246,6 +246,7 @@ function verdict({ example, taught, settings, notice }) {
 export function DigitsLesson({ c, width, height, bottom, active, onBack, sound, setSound }) {
   const t = useDigits(active), { view } = t;
   const [tab, setTab] = useState('ideas');
+  useEffect(() => { if (tab === 'quiz') t.setPlaying(false); }, [tab]); // no training behind the quiz
   if (!view) return <View style={{ flex: 1 }} />;
   const { example } = view, picture = Math.round(Math.max(96, Math.min(160, width * 0.38, height * 0.2)));
   const right = example.label === null || example.says === example.label;
@@ -334,7 +335,7 @@ export function DigitsLesson({ c, width, height, bottom, active, onBack, sound, 
         </Text>
       </View>
     ) },
-    { key: 'quiz', label: 'Quiz', render: () => <Practice lesson="digits" c={c} toIdeas={() => setTab('ideas')} /> },
+    { key: 'quiz', label: 'Quiz', quiet: true, fill: true, render: () => <Practice lesson="digits" c={c} toIdeas={() => setTab('ideas')} /> },
     { key: 'why', label: 'Why', render: () => (
       <DesignNotes notes={DESIGN_NOTES.digits} c={c} subject="the digits lesson" onTry={(change) => { t.start({ ...DEFAULTS, ...change }); setTab('watch'); }} />
     ) },

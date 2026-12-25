@@ -4,7 +4,7 @@ const { CONCEPTS } = require('../concepts');
 const { GAMES } = require('../games');
 
 // The tabs a `see` line may point to in each lesson.
-const TABS = { basics: ['Quiz'], hanoi: ['Watch', 'Inside', 'Tries', 'Why', 'Setup'], river: ['Watch', 'Inside', 'Tries', 'Why', 'Setup'], digits: ['Watch', 'Inside', 'Test', 'Why', 'Setup'] };
+const TABS = { basics: ['Quiz'], hanoi: ['Watch', 'Inside', 'Tries', 'Quiz', 'Why', 'Setup'], river: ['Watch', 'Inside', 'Tries', 'Quiz', 'Why', 'Setup'], digits: ['Watch', 'Inside', 'Test', 'Quiz', 'Why', 'Setup'] };
 
 test('every lesson introduces its ideas, each with words to say, a picture, and where to see it', () => {
   assert.deepEqual(Object.keys(CONCEPTS).sort(), ['basics', 'digits', 'hanoi', 'river']);

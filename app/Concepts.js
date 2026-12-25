@@ -128,7 +128,8 @@ export function Concepts({ concepts, c, active, sound, setSound, onFinish, finis
       clearTimeout(timer);
       if (mode === 'tour' && !last) timer = setTimeout(() => setAt((i) => i + 1), 700);
     };
-    const text = `${concept.term}. ${concept.say}`, readingTime = 75 * text.length;
+    // a title that ends in a question mark needs no full stop after it
+    const text = `${concept.term}${/[?!.]$/.test(concept.term) ? '' : '.'} ${concept.say}`, readingTime = 75 * text.length;
     if (sound && canSpeak) {
       // Some devices have a speech engine but no voice installed, and never say they are
       // done. So a timer stands by, and waits much longer once speech is heard to start.
