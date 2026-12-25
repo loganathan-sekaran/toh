@@ -4,7 +4,9 @@
   "main": "index.js",
   "dependencies": {
     "expo": "~58.1.5",
+    "expo-speech": "~58.0.4",
     "expo-status-bar": "~58.0.6",
+    "expo-system-ui": "~58.0.7",
     "react": "19.3.0",
     "react-dom": "^19.3.0",
     "react-native": "0.88.2",
@@ -17,7 +19,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "page": "expo export --platform web && node scripts/web-page.js",
-    "test": "node --test test/learner.test.js test/digits.test.js test/design-notes.test.js",
+    "test": "node --test test/learner.test.js test/digits.test.js test/design-notes.test.js test/concepts.test.js",
     "notes": "node scripts/write-design-notes.js"
   },
   "private": true

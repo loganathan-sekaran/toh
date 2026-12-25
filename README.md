@@ -85,6 +85,13 @@ The pictures are the UCI "Optical Recognition of
 Handwritten Digits" test set (E. Alpaydin, C. Kaynak), CC BY 4.0, as shipped with
 scikit-learn. 1,600 of them are packed into `app/core/digits-data.json`.
 
+### An app, not a page
+
+The app opens on a home screen of lessons. Each lesson fills the screen without page
+scrolling: the picture, status and controls stay in place, and tabs switch the panel below
+them (Ideas, Watch, Inside, Tries or Test, Why, Setup). "Ideas" plays first: a narrated,
+animated introduction to every concept the lesson uses, with captions and a mute button.
+
 ### The reasoning behind each example
 
 Every example in the app has a "Why it is built this way" guide: the questions that came

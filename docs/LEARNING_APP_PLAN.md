@@ -7,6 +7,10 @@ rest.
 
 ## What every lesson has
 
+Every lesson is reached from the home screen and uses the same full-screen frame with tabs
+(`app/Shell.js`). It opens on a narrated, animated introduction to its ideas
+(`app/concepts.js`).
+
 1. **A problem you can watch.** The learner's attempts play on screen, failures included,
    at any speed.
 2. **A model you can swap.** The same problem with different models, so the effect of the
