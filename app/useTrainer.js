@@ -1,0 +1,234 @@
+// Runs the learner and turns everything it does into a timeline that can be played,
+// paused, and stepped forwards or backwards.
+//
+// The timeline is a list of rounds. A round is one attempt and, if that failed, the
+// practice and study that followed. Each of those is a "scene" with a number of steps.
+// A new round is only worked out when playback reaches the end of the last one.
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Learner } from './core/learner';
+import { hanoi, fewestMoves } from './core/hanoi';
+
+export const LAST_SIZE = 8;
+export const DEFAULTS = { rate: 0.01, curiosity: 0.1, practiceMoves: 120, notes: 16 };
+// Milliseconds per step, slowest to fastest.
+export const SPEEDS = [1600, 900, 450, 200, 80, 25, 4];
+export const MAX_ATTEMPTS = 300; // a run that has not finished by then is stopped
+const KEEP_DETAIL = 60; // older rounds keep their attempt but drop the rest, to save memory
+export const STUDY_STEPS = 3; // compare, trace the blame back, change the weights
+
+// Tests the finished network on puzzles far bigger than anything it practised on.
+function challenge(learner, size, count = 500) {
+  let good = 0;
+  for (let i = 0; i < count; i++) {
+    let position;
+    do position = hanoi.scramble(size, Math.random); while (hanoi.isSolved(position));
+    const next = hanoi.play(position, learner.network.ranked(position)[0]);
+    if (next && fewestMoves(next) === fewestMoves(position) - 1) good++;
+  }
+  return good / count;
+}
+
+const describe = (r) => {
+  if (!r.solved) return 'circles';
+  if (r.refused) return 'slips';
+  return r.moves === fewestMoves(r.events[0].position) ? 'best' : 'long';
+};
+
+const stepsIn = (round, kind) => (kind === 'study' ? STUDY_STEPS : kind === 'practice' ? round.practice.length : round.events.length);
+
+export function useTrainer() {
+  const [view, setView] = useState(null);
+  const [history, setHistory] = useState([]);
+  const [runs, setRuns] = useState([]);
+  const [playing, setPlaying] = useState(true);
+  const [speed, setSpeed] = useState(3);
+  const [showPractice, setShowPractice] = useState(true);
+  const box = useRef({}); // everything the timer needs, kept out of React
+  Object.assign(box.current, { playing, speed, showPractice });
+
+  const scenes = (round) => {
+    if (round.test || round.mastered || round.trimmed) return ['attempt'];
+    return box.current.showPractice ? ['attempt', 'practice', 'study'] : ['attempt', 'study'];
+  };
+
+  const draw = useCallback(() => {
+    const b = box.current;
+    const round = b.test || b.rounds[b.r], kind = scenes(round)[b.s] || 'attempt';
+    const events = kind === 'practice' ? round.practice : round.events;
+    const steps = stepsIn(round, kind), i = Math.min(b.i, steps);
+    const last = kind !== 'study' && i > 0 ? events[i - 1] : null;
+    let position, moves = 0, refused = 0;
+    if (kind === 'study') {
+      position = round.study.example ? round.study.example.position : round.events[0].position;
+    } else {
+      position = last ? last.next || last.position : events[0].position;
+      for (let k = 0; k < i; k++) if (events[k].next) moves++; else refused++;
+    }
+    const atEnd = !b.test && b.r === b.rounds.length - 1 && b.s === scenes(round).length - 1 && i === steps;
+    setView({
+      runId: b.runId, kind, test: !!b.test, round, size: position.length, attempt: round.attempt,
+      step: i, steps, last, position, moves, refused, delay: SPEEDS[b.speed], jump: b.jump,
+      outcome: kind === 'attempt' && i === steps ? round.outcome : null,
+      fewest: fewestMoves(round.events[0].position),
+      done: b.done && !b.done.gaveUp ? b.done : null, gaveUp: b.done && b.done.gaveUp ? b.done : null, ended: !!b.done && atEnd, atStart: !b.test && b.r === 0 && b.s === 0 && i === 0,
+      practised: b.learner.totalMoves, notes: b.settings.notes,
+    });
+    b.jump = false;
+  }, []);
+
+  // Work out the next round. Only happens at the very end of the timeline.
+  const nextRound = useCallback(() => {
+    const b = box.current, previous = b.rounds[b.rounds.length - 1];
+    const size = previous ? previous.size + (previous.mastered ? 1 : 0) : 1;
+    const result = b.learner.round(size);
+    b.rounds.push({ ...result, attempt: b.rounds.length + 1, outcome: describe(result) });
+    const old = b.rounds[b.rounds.length - 1 - KEEP_DETAIL];
+    if (old && !old.trimmed) {
+      Object.assign(old, { trimmed: true, practice: null, study: null, before: null, after: null });
+      old.events.forEach((e) => { e.glow = null; });
+    }
+  }, []);
+
+  const start = useCallback((settings, seed) => {
+    const b = box.current;
+    clearTimeout(b.timer);
+    if (b.learner && !b.done && b.rounds.length > 5) { // keep a note of runs that were given up on
+      const given = { attempts: b.rounds.length, reached: b.rounds[b.rounds.length - 1].size, settings: b.settings, seed: b.seed };
+      setRuns((r) => [...r, given]);
+    }
+    Object.assign(b, {
+      learner: new Learner(hanoi, { ...settings, seed }), settings, seed,
+      runId: (b.runId || 0) + 1, rounds: [], r: 0, s: 0, i: 0, done: null, test: null, jump: true,
+    });
+    setHistory([]);
+    nextRound();
+    draw();
+    setPlaying(true);
+  }, [draw, nextRound]);
+
+  // Leave a test and go back to the scene that was showing before it. The scene is
+  // remembered by name, because hiding practice changes the numbering.
+  const leaveTest = () => {
+    const b = box.current, list = scenes(b.rounds[b.resume.r]);
+    const s = list.indexOf(b.resume.kind);
+    Object.assign(b, { test: null, r: b.resume.r, s: s < 0 ? list.length - 1 : s, i: s < 0 ? 0 : b.resume.i, jump: true });
+  };
+
+  // One step forward. Returns how long to rest (in steps), or null when there is nothing more.
+  const advance = useCallback(() => {
+    const b = box.current, round = b.test || b.rounds[b.r], list = scenes(round), kind = list[b.s];
+    const steps = stepsIn(round, kind);
+    if (b.i < steps) {
+      b.i++;
+      if (kind === 'study') return 6;
+      if (kind === 'practice') { // practice is many short games: no flying between them
+        const e = round.practice[b.i - 1], before = round.practice[b.i - 2];
+        if (before && (before.next || before.position) !== e.position) b.jump = true;
+      }
+      if (kind === 'attempt' && b.i === steps) {
+        if (b.test) return null; // stay on the result until asked to go on
+        if (!round.revealed) { round.revealed = true; setHistory((h) => [...h, round]); }
+        return 2.5;
+      }
+      return 1;
+    }
+    b.jump = true;
+    if (b.test) { leaveTest(); return 1; } // back to where training was
+    if (b.s < list.length - 1) { b.s++; b.i = 0; return 1; }
+    if (b.r === b.rounds.length - 1) {
+      if (b.done) return null;
+      if (b.rounds.length >= MAX_ATTEMPTS && !round.mastered) {
+        b.done = { gaveUp: true, attempts: b.rounds.length, reached: round.size };
+        setRuns((r) => [...r, { ...b.done, settings: b.settings, seed: b.seed }]);
+        return null;
+      }
+      if (round.mastered && round.size === LAST_SIZE) {
+        b.done = {
+          attempts: b.rounds.length, practised: b.learner.totalMoves,
+          practisedSizes: Object.keys(b.learner.books).map(Number),
+          fifty: challenge(b.learner, 50),
+        };
+        setRuns((r) => [...r, { ...b.done, settings: b.settings, seed: b.seed }]);
+        return null;
+      }
+      nextRound();
+    }
+    b.r++; b.s = 0; b.i = 0;
+    return 1;
+  }, [nextRound]);
+
+  // One step back.
+  const retreat = useCallback(() => {
+    const b = box.current;
+    if (b.i > 0) { b.i--; if (scenes(b.test || b.rounds[b.r])[b.s] === 'practice') b.jump = true; return; }
+    b.jump = true;
+    if (b.test) { leaveTest(); return; }
+    if (b.s > 0) b.s--;
+    else if (b.r > 0) { b.r--; b.s = scenes(b.rounds[b.r]).length - 1; } else return;
+    const round = b.rounds[b.r];
+    b.i = stepsIn(round, scenes(round)[b.s]);
+  }, []);
+
+  // The clock.
+  useEffect(() => {
+    const b = box.current;
+    if (!playing) return undefined;
+    let stopped = false;
+    const tick = () => {
+      const delay = SPEEDS[b.speed];
+      let rest = 0;
+      // At top speeds several steps fit in one screen refresh.
+      const together = Math.max(1, Math.round(16 / delay));
+      for (let k = 0; k < together && rest !== null && rest <= 1; k++) rest = advance();
+      draw();
+      if (stopped) return;
+      if (rest === null) { setPlaying(false); return; }
+      b.timer = setTimeout(tick, rest > 1 ? Math.max(60, rest * delay) : delay);
+    };
+    b.timer = setTimeout(tick, SPEEDS[b.speed]);
+    return () => { stopped = true; clearTimeout(b.timer); };
+  }, [playing, speed, advance, draw, view && view.runId]);
+
+  useEffect(() => { start(DEFAULTS, 7); }, [start]);
+  // Hiding practice while it is on screen moves on to the study that follows it.
+  useEffect(() => {
+    const b = box.current;
+    if (!b.rounds || b.test) return;
+    const list = scenes(b.rounds[b.r]);
+    if (b.s > 0) { b.s = list.length - 1; b.i = 0; b.jump = true; draw(); }
+  }, [showPractice, draw]);
+
+  const step = () => { setPlaying(false); advance(); draw(); };
+  const back = () => { setPlaying(false); retreat(); draw(); };
+  // Jump to the end of this stage, or on to the next one if already there.
+  const skip = () => {
+    const b = box.current, round = b.test || b.rounds[b.r];
+    const steps = stepsIn(round, scenes(round)[b.s]);
+    if (b.i < steps) { while (b.i < steps) advance(); b.jump = true; } else advance();
+    if (b.test && b.i === steps) setPlaying(false); // stay on the test's result
+    draw();
+  };
+  // Go back to an earlier attempt and watch from there.
+  const replay = (round) => {
+    const b = box.current;
+    Object.assign(b, { test: null, r: round.attempt - 1, s: 0, i: 0, jump: true });
+    draw();
+    setPlaying(true);
+  };
+  // A fresh game from a mixed-up position, to see whether it follows a rule or a memory.
+  const tryScrambled = (size) => {
+    const b = box.current;
+    let position;
+    do position = hanoi.scramble(size, Math.random); while (fewestMoves(position) < 2 ** (size - 1));
+    const result = b.learner.explain(b.learner.attempt(size, position));
+    if (!b.test) b.resume = { r: b.r, kind: scenes(b.rounds[b.r])[b.s], i: b.i };
+    Object.assign(b, { test: { ...result, test: true, attempt: 0, outcome: describe(result) }, s: 0, i: 0, jump: true });
+    draw();
+    setPlaying(true);
+  };
+
+  return {
+    view, history, runs, playing, speed, showPractice, seed: box.current.seed,
+    setPlaying, setSpeed, setShowPractice, step, back, skip, replay, start, tryScrambled,
+  };
+}
