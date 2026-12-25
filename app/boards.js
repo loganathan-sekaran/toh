@@ -37,9 +37,9 @@ const NotAllowed = ({ left }) => (
   <View style={[styles.refused, { left }]}><Text style={styles.refusedText}>Not allowed</Text></View>
 );
 
-function HanoiBoard({ view, c, width }) {
+function HanoiBoard({ view, c, width, height = boardHeight(width) }) {
   const { position, size, delay, last } = view;
-  const height = boardHeight(width), base = height - 40, column = width / 3;
+  const base = height - 40, column = width / 3;
   const thick = Math.min(30, (base - 74) / size);
   const count = [0, 0, 0];
   const discs = position.map((peg, i) => {
@@ -73,9 +73,9 @@ function HanoiBoard({ view, c, width }) {
 
 const WHO = [['Farmer', '#f2c230'], ['Wolf', '#b9a3e0'], ['Goat', '#f4d9b8'], ['Cabbage', '#8fd08a']];
 
-function RiverBoard({ view, c, width }) {
+function RiverBoard({ view, c, width, height = boardHeight(width) }) {
   const { position, delay, last } = view;
-  const height = boardHeight(width), base = height - 40;
+  const base = height - 40;
   const chipW = Math.min(118, width * 0.29), chipH = Math.min(38, (base - 26) / 4 - 8), row = (base - 20) / 4;
   const centre = [width * 0.19, width * 0.81];
   return (

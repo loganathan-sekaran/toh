@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { BackHandler, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { BOARDS } from './boards';
@@ -8,6 +8,9 @@ import { MODELS } from './core/models';
 import { DEFAULTS, SPEEDS, useTrainer } from './useTrainer';
 import { Button, Choices, Heading, Slider, percent, styles, useTheme } from './ui';
 import { DigitsLesson } from './DigitsLesson';
+import { Home, LessonShell } from './Shell';
+import { Concepts } from './Concepts';
+import { CONCEPTS } from './concepts';
 import { DesignNotes } from './DesignNotes';
 import { DESIGN_NOTES } from './design-notes';
 import VALUES from './setting-values';
@@ -33,7 +36,7 @@ const STAGES = { attempt: 'Try', practice: 'Practise', study: 'Study' };
 
 function whatHappened(view) {
   const { last, outcome, size, kind, round, step } = view, game = GAMES[view.game];
-  if (view.ended && view.gaveUp) return `Stopped after ${view.gaveUp.attempts} attempts without getting past ${game.sizeLabel(view.gaveUp.reached)}. Try other settings below.`;
+  if (view.ended && view.gaveUp) return `Stopped after ${view.gaveUp.attempts} attempts without getting past ${game.sizeLabel(view.gaveUp.reached)}. Try other settings in Setup.`;
   if (view.ended) return `Finished. ${game.allDone}`;
   if (kind === 'study') {
     return ['Study time. The board shows a position it has practised.', 'Comparing its own choice with what practice showed.',
@@ -202,10 +205,8 @@ function Notebook({ view, c }) {
     <View style={styles.block}>
       <Heading c={c}>Learning from reward</Heading>
       <Text style={[styles.body, { color: c.soft }]}>
-        Nobody tells it which move is good. The only signal is the cost: 1 for every move, legal or not, until the puzzle is solved.
-        In a notebook it keeps, for each position, its guess of how many moves each choice will take to finish. After every try it
-        rewrites one line: 1 for this move, plus the best line of wherever it landed. Good news travels backwards from the solved
-        position one line at a time. This is Q-learning.
+        Every move costs 1. For each position its notebook holds a guess of how many moves each choice needs to finish, and after
+        every try it rewrites one line. The Ideas tab explains this (Q-learning).
       </Text>
       {e && (
         <View style={{ marginTop: 12 }}>
@@ -380,13 +381,11 @@ function AboutModel({ model, c }) {
 }
 
 function Settings({ t, c }) {
-  const [draft, setDraft] = useState(DEFAULTS);
+  const [draft, setDraft] = useState(t.view.settings);
   // A run started elsewhere (a "try it" button) shows its settings here too.
   useEffect(() => { setDraft(t.view.settings); }, [t.view.runId]);
   return (
     <View style={styles.block}>
-      <Heading c={c}>Choose the puzzle</Heading>
-      <Choices options={GAMES} value={draft.game} onChange={(game) => setDraft((d) => ({ ...d, game }))} c={c} />
       <Heading c={c}>Choose the model</Heading>
       <Text style={[styles.body, { color: c.soft }]}>
         All three are taught in exactly the same way. Train each one, test it on mixed-up positions, and compare the runs below.
@@ -434,64 +433,82 @@ function Settings({ t, c }) {
   );
 }
 
-function PuzzleLesson({ c, width, bottom, active }) {
-  const t = useTrainer();
+function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack, sound, setSound }) {
+  const t = useTrainer(lesson);
+  const [tab, setTab] = useState('ideas');
   useEffect(() => { if (!active) t.setPlaying(false); }, [active]); // don't run unseen
+  const boardHeight = Math.round(Math.max(150, Math.min(300, height * (tab === 'ideas' ? 0.2 : 0.27))));
+  // When the board changes height, the pieces are put in place, not flown there.
+  const drawnAt = useRef(boardHeight), resized = drawnAt.current !== boardHeight;
+  useEffect(() => { drawnAt.current = boardHeight; });
   const { view } = t;
   const game = view && GAMES[view.game], Board = view && BOARDS[view.game];
-  const scroller = useRef(null);
   if (!view) return <View style={{ flex: 1, backgroundColor: c.page }} />;
-  const toTop = () => scroller.current && scroller.current.scrollTo({ y: 0, animated: true });
-  const actions = { ...t, start: (...a) => { t.start(...a); toTop(); }, replay: (h) => { t.replay(h); toTop(); },
-    tryScrambled: (n) => { t.tryScrambled(n); toTop(); } };
+  // Anything that starts or replays a run brings the Watch panel back.
+  const actions = { ...t, start: (...a) => { t.start(...a); setTab('watch'); }, replay: (h) => { t.replay(h); setTab('watch'); },
+    tryScrambled: (n) => { t.tryScrambled(n); setTab('watch'); } };
   const ended = view.ended;
   const stages = view.test || view.round.mastered ? ['attempt'] : ['attempt', 'practice', 'study'];
-  return (
-      <ScrollView ref={scroller} contentContainerStyle={{ width, alignSelf: 'center', paddingBottom: bottom + 40 }}>
-        <View style={styles.header}>
-          <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 28, lineHeight: 32, fontWeight: '800' }}>{game.heading}</Text>
-          {game.sizes.length > 1 && <View style={styles.ladder}>
-            {game.sizes.map((s) => {
-              const passed = t.history.some((h) => h.size === s && h.mastered), now = s === view.size;
-              return (
-                <View key={s} accessible accessibilityLabel={`${game.sizeLabel(s)} ${passed ? 'learned' : now ? 'in progress' : 'not started'}`}
-                  style={[styles.rung, { backgroundColor: passed ? c.best : c.panel, borderColor: now ? c.ink : 'transparent' }]}>
-                  <Text style={{ color: passed ? c.page : c.ink, fontSize: 15, fontWeight: '700' }}>{s}</Text>
-                </View>
-              );
-            })}
-          </View>}
-        </View>
 
-        <Board view={view} c={c} width={width} />
-
-        <View style={styles.block}>
-          <View style={styles.between}>
-            <Text style={{ color: c.ink, fontSize: 18, fontWeight: '800' }}>
-              {view.test ? `Test from a mixed-up start${game.sizes.length > 1 ? `, ${game.sizeLabel(view.size)}` : ''}` : `Attempt ${view.attempt}`}
-            </Text>
-            <Text style={{ color: c.soft, fontSize: 15 }}>
-              {view.kind === 'attempt' ? `${view.moves} ${view.moves === 1 ? 'move' : 'moves'} (fewest possible ${view.fewest})`
-                : view.kind === 'practice' ? `Practice move ${view.step} of ${view.steps}` : `Step ${view.step} of ${view.steps}`}
-            </Text>
-          </View>
-          <View style={styles.stages}>
-            {stages.map((k, i) => (
-              <View key={k} style={[styles.stage, { backgroundColor: k === view.kind ? c.accent : c.panel }]}>
-                <Text style={{ color: k === view.kind ? c.onAccent : c.soft, fontSize: 14, fontWeight: '700' }}>{i + 1}. {STAGES[k]}</Text>
+  const stage = (
+    <View>
+      {game.sizes.length > 1 && (
+        <View style={[styles.ladder, { marginTop: 0, marginBottom: 8, paddingHorizontal: 16 }]}>
+          {game.sizes.map((s) => {
+            const passed = t.history.some((h) => h.size === s && h.mastered), now = s === view.size;
+            return (
+              <View key={s} accessible accessibilityLabel={`${game.sizeLabel(s)} ${passed ? 'learned' : now ? 'in progress' : 'not started'}`}
+                style={[styles.rung, { height: 26, backgroundColor: passed ? c.best : c.panel, borderColor: now ? c.ink : 'transparent' }]}>
+                <Text style={{ color: passed ? c.page : c.ink, fontSize: 14, fontWeight: '700' }}>{s}</Text>
               </View>
-            ))}
-          </View>
-          <Text accessibilityLiveRegion="polite" style={{ color: view.outcome ? c[view.outcome] : c.ink, fontSize: 16, lineHeight: 22, minHeight: 44, marginTop: 4, fontWeight: view.outcome ? '700' : '400' }}>
-            {whatHappened(view)}
-          </Text>
-          <View style={styles.buttons}>
-            <Button c={c} grow title="Back" disabled={view.atStart} onPress={t.back} />
-            <Button c={c} main grow title={t.playing ? 'Pause' : 'Play'} disabled={ended} onPress={() => t.setPlaying(!t.playing)} />
-            <Button c={c} grow title="Step" disabled={ended} onPress={t.step} />
-            <Button c={c} grow title="Skip" disabled={ended} onPress={t.skip} />
-          </View>
-          <View style={[styles.between, { marginTop: 16 }]}>
+            );
+          })}
+        </View>
+      )}
+      <Board view={resized ? { ...view, jump: true } : view} c={c} width={width} height={boardHeight} />
+    </View>
+  );
+
+  const status = (
+    <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
+      <View style={styles.between}>
+        <Text style={{ color: c.ink, fontSize: 17, fontWeight: '800' }}>
+          {view.test ? `Test from a mixed-up start${game.sizes.length > 1 ? `, ${game.sizeLabel(view.size)}` : ''}` : `Attempt ${view.attempt}`}
+        </Text>
+        <View style={{ flexDirection: 'row', gap: 4 }}>
+          {stages.map((k, i) => (
+            <View key={k} style={[styles.stage, { paddingHorizontal: 9, paddingVertical: 3, backgroundColor: k === view.kind ? c.accent : c.panel }]}>
+              <Text style={{ color: k === view.kind ? c.onAccent : c.soft, fontSize: 13, fontWeight: '700' }}>{i + 1}. {STAGES[k]}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+      <Text accessibilityLiveRegion="polite" numberOfLines={3} style={{ color: view.outcome ? c[view.outcome] : c.ink, fontSize: 15, lineHeight: 20, height: 60, marginTop: 4, fontWeight: view.outcome ? '700' : '400' }}>
+        {whatHappened(view)}
+      </Text>
+    </View>
+  );
+
+  const transport = (
+    <View style={[styles.buttons, { paddingHorizontal: 16, marginTop: 4 }]}>
+      <Button c={c} grow title="Back" disabled={view.atStart} onPress={t.back} />
+      <Button c={c} main grow title={t.playing ? 'Pause' : 'Play'} disabled={ended} onPress={() => t.setPlaying(!t.playing)} />
+      <Button c={c} grow title="Step" disabled={ended} onPress={t.step} />
+      <Button c={c} grow title="Skip" disabled={ended} onPress={t.skip} />
+    </View>
+  );
+
+  const counts = view.kind === 'attempt' ? `${view.moves} ${view.moves === 1 ? 'move' : 'moves'} so far. The fewest possible is ${view.fewest}.`
+    : view.kind === 'practice' ? `Practice move ${view.step} of ${view.steps}.` : `Study step ${view.step} of ${view.steps}.`;
+  const tabs = [
+    { key: 'ideas', label: 'Ideas', quiet: true, fill: true, render: () => (
+      <Concepts concepts={CONCEPTS[view.game]} c={c} active={active && tab === 'ideas'} sound={sound} setSound={setSound} onFinish={() => { setTab('watch'); t.setPlaying(true); }} />
+    ) },
+    { key: 'watch', label: 'Watch', render: () => (
+      <>
+        <View style={[styles.block, { paddingTop: 10 }]}>
+          <Text style={{ color: c.soft, fontSize: 15, lineHeight: 20 }}>{counts}</Text>
+          <View style={[styles.between, { marginTop: 8 }]}>
             <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>Speed</Text>
             <Text style={{ color: c.ink, fontSize: 16 }}>{SPEED_NAMES[t.speed]}</Text>
           </View>
@@ -503,8 +520,30 @@ function PuzzleLesson({ c, width, bottom, active }) {
             <Text style={{ color: c.ink, fontSize: 16, flex: 1 }}>Show the practice moves (turn off to go faster)</Text>
           </Pressable>
         </View>
-
         {view.done && <Finished done={view.done} c={c} model={view.model} game={game} />}
+        {view.kind === 'practice' && <Notebook view={view} c={c} />}
+        {view.kind === 'study' && <Study view={view} c={c} width={width} />}
+        {view.kind === 'attempt' && !view.done && (
+          <View style={styles.block}>
+            <Heading c={c}>{view.test ? 'A test' : 'Stage 1: try'}</Heading>
+            <Text style={[styles.body, { color: c.soft }]}>
+              The model is playing alone, using only what it has learned so far. If it fails, it practises by trial and error (stage 2), then studies
+              what practice showed (stage 3), and tries again. Open Inside to see what it is thinking on each move.
+            </Text>
+          </View>
+        )}
+      </>
+    ) },
+    { key: 'inside', label: 'Inside', render: () => (
+      <>
+        {view.kind !== 'attempt' && (
+          <View style={styles.block}>
+            <Heading c={c}>Inside the model</Heading>
+            <Text style={[styles.body, { color: c.soft }]}>
+              This panel follows the model while it plays on its own. Right now it is {view.kind === 'practice' ? 'practising' : 'studying'}, which is shown under Watch.
+            </Text>
+          </View>
+        )}
         {view.kind === 'attempt' && (view.model === 'reader' ? <Inside view={view} c={c} width={width} /> : <AboutModel model={view.model} c={c} />)}
         {view.kind === 'attempt' && view.round.before && (
           <Weights now={view.round.before} e={view.last && view.last.glow ? view.last : null} K={view.notes} c={c} width={width} title="What it knows so far" game={game}>
@@ -512,39 +551,47 @@ function PuzzleLesson({ c, width, bottom, active }) {
             holds) points to a column (the note it switches to). Boxes mark the connections used for the current move.
           </Weights>
         )}
-        {view.kind === 'practice' && <Notebook view={view} c={c} />}
-        {view.kind === 'study' && <Study view={view} c={c} width={width} />}
-        <TestIt c={c} tryScrambled={actions.tryScrambled} game={game} />
+      </>
+    ) },
+    { key: 'attempts', label: 'Tries', render: () => (
+      <>
         <History history={t.history} c={c} replay={actions.replay} game={game} />
-        <DesignNotes key={view.game} notes={DESIGN_NOTES[view.game]} c={c} subject={game.name === 'Tower of Hanoi' ? 'the Tower of Hanoi learner' : `the ${game.name.toLowerCase()}`}
-          onTry={(change) => actions.start({ ...DEFAULTS, game: view.game, ...change }, t.seed)} />
-        <Settings t={actions} c={c} />
-      </ScrollView>
-  );
+        <TestIt c={c} tryScrambled={actions.tryScrambled} game={game} />
+      </>
+    ) },
+    { key: 'why', label: 'Why', render: () => (
+      <DesignNotes key={view.game} notes={DESIGN_NOTES[view.game]} c={c} subject={game.name === 'Tower of Hanoi' ? 'the Tower of Hanoi learner' : `the ${game.name.toLowerCase()}`}
+        onTry={(change) => actions.start({ ...DEFAULTS, game: view.game, ...change }, t.seed)} />
+    ) },
+    { key: 'setup', label: 'Setup', render: () => <Settings t={actions} c={c} /> },
+  ];
+  return <LessonShell c={c} width={width} height={height} bottom={bottom} title={game.name} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
 }
-
-const LESSONS = { puzzles: 'Puzzles', digits: 'Digits' };
 
 function Lessons() {
   const { dark, c } = useTheme();
   const window = useWindowDimensions(), insets = useSafeAreaInsets();
-  const width = Math.min(window.width, 720);
-  const [lesson, setLesson] = useState('puzzles');
-  const shared = { c, width, bottom: insets.bottom };
+  const width = Math.min(window.width, 720), height = window.height - insets.top;
+  const [lesson, setLesson] = useState(null); // null = the home screen
+  const [started, setStarted] = useState([]);
+  const [sound, setSound] = useState(true); // the tutor's voice, for every lesson // lessons opened so far stay alive, so a run is not lost
+  const open = (key) => { setStarted((list) => (list.includes(key) ? list : [...list, key])); setLesson(key); };
+  // The Android back button returns to the list of lessons.
+  useEffect(() => {
+    if (Platform.OS !== 'android') return undefined;
+    const press = BackHandler.addEventListener('hardwareBackPress', () => { if (!lesson) return false; setLesson(null); return true; });
+    return () => press.remove();
+  }, [lesson]);
+  const shared = { c, width, height, bottom: insets.bottom, onBack: () => setLesson(null), sound, setSound };
   return (
-    <View style={{ flex: 1, backgroundColor: c.page, paddingTop: insets.top }}>
+    <View style={{ flex: 1, backgroundColor: c.page, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }}>
       <StatusBar style={dark ? 'light' : 'dark'} />
-      <View accessibilityRole="tablist" style={{ flexDirection: 'row', width, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 10, gap: 8 }}>
-        {Object.entries(LESSONS).map(([key, name]) => (
-          <Pressable key={key} onPress={() => setLesson(key)} role="tab" aria-selected={lesson === key}
-            style={{ flex: 1, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: lesson === key ? c.accent : c.panel }}>
-            <Text style={{ color: lesson === key ? c.onAccent : c.ink, fontSize: 16, fontWeight: '700' }}>{name}</Text>
-          </Pressable>
-        ))}
-      </View>
-      {/* Both lessons stay alive, so switching does not lose a run. The hidden one is paused. */}
-      <View style={{ flex: 1, display: lesson === 'puzzles' ? 'flex' : 'none' }}><PuzzleLesson {...shared} active={lesson === 'puzzles'} /></View>
-      <View style={{ flex: 1, display: lesson === 'digits' ? 'flex' : 'none' }}><DigitsLesson {...shared} active={lesson === 'digits'} /></View>
+      <View style={{ flex: 1, display: lesson ? 'none' : 'flex' }}><Home c={c} width={width} bottom={insets.bottom} open={open} started={started} /></View>
+      {started.map((key) => (
+        <View key={key} style={{ flex: 1, display: lesson === key ? 'flex' : 'none' }}>
+          {key === 'digits' ? <DigitsLesson {...shared} active={lesson === key} /> : <PuzzleLesson {...shared} lesson={key} active={lesson === key} />}
+        </View>
+      ))}
     </View>
   );
 }

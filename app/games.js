@@ -1,6 +1,7 @@
 // Everything the app needs to know about a puzzle: its rules, and the words for talking
 // about it. The learner and the screen know nothing else about any puzzle, so a new
-// puzzle is a rules file in core/, an entry here, and a board in boards.js.
+// puzzle is a rules file in core/, an entry here, a board in boards.js, a card on the home
+// screen (Shell.js) and its ideas (concepts.js).
 const { hanoi, fewestMoves } = require('./core/hanoi');
 const { river, fewestCrossings } = require('./core/river');
 

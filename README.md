@@ -56,12 +56,13 @@ Memorising is a fine way to learn a problem that never grows. It fails on Hanoi 
 Hanoi grows.
 
 To add a puzzle: write its rules in `app/core/` (see `river.js`, about 40 lines), describe it in
-`app/games.js`, and draw it in `app/boards.js`. The river crossing is in the JavaScript app
+`app/games.js`, draw it in `app/boards.js`, list it on the home screen in `app/Shell.js`, and
+introduce its ideas in `app/concepts.js`. The river crossing is in the JavaScript app
 only.
 
 ### A second lesson: reading handwritten digits
 
-The app's "Digits" tab is the first lesson that is not a puzzle. Three models learn to read
+The "Handwritten digits" lesson is the first that is not a puzzle. Three models learn to read
 8x8 pixel digits from labelled examples (supervised learning, where the puzzles are
 reinforcement learning). You see the filters take shape, where they fire on each picture,
 and how the score on unseen pictures climbs. You can look back at any earlier moment of
@@ -84,6 +85,13 @@ and the memory 95% to 97% and 95% to 96% while filling its limit of 2,000 pictur
 The pictures are the UCI "Optical Recognition of
 Handwritten Digits" test set (E. Alpaydin, C. Kaynak), CC BY 4.0, as shipped with
 scikit-learn. 1,600 of them are packed into `app/core/digits-data.json`.
+
+### An app, not a page
+
+The app opens on a home screen of lessons. Each lesson fills the screen without page
+scrolling: the picture, status and controls stay in place, and tabs switch the panel below
+them (Ideas, Watch, Inside, Tries or Test, Why, Setup). "Ideas" plays first: a narrated,
+animated introduction to every concept the lesson uses, with captions and a mute button.
 
 ### The reasoning behind each example
 

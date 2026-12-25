@@ -37,11 +37,11 @@ const describe = (r, game) => {
 
 const stepsIn = (round, kind) => (kind === 'study' ? STUDY_STEPS : kind === 'practice' ? round.practice.length : round.events.length);
 
-export function useTrainer() {
+export function useTrainer(game = DEFAULTS.game) {
   const [view, setView] = useState(null);
   const [history, setHistory] = useState([]);
   const [runs, setRuns] = useState([]);
-  const [playing, setPlaying] = useState(true);
+  const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(3);
   const [showPractice, setShowPractice] = useState(true);
   const box = useRef({}); // everything the timer needs, kept out of React
@@ -98,7 +98,7 @@ export function useTrainer() {
     }
   }, []);
 
-  const start = useCallback((settings, seed) => {
+  const start = useCallback((settings, seed, play = true) => {
     const b = box.current;
     clearTimeout(b.timer);
     if (b.learner && !b.done && b.rounds.length > 5) { // keep a note of runs that were given up on
@@ -113,7 +113,7 @@ export function useTrainer() {
     setHistory([]);
     nextRound();
     draw();
-    setPlaying(true);
+    setPlaying(play);
   }, [draw, nextRound]);
 
   // Leave a test and go back to the scene that was showing before it. The scene is
@@ -199,7 +199,8 @@ export function useTrainer() {
     return () => { stopped = true; clearTimeout(b.timer); };
   }, [playing, speed, advance, draw, view && view.runId]);
 
-  useEffect(() => { start(DEFAULTS, 7); }, [start]);
+  // A lesson opens paused, on its introduction.
+  useEffect(() => { start({ ...DEFAULTS, game }, 7, false); }, [start]);
   // Hiding practice while it is on screen moves on to the study that follows it.
   useEffect(() => {
     const b = box.current;

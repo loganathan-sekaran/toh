@@ -1,10 +1,13 @@
 // Lesson: a model learns to read handwritten digits, and you watch what it looks at.
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { PanResponder, ScrollView, Text, View } from 'react-native';
+import { PanResponder, Text, View } from 'react-native';
 import { MODELS } from './core/digits';
 import { BATCH, DEFAULTS, MOVED, SPEEDS, UNSEEN, useDigits } from './useDigits';
 import { Button, Choices, Heading, Slider, percent, styles } from './ui';
 import { DesignNotes } from './DesignNotes';
+import { LessonShell } from './Shell';
+import { Concepts } from './Concepts';
+import { CONCEPTS } from './concepts';
 import { DESIGN_NOTES } from './design-notes';
 import VALUES from './setting-values';
 
@@ -176,7 +179,7 @@ function Pad({ c, paint, size }) {
 }
 
 function Settings({ t, c }) {
-  const [draft, setDraft] = useState(DEFAULTS);
+  const [draft, setDraft] = useState(t.view.settings);
   // A run started elsewhere (a "try it" button) shows its settings here too.
   useEffect(() => { setDraft(t.view.settings); }, [t.view.runId]);
   const { marks, settings } = t.view, last = marks[marks.length - 1];
@@ -232,68 +235,80 @@ function verdict({ example, taught, settings, notice }) {
   if (notice) return notice;
   const { label, says, kind } = example;
   if (taught) {
-    const what = settings.model === 'nearest' ? 'It has now kept this picture.' : 'One correction made from this picture alone. The black lines show where each bar stood before.';
-    return taught.wasUnseen ? `${what} It has now seen this picture, so the score on unseen pictures is slightly flattered from here on.` : what;
+    return settings.model === 'nearest' ? 'It has now kept this picture.' : 'One correction made from this picture alone. The black lines show where each bar stood before.';
   }
   if (label === null) return `It reads your drawing as ${says}.`;
   const start = kind === 'training' && example.asked ? 'Before being corrected it said' : 'It says';
   return says === label ? `${start} ${says}. Correct.` : `${start} ${says}, but this is a ${label}.`;
 }
 
-export function DigitsLesson({ c, width, bottom, active }) {
+export function DigitsLesson({ c, width, height, bottom, active, onBack, sound, setSound }) {
   const t = useDigits(active), { view } = t;
-  const scroller = useRef(null);
+  const [tab, setTab] = useState('ideas');
   if (!view) return <View style={{ flex: 1 }} />;
-  const { example } = view, picture = Math.min(168, width * 0.42), right = example.label === null || example.says === example.label;
-  return (
-    <ScrollView ref={scroller} contentContainerStyle={{ width, alignSelf: 'center', paddingBottom: bottom + 40 }}>
-      <View style={styles.header}>
-        <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 28, lineHeight: 32, fontWeight: '800' }}>Watch it learn to read digits</Text>
-      </View>
-      <View style={{ backgroundColor: c.board, paddingHorizontal: 16, paddingVertical: 16, flexDirection: 'row', gap: 16 }}>
-        <View>
-          <View style={{ backgroundColor: '#ffffff', borderRadius: 6, padding: 4 }}>
-            <Cells values={example.x} side={8} size={picture} c={{ ...c, panel: '#ffffff', ink: '#12282c' }} />
-          </View>
-          <Text style={{ color: c.onBoard, fontSize: 14, fontWeight: '700', marginTop: 6, width: picture + 8 }}>{KINDS[example.kind]}</Text>
-        </View>
-        <View style={{ flex: 1, backgroundColor: c.page, borderRadius: 8, padding: 8 }}>
-          <Answers p={example.out.p} before={view.taught && view.taught.before} label={example.label} says={example.says} c={c} />
-        </View>
-      </View>
+  const { example } = view, picture = Math.round(Math.max(96, Math.min(160, width * 0.38, height * 0.2)));
+  const right = example.label === null || example.says === example.label;
 
-      <View style={styles.block}>
-        <View style={styles.between}>
-          <Text style={{ color: c.ink, fontSize: 18, fontWeight: '800' }}>{MODELS[view.settings.model].name}</Text>
-          <Text style={{ color: c.soft, fontSize: 15 }}>
-            {view.lookingBack ? `Looking back: after ${view.step} of ${view.frontier}` : `${view.step} corrections so far`}
+  const stage = (
+    <View style={{ backgroundColor: c.board, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', gap: 14 }}>
+      <View>
+        <View style={{ backgroundColor: '#ffffff', borderRadius: 6, padding: 4 }}>
+          <Cells values={example.x} side={8} size={picture} c={{ ...c, panel: '#ffffff', ink: '#12282c' }} />
+        </View>
+        <Text numberOfLines={1} style={{ color: c.onBoard, fontSize: 13, fontWeight: '700', marginTop: 4, width: picture + 8 }}>{KINDS[example.kind]}</Text>
+      </View>
+      <View style={{ flex: 1, backgroundColor: c.page, borderRadius: 8, padding: 8, minHeight: 186 }}>
+        <Answers p={example.out.p} before={view.taught && view.taught.before} label={example.label} says={example.says} c={c} />
+      </View>
+    </View>
+  );
+
+  const status = (
+    <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
+      <View style={styles.between}>
+        <Text style={{ color: c.ink, fontSize: 17, fontWeight: '800' }}>{MODELS[view.settings.model].name}</Text>
+        <Text style={{ color: c.soft, fontSize: 14 }}>
+          {view.lookingBack ? `Looking back: after ${view.step} of ${view.frontier}` : `${view.step} corrections so far`}
+        </Text>
+      </View>
+      <Text accessibilityLiveRegion="polite" numberOfLines={3} style={{ color: right ? c.ink : c.circles, fontSize: 15, lineHeight: 20, height: 60, marginTop: 4, fontWeight: right ? '400' : '700' }}>
+        {verdict(view)}
+      </Text>
+    </View>
+  );
+
+  const transport = (
+    <View style={[styles.buttons, { paddingHorizontal: 16, marginTop: 4 }]}>
+      <Button c={c} main grow title={t.playing ? 'Pause' : view.done ? 'Train more' : 'Train'} onPress={() => t.setPlaying(!t.playing)} />
+      <Button c={c} grow title="One step" onPress={t.stepOnce} />
+    </View>
+  );
+
+  const tabs = [
+    { key: 'ideas', label: 'Ideas', quiet: true, fill: true, render: () => (
+      <Concepts concepts={CONCEPTS.digits} c={c} active={active && tab === 'ideas'} sound={sound} setSound={setSound} onFinish={() => { setTab('watch'); t.setPlaying(true); }} />
+    ) },
+    { key: 'watch', label: 'Watch', render: () => (
+      <>
+        <View style={[styles.block, { paddingTop: 10 }]}>
+          <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20 }}>
+            Each correction uses {BATCH} training pictures: it answers, compares with the labels, and adjusts. One of the {BATCH} is shown above.
           </Text>
+          <View style={[styles.between, { marginTop: 8 }]}>
+            <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>Speed</Text>
+            <Text style={{ color: c.ink, fontSize: 16 }}>{SPEED_NAMES[t.speed]}</Text>
+          </View>
+          <Slider c={c} label="Speed" text={SPEED_NAMES[t.speed]} count={SPEEDS.length} value={t.speed} onChange={t.setSpeed} />
         </View>
-        <Text accessibilityLiveRegion="polite" style={{ color: right ? c.ink : c.circles, fontSize: 16, lineHeight: 22, minHeight: 44, marginTop: 4, fontWeight: right ? '400' : '700' }}>
-          {verdict(view)}
-        </Text>
-        <View style={styles.buttons}>
-          <Button c={c} main grow title={t.playing ? 'Pause' : view.done ? 'Train more' : 'Train'} onPress={() => t.setPlaying(!t.playing)} />
-          <Button c={c} grow title="One step" onPress={t.stepOnce} />
-        </View>
-        <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 8 }}>
-          Each correction uses {BATCH} training pictures: it answers, compares with the labels, and adjusts. One of the {BATCH} is shown above.
-        </Text>
-        <View style={[styles.between, { marginTop: 14 }]}>
-          <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>Speed</Text>
-          <Text style={{ color: c.ink, fontSize: 16 }}>{SPEED_NAMES[t.speed]}</Text>
-        </View>
-        <Slider c={c} label="Speed" text={SPEED_NAMES[t.speed]} count={SPEEDS.length} value={t.speed} onChange={t.setSpeed} />
-      </View>
-
-      <Progress view={view} c={c} look={t.look} width={width} />
-
-      <Inside view={view} c={c} width={width} />
-
+        <Progress view={view} c={c} look={t.look} width={width} />
+      </>
+    ) },
+    { key: 'inside', label: 'Inside', render: () => <Inside view={view} c={c} width={width} /> },
+    { key: 'test', label: 'Test', render: () => (
       <View style={styles.block}>
         <Heading c={c}>Test it yourself</Heading>
         <Text style={[styles.body, { color: c.soft }]}>
-          Put a picture in front of it and see what it answers. "Teach it this one" makes a single correction from that picture, so you can watch one step of learning.
+          Put a picture in front of it and see what it answers above. "Teach it this one" makes a single correction from that picture, so you can watch one step of learning.
         </Text>
         <View style={[styles.buttons, { flexWrap: 'wrap' }]}>
           <Button c={c} title="New picture" onPress={t.nextUnseen} />
@@ -301,8 +316,13 @@ export function DigitsLesson({ c, width, bottom, active }) {
           <Button c={c} title="Move it a pixel" onPress={t.nudge} />
           <Button c={c} main title="Teach it this one" disabled={example.label === null} onPress={t.teach} />
         </View>
+        {view.taught && view.taught.wasUnseen && (
+          <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 8 }}>
+            It has now learned from a picture that was held back, so the score on unseen pictures is slightly flattered from here on.
+          </Text>
+        )}
         <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700', marginTop: 16 }}>Or draw your own</Text>
-        <Pad c={c} paint={t.paint} size={Math.min(200, width - 140)} />
+        <Pad c={c} paint={t.paint} size={Math.min(176, width - 140)} />
         {example.kind === 'drawn' && (
           <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700', marginTop: 8 }}>
             It reads your drawing as {example.says}, {Math.round(example.out.p[example.says] * 100)}% sure.
@@ -312,12 +332,18 @@ export function DigitsLesson({ c, width, bottom, active }) {
           Fill most of the pad. The training digits are thick and reach nearly to the edges, so a small or thin drawing is something new to it.
         </Text>
       </View>
-
-      <DesignNotes notes={DESIGN_NOTES.digits} c={c} subject="the digits lesson" onTry={(change) => { t.start({ ...DEFAULTS, ...change }); scroller.current && scroller.current.scrollTo({ y: 0, animated: true }); }} />
-      <Settings t={t} c={c} />
-      <Text style={{ color: c.soft, fontSize: 13, lineHeight: 18, paddingHorizontal: 16, marginTop: 24 }}>
-        Digit pictures: Optical Recognition of Handwritten Digits (E. Alpaydin, C. Kaynak), UCI Machine Learning Repository, CC BY 4.0.
-      </Text>
-    </ScrollView>
-  );
+    ) },
+    { key: 'why', label: 'Why', render: () => (
+      <DesignNotes notes={DESIGN_NOTES.digits} c={c} subject="the digits lesson" onTry={(change) => { t.start({ ...DEFAULTS, ...change }); setTab('watch'); }} />
+    ) },
+    { key: 'setup', label: 'Setup', render: () => (
+      <>
+        <Settings t={{ ...t, start: (...a) => { t.start(...a); setTab('watch'); } }} c={c} />
+        <Text style={{ color: c.soft, fontSize: 13, lineHeight: 18, paddingHorizontal: 16, marginTop: 24 }}>
+          Digit pictures: Optical Recognition of Handwritten Digits (E. Alpaydin, C. Kaynak), UCI Machine Learning Repository, CC BY 4.0.
+        </Text>
+      </>
+    ) },
+  ];
+  return <LessonShell c={c} width={width} height={height} bottom={bottom} title="Handwritten digits" onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
 }

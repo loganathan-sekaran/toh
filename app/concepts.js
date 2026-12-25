@@ -1,0 +1,163 @@
+// The ideas each lesson uses, introduced one at a time. Each has a short narration (spoken
+// aloud and shown as the caption), a moving picture, and where to see it in the lesson.
+//
+// `picture` names one of the drawings in Concepts.js and gives it its settings:
+//   flow   boxes in a row with a highlight travelling along them
+//   bars   bars that move between two sets of values
+//   grid   a small picture with a window or blocks moving over it
+//   cards  a stack of remembered items, one of which is picked out
+
+const HANOI = [
+  {
+    term: 'Reinforcement learning',
+    say: 'Nobody shows the learner the answer. It tries moves, and the only feedback is a cost. From that alone, it has to work out what is good.',
+    picture: { kind: 'flow', boxes: ['try', 'cost', 'try', 'cost', 'better'], note: 'learn by doing' },
+    see: 'The whole lesson works this way.',
+  },
+  {
+    term: 'The cost of a move',
+    say: 'Every move costs one, until the puzzle is solved. So the cheapest way to play is the shortest way. That single rule is all the guidance it gets.',
+    picture: { kind: 'flow', boxes: ['-1', '-1', '-1', '-1', 'done'], note: 'fewer moves, lower cost' },
+    see: 'Watch, stage 2: the cost appears after each practice move.',
+  },
+  {
+    term: 'The notebook (Q-learning)',
+    say: 'For each position, it keeps a guess of how many moves each choice will take to finish. After every try, it rewrites one guess: one for this move, plus the best guess from where it landed.',
+    picture: { kind: 'bars', labels: ['move A', 'move B', 'move C'], from: [0.2, 0.2, 0.2], to: [0.9, 0.35, 0.6], note: 'guesses get sharper with practice' },
+    see: 'Watch, stage 2: "Learning from reward" shows the page being rewritten.',
+  },
+  {
+    term: 'Exploring',
+    say: 'If it only repeated what already works, it might never find something better. So now and then it makes a random move, just to see what happens.',
+    picture: { kind: 'flow', boxes: ['best', 'best', 'random', 'best', 'random'], note: 'curiosity' },
+    see: 'Setup: the Curiosity slider.',
+  },
+  {
+    term: 'A neural network and its weights',
+    say: 'A network is a chain of simple steps. Each step is controlled by numbers called weights. Learning means adjusting those numbers until the answers come out right.',
+    picture: { kind: 'flow', boxes: ['in', 'w', 'w', 'w', 'out'], note: 'the weights decide the answer' },
+    see: 'Inside: "What it knows so far" draws every weight.',
+  },
+  {
+    term: 'Reading one disc at a time',
+    say: 'This network reads the discs one by one, biggest first, carrying a small note from each disc to the next. Because it uses the same weights for every disc, it works for a tower of any size. This is a recurrent network.',
+    picture: { kind: 'flow', boxes: ['disc 4', 'disc 3', 'disc 2', 'disc 1', 'move'], note: 'a note is passed along' },
+    see: 'Inside: the lit note in each column, joined by a line.',
+  },
+  {
+    term: 'Backpropagation',
+    say: 'When the network picks the wrong move, the error is traced backwards through the chain, step by step, to find which weights were to blame. Each of those is nudged a little.',
+    picture: { kind: 'flow', boxes: ['in', 'w', 'w', 'w', 'wrong'], backwards: true, note: 'blame travels backwards' },
+    see: 'Watch, stage 3: orange shows the blame, then the changed weights.',
+  },
+  {
+    term: 'A rule or a memory',
+    say: 'A learner can memorise the positions it has seen, or find the rule behind them. Both look the same on the practised puzzles. Only a bigger, unseen puzzle tells them apart.',
+    picture: { kind: 'bars', labels: ['practised sizes', 'a new size (memory)', 'a new size (rule)'], from: [1, 1, 1], to: [1, 0.16, 1], note: 'test on what it has not seen' },
+    see: 'Tries: "Test it" on a size it has not reached yet.',
+  },
+  {
+    term: 'Starting small',
+    say: 'It begins with one disc and moves up only when it has mastered a size. On a large puzzle, a beginner would almost never reach the end, and would have nothing to learn from.',
+    picture: { kind: 'flow', boxes: ['1', '2', '3', '4', '5'], note: 'one size at a time' },
+    see: 'The row of numbers above the board.',
+  },
+  {
+    term: 'Hyperparameters',
+    say: 'Some numbers are chosen by the designer, not learned: how big each correction is, how much to practise, how much memory the network has. They are called hyperparameters, and choosing them well is half the work.',
+    picture: { kind: 'bars', labels: ['too small', 'about right', 'too big'], from: [0.5, 0.5, 0.5], to: [0.08, 0.95, 0.4], note: 'measure, then choose' },
+    see: 'Setup to change them, and Why for how each was chosen.',
+  },
+];
+
+const RIVER = [
+  {
+    term: 'Positions and moves',
+    say: 'A puzzle is a set of positions and the moves between them. Here a position is who stands on which bank, and a move is who crosses with the farmer.',
+    picture: { kind: 'flow', boxes: ['start', 'cross', 'cross', 'cross', 'goal'], note: 'seven crossings at best' },
+    see: 'The board, and the status line under it.',
+  },
+  {
+    term: 'The same learner',
+    say: 'Nothing in the learner was changed for this puzzle. It still tries, pays one per move, keeps its notebook, and trains a model from it. Only the rules are new.',
+    picture: { kind: 'flow', boxes: ['try', 'cost', 'notebook', 'study', 'try'], note: 'one learner, many puzzles' },
+    see: 'Watch: the same three stages as Tower of Hanoi.',
+  },
+  {
+    term: 'When memory is enough',
+    say: 'This puzzle has only ten safe positions, and it never grows. A model that simply remembers the best move for each one learns it almost at once.',
+    picture: { kind: 'cards', count: 10, note: 'ten positions, all remembered' },
+    see: 'Setup: choose the lookup table and compare the runs.',
+  },
+  {
+    term: 'Choosing the model',
+    say: 'A model that finds rules is worth its extra effort only when the problem is too big to remember, or keeps growing. Match the model to the problem.',
+    picture: { kind: 'bars', labels: ['lookup table', 'dense network', 'note reader'], from: [0.5, 0.5, 0.5], to: [0.04, 0.04, 0.4], note: 'attempts needed here (shorter is better)' },
+    see: 'Why, step 2, has the measurements.',
+  },
+];
+
+const DIGITS = [
+  {
+    term: 'Supervised learning',
+    say: 'Every training picture comes with its correct answer. The model answers, is told how wrong it was, and is corrected. No trial and error is needed.',
+    picture: { kind: 'flow', boxes: ['picture', 'answer', 'label', 'error', 'correct'], note: 'learn from labelled examples' },
+    see: 'Watch: each correction uses sixteen labelled pictures.',
+  },
+  {
+    term: 'A picture is numbers',
+    say: 'To a network, a picture is a grid of numbers, one for each pixel, saying how much ink is there. Here that is eight by eight: sixty-four numbers.',
+    picture: { kind: 'grid', mode: 'pixels', note: '64 numbers' },
+    see: 'The picture at the top of the lesson.',
+  },
+  {
+    term: 'A filter (convolution)',
+    say: 'A filter is a small pattern, three pixels by three. It is slid over the whole picture, and wherever the picture matches the pattern, it responds. One filter finds its stroke anywhere.',
+    picture: { kind: 'grid', mode: 'window', note: 'the same small pattern, everywhere' },
+    see: 'Inside: the six filters and where each one fired.',
+  },
+  {
+    term: 'Pooling',
+    say: 'After a filter has looked everywhere, only the strongest response in each small block is kept. The picture gets smaller, and small shifts matter less.',
+    picture: { kind: 'grid', mode: 'blocks', note: 'keep the strongest of each block' },
+    see: 'Inside: the bottom row of small squares.',
+  },
+  {
+    term: 'Ten answers at once',
+    say: 'The network does not name one digit. It gives each of the ten digits a share of belief, and the shares add up to one whole. The largest share is its answer.',
+    picture: { kind: 'bars', labels: ['is it a 3?', 'is it a 5?', 'is it an 8?'], from: [0.33, 0.33, 0.33], to: [0.1, 0.15, 0.75], note: 'belief shared between answers' },
+    see: 'The ten bars beside the picture.',
+  },
+  {
+    term: 'The error, and each correction',
+    say: 'The error is how far those ten beliefs are from the true label. Backpropagation traces the error back to every weight, and each weight moves a small step to reduce it. The size of that step is the learning rate.',
+    picture: { kind: 'bars', labels: ['error at first', 'after 100', 'after 600'], from: [1, 1, 1], to: [1, 0.35, 0.1], note: 'small steps downhill' },
+    see: 'Test: "Teach it this one" makes a single correction you can see.',
+  },
+  {
+    term: 'Batches',
+    say: 'It does not correct itself after every single picture. It looks at a small batch, here sixteen, and makes one correction from their average. That is steadier.',
+    picture: { kind: 'cards', count: 16, note: 'sixteen pictures, one correction' },
+    see: 'Watch: the count of corrections so far.',
+  },
+  {
+    term: 'Overfitting',
+    say: 'Given only a few pictures, a network can learn them by heart. It then scores perfectly on those, and poorly on new ones. So always judge by pictures that were held back.',
+    picture: { kind: 'bars', labels: ['on its 20 pictures', 'on new pictures'], from: [0.1, 0.1], to: [1, 0.63], note: 'memorised, not learned' },
+    see: 'Why, step 6: try twenty pictures.',
+  },
+  {
+    term: 'Something a little different',
+    say: 'Move a digit by one pixel, and the score falls sharply, unless the training pictures were nudged around too. A model only copes with the kinds of change it has been shown.',
+    picture: { kind: 'grid', mode: 'nudge', note: 'the same digit, moved' },
+    see: 'Test: "Move it a pixel". Setup: moved copies.',
+  },
+  {
+    term: 'Plain memory',
+    say: 'The simplest model keeps every picture and answers with the label of the closest match. On this small set it is the most accurate, but it must store and search everything.',
+    picture: { kind: 'cards', count: 12, note: 'find the closest stored picture' },
+    see: 'Setup: choose "Nearest example" and compare.',
+  },
+];
+
+module.exports = { CONCEPTS: { hanoi: HANOI, river: RIVER, digits: DIGITS } };

@@ -1,8 +1,10 @@
-# Watch it learn (React Native app)
+# AI Tutor (React Native app)
 
-Two lessons. In "Puzzles" a small model learns Tower of Hanoi (1 disc up to 8) or the
-farmer's river crossing by reinforcement learning, and you watch every attempt. In
-"Digits" a model learns to read handwritten digits from labelled examples. One codebase for Android, iOS and the web, built with Expo.
+A home screen lists the lessons: Tower of Hanoi and the farmer's river crossing
+(reinforcement learning), and handwritten digits (supervised learning). A lesson fills the
+screen. It opens on "Ideas", a narrated and animated introduction to the concepts it uses,
+and has tabs for watching it train, looking inside the model, testing it, the reasoning
+behind its design, and its settings. One codebase for Android, iOS and the web, built with Expo.
 
 ## Run it
 
@@ -31,6 +33,9 @@ last 60 keep their moves but drop the practice and study details, to save memory
 - `scripts/measure-hanoi.js`, `measure-river.js`, `measure-digits.js`: re-measure the
   numbers quoted in the reasoning.
 - `setting-values.js`: the values each slider offers.
+- `Shell.js`: the home screen and the full-screen frame with tabs that every lesson uses.
+- `concepts.js`, `Concepts.js`: the ideas each lesson introduces, and the narrated walk
+  through them (voice by `expo-speech`, with the same words as captions).
 - `ui.js`: buttons, sliders, colours and styles shared by the lessons.
 - `games.js`: everything else the app needs to know about a puzzle (sizes, the words for
   its moves, how to mark it). Add a puzzle here.
@@ -41,6 +46,6 @@ last 60 keep their moves but drop the practice and study details, to save memory
   Plain JavaScript, no dependencies, about 450 lines.
 - `useTrainer.js`: turns a run into a timeline of rounds (try, practise, study) that can be
   played, paused and stepped forwards or backwards.
-- `App.js`: the screen.
+- `App.js`: the app root and the puzzle lesson.
 
 See `../docs/LEARNING_APP_PLAN.md` for where this is going.
