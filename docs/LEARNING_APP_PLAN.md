@@ -22,7 +22,7 @@ Nothing here is built yet beyond lesson one. This file records the direction.
 | 1 (built) | Tower of Hanoi | Reinforcement learning, exploration, why a small model generalises and a big one memorises |
 | 2 (built, without the GRU) | Memoriser versus rule-finder | The same puzzle with a table, a plain dense network in the spirit of the old DQN, a GRU and the note-passing network, side by side. Each is then tested on new positions and bigger sizes, to show which ones memorised and which found the concept. Like chess opening preparation against real understanding. |
 | 3 (river crossing built) | Other puzzles (river crossing, sliding tiles, a grid maze) | The same learner on a new problem, and where it stops working. On the fixed-size river crossing the memorising models win. |
-| 4 | Handwritten digits | Convolution (CNN): filters, feature maps, what each layer sees |
+| 4 (built) | Handwritten digits | Supervised learning and convolution (CNN): filters, feature maps, pooling, and what happens when the picture moves. Compared with a dense network and a nearest-example memory. |
 | 5 | Spoken digits or letters | Sequences (RNN): memory over time |
 | 6 | Next-letter prediction on short text | Language models in miniature |
 
@@ -54,9 +54,9 @@ that changed). Still to do:
 
 ## Open questions
 
-- Lessons 4 to 6 need more arithmetic than the Hanoi learner. Plain JavaScript may be fast
-  enough for 28x28 digits on a phone, but this has not been measured. TensorFlow.js is the
-  fallback.
-- Digit and sound lessons need small datasets shipped with the app.
+- Plain JavaScript was fast enough for the digits lesson at 8x8 pixels (600 corrections in
+  about 3 seconds on a desktop browser at top speed). Larger pictures such as 28x28 MNIST
+  have not been measured, and TensorFlow.js is the fallback.
+- The sound lesson needs a small dataset shipped with the app, as the digits lesson has.
 - The puzzle interface assumes a position is a list of symbols read in a fixed order. That
   fits Hanoi well. Other puzzles may need a different way of reading the position.

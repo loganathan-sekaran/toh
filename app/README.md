@@ -1,7 +1,8 @@
 # Watch it learn (React Native app)
 
-A small model learns a puzzle on the phone and you watch every attempt: Tower of Hanoi
-from 1 disc up to 8, or the farmer's river crossing. One codebase for Android, iOS and the web, built with Expo.
+Two lessons. In "Puzzles" a small model learns Tower of Hanoi (1 disc up to 8) or the
+farmer's river crossing by reinforcement learning, and you watch every attempt. In
+"Digits" a model learns to read handwritten digits from labelled examples. One codebase for Android, iOS and the web, built with Expo.
 
 ## Run it
 
@@ -23,6 +24,9 @@ last 60 keep their moves but drop the practice and study details, to save memory
 ## Files
 
 - `core/hanoi.js`, `core/river.js`: the rules of each puzzle.
+- `core/digits.js`, `useDigits.js`, `DigitsLesson.js`: the digits lesson (models, training
+  with look-back, screen). `core/digits-data.json` holds the pictures.
+- `ui.js`: buttons, sliders, colours and styles shared by the lessons.
 - `games.js`: everything else the app needs to know about a puzzle (sizes, the words for
   its moves, how to mark it). Add a puzzle here.
 - `boards.js`: the picture of each puzzle.
