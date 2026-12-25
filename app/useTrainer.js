@@ -23,7 +23,7 @@ function challenge(learner, size, count = 500) {
 const describe = (r) => {
   if (!r.solved) return 'circles';
   if (r.refused) return 'slips';
-  return r.moves === fewestMoves(hanoi.start(r.size)) ? 'best' : 'long';
+  return r.moves === fewestMoves(r.events[0].position) ? 'best' : 'long';
 };
 
 export function useTrainer() {
@@ -39,7 +39,8 @@ export function useTrainer() {
   const draw = useCallback(() => {
     const b = box.current, { script } = b;
     setView({
-      runId: b.runId, size: script.size, kind: script.kind, attempt: script.attempt,
+      runId: b.runId, size: script.size, kind: script.kind, attempt: script.attempt, test: !!script.test,
+      fewest: script.events.length ? fewestMoves(script.events[0].position) : 0,
       position: b.position, last: b.last, index: b.index, total: script.events.length,
       moves: b.moves, refused: b.refused, outcome: b.outcome, delay: SPEEDS[b.speed],
       done: b.done, replaying: !!b.after, practised: b.learner.totalMoves, settings: b.settings,
@@ -154,14 +155,22 @@ export function useTrainer() {
     const b = box.current;
     const keep = b.after || (({ script, index, moves, refused, outcome, last, position }) => (
       { script, index, moves, refused, outcome, last, position }))(b);
-    load({ kind: 'attempt', size: item.size, attempt: item.attempt, events: item.events, outcome: item.outcome });
+    load({ kind: 'attempt', size: item.size, attempt: item.attempt, events: item.events, outcome: item.outcome, test: item.test });
     b.after = keep;
     draw();
     setPlaying(true);
   };
+  // A fresh game from a mixed-up position, to see whether it follows a rule or a memory.
+  const tryScrambled = (size) => {
+    const b = box.current;
+    let position;
+    do position = hanoi.scramble(size, Math.random); while (fewestMoves(position) < 2 ** (size - 1));
+    const result = b.learner.attempt(size, position);
+    replay({ ...result, attempt: 0, test: true, outcome: describe(result) });
+  };
 
   return {
     view, history, runs, playing, speed, showPractice, seed: box.current.seed,
-    setPlaying, setSpeed, setShowPractice, step, skip, replay, start,
+    setPlaying, setSpeed, setShowPractice, step, skip, replay, start, tryScrambled,
   };
 }

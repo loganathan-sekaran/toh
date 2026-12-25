@@ -172,7 +172,7 @@ function whatHappened(view) {
     if (outcome === 'best') return 'Solved in the fewest moves, but still unsure from other positions, so it practises more.';
     return `${OUTCOMES[outcome]}. Practising before the next try.`;
   }
-  if (!last) return kind === 'practice' ? 'Practising from mixed-up positions.' : `Trying ${size} ${size === 1 ? 'disc' : 'discs'} from the start.`;
+  if (!last) return kind === 'practice' ? 'Practising from mixed-up positions.' : (view.test ? 'Starting from a mixed-up position it was never shown.' : `Trying ${size} ${size === 1 ? 'disc' : 'discs'} from the start.`);
   const [from, to] = hanoi.moves[last.move];
   if (last.next) return `Moved disc ${size - last.position.lastIndexOf(from)} from ${PEGS[from]} to ${PEGS[to]}.`;
   if (!last.position.includes(from)) return `Tried ${PEGS[from]} to ${PEGS[to]}, but ${PEGS[from]} is empty.`;
@@ -239,7 +239,7 @@ function History({ history, c, replay }) {
   );
 }
 
-function Finished({ done, c }) {
+function Finished({ done, c, tryScrambled }) {
   const untouched = Array.from({ length: LAST_SIZE }, (_, i) => i + 1).filter((s) => !done.practisedSizes.includes(s));
   return (
     <View style={[styles.finished, { backgroundColor: c.panel }]}>
@@ -251,6 +251,13 @@ function Finished({ done, c }) {
         It took {done.attempts} attempts and {done.practised.toLocaleString()} practice moves.
         {untouched.length > 0 && ` It never practised ${untouched.join(', ')} discs. The rule it found on smaller puzzles simply worked.`}
       </Text>
+      <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700', marginTop: 14 }}>Is it a rule or a memory? Test it.</Text>
+      <Text style={[styles.body, { color: c.soft }]}>
+        Each tap mixes the discs up in a new way and lets it play. It has never been shown the answer for these positions.
+      </Text>
+      <View style={[styles.buttons, { flexWrap: 'wrap' }]}>
+        {[3, 4, 5, 6, 7, 8].map((n) => <Button key={n} c={c} main title={`${n} discs`} onPress={() => tryScrambled(n)} />)}
+      </View>
     </View>
   );
 }
@@ -310,7 +317,8 @@ function Screen() {
   const scroller = useRef(null);
   if (!view) return <View style={{ flex: 1, backgroundColor: c.page }} />;
   const toTop = () => scroller.current && scroller.current.scrollTo({ y: 0, animated: true });
-  const actions = { ...t, start: (...a) => { t.start(...a); toTop(); }, replay: (h) => { t.replay(h); toTop(); } };
+  const actions = { ...t, start: (...a) => { t.start(...a); toTop(); }, replay: (h) => { t.replay(h); toTop(); },
+    tryScrambled: (n) => { t.tryScrambled(n); toTop(); } };
   const ended = view.done && !view.replaying;
   return (
     <View style={{ flex: 1, backgroundColor: c.page, paddingTop: insets.top }}>
@@ -336,10 +344,10 @@ function Screen() {
         <View style={styles.block}>
           <View style={styles.between}>
             <Text style={{ color: c.ink, fontSize: 18, fontWeight: '800' }}>
-              {view.replaying ? 'Replay, attempt' : view.kind === 'practice' ? 'Practice after attempt' : 'Attempt'} {view.attempt}
+              {view.test ? `Test from a mixed-up start, ${view.size} discs` : `${view.replaying ? 'Replay, attempt' : view.kind === 'practice' ? 'Practice after attempt' : 'Attempt'} ${view.attempt}`}
             </Text>
             <Text style={{ color: c.soft, fontSize: 15 }}>
-              {view.moves} {view.moves === 1 ? 'move' : 'moves'}{view.kind === 'attempt' ? ` (fewest possible ${fewestMoves(hanoi.start(view.size))})` : ''}
+              {view.moves} {view.moves === 1 ? 'move' : 'moves'}{view.kind === 'attempt' ? ` (fewest possible ${view.fewest})` : ''}
             </Text>
           </View>
           <Text accessibilityLiveRegion="polite" style={{ color: view.outcome ? c[view.outcome] : c.ink, fontSize: 16, lineHeight: 22, minHeight: 44, marginTop: 4, fontWeight: view.outcome ? '700' : '400' }}>
@@ -363,7 +371,7 @@ function Screen() {
           </Pressable>
         </View>
 
-        {view.done && <Finished done={view.done} c={c} />}
+        {view.done && <Finished done={view.done} c={c} tryScrambled={actions.tryScrambled} />}
         {view.kind === 'attempt' && <Thinking view={view} c={c} />}
         <History history={t.history} c={c} replay={actions.replay} />
         <Settings t={actions} c={c} />
