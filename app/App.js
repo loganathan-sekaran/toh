@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated, Easing, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, View,
   useColorScheme, useWindowDimensions,
@@ -179,33 +179,141 @@ function whatHappened(view) {
   return `Tried ${PEGS[from]} to ${PEGS[to]}, but a bigger disc can't go on a smaller one.`;
 }
 
-// What the network was holding in mind as it read each disc for the latest move.
-function Thinking({ view, c }) {
-  const { last, size } = view;
-  const ready = last && last.notes;
+// The network drawn as it reads one position: a column of notes per disc, then the moves.
+// Brightness is how strongly it leans to each note. The ring is the note it settles on.
+function Inside({ view, c, width }) {
+  const { last, size, notes: K } = view;
+  const e = last && last.glow ? last : null;
+  const inner = width - 32, movesW = 66, colW = (inner - movesW) / size;
+  const dot = Math.max(5, Math.min(12, Math.floor(200 / K))), top = 40, rowH = (K * dot) / 6;
+  const y = (note) => top + note * dot + dot / 2;
+  const lines = [];
+  if (e) {
+    for (let i = 1; i <= size; i++) {
+      const to = i < size ? [colW * (i + 0.5), y(e.notes[i + 1])] : [inner - movesW + 6, top + (e.move + 0.5) * rowH];
+      const from = [colW * (i - 0.5), y(e.notes[i])];
+      const dx = to[0] - from[0], dy = to[1] - from[1], length = Math.hypot(dx, dy);
+      lines.push(<View key={i} style={{ position: 'absolute', left: (from[0] + to[0]) / 2 - length / 2, top: (from[1] + to[1]) / 2 - 1,
+        width: length, height: 2, backgroundColor: c.ink, opacity: 0.55, transform: [{ rotate: `${Math.atan2(dy, dx)}rad` }] }} />);
+    }
+  }
   return (
     <View style={styles.block}>
-      <Heading c={c}>How it chose that move</Heading>
+      <Heading c={c}>Inside the network</Heading>
       <Text style={[styles.body, { color: c.soft }]}>
-        It reads the discs from biggest to smallest, swapping one note for another at each. The last note decides the move.
+        It reads the discs from biggest to smallest. Each column is its memory after one disc: {K} possible notes, and the
+        brighter a note glows the more it leans that way. The ringed note is the one it settles on. The last note picks the move.
       </Text>
-      <View style={styles.notes}>
+      <View style={{ height: top + K * dot + 8, marginTop: 10 }}>
         {Array.from({ length: size }, (_, i) => (
-          <View key={i} style={[styles.note, { backgroundColor: c.panel }]}>
-            <Text style={{ color: c.soft, fontSize: 13 }}>Disc {size - i}{ready ? ` on ${PEGS[last.position[i]]}` : ''}</Text>
-            <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>{ready ? `Note ${last.notes[i + 1]}` : '...'}</Text>
+          <View key={i} style={{ position: 'absolute', left: colW * i, width: colW, alignItems: 'center' }}>
+            <Text style={{ color: c.ink, fontSize: 13, fontWeight: '700' }}>{size - i}</Text>
+            <Text style={{ color: c.soft, fontSize: 13 }}>{e ? PEGS[e.position[i]] : ''}</Text>
+            <View style={{ marginTop: top - 36 }}>
+              {Array.from({ length: K }, (_, n) => (
+                <View key={n} style={{ width: Math.min(colW - 6, 26), height: dot - 1, marginBottom: 1, borderRadius: 3, backgroundColor: c.panel }}>
+                  <View style={{ flex: 1, borderRadius: 3, backgroundColor: c.accent, opacity: e ? Math.sqrt(e.glow.notes[i][n]) : 0,
+                    borderWidth: e && e.notes[i + 1] === n ? 1.5 : 0, borderColor: c.ink }} />
+                </View>
+              ))}
+            </View>
           </View>
         ))}
-        <View style={[styles.note, { backgroundColor: c.accent }]}>
-          <Text style={{ color: c.onAccent, fontSize: 13 }}>{ready && !last.next ? 'Refused' : 'Move'}</Text>
-          <Text style={{ color: c.onAccent, fontSize: 16, fontWeight: '700' }}>
-            {ready ? hanoi.moves[last.move].map((p) => PEGS[p]).join(' to ') : '...'}
-          </Text>
+        <View style={{ position: 'absolute', left: inner - movesW, width: movesW, top: 0 }}>
+          <Text style={{ color: c.ink, fontSize: 13, fontWeight: '700', height: top - 4, textAlign: 'right' }}>Move</Text>
+          {hanoi.moves.map(([from, to], m) => {
+            const chosen = e && e.move === m;
+            return (
+              <View key={m} style={{ height: rowH, justifyContent: 'center', paddingLeft: 8 }}>
+                <View style={{ position: 'absolute', left: 8, top: 2, bottom: 2, borderRadius: 4, backgroundColor: chosen && !e.next ? c.circles : c.accent,
+                  width: e ? `${Math.max(4, e.glow.moves[m] * 100)}%` : 0, opacity: chosen ? 1 : 0.35 }} />
+                <Text style={{ color: chosen ? c.onAccent : c.ink, fontSize: 13, fontWeight: chosen ? '800' : '400', paddingLeft: 5 }}>{PEGS[from]} to {PEGS[to]}</Text>
+              </View>
+            );
+          })}
         </View>
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>{lines}</View>
       </View>
+      <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20 }}>
+        Top row: disc number and the peg it is on. {e ? '' : 'Waiting for the next move.'}
+        {e && !e.next ? 'Its favourite move was refused, so it will try the next brightest.' : ''}
+      </Text>
     </View>
   );
 }
+
+const CHANGED = '#ef8a2b';
+// One table of weights as a grid of cells. Brighter = stronger. Orange = just corrected.
+const Grid = memo(({ now, was, offset, rows, cols, c, width, height }) => (
+  <View style={{ width, height, backgroundColor: c.panel, borderRadius: 4, overflow: 'hidden' }}>
+    {Array.from({ length: rows }, (_, i) => (
+      <View key={i} style={{ flex: 1, flexDirection: 'row' }}>
+        {Array.from({ length: cols }, (_, j) => {
+          const p = now[offset + i * cols + j], d = was ? Math.abs(p - was[offset + i * cols + j]) : 0;
+          return <View key={j} style={{ flex: 1, backgroundColor: d > 0.03 ? CHANGED : c.accent, opacity: d > 0.03 ? Math.min(1, 0.4 + d * 1.5) : p }} />;
+        })}
+      </View>
+    ))}
+  </View>
+));
+
+// Everything the network has learned so far: its weights, shown as probabilities.
+function Weights({ view, c, width }) {
+  const { result, notes: K, last, outcome, kind } = view;
+  if (!result || !result.before) return null;
+  const corrected = !!result.after && (!!outcome || kind === 'practice');
+  const now = corrected ? result.after : result.before, was = corrected ? result.before : null;
+  const inner = width - 32, w = Math.floor((inner - 16) / 3), cell = w / K;
+  const e = last && last.glow && !corrected ? last : null;
+  const answerCell = inner / K;
+  let amount = 0;
+  if (was) for (let i = 0; i < now.change.length; i++) amount += Math.abs(now.change[i] - was.change[i]) > 0.03;
+  return (
+    <View style={styles.block}>
+      <Heading c={c}>{corrected ? 'What it just corrected' : 'What it knows so far'}</Heading>
+      <Text style={[styles.body, { color: c.soft }]}>
+        {corrected
+          ? `After practising, it compared its choices with what practice showed and nudged every connection that pointed the wrong way. This is backpropagation. Orange marks the ${amount} connections that changed noticeably.`
+          : 'These are its weights. One table per peg: if the disc it is reading is on that peg, each row (the note it holds) points to a column (the note it switches to). Boxes mark the connections used for the current move.'}
+      </Text>
+      <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+        {PEGS.map((name, s) => (
+          <View key={name}>
+            <Text style={{ color: c.ink, fontSize: 13, fontWeight: '700', marginBottom: 3 }}>Disc on {name}</Text>
+            <Grid now={now.change} was={was && was.change} offset={s * K * K} rows={K} cols={K} c={c} width={w} height={w} />
+            {e && e.position.map((peg, i) => peg === s && (
+              <View key={i} pointerEvents="none" style={{ position: 'absolute', left: e.notes[i + 1] * cell - 2, top: 19 + e.notes[i] * cell - 2,
+                width: cell + 4, height: cell + 4, borderWidth: 2, borderColor: c.ink, borderRadius: 3 }} />
+            ))}
+          </View>
+        ))}
+      </View>
+      <Text style={{ color: c.ink, fontSize: 13, fontWeight: '700', marginTop: 12, marginBottom: 3 }}>Which move each final note picks (one column per note)</Text>
+      <View style={{ flexDirection: 'row' }}>
+        <View>
+          <AnswerGrid now={now.answer} was={was && was.answer} K={K} c={c} width={inner} />
+          {e && <View pointerEvents="none" style={{ position: 'absolute', left: e.notes[e.notes.length - 1] * answerCell - 2, top: e.move * 14 - 2,
+            width: answerCell + 4, height: 18, borderWidth: 2, borderColor: c.ink, borderRadius: 3 }} />}
+        </View>
+      </View>
+      <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 6 }}>Rows from the top: {hanoi.moves.map(([a, b]) => `${PEGS[a]} to ${PEGS[b]}`).join(', ')}.</Text>
+    </View>
+  );
+}
+
+// The answer table is stored note by note. Drawn here with moves as rows.
+const AnswerGrid = memo(({ now, was, K, c, width }) => (
+  <View style={{ width, height: 6 * 14, backgroundColor: c.panel, borderRadius: 4, overflow: 'hidden' }}>
+    {hanoi.moves.map((_, m) => (
+      <View key={m} style={{ flex: 1, flexDirection: 'row' }}>
+        {Array.from({ length: K }, (_, n) => {
+          const p = now[n * 6 + m], d = was ? Math.abs(p - was[n * 6 + m]) : 0;
+          return <View key={n} style={{ flex: 1, backgroundColor: d > 0.03 ? CHANGED : c.accent, opacity: d > 0.03 ? Math.min(1, 0.4 + d * 1.5) : p }} />;
+        })}
+      </View>
+    ))}
+  </View>
+));
 
 function History({ history, c, replay }) {
   const sizes = Array.from({ length: LAST_SIZE }, (_, i) => i + 1).filter((s) => history.some((h) => h.size === s));
@@ -372,7 +480,8 @@ function Screen() {
         </View>
 
         {view.done && <Finished done={view.done} c={c} tryScrambled={actions.tryScrambled} />}
-        {view.kind === 'attempt' && <Thinking view={view} c={c} />}
+        {view.kind === 'attempt' && <Inside view={view} c={c} width={width} />}
+        <Weights view={view} c={c} width={width} />
         <History history={t.history} c={c} replay={actions.replay} />
         <Settings t={actions} c={c} />
       </ScrollView>

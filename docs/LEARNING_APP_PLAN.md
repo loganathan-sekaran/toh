@@ -20,11 +20,23 @@ Nothing here is built yet beyond lesson one. This file records the direction.
 | Lesson | Problem | What it teaches |
 | --- | --- | --- |
 | 1 (built) | Tower of Hanoi | Reinforcement learning, exploration, why a small model generalises and a big one memorises |
-| 2 | Hanoi with other models | Table only, plain dense network (the old DQN), GRU, and the note-passing network, side by side |
+| 2 | Memoriser versus rule-finder | The same puzzle with a table, a plain dense network (the old DQN), a GRU and the note-passing network, side by side. Each is then tested on new positions and bigger sizes, to show which ones memorised and which found the concept. Like chess opening preparation against real understanding. |
 | 3 | Other puzzles (river crossing, sliding tiles, a grid maze) | The same learner on a new problem, and where it stops working |
 | 4 | Handwritten digits | Convolution (CNN): filters, feature maps, what each layer sees |
 | 5 | Spoken digits or letters | Sequences (RNN): memory over time |
 | 6 | Next-letter prediction on short text | Language models in miniature |
+
+## Seeing inside the model
+
+Lesson one already shows, for every move, which note lights up after each disc and how
+strongly each move is favoured, plus the weight tables with the cells that the last
+correction changed. Still to do:
+
+- Step through one correction slowly: the error at the output, then the blame flowing back
+  disc by disc (backpropagation through time), then the weights moving.
+- The same views for other models, so a dense layer, a GRU and a convolution each have a
+  picture.
+- A loss curve and an "agreement with practice" curve over attempts.
 
 ## How the code is laid out for this
 

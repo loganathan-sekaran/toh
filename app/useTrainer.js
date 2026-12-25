@@ -45,6 +45,7 @@ export function useTrainer() {
       moves: b.moves, refused: b.refused, outcome: b.outcome, delay: SPEEDS[b.speed],
       done: b.done, replaying: !!b.after, practised: b.learner.totalMoves, settings: b.settings,
       mastered: b.result.mastered, shaken: b.result.shaken,
+      result: script.result, notes: b.settings.notes,
     });
   }, []);
 
@@ -61,7 +62,7 @@ export function useTrainer() {
     const result = b.learner.round(b.size);
     b.attempt++;
     b.result = { ...result, attempt: b.attempt, outcome: describe(result) };
-    load({ kind: 'attempt', size: result.size, attempt: b.attempt, events: result.events });
+    load({ kind: 'attempt', size: result.size, attempt: b.attempt, events: result.events, result: b.result });
   }, [load]);
 
   const start = useCallback((settings, seed) => {
@@ -115,7 +116,7 @@ export function useTrainer() {
       }
       b.size++;
     } else if (script.kind === 'attempt' && result.practice && b.showPractice) {
-      load({ kind: 'practice', size: script.size, attempt: script.attempt, events: result.practice });
+      load({ kind: 'practice', size: script.size, attempt: script.attempt, events: result.practice, result });
       return 1;
     }
     nextAttempt();
@@ -155,7 +156,7 @@ export function useTrainer() {
     const b = box.current;
     const keep = b.after || (({ script, index, moves, refused, outcome, last, position }) => (
       { script, index, moves, refused, outcome, last, position }))(b);
-    load({ kind: 'attempt', size: item.size, attempt: item.attempt, events: item.events, outcome: item.outcome, test: item.test });
+    load({ kind: 'attempt', size: item.size, attempt: item.attempt, events: item.events, outcome: item.outcome, test: item.test, result: item });
     b.after = keep;
     draw();
     setPlaying(true);
@@ -165,7 +166,7 @@ export function useTrainer() {
     const b = box.current;
     let position;
     do position = hanoi.scramble(size, Math.random); while (fewestMoves(position) < 2 ** (size - 1));
-    const result = b.learner.attempt(size, position);
+    const result = b.learner.explain(b.learner.attempt(size, position));
     replay({ ...result, attempt: 0, test: true, outcome: describe(result) });
   };
 

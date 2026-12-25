@@ -69,6 +69,37 @@ class Network {
     return notes;
   }
 
+  // For showing on screen. While playing it holds exactly one note, but underneath each
+  // note has a strength. `notes[i]` is how strongly it leans to each note after disc i,
+  // and `moves` is how strongly the final note favours each move.
+  blend(position) {
+    const { K, A, P } = this, notes = [];
+    let h = new Float32Array(K);
+    h[0] = 1;
+    for (const s of position) {
+      const next = new Float32Array(K);
+      for (let i = 0; i < K; i++) if (h[i] > 1e-6) for (let j = 0; j < K; j++) next[j] += h[i] * P[(s * K + i) * K + j];
+      notes.push(h = next);
+    }
+    return { notes, moves: this.favoured(this.read(position).pop()) };
+  }
+
+  favoured(note, into = new Float32Array(this.A), at = 0) {
+    const { A, answer } = this;
+    let top = -Infinity, sum = 0;
+    for (let a = 0; a < A; a++) top = Math.max(top, answer[note * A + a]);
+    for (let a = 0; a < A; a++) sum += into[at + a] = Math.exp(answer[note * A + a] - top);
+    for (let a = 0; a < A; a++) into[at + a] /= sum;
+    return into;
+  }
+
+  // A copy of everything it knows right now, as probabilities, for before/after pictures.
+  snapshot() {
+    const answer = new Float32Array(this.K * this.A);
+    for (let n = 0; n < this.K; n++) this.favoured(n, answer, n * this.A);
+    return { change: Float32Array.from(this.P), answer };
+  }
+
   // Moves from favourite to least favourite.
   ranked(position) {
     const n = this.read(position).pop();
@@ -328,7 +359,7 @@ class Learner {
 
   // One iteration: play alone, and if that was not good enough, practise and study.
   round(size) {
-    const result = this.attempt(size);
+    const result = this.explain(this.attempt(size));
     result.mastered = this.mastered(result);
     if (result.mastered) return result;
     this.failures[size] = (this.failures[size] || 0) + 1;
@@ -336,6 +367,20 @@ class Learner {
     result.shaken = this.failures[size] % this.patience === 0;
     if (result.shaken) this.network.shakeUp(this.random);
     this.study();
+    if (this.network.snapshot) result.after = this.network.snapshot();
+    return result;
+  }
+
+  // Adds what the network was "thinking" at each move, for display only.
+  explain(result) {
+    const { network } = this;
+    if (!network.blend) return result;
+    result.before = network.snapshot();
+    let last = null;
+    for (const e of result.events) {
+      e.glow = last && last.position === e.position ? last.glow : network.blend(e.position);
+      last = e;
+    }
     return result;
   }
 }
