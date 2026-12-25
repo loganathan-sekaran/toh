@@ -93,6 +93,13 @@ scrolling: the picture, status and controls stay in place, and tabs switch the p
 them (Ideas, Watch, Inside, Tries or Test, Why, Setup). "Ideas" plays first: a narrated,
 animated introduction to every concept the lesson uses, with captions and a mute button.
 
+### Basics and practice
+
+"Start here: the basics" is an optional first class for someone new to AI: nine narrated
+ideas and a quiz, with nothing to set up. Every lesson has a Quiz tab. Each round draws six
+questions in a new order with the choices shuffled, some questions use fresh numbers each
+time, and every choice, right or wrong, comes with its explanation.
+
 ### The reasoning behind each example
 
 Every example in the app has a "Why it is built this way" guide: the questions that came

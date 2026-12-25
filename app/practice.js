@@ -1,0 +1,258 @@
+// Practice questions for each lesson. A question has one right answer, and every choice
+// carries its own explanation, so a wrong answer teaches something too.
+//
+// Some questions are written out. Others are made fresh each time by a function that
+// takes a random-number source, so the numbers differ from one round to the next.
+// `idea` names the idea in concepts.js to go back to if the question is missed.
+
+const pick = (random, list) => list[Math.floor(random() * list.length)];
+const between = (random, low, high) => low + Math.floor(random() * (high - low + 1));
+const q = (idea, ask, right, rightWhy, ...wrong) => ({
+  idea, ask, options: [{ text: right, right: true, why: rightWhy }, ...wrong.map(([text, why]) => ({ text, why }))],
+});
+
+const HANOI = [
+  q('Reinforcement learning', 'What does the learner get told after each move?',
+    'Only that the move cost 1', 'That cost is the whole signal. It has to work out for itself which moves were good.',
+    ['Which move would have been better', 'Nobody tells it that. Being given the right answer would be supervised learning.'],
+    ['How many moves are left', 'It is never told. Its notebook holds its own guesses of that, built from experience.']),
+  q('The cost of a move', 'Why does charging 1 for every move lead to the shortest solution?',
+    'The cheapest way to finish is the way with the fewest moves', 'Lowest total cost and fewest moves are the same thing when every move costs the same.',
+    ['Because illegal moves cost more', 'They cost the same 1. They are avoided because they pay the cost and change nothing.'],
+    ['Because the learner is told the shortest solution', 'It never is. It only ever sees the cost.']),
+  q('Exploring', 'The Curiosity setting is at 100%. What happens in practice?',
+    'Every practice move is random', 'It never uses what the notebook already knows, so it wanders. In the measurements this took about twice as many attempts.',
+    ['It learns fastest', 'A little exploring does no harm, but all exploring means never building on what it has found.'],
+    ['It stops practising', 'It still practises. It just chooses every move at random.']),
+  q('A neural network and its weights', 'What changes inside a network when it learns?',
+    'Its weights', 'The weights are the numbers that decide its answers. Learning adjusts them a little at a time.',
+    ['The rules of the puzzle', 'The puzzle stays the same. The network never even sees the rules.'],
+    ['The number of discs it can read', 'This network can read any number of discs from the start, because it reads them one at a time.']),
+  q('Reading one disc at a time', 'Why can this network play a tower bigger than any it practised on?',
+    'It reads one disc at a time with the same weights', 'Nothing in it depends on how many discs there are, so the rule it learned keeps working.',
+    ['It has memorised every position', 'Positions triple with each disc. Memorising would fail on the first new size.'],
+    ['It was trained on big towers too', 'Practice is usually only needed up to 4 discs.']),
+  q('Backpropagation', 'The network picked a wrong move. What does backpropagation do?',
+    'Traces the error back to the weights that caused it, and nudges each', 'It works backwards through the reading steps, sharing out the blame.',
+    ['Replaces the network with the notebook', 'The notebook only supplies the right answer. The network itself is corrected.'],
+    ['Starts the weights again at random', 'That would throw away everything learned. Each correction is a small nudge.']),
+  q('A rule or a memory', 'A model solves every size it practised on. How do you find out whether it learned a rule?',
+    'Test it on a size it never practised', 'A memory fails there and a rule carries over. Practised sizes cannot tell the two apart.',
+    ['Check it solves the practised sizes again', 'A model that only memorised would pass that too.'],
+    ['Count its weights', 'Size alone does not say what was learned.']),
+  q('Starting small', 'Why does it start with 1 disc and not with 8?',
+    'On 8 discs a beginner almost never reaches the end, so it learns nothing', 'It needs to finish sometimes to find out what works. Small puzzles make that possible.',
+    ['Small puzzles use less memory', 'True, but not the reason. The reason is having something to learn from.'],
+    ['The rules are different for 1 disc', 'The rules are the same at every size.']),
+  q('Hyperparameters', 'Which of these is a hyperparameter?',
+    'The learning rate', 'It is chosen by the designer before training and is not learned.',
+    ['A weight in the network', 'Weights are learned during training. They are parameters, not hyperparameters.'],
+    ['The move the network picks', 'That is its output.']),
+  q('Hyperparameters', 'The network memory is set to 4 notes and it never gets past 2 discs. Why?',
+    'The rule needs about 6 notes, so 4 cannot hold it', 'No amount of training fixes a model that is too small for the job.',
+    ['It needs more practice moves', 'More practice does not help when the model cannot represent the answer.'],
+    ['The learning rate is too high', 'The limit here is the size of the memory, whatever the learning rate.']),
+  (random) => {
+    const n = between(random, 4, 8), best = 2 ** n - 1;
+    return q('The cost of a move', `What is the fewest number of moves for a tower of ${n} discs?`,
+      String(best), `Each extra disc doubles the work and adds one: 2 to the power ${n}, minus 1.`,
+      [String(2 ** n), `Close. It is one less: 2 to the power ${n}, minus 1.`],
+      [String(2 ** (n - 1)), 'That is half of it. Each extra disc doubles the work and adds one.'],
+      [String(3 * n), 'It grows much faster than that. It doubles with every disc.']);
+  },
+  (random) => {
+    const n = between(random, 4, 6);
+    return q('A rule or a memory', `How many different arrangements do ${n} discs have on 3 pegs?`,
+      String(3 ** n), `Each disc can be on any of 3 pegs, so 3 multiplied by itself ${n} times.`,
+      [String(2 ** n), 'That would be for 2 pegs. With 3 pegs each disc has 3 choices.'],
+      [String(3 * n), 'The choices multiply, they do not add.'],
+      [String(3 ** (n - 1)), `That is the count for ${n - 1} discs. One more disc triples it.`]);
+  },
+  (random) => {
+    const k = between(random, 3, 9);
+    return q('The notebook (Q-learning)', `A move costs 1 and lands in a position whose best guess is ${k} more moves. What does the notebook now write for that move?`,
+      String(k + 1), 'One for this move, plus the best guess from where it landed.',
+      [String(k), 'That leaves out the cost of the move just made.'],
+      [String(k - 1), 'A move adds to the count, it does not reduce it.'],
+      ['1', 'That would only be right if the move finished the puzzle.']);
+  },
+];
+
+const RIVER = [
+  q('Positions and moves', 'The farmer, wolf, goat and cabbage are all on the near bank. Which first move is allowed?',
+    'Take the goat', 'That leaves the wolf with the cabbage, which is safe.',
+    ['Take the wolf', 'That leaves the goat with the cabbage, and the goat eats it.'],
+    ['Take the cabbage', 'That leaves the wolf with the goat, and the wolf eats it.'],
+    ['Cross alone', 'That leaves the wolf with the goat and the goat with the cabbage.']),
+  q('When memory is enough', 'Why does a lookup table learn this puzzle in about 2 attempts?',
+    'There are only 10 safe positions, and it can remember the best move for each', 'Practice visits them all, so remembering covers the whole problem.',
+    ['It understands the rules', 'It understands nothing. It stores one answer per position.'],
+    ['It is a bigger model', 'It is the simplest of the three.']),
+  q('Choosing the model', 'When is a rule-finding model worth choosing over a lookup table?',
+    'When the problem is too big to remember, or keeps growing', 'Then memory cannot cover it and a rule can.',
+    ['Always, because it is smarter', 'On this puzzle it is slower and gains nothing.'],
+    ['Never', 'On the Tower of Hanoi the lookup table fails on every new size.']),
+  q('The same learner', 'What had to change in the learner to teach it this puzzle?',
+    'Nothing. Only the rules of the puzzle are new', 'The learner asks a puzzle six simple things and knows nothing else about it.',
+    ['The reward', 'It is still a cost of 1 per move.'],
+    ['The learning rate', 'The settings chosen for Hanoi were used unchanged.']),
+  q('Positions and moves', 'What is the fewest number of crossings that gets everyone over?',
+    '7', 'Goat over, back alone, wolf over, goat back, cabbage over, back alone, goat over.',
+    ['3', 'The boat only holds one passenger, and some have to be brought back.'],
+    ['4', 'One crossing each is not enough, because the farmer must also row back.'],
+    ['9', 'It can be done in 7.']),
+  q('Positions and moves', 'Why is it safe to leave the wolf alone with the cabbage?',
+    'The wolf does not eat cabbage', 'Only two pairs are dangerous: the wolf with the goat, and the goat with the cabbage.',
+    ['The farmer can see them from the boat', 'Watching does not help. What matters is who is left together.'],
+    ['It is not safe', 'It is. The goat is the one that cannot be left with either of the others.']),
+  q('Positions and moves', 'The wolf has just been taken across, and the goat is already there. What must the farmer do next?',
+    'Take the goat back', 'Otherwise the wolf would be left alone with the goat. Going backwards for one step is part of the shortest solution.',
+    ['Row back alone', 'That leaves the wolf with the goat on the far bank.'],
+    ['Take the wolf back', 'That only undoes the last crossing.']),
+  q('When memory is enough', 'How many safe positions does this puzzle have in all?',
+    '10', 'There are 16 ways to place four things on two banks, and 6 of them leave something to be eaten.',
+    ['16', 'That counts every arrangement, including the ones where something gets eaten.'],
+    ['4', 'There are four things to move, but many more ways to arrange them.'],
+    ['7', 'Seven is the number of crossings in the shortest solution.']),
+  q('Choosing the model', 'Here the lookup table needs 2 attempts and the rule-finding network about 19. What does that show?',
+    'A more capable model is not always the better choice', 'On a small, fixed problem the simplest model that covers it wins.',
+    ['The network is broken', 'It works. It is simply doing more than this puzzle needs.'],
+    ['Lookup tables are always best', 'On the Tower of Hanoi the table cannot cope with a new size at all.']),
+  (random) => {
+    const [who, left] = pick(random, [['wolf', 'the goat with the cabbage'], ['cabbage', 'the wolf with the goat']]);
+    return q('Positions and moves', `From the start, the farmer tries to take the ${who}. Why is that refused?`,
+      `It would leave ${left}`, 'Without the farmer, the wolf eats the goat and the goat eats the cabbage.',
+      [`The ${who} is on the other bank`, 'At the start everyone is on the same bank.'],
+      ['The boat is too small', 'The boat does hold the farmer and one other.']);
+  },
+];
+
+const DIGITS = [
+  q('Supervised learning', 'What makes this supervised learning?',
+    'Every training picture comes with its correct label', 'The model is corrected against known answers.',
+    ['The model explores by trial and error', 'That is reinforcement learning, as in the puzzle lessons.'],
+    ['A person watches it train', 'Supervised refers to the labels, not to anyone watching.']),
+  q('A picture is numbers', 'How does the network receive an 8 by 8 picture?',
+    'As 64 numbers, one for the ink in each pixel', 'A picture is just a grid of numbers to a network.',
+    ['As the name of the digit', 'The name is the label it has to work out.'],
+    ['As 8 numbers, one per row', 'Every pixel has its own number: 8 times 8.']),
+  q('A filter (convolution)', 'Why is a filter slid across the whole picture?',
+    'So one small pattern can be found wherever it appears', 'The same stroke can be anywhere, and one filter covers every position.',
+    ['To make the picture bigger', 'It does not enlarge anything. It looks for its pattern at each place.'],
+    ['To delete the background', 'It measures how well each place matches its pattern.']),
+  q('Pooling', 'What does pooling keep from each small block?',
+    'The strongest response', 'It keeps whether the pattern was found nearby, and drops exactly where.',
+    ['The average colour', 'This network keeps the maximum, not the average.'],
+    ['Every value', 'Then nothing would shrink. Pooling exists to make the map smaller.']),
+  q('Ten answers at once', 'The bars read 3: 70%, 8: 20%, others small. What is its answer?',
+    '3', 'The digit with the largest share of belief is the answer.',
+    ['8', '8 has the second largest share.'],
+    ['It has no answer', 'It always answers with the largest share, however unsure it is.']),
+  q('The error, and each correction', 'The learning rate is set to 1 and some runs fall to 9% correct. Why?',
+    'Each correction is so big that it overshoots', 'The weights jump past the good values and never settle.',
+    ['It has too few pictures', 'The pictures are the same as before. Only the step size changed.'],
+    ['It is training too slowly', 'The opposite: the steps are too big, not too small.']),
+  q('Batches', 'Why correct from 16 pictures at a time and not from 1?',
+    'The average of 16 gives a steadier correction', 'One picture alone can pull the weights in an odd direction.',
+    ['It is the only number that works', 'Other sizes work too. 16 was close to the best for a quarter of the work of 64.'],
+    ['16 pictures are stored and the rest thrown away', 'All 1,200 are used. Each correction draws 16 of them at random.']),
+  q('Something a little different', 'Every model drops sharply when the digit moves one pixel. What fixes it?',
+    'Training on pictures that are nudged about', 'A model copes with the kinds of change it has been shown. This is data augmentation.',
+    ['A higher learning rate', 'That changes how fast it learns, not what it has seen.'],
+    ['Training on the same pictures for longer', 'It would learn those positions even more firmly.']),
+  q('Plain memory', 'The nearest-example memory scores highest here. What is its price?',
+    'It must store every picture and search them all for each answer', 'About 76,800 numbers against 610 for the convolutional network.',
+    ['It cannot be tested', 'It is tested on the same unseen pictures as the others.'],
+    ['It needs a label for every pixel', 'It needs one label per picture, like the others.']),
+  (random) => {
+    // the unseen scores are in the range measured for each number of pictures
+    const [count, low] = pick(random, [[20, 60], [50, 76]]), train = 100, unseen = low + between(random, 0, 6);
+    return q('Overfitting', `Trained on ${count} pictures, it scores ${train}% on those and ${unseen}% on new pictures. What has happened?`,
+      'Overfitting: it learned those pictures by heart', 'A high score on its own pictures with a much lower one on new pictures is the sign.',
+      ['It needs a higher learning rate', `It already fits its training pictures at ${train}%. The trouble is new pictures.`],
+      ['It is working well', `${unseen}% on new pictures is what counts, and with enough pictures it reaches over 90%.`],
+      ['The test pictures are wrong', 'The same test pictures give over 90% when it trains on enough examples.']);
+  },
+  (random) => {
+    const train = between(random, 30, 55), unseen = train - between(random, 0, 4);
+    return q('The error, and each correction', `After 600 corrections it scores ${train}% on its training pictures and ${unseen}% on new ones. What is the likeliest cause?`,
+      'It has not learned enough yet: the learning rate is too small or it needs longer', 'Both scores are low and close together, so it is not memorising. Of these three, not having learned enough yet is the one that fits.',
+      ['Overfitting', 'Overfitting shows a high training score and a low unseen one. Here both are low.'],
+      ['Too many training pictures', 'More pictures do not hold the training score down like this.']);
+  },
+  (random) => {
+    const total = pick(random, [200, 300, 400, 500]), right = Math.round(total * between(random, 80, 97) / 100);
+    const share = Math.round(1000 * right / total) / 10;
+    return q('Accuracy', `It answers ${right} of ${total} unseen pictures correctly. What is its accuracy?`,
+      `${share}%`, `Accuracy is the share it gets right: ${right} divided by ${total}.`,
+      [`${Math.round(1000 * (total - right) / total) / 10}%`, 'That is the share it got wrong, which is the error rate.'],
+      [`${right}%`, 'That is the count of right answers, not the share.'],
+      [`${Math.round(share / 2 * 10) / 10}%`, `Divide the right answers by all the pictures: ${right} out of ${total}.`]);
+  },
+];
+
+const BASICS = [
+  q('What is AI?', 'What makes an AI program different from an ordinary program?',
+    'It works out its own rules from examples', 'Nobody writes the rules for it. It learns them.',
+    ['It runs on a faster computer', 'Speed is not the difference. How it gets its rules is.'],
+    ['A person writes every rule for it', 'That describes an ordinary program.']),
+  q('Learning from examples', 'What usually makes a model better at its job?',
+    'More good examples to learn from', 'Like a person, it learns the pattern from seeing many cases.',
+    ['A longer name', 'A name changes nothing about what it has learned.'],
+    ['Fewer examples', 'With too few examples it can only learn those by heart.']),
+  q('Everything becomes numbers', 'How does a machine "see" a picture?',
+    'As a grid of numbers, one for each dot', 'Each number says how light or dark that dot is.',
+    ['As a drawing, the way we do', 'It has no eyes. It only ever receives numbers.'],
+    ['As one single number', 'One number could not describe a whole picture.']),
+  q('A model', 'In a model, what decides the answer that comes out?',
+    'The settings of its dials (its weights)', 'Change the dials and the same input gives a different answer.',
+    ['The colour of the screen', 'The screen only shows what the model works out.'],
+    ['Luck', 'For the same input and the same dials, it gives the same answer every time.']),
+  q('Training', 'What happens over and over during training?',
+    'Guess, check the guess, adjust the dials a little', 'Thousands of small adjustments add up to a model that works.',
+    ['The model is switched off and on', 'Nothing would be learned that way.'],
+    ['A person types in the right dial settings', 'Nobody knows the right settings in advance. Training finds them.']),
+  q('Mistakes are the teacher', 'What should happen to the error as training goes on?',
+    'It should get smaller', 'A shrinking error means the guesses are getting closer to the truth.',
+    ['It should get bigger', 'A growing error means something is going wrong, such as steps that are too big.'],
+    ['It should stay the same', 'Then the model is not learning anything.']),
+  q('The real test', 'Why test a model on examples it has never seen?',
+    'To check it learned the pattern, not just those examples by heart', 'Only new examples show whether it can cope with the real world.',
+    ['To save time', 'It is about fairness of the test, not speed.'],
+    ['Because the old examples are lost', 'They are still there. They just cannot prove much.']),
+  q('Three ways to learn', 'A program learns a game by playing it and seeing what scores well. Which kind of learning is that?',
+    'Learning by trying (reinforcement learning)', 'Nobody shows it the right moves. It finds out from the results.',
+    ['Learning with answers (supervised learning)', 'That needs every example to come with its correct answer.'],
+    ['Finding groups (unsupervised learning)', 'That is for examples with no answers and no score.']),
+  (random) => {
+    const total = pick(random, [10, 20, 50]), right = Math.round(total * pick(random, [0.6, 0.7, 0.8, 0.9]));
+    return q('The real test', `A model is shown ${total} new pictures and gets ${right} right. How many did it get wrong?`,
+      String(total - right), `${total} take away ${right}. Those mistakes are what it still has to learn from.`,
+      [String(right), 'That is how many it got right.'],
+      [String(total), 'That is how many it was shown.']);
+  },
+];
+
+const PRACTICE = { basics: BASICS, hanoi: HANOI, river: RIVER, digits: DIGITS };
+
+function shuffled(list, random) {
+  const out = list.slice();
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+// A fresh round: `count` questions in a new order, each with its choices in a new order.
+function buildRound(lesson, random = Math.random, count = 6) {
+  return shuffled(PRACTICE[lesson], random).slice(0, count).map((item) => {
+    const question = typeof item === 'function' ? item(random) : item;
+    return { ...question, options: shuffled(question.options, random) };
+  });
+}
+
+// Whether a new round of this lesson can bring questions the last one did not have.
+const hasMore = (lesson, count = 6) => PRACTICE[lesson].length > count;
+
+module.exports = { PRACTICE, buildRound, shuffled, hasMore };

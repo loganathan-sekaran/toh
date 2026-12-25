@@ -40,7 +40,7 @@ export function LessonShell({ c, width, height, bottom, title, onBack, stage, st
         return (
           <Pressable key={t.key} onPress={() => setTab(t.key)} role="tab" aria-selected={on}
             style={{ flex: 1, height: 52, alignItems: 'center', justifyContent: 'center', borderTopWidth: 3, borderColor: on ? c.accent : 'transparent' }}>
-            <Text numberOfLines={1} style={{ color: on ? c.accent : c.soft, fontSize: 14, fontWeight: on ? '800' : '600' }}>{t.label}</Text>
+            <Text numberOfLines={1} style={{ color: on ? c.accent : c.soft, fontSize: tabs.length > 5 ? 13 : 14, fontWeight: on ? '800' : '600' }}>{t.label}</Text>
           </Pressable>
         );
       })}
@@ -71,7 +71,7 @@ export function LessonShell({ c, width, height, bottom, title, onBack, stage, st
     <View style={{ flex: 1, width, alignSelf: 'center' }}>
       {top}
       {fixed}
-      <View style={{ flex: 1, borderTopWidth: 1, borderColor: c.line, marginTop: 8 }}>
+      <View style={{ flex: 1, borderTopWidth: 1, borderColor: c.line, marginTop: stage ? 8 : 0 }}>
         {tabs.filter((t) => visited.includes(t.key) || t.key === current.key).map((t) => (
           <Keep key={t.key} visible={t.key === current.key} fill={t.fill} render={t.render} />
         ))}
@@ -83,6 +83,13 @@ export function LessonShell({ c, width, height, bottom, title, onBack, stage, st
 
 // Small drawings for the lesson cards, made of plain shapes.
 const PICTURES = {
+  basics: () => ( // three dots joined to one: examples in, an answer out
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <View style={{ gap: 5 }}>{['#f2c230', '#ef8a2b', '#8fd08a'].map((color) => <View key={color} style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: color }} />)}</View>
+      <View style={{ width: 18, height: 3, backgroundColor: '#ffffff' }} />
+      <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: '#ffffff' }} />
+    </View>
+  ),
   hanoi: () => (
     <View style={{ alignItems: 'center', justifyContent: 'flex-end', height: 56 }}>
       {[['#f2c230', 18], ['#ef8a2b', 30], ['#e2513b', 42], ['#d13f7c', 54]].map(([color, w]) => (
@@ -118,6 +125,7 @@ const PICTURES = {
 };
 
 export const LESSONS = [
+  { key: 'basics', name: 'Start here: the basics', kind: 'No experience needed', about: 'What AI is and how a machine learns, in nine short steps with a quiz.' },
   { key: 'hanoi', name: 'Tower of Hanoi', kind: 'Reinforcement learning', about: 'A network finds the rule on small towers and uses it on big ones.' },
   { key: 'river', name: 'River crossing', kind: 'Reinforcement learning', about: 'The farmer, wolf, goat and cabbage. A puzzle where memorising is enough.' },
   { key: 'digits', name: 'Handwritten digits', kind: 'Supervised learning', about: 'A convolutional network learns to read digits. See its filters form.' },

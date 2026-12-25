@@ -4,10 +4,10 @@ const { CONCEPTS } = require('../concepts');
 const { GAMES } = require('../games');
 
 // The tabs a `see` line may point to in each lesson.
-const TABS = { hanoi: ['Watch', 'Inside', 'Tries', 'Why', 'Setup'], river: ['Watch', 'Inside', 'Tries', 'Why', 'Setup'], digits: ['Watch', 'Inside', 'Test', 'Why', 'Setup'] };
+const TABS = { basics: ['Quiz'], hanoi: ['Watch', 'Inside', 'Tries', 'Quiz', 'Why', 'Setup'], river: ['Watch', 'Inside', 'Tries', 'Quiz', 'Why', 'Setup'], digits: ['Watch', 'Inside', 'Test', 'Quiz', 'Why', 'Setup'] };
 
 test('every lesson introduces its ideas, each with words to say, a picture, and where to see it', () => {
-  assert.deepEqual(Object.keys(CONCEPTS).sort(), ['digits', 'hanoi', 'river']);
+  assert.deepEqual(Object.keys(CONCEPTS).sort(), ['basics', 'digits', 'hanoi', 'river']);
   // every puzzle the app can show has its ideas, or the lesson could not open
   for (const key of Object.keys(GAMES)) assert.ok(CONCEPTS[key], key);
   for (const [lesson, concepts] of Object.entries(CONCEPTS)) {
@@ -17,7 +17,7 @@ test('every lesson introduces its ideas, each with words to say, a picture, and 
       assert.ok(k.term.length > 3 && k.see.length > 10, k.term);
       // a pointer of the form "Tab: ..." or "Tab, ..." must name a tab this lesson has
       const named = k.see.match(/^([A-Z][a-z]+)[:,]/);
-      if (named && ['Watch', 'Inside', 'Tries', 'Test', 'Why', 'Setup', 'Attempts', 'Ideas'].includes(named[1])) assert.ok(TABS[lesson].includes(named[1]), `${k.term}: no ${named[1]} tab in ${lesson}`);
+      if (named && ['Watch', 'Inside', 'Tries', 'Test', 'Why', 'Setup', 'Attempts', 'Ideas', 'Quiz'].includes(named[1])) assert.ok(TABS[lesson].includes(named[1]), `${k.term}: no ${named[1]} tab in ${lesson}`);
       // spoken aloud: whole sentences, no symbols a voice would stumble over, not too long
       assert.ok(k.say.length > 60 && k.say.length < 330 && /[.]$/.test(k.say), `${k.term}: ${k.say.length} characters`);
       assert.ok(!/[%()\[\]{}<>=*_#]|\d+x\d+/.test(k.say), `${k.term}: plain words only`);

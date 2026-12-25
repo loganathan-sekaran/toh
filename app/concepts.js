@@ -16,7 +16,7 @@ const HANOI = [
   },
   {
     term: 'The cost of a move',
-    say: 'Every move costs one, until the puzzle is solved. So the cheapest way to play is the shortest way. That single rule is all the guidance it gets.',
+    say: 'Every move costs one, until the puzzle is solved. So the cheapest way to play is the shortest way. Each extra disc doubles that shortest way and adds one: one disc takes one move, two take three, three take seven.',
     picture: { kind: 'flow', boxes: ['-1', '-1', '-1', '-1', 'done'], note: 'fewer moves, lower cost' },
     see: 'Watch, stage 2: the cost appears after each practice move.',
   },
@@ -52,7 +52,7 @@ const HANOI = [
   },
   {
     term: 'A rule or a memory',
-    say: 'A learner can memorise the positions it has seen, or find the rule behind them. Both look the same on the practised puzzles. Only a bigger, unseen puzzle tells them apart.',
+    say: 'A learner can memorise the positions it has seen, or find the rule behind them. Memorising gets hard fast, because the number of positions triples with every disc. Only a bigger, unseen puzzle tells the two apart.',
     picture: { kind: 'bars', labels: ['practised sizes', 'a new size (memory)', 'a new size (rule)'], from: [1, 1, 1], to: [1, 0.16, 1], note: 'test on what it has not seen' },
     see: 'Tries: "Test it" on a size it has not reached yet.',
   },
@@ -141,6 +141,12 @@ const DIGITS = [
     see: 'Watch: the count of corrections so far.',
   },
   {
+    term: 'Accuracy',
+    say: 'Accuracy is the share of answers it gets right. Ninety right out of a hundred is ninety percent. The share it gets wrong is called the error rate. Guessing among ten digits would score about ten percent.',
+    picture: { kind: 'bars', labels: ['guessing', 'after a little training', 'after more training'], from: [0.1, 0.1, 0.1], to: [0.1, 0.7, 0.95], note: 'share of answers that are right' },
+    see: 'Watch: "How well it reads" shows the accuracy as it trains.',
+  },
+  {
     term: 'Overfitting',
     say: 'Given only a few pictures, a network can learn them by heart. It then scores perfectly on those, and poorly on new ones. So always judge by pictures that were held back.',
     picture: { kind: 'bars', labels: ['on its 20 pictures', 'on new pictures'], from: [0.1, 0.1], to: [1, 0.63], note: 'memorised, not learned' },
@@ -160,4 +166,62 @@ const DIGITS = [
   },
 ];
 
-module.exports = { CONCEPTS: { hanoi: HANOI, river: RIVER, digits: DIGITS } };
+// The optional first class, for anyone who wants the basics before a lesson.
+const BASICS = [
+  {
+    term: 'What is AI?',
+    say: 'Most programs follow rules that a person wrote down. Much of today\'s AI is different. Nobody writes the rules for its task. The program works them out, from examples or from trying things.',
+    picture: { kind: 'flow', boxes: ['examples', 'learning', 'rules', 'answers'], note: 'it finds the rules itself' },
+    see: 'Every lesson in this app shows a program doing exactly this.',
+  },
+  {
+    term: 'Learning from examples',
+    say: 'Show a child many cats and many dogs, and soon they can tell a new cat from a new dog. A machine learns in a similar way. It needs enough good examples to find the pattern.',
+    picture: { kind: 'cards', count: 12, note: 'many examples, one pattern' },
+    see: 'Handwritten digits: it learns from twelve hundred pictures.',
+  },
+  {
+    term: 'Everything becomes numbers',
+    say: 'A machine can only work with numbers. So a picture becomes a grid of numbers, one for each dot. Sounds and words are turned into numbers too.',
+    picture: { kind: 'grid', mode: 'pixels', note: 'a picture is a grid of numbers' },
+    see: 'Handwritten digits: the picture at the top is sixty-four numbers.',
+  },
+  {
+    term: 'A model',
+    say: 'A model is a machine with many small dials. Numbers go in, the dials change them step by step, and an answer comes out. Different dial settings give different answers.',
+    picture: { kind: 'flow', boxes: ['in', 'dial', 'dial', 'dial', 'out'], note: 'the dials decide the answer' },
+    see: 'In the lessons, the dials are called weights.',
+  },
+  {
+    term: 'Training',
+    say: 'Training is how the dials get set. The model makes a guess. The guess is checked. Each dial is turned a tiny bit to make the guess better. Then it does that again, thousands of times.',
+    picture: { kind: 'flow', boxes: ['guess', 'check', 'adjust', 'guess', 'check'], note: 'guess, check, adjust, repeat' },
+    see: 'Press Train or Play in any lesson and watch it happen.',
+  },
+  {
+    term: 'Mistakes are the teacher',
+    say: 'How wrong a guess is, we call the error. A big error means a big change to the dials. As training goes on, the error gets smaller. So every mistake tells the model how to improve.',
+    picture: { kind: 'bars', labels: ['error at the start', 'after some training', 'after more training'], from: [1, 1, 1], to: [1, 0.4, 0.1], note: 'the error shrinks' },
+    see: 'The lessons show the error or the score changing as it learns.',
+  },
+  {
+    term: 'The real test',
+    say: 'Answering questions you have already seen proves little. So a model is tested on examples it has never seen before. Doing well on those is what counts.',
+    picture: { kind: 'bars', labels: ['examples it studied', 'new examples'], from: [0.2, 0.2], to: [0.98, 0.9], note: 'judge it on new examples' },
+    see: 'Handwritten digits: the score on pictures it has never seen.',
+  },
+  {
+    term: 'Three ways to learn',
+    say: 'A model can learn from examples that come with answers. It can learn by trying things and seeing what works, like learning a game. Or it can look for groups in examples that have no answers at all.',
+    picture: { kind: 'flow', boxes: ['with answers', 'by trying', 'finding groups'], note: 'supervised, reinforcement, unsupervised' },
+    see: 'Digits learns with answers. The puzzles learn by trying.',
+  },
+  {
+    term: 'Where to go next',
+    say: 'That is all you need to begin. Try the quiz to check yourself, then pick a lesson. Each one starts by explaining its own ideas, and then lets you watch a model learn.',
+    picture: { kind: 'flow', boxes: ['ideas', 'watch', 'look inside', 'quiz', 'change it'], note: 'every lesson works this way' },
+    see: 'The Quiz tab here, then the lessons on the home screen.',
+  },
+];
+
+module.exports = { CONCEPTS: { basics: BASICS, hanoi: HANOI, river: RIVER, digits: DIGITS } };

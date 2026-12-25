@@ -101,7 +101,7 @@ const PICTURES = { flow: Flow, bars: Bars, grid: Grid, cards: Cards };
 
 // `mode` is how the walkthrough is running: 'tour' reads each idea and moves on by itself,
 // 'step' reads the idea on screen and waits, 'paused' is silent.
-export function Concepts({ concepts, c, active, sound, setSound, onFinish }) {
+export function Concepts({ concepts, c, active, sound, setSound, onFinish, finish = 'Start' }) {
   const [at, setAt] = useState(0);
   const [mode, setMode] = useState('tour');
   const [foreground, setForeground] = useState(true);
@@ -128,7 +128,8 @@ export function Concepts({ concepts, c, active, sound, setSound, onFinish }) {
       clearTimeout(timer);
       if (mode === 'tour' && !last) timer = setTimeout(() => setAt((i) => i + 1), 700);
     };
-    const text = `${concept.term}. ${concept.say}`, readingTime = 75 * text.length;
+    // a title that ends in a question mark needs no full stop after it
+    const text = `${concept.term}${/[?!.]$/.test(concept.term) ? '' : '.'} ${concept.say}`, readingTime = 75 * text.length;
     if (sound && canSpeak) {
       // Some devices have a speech engine but no voice installed, and never say they are
       // done. So a timer stands by, and waits much longer once speech is heard to start.
@@ -161,7 +162,7 @@ export function Concepts({ concepts, c, active, sound, setSound, onFinish }) {
       <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingVertical: 8 }}>
         <Button c={c} grow title="‹ Previous" disabled={at === 0} onPress={() => go(-1)} />
         {last
-          ? <Button c={c} main grow title="Start" onPress={onFinish} />
+          ? <Button c={c} main grow title={finish} onPress={onFinish} />
           : <Button c={c} main grow title={mode === 'tour' ? 'Pause' : 'Play'} onPress={() => setMode(mode === 'tour' ? 'paused' : 'tour')} />}
         <Button c={c} grow title="Next ›" disabled={last} onPress={() => go(1)} />
       </View>
