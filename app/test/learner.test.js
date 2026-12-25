@@ -1,0 +1,67 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const { hanoi, fewestMoves } = require('../core/hanoi');
+const { Learner, Network, seededRandom } = require('../core/learner');
+
+test('the rules: only top discs move, never onto a smaller one', () => {
+  assert.deepEqual(hanoi.play([0, 0], 1), [0, 2]); // smallest disc goes A to C
+  assert.equal(hanoi.play([0, 2], 1), null); // big disc cannot land on it
+  assert.equal(hanoi.play([0, 0], 3), null); // peg B is empty
+});
+
+test('fewestMoves matches a brute-force search', () => {
+  for (const size of [1, 2, 3, 4]) {
+    const goal = Array(size).fill(2), found = new Map([[goal.join(''), 0]]), queue = [goal];
+    while (queue.length) { // moves are reversible, so search outwards from the goal
+      const p = queue.shift();
+      hanoi.moves.forEach((_, m) => {
+        const n = hanoi.play(p, m);
+        if (n && !found.has(n.join(''))) { found.set(n.join(''), found.get(p.join('')) + 1); queue.push(n); }
+      });
+    }
+    assert.equal(found.size, 3 ** size);
+    for (const [key, moves] of found) assert.equal(fewestMoves([...key].map(Number)), moves);
+  }
+});
+
+test('the hand-written gradient matches a numerical one', () => {
+  const net = new Network(3, 6, seededRandom(3), 5);
+  const batch = [{ position: [0, 2, 1], wanted: [0.7, 0.1, 0.2, 0, 0, 0] }, { position: [1], wanted: [0, 0, 0, 1, 0, 0] }];
+  for (const name of ['change', 'answer']) {
+    for (const i of [0, 7, 13, 21]) {
+      const lossAt = (shift) => {
+        const copy = new Network(3, 6, seededRandom(3), 5);
+        copy[name][i] += shift;
+        copy.sharpen();
+        return copy.learn(batch, 0);
+      };
+      const slope = (lossAt(1e-5) - lossAt(-1e-5)) / 2e-5;
+      const probe = new Network(3, 6, seededRandom(3), 5);
+      probe.learn(batch, 0);
+      const mine = probe.adam[name === 'change' ? 0 : 1].m[i] / 0.1; // first Adam step stores 0.1 * gradient
+      assert.ok(Math.abs(mine - slope) < 1e-6, `${name}[${i}]: ${mine} vs ${slope}`);
+    }
+  }
+});
+
+test('learns 1 to 8 discs in the fewest moves, and the rule carries to 100 discs', () => {
+  for (const seed of [1, 2, 3]) {
+    const learner = new Learner(hanoi, { seed });
+    let size = 1;
+    for (let round = 0; round < 200 && size <= 8; round++) {
+      const result = learner.round(size);
+      if (result.mastered) { assert.equal(result.moves, 2 ** size - 1); size++; }
+    }
+    assert.equal(size, 9);
+    for (let i = 0; i < 200; i++) {
+      const p = hanoi.scramble(100, learner.random);
+      const next = hanoi.play(p, learner.network.ranked(p)[0]);
+      assert.ok(next, 'legal move');
+      // 2**100 is too big for exact arithmetic, so compare which disc moved, and where to
+      let target = 2, disc = -1, to = 2;
+      p.forEach((peg, k) => { if (peg !== target) { disc = k; to = target; target = 3 - peg - target; } });
+      const wanted = p.slice(); wanted[disc] = to;
+      assert.deepEqual(next, wanted);
+    }
+  }
+});

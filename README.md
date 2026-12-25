@@ -1,4 +1,52 @@
-# Tower of Hanoi - Reinforcement Learning with PyQt6 GUI
+# Tower of Hanoi - Reinforcement Learning
+
+## New: a learner that scales to any number of discs
+
+The original DQN in this repo (described further down) learns a score for every
+arrangement of discs. Arrangements triple with each disc, and the network's input layout
+changes with the disc count, so nothing learned on 3 discs carries over to 4. Replaying the
+seven saved models in `models/` showed this: the best solves 3 discs in 8 moves (minimum 7),
+and none solves a size larger than it was trained on.
+
+The new learner works differently:
+
+- It reads the discs **one at a time, largest first**, with the same weights for every disc.
+  The same network therefore plays 3 discs or 100.
+- It can hold only one of **16 "notes"** in mind while reading. That is too little to
+  memorise positions, so it has to find the rule.
+- It learns by **trial and error**. It is told that each move costs 1 and when the puzzle is
+  solved. It is not told the rules, the solution, or the minimum number of moves. A
+  Q-learning table (the "notebook") learns from practice on small puzzles, and the network
+  learns to agree with it.
+- It starts on 1 disc and moves up when it solves a size cleanly and can find no shortcut.
+
+Results from 120 random starts: all reached 8 discs, typically after about 36 attempts and
+3,400 practice moves, and all 120 finished picking the best move in every one of 300 random
+positions with 50 discs. In 119 runs every size was passed in the minimum number of moves.
+One run moved on from a size with a longer solution and corrected itself later. Practice
+is normally only needed up to 4 discs, and sizes 5 to 8 usually work at the first try. The
+tests also check 100 discs.
+
+Things to know:
+
+- The network is a very small recurrent model with a discrete memory. A GRU with a
+  free-form memory was tried first. It played its training sizes perfectly and failed on
+  larger ones.
+- A few settings break it, which is useful for learning: 4 notes of memory is too few, and
+  a learning rate of 0.001 is too slow.
+
+Where it lives:
+
+| Path | What |
+| --- | --- |
+| `app/` | React Native (Expo) app: watch it learn, change settings, compare runs. See `app/README.md`. |
+| `scalable/` | The same learner in Python (numpy only). `python -m scalable.train` |
+| `tests/test_scalable.py` | `python -m pytest tests/test_scalable.py` |
+| `docs/LEARNING_APP_PLAN.md` | Plan for growing this into an app for learning how AI learns |
+
+---
+
+## The original DQN with PyQt6 GUI
 
 A comprehensive reinforcement learning solution for solving the Tower of Hanoi puzzle with beautiful animated PyQt6 GUI, interactive menu launcher, comprehensive model evaluation, and learning rate tracking.
 
