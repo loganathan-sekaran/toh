@@ -3,7 +3,9 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { Icon, Mascot, OnScreen } from './Mascot';
 import { Prop, hasProp } from './Prop';
-import { LESSONS, LEVELS, passed } from './path';
+import { passed } from './path';
+import { baseOf, gradeOf, nameOf, number } from './classes';
+import { useWay } from './useWay';
 import { useStored } from './store';
 import { CONCEPTS } from './concepts';
 import { useJourney } from './useJourney';
@@ -25,17 +27,17 @@ function useInView() {
 
 const LAB = { key: 'lab', name: 'The Lab: make your own', kind: 'Your turn', about: 'Draw, type or build your own examples, and be led to a working model in seven steps.' };
 
-function Card({ lesson, best, going, far = 0, next, open, c }) {
+function Card({ lesson, best, going, far = 0, next, skipped, open, c }) {
   const done = passed(best), [ref, seen] = useInView();
-  const state = done ? '✓ Done' : best ? `Best quiz: ${best.right} of ${best.of}` : going || far > 0 ? 'In progress' : next ? 'Up next' : null;
+  const state = done ? '✓ Done' : best ? `Best quiz: ${best.right} of ${best.of}` : going || far > 0 ? 'In progress' : next ? 'Up next' : skipped ? 'You may skip this one' : null;
   return (
-    <Pressable ref={ref} onPress={() => open(lesson.key)} accessibilityRole="button" accessibilityLabel={`${lesson.name}. ${lesson.kind}. ${lesson.about}${state ? ` ${state.replace('✓ ', '')}.` : ''}`}
+    <Pressable ref={ref} onPress={() => open(lesson.key)} accessibilityRole="button" accessibilityLabel={`${lesson.name}. ${lesson.kind ? `${lesson.kind}. ` : ''}${lesson.about}${state ? ` ${state.replace('✓ ', '')}.` : ''}`}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 12, borderRadius: 16, overflow: 'hidden', backgroundColor: c.panel, borderWidth: 2, borderColor: next ? c.accent : c.panel, opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
       <View style={{ width: 108, alignSelf: 'stretch', minHeight: 108, backgroundColor: c.board, alignItems: 'center', justifyContent: 'center' }}>
-        {hasProp(lesson.key) ? <Prop name={lesson.key} size={100} rounds={2} still={!seen} /> : <Mascot pose="point" size={98} />}
+        {hasProp(lesson.key) ? <Prop name={lesson.key} size={100} rounds={2} still={!seen} /> : <Mascot pose={lesson.key === 'school' ? 'read' : 'point'} size={98} />}
       </View>
       <View style={{ flex: 1, paddingVertical: 10, paddingRight: 12 }}>
-        <Text style={{ color: done ? c.best : next ? c.accent : c.soft, fontSize: 13, fontWeight: '700' }}>{state || lesson.kind}</Text>
+        {!!(state || lesson.kind) && <Text style={{ color: done ? c.best : next ? c.accent : c.soft, fontSize: 13, fontWeight: '700' }}>{state || lesson.kind}</Text>}
         <Text style={{ color: c.ink, fontSize: 19, lineHeight: 24, fontWeight: '800' }}>{lesson.name}</Text>
         <Text style={{ color: c.soft, fontSize: 15, lineHeight: 20, marginTop: 2 }}>{lesson.about}</Text>
         {far > 0 && !done && <View style={{ marginTop: 7 }}><Bar value={far} c={c} height={7} back={c.line} /></View>}
@@ -44,14 +46,17 @@ function Card({ lesson, best, going, far = 0, next, open, c }) {
   );
 }
 
-export function Home({ c, width, bottom, open, started, openSettings, openProgress, openMix, entered }) {
+export function Home({ c, width, bottom, open, started, openSettings, openProgress, openMix, openWelcome, entered }) {
+  const way = useWay(), [more, setMore] = useState(false);
   const [progress] = useStored('progress'), watchers = useRef(new Set()).current, wait = useRef(null);
   const moved = () => { clearTimeout(wait.current); wait.current = setTimeout(() => watchers.forEach((look) => look()), 90); };
-  const { journey, streak, points, today, rank } = useJourney(), [{ goal }] = useStored('settings'), all = overall(journey, progress), badges = Object.keys(journey.earned).length;
+  const { journey, streak, points, today, rank } = useJourney(), [{ goal }] = useStored('settings'), all = overall(way, journey, progress), badges = Object.keys(journey.earned).length;
   // Only worth continuing if the ideas were left in the middle.
-  const last = journey.last && CONCEPTS[journey.last.lesson] && journey.last.idea > 0 && journey.last.idea < CONCEPTS[journey.last.lesson].length - 1 ? journey.last : null;
-  const order = LESSONS, next = order.find((l) => !passed(progress[l.key]));
-  const done = order.filter((l) => passed(progress[l.key])).length;
+  const last = journey.last && gradeOf(journey.last.lesson) === way.grade && CONCEPTS[journey.last.lesson] && journey.last.idea > 0 && journey.last.idea < CONCEPTS[journey.last.lesson].length - 1 ? journey.last : null;
+  const order = way.lessons, open_ = (l) => !passed(progress[way.key(l.key)]), next = order.slice(way.start).find(open_) || order.find(open_);
+  const missed = journey.missed.filter((m) => gradeOf(m.lesson) === way.grade).length;
+  const card = (lesson) => <Card key={lesson.key} lesson={lesson} best={progress[way.key(lesson.key)]} going={started.includes(way.key(lesson.key))} far={lessonShare(way.key(lesson.key), journey, progress)} next={lesson === next} skipped={order.indexOf(lesson) >= 0 && order.indexOf(lesson) < way.start} open={open} c={c} />;
+  const done = order.filter((l) => passed(progress[way.key(l.key)])).length;
   return (
     <Scrolled.Provider value={watchers}>
     <ScrollView onScroll={moved} scrollEventThrottle={100} contentContainerStyle={{ width, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: bottom + 24 }}>
@@ -66,8 +71,13 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
         </Pressable>
       </View>
       <Text style={{ color: c.soft, fontSize: 16, lineHeight: 23, marginTop: 6 }}>
-        Learn how AI learns. Small models train on this device while you watch every step. Follow the path, or open any lesson you like.
+        {way.easy ? 'Find out how machines learn!' : 'Learn how AI learns. Small models train on this device while you watch every step. Follow the path, or open any lesson you like.'}
       </Text>
+      {number(way.grade) >= 0 && (
+        <Pressable onPress={openWelcome} accessibilityRole="button" accessibilityLabel={`${nameOf(way.grade)}. Change the class`} style={{ alignSelf: 'flex-start', minHeight: 44, borderRadius: 22, paddingHorizontal: 16, marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#ffc93c' }}>
+          <Text style={{ color: '#1d1160', fontSize: 16, fontWeight: '800' }}>{nameOf(way.grade)}</Text><Text style={{ color: '#1d1160', fontSize: 14, fontWeight: '600' }}>Change</Text>
+        </Pressable>
+      )}
       <Rise when={entered} delay={60}><Pressable onPress={openProgress} accessibilityRole="button" accessibilityLabel={`Your progress: ${Math.floor(all * 100)} percent, ${done} of ${order.length} lessons done, ${streak} days in a row, ${badges} badges`}
         style={{ borderRadius: 18, backgroundColor: c.panel, padding: 14, marginTop: 12, gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
@@ -90,19 +100,19 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
           <Bar value={Math.min(1, today / goal)} c={c} colour="#7a5cff" back={c.line} />
         </View>
       </Pressable></Rise>
-      {Object.keys(progress).length > 0 && (
+      {Object.keys(progress).some((l) => gradeOf(l) === way.grade) && (
         <Pressable onPress={openMix} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, backgroundColor: '#5b3fd6', paddingHorizontal: 14, paddingVertical: 10, marginTop: 12, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
           <Prop name="mix" size={62} />
           <View style={{ flex: 1 }}>
             <Text style={{ color: '#ffffff', fontSize: 18, lineHeight: 23, fontWeight: '800' }}>Daily mix</Text>
-            <Text style={{ color: '#ffffff', fontSize: 14, lineHeight: 19 }}>{journey.missed.length ? `Six questions, with some you missed before. ${journey.missed.length} on the list.` : 'Six questions from all lessons you have practised.'}</Text>
+            <Text style={{ color: '#ffffff', fontSize: 14, lineHeight: 19 }}>{missed ? `Questions from all your lessons, with some you missed before. ${missed} on the list.` : 'Questions from all lessons you have practised.'}</Text>
           </View>
         </Pressable>
       )}
       {last && (
-        <Pressable onPress={() => open(last.lesson, last.idea)} accessibilityRole="button" style={{ borderRadius: 16, backgroundColor: c.accent, paddingHorizontal: 16, paddingVertical: 11, marginTop: 12 }}>
+        <Pressable onPress={() => open(baseOf(last.lesson), last.idea)} accessibilityRole="button" style={{ borderRadius: 16, backgroundColor: c.accent, paddingHorizontal: 16, paddingVertical: 11, marginTop: 12 }}>
           <Text style={{ color: c.onAccent, fontSize: 13, fontWeight: '700' }}>Continue where you left off</Text>
-          <Text style={{ color: c.onAccent, fontSize: 18, lineHeight: 23, fontWeight: '800' }}>{order.find((l) => l.key === last.lesson).name}, idea {last.idea + 1}</Text>
+          <Text style={{ color: c.onAccent, fontSize: 18, lineHeight: 23, fontWeight: '800' }}>{[...order, ...way.later].find((l) => l.key === baseOf(last.lesson)).name}, idea {last.idea + 1}</Text>
         </Pressable>
       )}
       {journey.marks.length > 0 && (
@@ -112,19 +122,27 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
           {journey.marks.length > 3 && <Pressable onPress={openProgress} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: c.accent, fontSize: 15, fontWeight: '700' }}>All {journey.marks.length} bookmarks ›</Text></Pressable>}
         </View>
       )}
-      <Rise when={entered} delay={140}><Card lesson={LAB} open={open} c={c} /></Rise>
-      {LEVELS.map((level, i) => {
+      {(number(way.grade) < 0 || number(way.grade) >= 5) && <Rise when={entered} delay={140}><Card lesson={LAB} open={open} c={c} /></Rise>}
+      {way.levels.map((level, i) => {
         const lessons = order.filter((l) => l.level === i);
         if (lessons.length === 0) return null;
         return (
           <Rise key={level.name} when={entered} delay={220 + 80 * Math.min(i, 2)} style={{ marginTop: 24 }}>
             <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 21, lineHeight: 26, fontWeight: '800' }}>{level.name}</Text>
-            <Text style={{ color: c.soft, fontSize: 15, lineHeight: 20 }}>{level.about}</Text>
-            {lessons.map((lesson) => <Card key={lesson.key} lesson={lesson} best={progress[lesson.key]} going={started.includes(lesson.key)} far={lessonShare(lesson.key, journey, progress)} next={lesson === next} open={open} c={c} />)}
+            {!!level.about && <Text style={{ color: c.soft, fontSize: 15, lineHeight: 20 }}>{level.about}</Text>}
+            {lessons.map(card)}
           </Rise>
         );
       })}
-      <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 14 }}>A lesson is done when you get at least 5 of 6 right in its quiz.</Text>
+      <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 14 }}>A lesson is done when its quiz is passed. One mistake is allowed.</Text>
+      {way.later.length > 0 && (
+        <View style={{ marginTop: 18 }}>
+          <Pressable onPress={() => { setMore(!more); moved(); }} accessibilityRole="button" aria-expanded={more} style={{ minHeight: 52, borderRadius: 14, backgroundColor: c.panel, paddingHorizontal: 14, justifyContent: 'center' }}>
+            <Text style={{ color: c.ink, fontSize: 16, fontWeight: '800' }}>{more ? 'Hide' : 'Show'} {way.later.length} lessons for higher classes</Text>
+          </Pressable>
+          {more && way.later.map(card)}
+        </View>
+      )}
     </ScrollView>
     </Scrolled.Provider>
   );

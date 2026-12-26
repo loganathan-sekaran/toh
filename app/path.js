@@ -1,9 +1,10 @@
 // The way through the app: levels from simple to complex, and the lessons in each.
 const { TRAINED } = require('./lessons');
 const { passed } = require('./core/journey');
+const { EASY_LEVELS, NONE, describe, keyFor, isEasy, titleFor, number, onPath, schoolLesson, startAt } = require('./classes');
 
 const LEVELS = [
-  { name: 'Start here', about: 'No experience needed. Two short classes, nothing to set up.' },
+  { name: 'Start here', about: 'No experience needed. Short lessons, nothing to set up.' },
   { name: 'Level 1: First models', about: 'One neuron, then a few. Predicting, sorting and grouping.' },
   { name: 'Level 2: Pictures', about: 'Networks that look at pictures.' },
   { name: 'Level 3: Language', about: 'Letters, words and what they mean.' },
@@ -14,7 +15,7 @@ const LEVELS = [
 
 // Lessons with screens of their own. The rest come from lessons/, which say their level.
 const OWN = [
-  { key: 'basics', level: 0, place: 0, name: 'The basics', kind: 'A class', about: 'What AI is and how a machine learns, in nine short steps with a quiz.' },
+  { key: 'basics', level: 0, place: 0, name: 'The basics', kind: 'A short lesson', about: 'What AI is and how a machine learns, in nine short steps with a quiz.' },
   { key: 'networks', level: 0, place: 0, name: 'Which network when?', kind: 'A guide', about: 'The kinds of network, what data each suits, and how to choose between them.' },
   { key: 'digits', level: 2, place: 0, name: 'Handwritten digits', kind: 'Recognising pictures', about: 'A convolutional network learns to read digits. See its filters form.' },
   { key: 'river', level: 4, place: 2, name: 'River crossing', kind: 'Reinforcement learning', about: 'The farmer, wolf, goat and cabbage. A puzzle where memorising is enough.' },
@@ -24,4 +25,12 @@ const OWN = [
 const place = (l) => 10 * l.level + (l.place === undefined ? 1 : l.place);
 const LESSONS = [...OWN, ...TRAINED].sort((a, b) => place(a) - place(b));
 
-module.exports = { LEVELS, LESSONS, passed };
+// The way for one class: its lessons in order, where it begins, and the names of its levels.
+function wayFor({ grade, part }) {
+  const own = number(grade) >= 0, all = own ? [schoolLesson(grade), ...LESSONS.map((l) => describe(l, grade))] : LESSONS;
+  const lessons = all.filter((l) => onPath(l.key, grade)), start = startAt(part || 0, lessons);
+  const easy = isEasy(grade);
+  return { grade: grade || NONE, lessons, later: all.filter((l) => !onPath(l.key, grade)), start, easy, levels: easy ? EASY_LEVELS.map((name) => ({ name, about: null })) : LEVELS, key: (lesson) => keyFor(lesson, grade), title: (lesson, usual) => titleFor(lesson, grade, usual) };
+}
+
+module.exports = { LEVELS, LESSONS, passed, wayFor };

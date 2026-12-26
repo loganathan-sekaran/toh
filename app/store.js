@@ -9,6 +9,7 @@ const PREFIX = 'ai-tutor:';
 const DEFAULTS = {
   settings: { theme: 'auto', voice: null, rate: 'normal', sound: true, calm: false, goal: 50, remind: false, remindAt: 18 * 60 }, // remindAt in minutes after midnight
   lab: { projects: [] }, // the use cases a learner has made
+  learner: { grade: null, rating: null, part: 0, test: null }, // the class, how much they say they know, and where the starting test put them: see classes/index.js
   met: { times: 0 }, // how often Professor Pico has said hello
   journey: { ...EMPTY }, // days, badges, bookmarks: see core/journey.js
   progress: {}, // the best quiz score of each lesson: { lesson: { right, of } }

@@ -16,7 +16,7 @@ import { Lab } from './Lab';
 import { TrainLesson } from './TrainLesson';
 import { BY_KEY } from './lessons';
 import { Settings as AppSettings } from './Settings';
-import { loadStore } from './store';
+import { loadStore, useStored } from './store';
 import { useJourney } from './useJourney';
 import { POINTS } from './core/journey';
 import { Progress } from './Progress';
@@ -26,9 +26,12 @@ import { Mascot, askCalm } from './Mascot';
 import { Opening, Page } from './Motion';
 import { DailyMix } from './DailyMix';
 import { Practice } from './Practice';
-import { CONCEPTS } from './concepts';
 import { DesignNotes } from './DesignNotes';
 import { DESIGN_NOTES } from './design-notes';
+import { EasyStatus, EasyWatch } from './EasyWatch';
+import { Welcome } from './Welcome';
+import { useWay } from './useWay';
+import { baseOf, gradeOf } from './classes';
 import VALUES from './setting-values';
 
 // The still picture shown by the phone while the app loads stays until the opening is drawn.
@@ -454,7 +457,7 @@ function Settings({ t, c }) {
 }
 
 function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack, jump }) {
-  const t = useTrainer(lesson), { learned } = useJourney(), finished = !!t.view && !!t.view.done;
+  const t = useTrainer(lesson), { learned } = useJourney(), way = useWay(), finished = !!t.view && !!t.view.done;
   const [tab, setTab] = useState('ideas');
   useEffect(() => { if (jump) setTab('ideas'); }, [jump]);
   useEffect(() => { if (finished) learned(POINTS.training, lesson); }, [finished]);
@@ -493,7 +496,7 @@ function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack, jump }
     </View>
   );
 
-  const status = (
+  const status = way.easy ? <EasyStatus lesson={view.game} pose={t.playing ? 'look' : view.done ? 'cap' : view.gaveUp ? 'oops' : 'point'} c={c} /> : (
     <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
       <View style={styles.between}>
         <Text style={{ color: c.ink, fontSize: 17, fontWeight: '800' }}>
@@ -518,10 +521,10 @@ function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack, jump }
 
   const transport = (
     <View style={[styles.buttons, { paddingHorizontal: 16, marginTop: 4 }]}>
-      <Button c={c} grow title="Back" disabled={view.atStart} onPress={t.back} />
+      {!way.easy && <Button c={c} grow title="Back" disabled={view.atStart} onPress={t.back} />}
       <Button c={c} main grow title={t.playing ? 'Pause' : 'Play'} disabled={ended} onPress={() => t.setPlaying(!t.playing)} />
       <Button c={c} grow title="Step" disabled={ended} onPress={t.step} />
-      <Button c={c} grow title="Skip" disabled={ended} onPress={t.skip} />
+      {!way.easy && <Button c={c} grow title="Skip" disabled={ended} onPress={t.skip} />}
     </View>
   );
 
@@ -529,9 +532,9 @@ function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack, jump }
     : view.kind === 'practice' ? `Practice move ${view.step} of ${view.steps}.` : `Study step ${view.step} of ${view.steps}.`;
   const tabs = [
     { key: 'ideas', label: 'Ideas', quiet: true, fill: true, render: () => (
-      <Concepts lesson={view.game} jump={jump} concepts={CONCEPTS[view.game]} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(true); }} />
+      <Concepts lesson={view.game} jump={jump} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(true); }} />
     ) },
-    { key: 'watch', label: 'Watch', render: () => (
+    { key: 'watch', label: 'Watch', render: () => way.easy ? <EasyWatch t={{ speed: t.speed, setSpeed: t.setSpeed, names: SPEED_NAMES, count: SPEEDS.length }} c={c} state={view.done ? 'good' : view.gaveUp ? 'bad' : t.playing ? 'learning' : view.atStart ? 'new' : 'paused'} /> : (
       <>
         <View style={[styles.block, { paddingTop: 10 }]}>
           <Text style={{ color: c.soft, fontSize: 15, lineHeight: 20 }}>{counts}</Text>
@@ -600,20 +603,20 @@ function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack, jump }
       </>
     ) },
   ];
-  return <LessonShell c={c} width={width} height={height} bottom={bottom} title={game.name} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
+  return <LessonShell c={c} width={width} height={height} bottom={bottom} title={way.title(view.game, game.name)} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
 }
 
 // A class: ideas and a quiz, with nothing to train.
 function ClassLesson({ c, width, height, bottom, active, onBack, lesson, title, jump }) {
-  const [tab, setTab] = useState('ideas');
+  const [tab, setTab] = useState('ideas'), way = useWay();
   useEffect(() => { if (jump) setTab('ideas'); }, [jump]);
   const tabs = [
     { key: 'ideas', label: 'Ideas', quiet: true, fill: true, render: () => (
-      <Concepts lesson={lesson} jump={jump} concepts={CONCEPTS[lesson]} c={c} active={active && tab === 'ideas'} onFinish={() => setTab('quiz')} finish="Take the quiz" />
+      <Concepts lesson={lesson} jump={jump} c={c} active={active && tab === 'ideas'} onFinish={() => setTab('quiz')} finish="Take the quiz" />
     ) },
     { key: 'quiz', label: 'Quiz', quiet: true, alone: true, fill: true, render: () => <Practice lesson={lesson} c={c} toIdeas={() => setTab('ideas')} /> },
   ];
-  return <LessonShell c={c} width={width} height={height} bottom={bottom} title={title} onBack={onBack} tabs={tabs} tab={tab} setTab={setTab} />;
+  return <LessonShell c={c} width={width} height={height} bottom={bottom} title={way.title(lesson, title)} onBack={onBack} tabs={tabs} tab={tab} setTab={setTab} />;
 }
 
 function Lessons() {
@@ -623,9 +626,14 @@ function Lessons() {
   const [lesson, setLesson] = useState(null); // null = the home screen
   const [started, setStarted] = useState([]); // lessons opened so far stay alive, so a run is not lost
   const [screen, setScreen] = useState(null); // 'settings', 'progress' or 'mix', opened from the home screen
+  const [learner] = useStored('learner');
   const [entered, setEntered] = useState(false); // the opening has made way for the home screen
   const [jump, setJump] = useState(null); // an idea to go to: { lesson, idea }
-  const open = (key, idea) => { setStarted((list) => (list.includes(key) ? list : [...list, key])); setJump(idea === undefined ? null : { lesson: key, idea }); setScreen(null); setLesson(key); };
+  // Lessons are kept by class, as `maze@7`, because another class has other words.
+  const way = useWay();
+  const asking = screen === 'welcome', known = useRef(learner.grade !== null);
+  useEffect(() => { if (!known.current) setScreen('welcome'); }, []); // the first start
+  const open = (key, idea) => { setStarted((list) => (list.includes(way.key(key)) ? list : [...list, way.key(key)])); setJump(idea === undefined ? null : { lesson: way.key(key), idea }); setScreen(null); setLesson(key); };
   // The Android back button returns to the list of lessons.
   useEffect(() => {
     if (Platform.OS !== 'android') return undefined;
@@ -635,16 +643,18 @@ function Lessons() {
   const shared = { c, width, height, bottom: insets.bottom, onBack: () => setLesson(null) };
   return (
     <View style={{ flex: 1, backgroundColor: c.page, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }}>
-      <StatusBar style={dark || !entered ? 'light' : 'dark'} />
-      {screen === 'settings' && <Page open><AppSettings c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} /></Page>}
+      <StatusBar style={dark || !entered || asking ? 'light' : 'dark'} />
+      {asking && entered && <Page open quiet><Welcome width={width} height={height} bottom={insets.bottom} again={known.current} onClose={known.current ? () => setScreen(null) : null} onDone={(key) => { known.current = true; if (key) open(key); else setScreen(null); }} /></Page>}
+      {screen === 'settings' && <Page open><AppSettings openWelcome={() => setScreen('welcome')} c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} /></Page>}
       {screen === 'progress' && <Page open><Progress c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} open={open} openSettings={() => setScreen('settings')} /></Page>}
       {screen === 'mix' && <Page open><DailyMix c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} /></Page>}
-      <Page open={!lesson && !screen} from={-1} quiet><Home c={c} width={width} bottom={insets.bottom} open={open} started={started} entered={entered} openSettings={() => setScreen('settings')} openProgress={() => setScreen('progress')} openMix={() => setScreen('mix')} /></Page>
-      {started.map((key) => {
-        const active = lesson === key, given = { ...shared, active, jump: jump && jump.lesson === key ? jump : null };
+      <Page open={!lesson && !asking && !screen} from={-1} quiet><Home c={c} width={width} bottom={insets.bottom} open={open} started={started} entered={entered} openWelcome={() => setScreen('welcome')} openSettings={() => setScreen('settings')} openProgress={() => setScreen('progress')} openMix={() => setScreen('mix')} /></Page>
+      {started.filter((id) => gradeOf(id) === way.grade).map((id) => {
+        const key = baseOf(id), active = lesson === key, given = { ...shared, active, jump: jump && jump.lesson === id ? jump : null };
         return (
-          <Page key={key} open={active}>
+          <Page key={id} open={active}>
             {key === 'lab' ? <Lab {...given} />
+              : key === 'school' ? <ClassLesson {...given} lesson="school" title="" />
               : key === 'basics' ? <ClassLesson {...given} lesson="basics" title="The basics" />
                 : key === 'networks' ? <ClassLesson {...given} lesson="networks" title="Which network when?" />
                   : BY_KEY[key] ? <TrainLesson {...given} lesson={BY_KEY[key]} />

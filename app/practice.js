@@ -7,6 +7,7 @@
 
 const { between, pick, q } = require('./quiz-tools');
 const { TRAINED } = require('./lessons');
+const { addQuestions, gradeOf, questionsIn } = require('./classes');
 
 const HANOI = [
   q('Reinforcement learning', 'What does the learner get told after each move?',
@@ -314,6 +315,7 @@ const NETWORKS = [
 
 const PRACTICE = { basics: BASICS, networks: NETWORKS, hanoi: HANOI, river: RIVER, digits: DIGITS };
 for (const lesson of TRAINED) PRACTICE[lesson.key] = lesson.quiz;
+addQuestions(PRACTICE); // and the questions for each class, as `lesson@class`
 
 function shuffled(list, random) {
   const out = list.slice();
@@ -331,7 +333,7 @@ function ask(from, random) {
   return { ...question, from, options: shuffled(question.options, random) };
 }
 const everyOf = (lesson) => PRACTICE[lesson].map((_, index) => ({ lesson, index }));
-function buildRound(lesson, random = Math.random, count = 6) {
+function buildRound(lesson, random = Math.random, count = questionsIn(gradeOf(lesson))) {
   return shuffled(everyOf(lesson), random).slice(0, count).map((from) => ask(from, random));
 }
 
@@ -344,6 +346,16 @@ function buildMix(missed, lessons, random = Math.random, count = 6) {
 }
 
 // Whether a new round of this lesson can bring questions the last one did not have.
-const hasMore = (lesson, count = 6) => PRACTICE[lesson].length > count;
+const hasMore = (lesson, count = questionsIn(gradeOf(lesson))) => PRACTICE[lesson].length > count;
 
-module.exports = { PRACTICE, buildRound, buildMix, shuffled, hasMore };
+// The small test at the start: questions from several lessons, each lesson asked at most once
+// while there are others.
+// `own` is the lesson with the maths of the class, which brings the first questions, if there is one.
+function buildTest(lessons, count, own, random = Math.random) {
+  const first = shuffled(lessons.filter((l) => l !== own), random).map((l) => shuffled(everyOf(l).filter((f) => !own || f.index < PRACTICE[l].length - 1), random));
+  const froms = own ? shuffled(everyOf(own), random).slice(0, Math.floor(count / 2)) : [];
+  for (let k = 0; froms.length < count && k < 12; k++) for (const list of first) if (list[k] && froms.length < count) froms.push(list[k]);
+  return froms.map((from) => ask(from, random));
+}
+
+module.exports = { PRACTICE, buildRound, buildTest, buildMix, shuffled, hasMore };

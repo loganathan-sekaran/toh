@@ -5,23 +5,23 @@ import { BADGES, dayName, deserved } from './core/journey';
 import { Mascot } from './Mascot';
 import { Prop } from './Prop';
 import { Medal } from './Medal';
-import { LESSONS } from './path';
+import { useWay } from './useWay';
 import { planReminders } from './reminders';
 import { useStored } from './store';
 import { useJourney } from './useJourney';
 
 export function Celebrate({ c, top, width, onPress }) {
-  const { journey, change, streak, points, today: today_, rank } = useJourney(), [progress] = useStored('progress'), [settings] = useStored('settings');
+  const { journey, change, streak, points, today: today_, rank } = useJourney(), [progress] = useStored('progress'), [settings] = useStored('settings'), way = useWay();
   const [queue, setQueue] = useState([]), today = dayName(new Date()), learnedToday = !!journey.days[today];
   const say = (m) => setQueue((q) => [...q, m]);
 
   useEffect(() => {
-    const fresh = deserved(journey, progress, LESSONS).filter((id) => !journey.earned[id]);
+    const fresh = deserved(journey, progress, way.lessons.map((l) => ({ key: way.key(l.key), level: l.level }))).filter((id) => !journey.earned[id]);
     if (fresh.length === 0) return;
     change((j) => ({ ...j, earned: { ...j.earned, ...Object.fromEntries(fresh.map((id) => [id, today])) } }));
     if (fresh.length > 2) say({ medal: fresh[fresh.length - 1], title: `${fresh.length} new badges`, text: 'Tap to see them all.' });
     else fresh.forEach((id) => { const b = BADGES.find((x) => x.id === id); say({ medal: id, title: `New badge: ${b.name}`, text: b.how }); });
-  }, [journey, progress]);
+  }, [journey, progress, way]);
   // The goal for today, and a new rank.
   const reached = points > 0 && today_ >= settings.goal;
   useEffect(() => {

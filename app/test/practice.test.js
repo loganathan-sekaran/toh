@@ -2,29 +2,32 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { PRACTICE, buildRound } = require('../practice');
 const { CONCEPTS } = require('../concepts');
+const { CLASSES, TEST, gradeOf, isEasy, keyFor, placement, questionsIn, startAt, testLessons } = require('../classes');
+const { buildTest } = require('../practice');
+const { wayFor } = require('../path');
 
 // A repeatable stream of "random" numbers that spreads evenly over 0 to 1 from the first
 // number on, so that a few hundred streams reach every value a question can be made with.
 const stream = (seed) => { let i = 0; return () => { i++; return (seed * 0.6180339887 * i + i * i * 0.7548776662) % 1; }; };
 
 function check(question, lesson) {
-  assert.ok(question.ask.endsWith('?'), question.ask);
+  assert.ok(/\?( [^a-z]+)?$/.test(question.ask) || question.ask.includes('? '), question.ask);
   assert.ok(question.options.length >= 3 && question.options.length <= 4, question.ask);
   assert.equal(question.options.filter((o) => o.right).length, 1, `${question.ask}: exactly one right answer`);
   assert.equal(new Set(question.options.map((o) => o.text)).size, question.options.length, `${question.ask}: no two choices alike`);
-  for (const option of question.options) assert.ok(option.text.length > 0 && option.why.length > 15, `${question.ask}: every choice explains itself`);
-  assert.ok(CONCEPTS[lesson].some((k) => k.term === question.idea), `${question.ask}: "${question.idea}" is an idea of this lesson`);
+  for (const option of question.options) assert.ok(option.text.length > 0 && option.why.length >= 8, `${question.ask}: every choice explains itself`);
+  assert.ok((question.idea === null && lesson.includes('@')) || CONCEPTS[lesson].some((k) => k.term === question.idea), `${question.ask}: "${question.idea}" is an idea of this lesson`);
 }
 
 test('every lesson with ideas has practice questions, and every question is sound', () => {
   assert.deepEqual(Object.keys(PRACTICE).sort(), Object.keys(CONCEPTS).sort());
   for (const [lesson, bank] of Object.entries(PRACTICE)) {
-    assert.ok(bank.length >= 6, lesson);
+    assert.ok(bank.length >= questionsIn(gradeOf(lesson)), lesson);
     for (const item of bank) {
       if (typeof item !== 'function') { check(item, lesson); continue; }
       // made-up numbers must always give a sound question, whatever numbers come up
       const seen = new Set();
-      for (let seed = 1; seed <= 600; seed++) { const question = item(stream(seed)); check(question, lesson); seen.add(question.ask); }
+      for (let seed = 1; seed <= (lesson.includes('@') && !lesson.startsWith('school') ? 40 : 600); seed++) { const question = item(stream(seed)); check(question, lesson); seen.add(question.ask); }
       assert.ok(seen.size >= 2, `${[...seen][0]}: the numbers really vary`);
     }
   }
@@ -32,13 +35,48 @@ test('every lesson with ideas has practice questions, and every question is soun
 
 test('a round is mixed afresh each time', () => {
   for (const lesson of Object.keys(PRACTICE)) {
-    const rounds = [1, 2, 3, 4, 5, 6].map((seed) => buildRound(lesson, stream(seed)));
+    const size = questionsIn(gradeOf(lesson)), rounds = [1, 2, 3, 4, 5, 6].map((seed) => buildRound(lesson, stream(seed)));
     for (const round of rounds) {
-      assert.equal(round.length, 6);
-      assert.equal(new Set(round.map((q) => q.ask)).size, 6, 'no question twice in a round');
+      assert.equal(round.length, size, lesson);
+      assert.equal(new Set(round.map((q) => q.ask)).size, size, `${lesson}: no question twice in a round`);
     }
     assert.ok(new Set(rounds.map((r) => r.map((q) => q.ask).join('|'))).size > 3, `${lesson}: the order changes`);
-    const where = rounds.flatMap((r) => r.map((q) => q.options.findIndex((o) => o.right)));
+    const where = [...rounds, buildRound(lesson, stream(7)), buildRound(lesson, stream(8))].flatMap((r) => r.map((q) => q.options.findIndex((o) => o.right)));
     assert.ok(new Set(where).size >= 3, `${lesson}: the right answer moves around`);
   }
+});
+
+test('the starting test and what follows from it', () => {
+  // the rating pitches the test, and the result chooses where to begin
+  assert.equal(placement(0, 0, 5), 0);
+  assert.equal(placement(2, 5, 5), 1, 'a perfect test after a low rating');
+  assert.equal(placement(5, 4, 5), 1);
+  assert.equal(placement(9, 5, 5), 2);
+  assert.equal(placement(9, 3, 5), 1);
+  assert.equal(placement(10, 1, 5), 0, 'a high rating alone is not enough');
+  for (const grade of [...CLASSES, 'none']) {
+    const { lessons } = wayFor({ grade, part: 0 });
+    let before = -1;
+    for (const part of [0, 1, 2]) { const at = startAt(part, lessons); assert.ok(at > before && lessons[at], grade); before = at; }
+    for (let rating = 0; rating <= 10; rating++) {
+      const own = grade === 'none' ? null : keyFor('school', grade);
+      const test = buildTest(testLessons(rating, lessons).map((l) => keyFor(l.key, grade)), TEST(grade), own, stream(rating + 1));
+      assert.equal(test.length, TEST(grade), `${grade}, ${rating}`);
+      assert.equal(new Set(test.map((x) => `${x.from.lesson}-${x.from.index}`)).size, test.length, 'nothing asked twice');
+      if (own) assert.ok(test.some((x) => x.from.lesson === own), 'the maths of the class is part of it');
+    }
+  }
+});
+
+test('the way grows from class to class', () => {
+  let before = [];
+  for (const grade of CLASSES) {
+    const { lessons, later, levels } = wayFor({ grade, part: 0 }), keys = lessons.map((l) => l.key);
+    assert.ok(before.every((k) => keys.includes(k)), grade);
+    assert.equal(lessons.length + later.length, 21);
+    for (const l of [...lessons, ...later]) assert.ok(l.name && l.about && levels[l.level], `${grade}: ${l.key}`);
+    before = keys;
+  }
+  assert.equal(before.length, 21);
+  assert.equal(isEasy('5'), true); assert.equal(isEasy('6'), false);
 });

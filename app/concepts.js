@@ -10,6 +10,7 @@
 //   words  words that glow by how much they matter
 
 const { TRAINED } = require('./lessons');
+const { addIdeas } = require('./classes');
 
 const HANOI = [
   {
@@ -294,5 +295,6 @@ const NETWORKS = [
 
 const CONCEPTS = { basics: BASICS, networks: NETWORKS, hanoi: HANOI, river: RIVER, digits: DIGITS };
 for (const lesson of TRAINED) CONCEPTS[lesson.key] = lesson.ideas;
+addIdeas(CONCEPTS); // and the words for each class, as `lesson@class`
 
 module.exports = { CONCEPTS };
