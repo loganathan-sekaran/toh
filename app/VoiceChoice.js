@@ -21,7 +21,7 @@ export function VoiceChoice({ c, few = Infinity }) {
   const shown = more || all.length <= few + 1 ? all : all.filter((v) => firsts.includes(v) || v.id === settings.voice);
   return (
     <>
-      <Segments options={{ on: 'Voice on', off: 'Voice off' }} value={settings.sound ? 'on' : 'off'} onChange={(v) => { hush(); change({ sound: v === 'on' }); if (v === 'on') play({}); }} c={c} />
+      <Segments options={{ on: 'Voice on', off: 'Voice off' }} value={settings.sound ? 'on' : 'off'} onChange={(v) => { hush(); change(v === 'on' ? { sound: true } : { sound: false, captions: true }); if (v === 'on') play({}); }} c={c} />
       <View style={{ paddingHorizontal: 16, marginTop: 14 }}>
         <Text style={{ color: c.ink, fontSize: 17, fontWeight: '800' }}>{settings.sound ? 'How fast I speak' : 'How fast the lessons go'}</Text>
         <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>{settings.sound ? 'The scenes move along with my voice, so they go at this speed too.' : 'The words and the scenes go at this speed.'}</Text>

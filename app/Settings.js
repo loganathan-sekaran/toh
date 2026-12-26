@@ -111,6 +111,12 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
         <Segments options={{ on: 'Things move', off: 'All keep still' }} value={settings.calm ? 'off' : 'on'} onChange={(v) => change({ calm: v === 'off' })} c={c} />
 
         <View style={[styles.block, { marginTop: 10 }]}>
+          <Heading c={c}>Captions</Heading>
+          <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>The words Pico is saying, over the scene of a lesson. The CC button in a lesson does the same, and what you choose stays for all lessons.</Text>
+        </View>
+        <Segments options={{ on: 'Captions on', off: 'Captions off' }} value={settings.captions ? 'on' : 'off'} onChange={(v) => change({ captions: v === 'on' })} c={c} />
+
+        <View style={[styles.block, { marginTop: 10 }]}>
           <Heading c={c}>Portrait or landscape</Heading>
           <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>{canTurn ? 'For the whole app. In landscape the scenes of a lesson fill the screen.' : 'On this page the app follows the shape of the window. Turn your phone on its side to see the scenes fill the screen.'}</Text>
         </View>
