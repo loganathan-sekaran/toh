@@ -6,6 +6,9 @@ const TRAINED = [
   require('./boundary'),
   require('./flowers'),
   require('./clusters'),
+  require('./squeeze'),
+  require('./maze'),
+  require('./gan'),
 ];
 
 module.exports = { TRAINED, BY_KEY: Object.fromEntries(TRAINED.map((lesson) => [lesson.key, lesson])) };

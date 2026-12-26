@@ -7,5 +7,8 @@ import * as line from './line-picture';
 import * as boundary from './boundary-picture';
 import * as flowers from './flowers-picture';
 import * as clusters from './clusters-picture';
+import * as squeeze from './squeeze-picture';
+import * as maze from './maze-picture';
+import * as gan from './gan-picture';
 
-export const PICTURES = { line, boundary, flowers, clusters };
+export const PICTURES = { line, boundary, flowers, clusters, squeeze, maze, gan };

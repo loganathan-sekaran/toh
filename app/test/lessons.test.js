@@ -8,6 +8,9 @@ const { Line } = require('../core/line');
 const { Boundary, PATTERNS } = require('../core/boundary');
 const { Flowers } = require('../core/flowers');
 const { Clusters } = require('../core/clusters');
+const { Squeeze } = require('../core/squeeze');
+const { Maze, MAZES } = require('../core/maze');
+const { Gan } = require('../core/gan');
 
 const run = (sim, steps) => { for (let i = 0; i < steps && !sim.finished; i++) sim.step(); return sim; };
 
@@ -74,4 +77,28 @@ test('level 1: each model learns what its lesson says it learns', () => {
   let found = 0;
   for (let seed = 1; seed <= 20; seed++) { const sim = run(new Clusters({ k: 4, groups: 4, start: 'spread', spread: 'tight' }, seed), 200); assert.ok(sim.finished); found += sim.matches(); }
   assert.equal(found, 20);
+});
+
+test('squeeze and rebuild: beats the average picture, and the second half can be used alone', () => {
+  const sim = run(new Squeeze({ digits: 3, code: 4, rate: 0.01 }, 1), 400), { unseen, average } = sim.scores();
+  assert.ok(unseen < average * 0.7, `${unseen} against ${average}`);
+  const { code, picture } = sim.rebuild(sim.unseen[0].x), again = sim.imagine(code);
+  assert.ok(picture.every((v, i) => Math.abs(v - again[i]) < 1e-9));
+  assert.ok(sim.unseen.every((e) => !sim.train.includes(e)));
+});
+
+test('maze: every maze can be solved, and a slippery floor makes it careful', () => {
+  const base = { curiosity: 0.1, rate: 0.5, patience: 0.9, slip: 0 };
+  assert.deepEqual(Object.keys(MAZES).map((maze) => new Maze({ ...base, maze }).shortest), [13, 35, 7, 14]);
+  for (const maze of Object.keys(MAZES)) {
+    assert.ok(MAZES[maze].map.length === 8 && MAZES[maze].map.every((row) => row.length === 8), maze);
+    assert.ok(run(new Maze({ ...base, maze }, 2), 300).follow().moves <= new Maze({ ...base, maze }).shortest * 1.3, maze);
+  }
+  const usual = (slip) => [1, 2, 3, 4, 5].map((seed) => run(new Maze({ ...base, maze: 'pits', slip }, seed), 400).follow().moves || 0).sort((a, b) => a - b)[2];
+  assert.ok(usual(0.1) > usual(0));
+});
+
+test('forger and detective: the fakes move to where the real dots are, and a huge rate ruins it', () => {
+  const start = new Gan({ shape: 'four', rate: 0.003, balance: 3 }, 1), before = start.scores(), after = run(start, 500).scores();
+  assert.ok(after.apart < before.apart * 0.6 && after.covered > before.covered + 0.3, JSON.stringify([before, after]));
 });

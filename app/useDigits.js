@@ -1,22 +1,9 @@
 // Runs the digits lesson: trains the chosen model a few examples at a time, marks it on
 // pictures it has never seen, and keeps snapshots so training can be looked back over.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import data from './core/digits-data.json';
-import { MODELS, accuracy, best, evaluate, loadDigits, seededRandom, shift } from './core/digits';
+import { ALL } from './core/digit-pictures';
+import { MODELS, accuracy, best, evaluate, seededRandom, shift } from './core/digits';
 
-const fromBase64 = (text) => {
-  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/', out = [];
-  let bits = 0, held = 0;
-  for (const ch of text) {
-    const v = letters.indexOf(ch);
-    if (v < 0) continue;
-    held = (held << 6) | v; bits += 6;
-    if (bits >= 8) { bits -= 8; out.push((held >> bits) & 255); }
-  }
-  return out;
-};
-
-const ALL = loadDigits(data, fromBase64);
 const TRAIN = ALL.slice(0, 1200);
 // Pictures no model is ever trained on, and the same pictures moved one pixel to the right.
 export const UNSEEN = ALL.slice(1200, 1500);

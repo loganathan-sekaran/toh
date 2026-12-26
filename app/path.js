@@ -13,14 +13,16 @@ const LEVELS = [
 
 // Lessons with screens of their own. The rest come from lessons/, which say their level.
 const OWN = [
-  { key: 'basics', level: 0, name: 'The basics', kind: 'A class', about: 'What AI is and how a machine learns, in nine short steps with a quiz.' },
-  { key: 'networks', level: 0, name: 'Which network when?', kind: 'A guide', about: 'The kinds of network, what data each suits, and how to choose between them.' },
-  { key: 'digits', level: 2, name: 'Handwritten digits', kind: 'Recognising pictures', about: 'A convolutional network learns to read digits. See its filters form.' },
-  { key: 'river', level: 4, name: 'River crossing', kind: 'Reinforcement learning', about: 'The farmer, wolf, goat and cabbage. A puzzle where memorising is enough.' },
-  { key: 'hanoi', level: 4, name: 'Tower of Hanoi', kind: 'Reinforcement learning', about: 'A network finds the rule on small towers and uses it on big ones.' },
+  { key: 'basics', level: 0, place: 0, name: 'The basics', kind: 'A class', about: 'What AI is and how a machine learns, in nine short steps with a quiz.' },
+  { key: 'networks', level: 0, place: 0, name: 'Which network when?', kind: 'A guide', about: 'The kinds of network, what data each suits, and how to choose between them.' },
+  { key: 'digits', level: 2, place: 0, name: 'Handwritten digits', kind: 'Recognising pictures', about: 'A convolutional network learns to read digits. See its filters form.' },
+  { key: 'river', level: 4, place: 2, name: 'River crossing', kind: 'Reinforcement learning', about: 'The farmer, wolf, goat and cabbage. A puzzle where memorising is enough.' },
+  { key: 'hanoi', level: 4, place: 2, name: 'Tower of Hanoi', kind: 'Reinforcement learning', about: 'A network finds the rule on small towers and uses it on big ones.' },
 ];
-const LESSONS = [...OWN, ...TRAINED];
-const COMING = ['Squeeze and rebuild (autoencoder)', 'Next letter', 'Word meanings', 'Happy or sad?', 'Where to look (attention)', 'Maze', 'Forger and detective (GAN)', 'How chatbots work', 'Make your own'];
+// In the order they are taught. `place` puts a lesson before (0) or after (2) those of lessons/ on its level.
+const place = (l) => 10 * l.level + (l.place === undefined ? 1 : l.place);
+const LESSONS = [...OWN, ...TRAINED].sort((a, b) => place(a) - place(b));
+const COMING = ['Next letter', 'Word meanings', 'Happy or sad?', 'Where to look (attention)', 'How chatbots work', 'Make your own'];
 
 // A lesson counts as done when its quiz has been passed with at least this share right.
 const PASS = 5 / 6;

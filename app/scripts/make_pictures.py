@@ -409,7 +409,7 @@ def gan():
         cylinder(material("coin inside", shade, 0.35), 0.78, 0.26, (x, 0, 1.15), rotation=(math.pi / 2, 0, 0), bevel=0.03)
         words(material("mark", "#7a5410", 0.5), mark if x < 0 else "7", (x, -0.16, 1.15), 1.1)
     magnifier((1.0, -0.9, 1.2), 1.25)
-    light_and_camera(scene, target=(0, 0, 1.0), distance=9.0, height=2.6, side=-1.6)
+    light_and_camera(scene, target=(0.25, 0, 0.95), distance=10.5, height=2.9, side=-1.8)
     render(scene, "gan")
 
 
