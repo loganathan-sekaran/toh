@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { canSpeak } from './narrator';
+import { CaptionLook } from './CaptionLook';
 import { canTurn } from './useTurn';
 import { VoiceChoice } from './VoiceChoice';
 import { Mascot } from './Mascot';
@@ -115,6 +116,7 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
           <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>The words Pico is saying, over the scene of a lesson. The CC button in a lesson does the same, and what you choose stays for all lessons.</Text>
         </View>
         <Segments options={{ on: 'Captions on', off: 'Captions off' }} value={settings.captions ? 'on' : 'off'} onChange={(v) => change({ captions: v === 'on' })} c={c} />
+        {settings.captions && <CaptionLook c={c} />}
 
         <View style={[styles.block, { marginTop: 10 }]}>
           <Heading c={c}>Portrait or landscape</Heading>
