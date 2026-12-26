@@ -11,6 +11,7 @@ import { Weighed } from './lessons/mood-picture';
 import { GROUPS, Pixels } from './Plot';
 import { Measure, Trend, Verdict } from './Scores';
 import { Mascot } from './Mascot';
+import { Prop } from './Prop';
 import { useStored } from './store';
 import { useJourney } from './useJourney';
 import { POINTS } from './core/journey';
@@ -344,9 +345,12 @@ export function Lab({ c, width, bottom, active, onBack }) {
         ))}
         <View style={{ marginTop: 22 }}><Heading c={c}>Start a new one</Heading></View>
         {Object.entries(KINDS).map(([kind, k]) => (
-          <Pressable key={kind} onPress={() => start(kind)} accessibilityRole="button" style={{ borderRadius: 14, borderWidth: 2, borderColor: c.accent, padding: 14, marginTop: 10 }}>
-            <Text style={{ color: c.ink, fontSize: 18, fontWeight: '800' }}>{k.name}</Text>
-            <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21, marginTop: 2 }}>{k.about}</Text>
+          <Pressable key={kind} onPress={() => start(kind)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 14, borderWidth: 2, borderColor: c.accent, padding: 12, marginTop: 10 }}>
+            <Prop name={{ pictures: 'digits', sentences: 'mood', maze: 'maze' }[kind]} size={76} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: c.ink, fontSize: 18, fontWeight: '800' }}>{k.name}</Text>
+              <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21, marginTop: 2 }}>{k.about}</Text>
+            </View>
           </Pressable>
         ))}
         <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 16 }}>What you make stays on this device.</Text>

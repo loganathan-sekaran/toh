@@ -6,6 +6,7 @@ import { buildMix, buildRound, hasMore } from './practice';
 import { POINTS, askKey, dayName, isPaid } from './core/journey';
 import { Button, Heading, styles } from './ui';
 import { Mascot } from './Mascot';
+import { Prop } from './Prop';
 import { passed } from './path';
 import { useStored } from './store';
 import { useJourney } from './useJourney';
@@ -47,7 +48,10 @@ export function Practice({ lesson, c, toIdeas }) {
     const sum = earned.reduce((a, b) => a + b, 0) + (perfectPaid.current ? POINTS.perfect : 0);
     body = (
       <>
-        <Mascot pose={passed({ right, of: round.length }) ? 'cap' : 'note'} size={150} style={{ alignSelf: 'center', marginBottom: 8 }} />
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 6, marginBottom: 8 }}>
+          <Mascot pose={passed({ right, of: round.length }) ? 'cap' : 'note'} size={150} />
+          {passed({ right, of: round.length }) && <Prop name={right === round.length ? 'trophy' : 'chest'} size={110} />}
+        </View>
         <Heading c={c}>{right === round.length ? 'All correct' : `${right} of ${round.length} correct`}</Heading>
         {sum > 0 && <Text style={{ color: c.best, fontSize: 18, fontWeight: '800', marginTop: 4 }}>+{sum} points</Text>}
         {sum === 0 && right > 0 && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>Each question pays once a day. Tomorrow it counts again.</Text>}

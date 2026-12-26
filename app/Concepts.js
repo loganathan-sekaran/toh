@@ -10,6 +10,7 @@ import { useJourney } from './useJourney';
 import { Button } from './ui';
 import { GROUPS } from './Plot';
 import { Icon, Mascot } from './Mascot';
+import { Prop, hasProp } from './Prop';
 
 const ORANGE = '#ef8a2b';
 
@@ -211,7 +212,10 @@ export function Concepts({ lesson, concepts, c, active, onFinish, finish = 'Star
           <Picture {...concept.picture} clock={clock} c={c} />
           <Text style={{ color: c.soft, fontSize: 13, marginTop: 6 }}>{concept.picture.note}</Text>
         </View>
-        <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 20, lineHeight: 25, fontWeight: '800', marginTop: 8 }}>{concept.term}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 }}>
+          {(at === 0 || last) && hasProp(lesson) && <Prop name={lesson} size={92} />}
+          <Text accessibilityRole="header" style={{ flex: 1, color: c.ink, fontSize: 20, lineHeight: 25, fontWeight: '800' }}>{concept.term}</Text>
+        </View>
         <Text style={{ color: c.ink, fontSize: 16, lineHeight: 23, marginTop: 4 }}>{concept.say}</Text>
         <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 6 }}>Where to see it: {concept.see}</Text>
       </ScrollView>

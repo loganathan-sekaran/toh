@@ -31,7 +31,7 @@ const FILMS = {
 // The picture to rest on, and whether he goes on for as long as he is shown. The others play
 // three times and then stand still, so that nothing fidgets beside a text you are reading.
 const REST = { idea: 12, wave: 6, oops: 6, note: 19 }, GOES_ON = ['look'];
-const ACROSS = 6, DOWN = 4, FRAMES = ACROSS * DOWN, ROUNDS = 3;
+const ACROSS = 6, DOWN = 4, FRAMES = ACROSS * DOWN;
 // Milliseconds for each picture. Calm things move calmly.
 const PACE = { read: 120, close: 90, look: 110, think: 80, note: 120 }, USUAL = 65;
 
@@ -54,27 +54,32 @@ export function useMayMove() {
   return !calm && !device && front;
 }
 
+// Plays a sheet of pictures, `rounds` times over, and comes to rest where it began.
 // Decoration only, so screen readers pass over it.
-export function Mascot({ pose = 'point', size = 96, style }) {
-  const seen = useContext(OnScreen), may = useMayMove(), rest = REST[pose] || 0, [frame, setFrame] = useState(rest);
+export function Film({ source, size, first = 0, pace = USUAL, rounds = 3, style }) {
+  const seen = useContext(OnScreen), may = useMayMove(), [frame, setFrame] = useState(first);
   useEffect(() => {
-    setFrame(rest);
-    if (!seen || !may) return undefined;
+    setFrame(first);
+    if (!seen || !may || rounds === 0) return undefined;
     let k = 0;
     const timer = setInterval(() => {
       k++;
-      if (k >= FRAMES * ROUNDS && !GOES_ON.includes(pose)) clearInterval(timer);
-      setFrame((rest + k) % FRAMES);
-    }, PACE[pose] || USUAL);
+      if (k >= FRAMES * rounds) clearInterval(timer);
+      setFrame((first + k) % FRAMES);
+    }, pace);
     return () => clearInterval(timer);
-  }, [pose, seen, may]);
+  }, [source, seen, may, rounds]);
   return (
     <View accessible={false} aria-hidden pointerEvents="none" style={[{ width: size, height: size, overflow: 'hidden' }, style]}>
-      <Image source={FILMS[pose]} accessibilityIgnoresInvertColors fadeDuration={0} resizeMode="stretch"
+      <Image source={source} accessibilityIgnoresInvertColors fadeDuration={0} resizeMode="stretch"
         style={{ position: 'absolute', width: size * ACROSS, height: size * DOWN, left: -size * (frame % ACROSS), top: -size * Math.floor(frame / ACROSS) }} />
     </View>
   );
 }
+
+export const Mascot = ({ pose = 'point', size = 96, style }) => (
+  <Film source={FILMS[pose]} size={size} first={REST[pose] || 0} pace={PACE[pose]} rounds={GOES_ON.includes(pose) ? Infinity : 3} style={style} />
+);
 
 // Small pictures for tabs and buttons, from scripts/make_pictures.py.
 const ICONS = {

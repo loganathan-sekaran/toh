@@ -4,6 +4,7 @@ import { BADGES, RANKS, bestDay, clock, lastDays, longest, passed, rows, share }
 import { CONCEPTS } from './concepts';
 import { Icon, Mascot } from './Mascot';
 import { Medal } from './Medal';
+import { Prop } from './Prop';
 import { LESSONS, LEVELS } from './path';
 import { useStored } from './store';
 import { useJourney } from './useJourney';
@@ -91,7 +92,7 @@ export function Progress({ c, width, bottom, onBack, open, openSettings }) {
 
         <View style={block}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-            <Icon name="streak" size={52} style={{ opacity: streak ? 1 : 0.35 }} />
+            <Prop name="fire" size={64} rounds={streak ? 12 : 0} style={{ opacity: streak ? 1 : 0.35 }} />
             <View style={{ flex: 1 }}>
               <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 22, fontWeight: '800' }}>{streak === 0 ? 'No streak yet' : `${streak} ${streak === 1 ? 'day' : 'days'} in a row`}</Text>
               <Text style={{ color: c.soft, fontSize: 15, lineHeight: 20 }}>{today ? 'Today counts already. Well done.' : streak ? 'Finish an idea walk, a quiz or a training today to keep it.' : 'Finish an idea walk, a quiz or a training to start one.'}</Text>
@@ -100,14 +101,14 @@ export function Progress({ c, width, bottom, onBack, open, openSettings }) {
           <Week days={journey.days} c={c} size={38} />
           <Text style={{ color: c.soft, fontSize: 15, marginTop: 10 }}>Longest: {best} {best === 1 ? 'day' : 'days'}. Days with learning: {days}. One missed day in seven is a rest day and does not end your streak.</Text>
           <Pressable onPress={openSettings} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, borderRadius: 14, backgroundColor: c.panel, paddingHorizontal: 14, marginTop: 12 }}>
-            <Icon name="reminder" size={26} />
+            <Prop name="bell" size={34} />
             <Text style={{ flex: 1, color: c.ink, fontSize: 16, fontWeight: '700' }}>{settings.remind ? `Daily reminder at ${clock(settings.remindAt)}` : 'Set a daily reminder'}</Text>
             <Text style={{ color: c.soft, fontSize: 20 }}>›</Text>
           </Pressable>
         </View>
 
         <View style={block}>
-          <Heading c={c}>Points</Heading>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Prop name="rocket" size={64} rounds={4} /><Heading c={c}>Points</Heading></View>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 4 }}>
             <Text style={{ color: c.ink, fontSize: 28, fontWeight: '800' }}>{points.toLocaleString()}</Text>
             <Text style={{ color: c.ink, fontSize: 16, fontWeight: '800' }}>Rank {rank.number} of {RANKS.length}: {rank.name}</Text>
@@ -119,7 +120,7 @@ export function Progress({ c, width, bottom, onBack, open, openSettings }) {
         </View>
 
         <View style={block}>
-          <Heading c={c}>Your records</Heading>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Prop name="trophy" size={64} rounds={4} /><Heading c={c}>Your records</Heading></View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
             {[['Best day', bestDay(journey.points), 'points'], ['Today', pointsToday, 'points'], ['Longest streak', best, best === 1 ? 'day' : 'days'], ['Perfect quizzes', Object.values(progress).filter((b) => b.right === b.of).length, `of ${LESSONS.length} lessons`]].map(([name, n, unit]) => (
               <View key={name} style={{ flexGrow: 1, flexBasis: '45%', borderRadius: 14, backgroundColor: c.panel, padding: 12 }}>

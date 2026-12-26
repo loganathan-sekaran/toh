@@ -11,6 +11,8 @@ import sys
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
+from films import film
+
 SRC = sys.argv[1]
 S = 1024
 OPTIONS = {  # pose, top colour, bottom colour, share of the icon the mascot fills, shift down
@@ -21,7 +23,6 @@ OPTIONS = {  # pose, top colour, bottom colour, share of the icon the mascot fil
     "storyteller": ("read", "#3f8cff", "#1c3f9e", 0.82, 0.03),
 }
 POSES = ("point", "wave", "read", "close", "look", "think", "idea", "oops", "build", "cap", "note")
-ACROSS, DOWN, SIDE = 6, 4, 200  # a film: 24 pictures in rows of 6, each SIDE pixels
 WHITE, BLACK, CLEAR = (255, 255, 255, 255), (0, 0, 0, 255), (0, 0, 0, 0)
 
 
@@ -81,18 +82,7 @@ background(top, bottom).convert("RGB").save("assets/android-icon-background.png"
 
 os.makedirs("assets/mascot", exist_ok=True)
 for pose in POSES:
-    film = [Image.open(os.path.join(SRC, "move", f"{pose}-{k:02d}.png")).convert("RGBA") for k in range(ACROSS * DOWN)]
-    # One crop for the whole film, a square around everything that is ever drawn, so nothing jumps.
-    boxes = [f.getchannel("A").point(lambda v: 255 if v > 20 else 0).getbbox() for f in film]
-    left, top, right, low = (f(b[i] for b in boxes) for i, f in enumerate((min, min, max, max)))
-    side, middle, base = max(right - left, low - top) + 4, (left + right) / 2, low + 2
-    square = tuple(round(v) for v in (middle - side / 2, base - side, middle + side / 2, base))
-    film_sheet = Image.new("RGBA", (ACROSS * SIDE, DOWN * SIDE), CLEAR)
-    for k, f in enumerate(film):
-        film_sheet.paste(f.crop(square).resize((SIDE, SIDE), Image.LANCZOS), (k % ACROSS * SIDE, k // ACROSS * SIDE))
-    film_sheet.quantize(256).save(f"assets/mascot/{pose}.png", optimize=True)
+    film(os.path.join(SRC, "move"), pose).quantize(256).save(f"assets/mascot/{pose}.png", optimize=True)
 # The still picture while the app loads. Android shows it in a circle, so it has room around it.
 centred(mascot("wave" if os.path.exists(os.path.join(SRC, "still", "wave.png")) else name, 400), size=640).save("assets/splash-icon.png", optimize=True)
-# He also introduces the first class on the home screen.
-centred(mascot("point", 270), size=300).quantize(192).save("assets/lessons/basics.png", optimize=True)
 print("icon and mascot files written")

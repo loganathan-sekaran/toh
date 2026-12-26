@@ -54,10 +54,10 @@ last 60 keep their moves but drop the practice and study details, to save memory
   the error over time, a confusion table and a plain-language diagnosis
   (`evaluate` and `diagnose` in `core/digits.js`). For puzzles: attempts solved, solved
   in the fewest moves, and agreement with practice.
-- `assets/lessons/*.png`, `scripts/make_pictures.py`: the lesson pictures and the Blender
-  script that renders them (`Blender -b --factory-startup -P scripts/make_pictures.py -- out`),
-  followed by `python3 scripts/trim_pictures.py out` (needs Pillow) to crop and size
-  them.
+- `scripts/make_pictures.py`: the props (one for each lesson, and rewards such as the chest and
+  the trophy), the badges and the tab icons, rendered in Blender. With `--moving` every prop is
+  rendered as a loop of 24 pictures. `scripts/trim_pictures.py` (needs Pillow) turns them into the
+  films in `assets/props/`, and `Prop.js` plays them.
 - `scripts/make_professor.py`, `scripts/make_app_icon.py`, `Mascot.js`: Professor Pico, the
   tutor, in eleven moving poses, rendered in Blender, made into the app icon and short films (`python3 scripts/make_app_icon.py RENDER_DIR pointer`) and
   shown inside the app. `make_mascots.py` keeps the ideas that led to him.
