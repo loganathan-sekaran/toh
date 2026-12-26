@@ -769,6 +769,18 @@ def bus():
         cylinder(material("hub", GREY, 0.3), 0.15, 0.28, (x, -0.42, 0.32), rotation=(math.pi / 2, 0, 0), bevel=0.02)
 
 
+def car():
+    body = material("body", BLUE, 0.3)
+    box(body, (2.6, 1.1, 0.62), (0, 0, 0.62), bevel=0.2)
+    box(body, (1.45, 0.98, 0.62), (0.05, 0, 1.12), bevel=0.22)
+    for x in (-0.3, 0.38):
+        box(material("window", "#bfe6f2", 0.2), (0.54, 0.05, 0.36), (x, -0.49, 1.13), bevel=0.05)
+    ball(material("lamp", YELLOW, 0.2), 0.12, (-1.27, -0.36, 0.68), squash=(0.5, 1, 1))
+    for x in (-0.78, 0.8):
+        cylinder(material("tyre", DARK, 0.6), 0.34, 0.28, (x, -0.45, 0.34), rotation=(math.pi / 2, 0, 0), bevel=0.06)
+        cylinder(material("hub", GREY, 0.3), 0.16, 0.31, (x, -0.45, 0.34), rotation=(math.pi / 2, 0, 0), bevel=0.02)
+
+
 def crown():
     gold = material("gold", "#ffc93c", 0.2)
     slab(gold, (0, 0, 0.9), [(-1.0, -0.5), (-1.15, 0.7), (-0.5, 0.1), (0, 0.95), (0.5, 0.1), (1.15, 0.7), (1.0, -0.5)], 0.3, 0.04)
@@ -819,7 +831,7 @@ def valley():
 MODELS = {f.__name__: f for f in (child, writer, cat, cat_grey, cat_black, dog, dog_white, laptop, rules, knob, machine, speaker, target, dart, exam, gamepad, safe, check, cross, question,
                                   bulb, gold_star, flag, round_again, glass, cards, stairs, shades, disc, house, coin, notebook, boat, wolf, goat, horse, cabbage, hay, scales, shelf, book, library, key, padlock, eye, pie, apple, strawberry,
                                   forger, detective, doctor, nurse, shopper, scissors, globe, city, calculator, wrench, stop, hourglass, marble, funnel, phone, envelope, ruler, shop, bag, pit, server,
-                                  compass, world_map, clock, puzzle, sun, tree, snail, bus, crown, trash, layers, crumbs, valley)}
+                                  compass, world_map, clock, puzzle, sun, tree, snail, bus, car, crown, trash, layers, crumbs, valley)}
 MODELS.update(tower0=pegs(), tower1=pegs(0), tower2=pegs(0, 1), tower3=pegs(0, 1, 2), tower5=pegs(0, 1, 2, 3, 4), gear=cog(False), gear_cracked=cog(True),
               happy=face(YELLOW, 1), sad=face("#6fa8dc", -1), calm=face("#cfd8dc", 0), angry=face(RED, -1, True), iris_big=iris(PURPLE, 0.5), iris_mid=iris(BLUE, 0.4), iris_small=iris(PINK, 0.24))
 MODELS.update(photo_cat=photo(cat), photo_dog=photo(dog), photo_cat_grey=photo(cat_grey), photo_dog_white=photo(dog_white))

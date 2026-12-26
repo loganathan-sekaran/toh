@@ -10,6 +10,7 @@ export const MODELS = {
   cabbage: [require('./assets/models/cabbage.png'), 1.238],
   calculator: [require('./assets/models/calculator.png'), 0.719],
   calm: [require('./assets/models/calm.png'), 1.000],
+  car: [require('./assets/models/car.png'), 1.659],
   cards: [require('./assets/models/cards.png'), 1.659],
   cat: [require('./assets/models/cat.png'), 0.754],
   cat_black: [require('./assets/models/cat_black.png'), 0.754],

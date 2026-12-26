@@ -9,7 +9,7 @@ const { SCENES, scenesFor } = require('../scenes');
 
 const files = (folder) => fs.readdirSync(path.join(__dirname, '../assets', folder)).map((f) => f.replace('.png', ''));
 const KNOWN = { model: [...files('models'), ...files('chess')], loop: [...files('films'), ...files('props')], pico: files('mascot') };
-const DONE = Object.keys(CONCEPTS).filter((key) => !key.includes('@')); // the lessons that have a scene for every sentence: all in the full text
+const DONE = Object.keys(CONCEPTS); // the lessons that have a scene for every sentence: all of them, in every class
 const said = Object.values(CONCEPTS).flat().map((idea) => idea.say);
 
 test('every sentence of a finished lesson has a scene, and every scene has its sentence', () => {
