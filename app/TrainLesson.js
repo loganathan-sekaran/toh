@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Button, Choices, Heading, Segments, Slider, styles } from './ui';
 import { Concepts } from './Concepts';
+import { CONCEPTS } from './concepts';
+import { illustrated } from './scenes';
 import { DesignNotes } from './DesignNotes';
 import { LessonShell } from './Shell';
 import { Mascot } from './Mascot';
@@ -126,7 +128,7 @@ export function TrainLesson({ lesson, c, width, height, bottom, active, onBack, 
     </View>
   );
   const tabs = [
-    { key: 'ideas', label: 'Ideas', quiet: true, fill: true, render: () => (
+    { key: 'ideas', label: 'Ideas', quiet: true, alone: illustrated(CONCEPTS[way.key(lesson.key)]), fill: true, render: () => (
       <Concepts lesson={lesson.key} jump={jump} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(true); }} />
     ) },
     { key: 'watch', label: 'Watch', render: () => way.easy ? <EasyWatch t={t} c={c} state={t.playing ? 'learning' : t.sim.steps === 0 ? 'new' : !t.done ? 'paused' : good ? 'good' : 'bad'} /> : (
