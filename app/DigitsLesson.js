@@ -3,7 +3,8 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, Text, View } from 'react-native';
 import { MODELS } from './core/digits';
 import { BATCH, DEFAULTS, MOVED, SPEEDS, UNSEEN, useDigits } from './useDigits';
-import { Button, Choices, Heading, Slider, percent, styles } from './ui';
+import { Button, Choices, Heading, Segments, Slider, percent, styles } from './ui';
+import { DigitScores } from './Scores';
 import { DesignNotes } from './DesignNotes';
 import { LessonShell } from './Shell';
 import { Concepts } from './Concepts';
@@ -246,6 +247,7 @@ function verdict({ example, taught, settings, notice }) {
 export function DigitsLesson({ c, width, height, bottom, active, onBack, sound, setSound }) {
   const t = useDigits(active), { view } = t;
   const [tab, setTab] = useState('ideas');
+  const [design, setDesign] = useState('settings');
   useEffect(() => { if (tab === 'quiz') t.setPlaying(false); }, [tab]); // no training behind the quiz
   if (!view) return <View style={{ flex: 1 }} />;
   const { example } = view, picture = Math.round(Math.max(96, Math.min(160, width * 0.38, height * 0.2)));
@@ -306,6 +308,7 @@ export function DigitsLesson({ c, width, height, bottom, active, onBack, sound, 
       </>
     ) },
     { key: 'inside', label: 'Inside', render: () => <Inside view={view} c={c} width={width} /> },
+    { key: 'scores', label: 'Scores', render: () => <DigitScores view={view} c={c} width={width} /> },
     { key: 'test', label: 'Test', render: () => (
       <View style={styles.block}>
         <Heading c={c}>Test it yourself</Heading>
@@ -336,15 +339,18 @@ export function DigitsLesson({ c, width, height, bottom, active, onBack, sound, 
       </View>
     ) },
     { key: 'quiz', label: 'Quiz', quiet: true, fill: true, render: () => <Practice lesson="digits" c={c} toIdeas={() => setTab('ideas')} /> },
-    { key: 'why', label: 'Why', render: () => (
-      <DesignNotes notes={DESIGN_NOTES.digits} c={c} subject="the digits lesson" onTry={(change) => { t.start({ ...DEFAULTS, ...change }); setTab('watch'); }} />
-    ) },
-    { key: 'setup', label: 'Setup', render: () => (
+    { key: 'design', label: 'Design', render: () => (
       <>
-        <Settings t={{ ...t, start: (...a) => { t.start(...a); setTab('watch'); } }} c={c} />
-        <Text style={{ color: c.soft, fontSize: 13, lineHeight: 18, paddingHorizontal: 16, marginTop: 24 }}>
-          Digit pictures: Optical Recognition of Handwritten Digits (E. Alpaydin, C. Kaynak), UCI Machine Learning Repository, CC BY 4.0.
-        </Text>
+        <Segments options={{ settings: 'Settings', why: 'Why this design' }} value={design} onChange={setDesign} c={c} />
+        <View style={{ display: design === 'why' ? 'flex' : 'none' }}>
+          <DesignNotes notes={DESIGN_NOTES.digits} c={c} subject="the digits lesson" onTry={(change) => { t.start({ ...DEFAULTS, ...change }); setTab('watch'); }} />
+        </View>
+        <View style={{ display: design === 'settings' ? 'flex' : 'none' }}>
+          <Settings t={{ ...t, start: (...a) => { t.start(...a); setTab('watch'); } }} c={c} />
+          <Text style={{ color: c.soft, fontSize: 13, lineHeight: 18, paddingHorizontal: 16, marginTop: 24 }}>
+            Digit pictures: Optical Recognition of Handwritten Digits (E. Alpaydin, C. Kaynak), UCI Machine Learning Repository, CC BY 4.0.
+          </Text>
+        </View>
       </>
     ) },
   ];

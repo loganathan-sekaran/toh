@@ -6,7 +6,8 @@ import { BOARDS } from './boards';
 import { GAMES } from './games';
 import { MODELS } from './core/models';
 import { DEFAULTS, SPEEDS, useTrainer } from './useTrainer';
-import { Button, Choices, Heading, Slider, percent, styles, useTheme } from './ui';
+import { Button, Choices, Heading, Segments, Slider, percent, styles, useTheme } from './ui';
+import { PuzzleScores } from './Scores';
 import { DigitsLesson } from './DigitsLesson';
 import { Home, LessonShell } from './Shell';
 import { Concepts } from './Concepts';
@@ -37,7 +38,7 @@ const STAGES = { attempt: 'Try', practice: 'Practise', study: 'Study' };
 
 function whatHappened(view) {
   const { last, outcome, size, kind, round, step } = view, game = GAMES[view.game];
-  if (view.ended && view.gaveUp) return `Stopped after ${view.gaveUp.attempts} attempts without getting past ${game.sizeLabel(view.gaveUp.reached)}. Try other settings in Setup.`;
+  if (view.ended && view.gaveUp) return `Stopped after ${view.gaveUp.attempts} attempts without getting past ${game.sizeLabel(view.gaveUp.reached)}. Try other settings in Design.`;
   if (view.ended) return `Finished. ${game.allDone}`;
   if (kind === 'study') {
     return ['Study time. The board shows a position it has practised.', 'Comparing its own choice with what practice showed.',
@@ -437,6 +438,7 @@ function Settings({ t, c }) {
 function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack, sound, setSound }) {
   const t = useTrainer(lesson);
   const [tab, setTab] = useState('ideas');
+  const [design, setDesign] = useState('settings');
   // Nothing runs while it cannot be seen: on another lesson, or behind the quiz.
   useEffect(() => { if (!active || tab === 'quiz') t.setPlaying(false); }, [active, tab]);
   const boardHeight = Math.round(Math.max(150, Math.min(300, height * (tab === 'ideas' ? 0.2 : 0.27))));
@@ -555,6 +557,7 @@ function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack, sound,
         )}
       </>
     ) },
+    { key: 'scores', label: 'Scores', render: () => <PuzzleScores history={t.history} view={view} c={c} game={game} /> },
     { key: 'attempts', label: 'Tries', render: () => (
       <>
         <History history={t.history} c={c} replay={actions.replay} game={game} />
@@ -562,25 +565,31 @@ function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack, sound,
       </>
     ) },
     { key: 'quiz', label: 'Quiz', quiet: true, fill: true, render: () => <Practice lesson={view.game} c={c} toIdeas={() => setTab('ideas')} /> },
-    { key: 'why', label: 'Why', render: () => (
-      <DesignNotes key={view.game} notes={DESIGN_NOTES[view.game]} c={c} subject={game.name === 'Tower of Hanoi' ? 'the Tower of Hanoi learner' : `the ${game.name.toLowerCase()}`}
-        onTry={(change) => actions.start({ ...DEFAULTS, game: view.game, ...change }, t.seed)} />
+    { key: 'design', label: 'Design', render: () => (
+      <>
+        <Segments options={{ settings: 'Settings', why: 'Why this design' }} value={design} onChange={setDesign} c={c} />
+        {/* both stay alive, so sliders you have moved and the step you opened are kept */}
+        <View style={{ display: design === 'settings' ? 'flex' : 'none' }}><Settings t={actions} c={c} /></View>
+        <View style={{ display: design === 'why' ? 'flex' : 'none' }}>
+          <DesignNotes key={view.game} notes={DESIGN_NOTES[view.game]} c={c} subject={game.name === 'Tower of Hanoi' ? 'the Tower of Hanoi learner' : `the ${game.name.toLowerCase()}`}
+            onTry={(change) => actions.start({ ...DEFAULTS, game: view.game, ...change }, t.seed)} />
+        </View>
+      </>
     ) },
-    { key: 'setup', label: 'Setup', render: () => <Settings t={actions} c={c} /> },
   ];
   return <LessonShell c={c} width={width} height={height} bottom={bottom} title={game.name} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
 }
 
-// The optional first class: ideas and a quiz, with nothing to train.
-function BasicsLesson({ c, width, height, bottom, active, onBack, sound, setSound }) {
+// A class: ideas and a quiz, with nothing to train.
+function ClassLesson({ c, width, height, bottom, active, onBack, sound, setSound, lesson, title }) {
   const [tab, setTab] = useState('ideas');
   const tabs = [
     { key: 'ideas', label: 'Ideas', quiet: true, fill: true, render: () => (
-      <Concepts concepts={CONCEPTS.basics} c={c} active={active && tab === 'ideas'} sound={sound} setSound={setSound} onFinish={() => setTab('quiz')} finish="Take the quiz" />
+      <Concepts concepts={CONCEPTS[lesson]} c={c} active={active && tab === 'ideas'} sound={sound} setSound={setSound} onFinish={() => setTab('quiz')} finish="Take the quiz" />
     ) },
-    { key: 'quiz', label: 'Quiz', quiet: true, fill: true, render: () => <Practice lesson="basics" c={c} toIdeas={() => setTab('ideas')} /> },
+    { key: 'quiz', label: 'Quiz', quiet: true, fill: true, render: () => <Practice lesson={lesson} c={c} toIdeas={() => setTab('ideas')} /> },
   ];
-  return <LessonShell c={c} width={width} height={height} bottom={bottom} title="The basics" onBack={onBack} tabs={tabs} tab={tab} setTab={setTab} />;
+  return <LessonShell c={c} width={width} height={height} bottom={bottom} title={title} onBack={onBack} tabs={tabs} tab={tab} setTab={setTab} />;
 }
 
 function Lessons() {
@@ -604,7 +613,8 @@ function Lessons() {
       <View style={{ flex: 1, display: lesson ? 'none' : 'flex' }}><Home c={c} width={width} bottom={insets.bottom} open={open} started={started} /></View>
       {started.map((key) => (
         <View key={key} style={{ flex: 1, display: lesson === key ? 'flex' : 'none' }}>
-          {key === 'basics' ? <BasicsLesson {...shared} active={lesson === key} />
+          {key === 'basics' ? <ClassLesson {...shared} lesson="basics" title="The basics" active={lesson === key} />
+            : key === 'networks' ? <ClassLesson {...shared} lesson="networks" title="Which network when?" active={lesson === key} />
             : key === 'digits' ? <DigitsLesson {...shared} active={lesson === key} /> : <PuzzleLesson {...shared} lesson={key} active={lesson === key} />}
         </View>
       ))}

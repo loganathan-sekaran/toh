@@ -30,7 +30,7 @@ const HANOI = [
     term: 'Exploring',
     say: 'If it only repeated what already works, it might never find something better. So now and then it makes a random move, just to see what happens.',
     picture: { kind: 'flow', boxes: ['best', 'best', 'random', 'best', 'random'], note: 'curiosity' },
-    see: 'Setup: the Curiosity slider.',
+    see: 'Design: the Curiosity slider.',
   },
   {
     term: 'A neural network and its weights',
@@ -66,7 +66,7 @@ const HANOI = [
     term: 'Hyperparameters',
     say: 'Some numbers are chosen by the designer, not learned: how big each correction is, how much to practise, how much memory the network has. They are called hyperparameters, and choosing them well is half the work.',
     picture: { kind: 'bars', labels: ['too small', 'about right', 'too big'], from: [0.5, 0.5, 0.5], to: [0.08, 0.95, 0.4], note: 'measure, then choose' },
-    see: 'Setup to change them, and Why for how each was chosen.',
+    see: 'Design: change them under Settings, and read how each was chosen under Why this design.',
   },
 ];
 
@@ -87,13 +87,13 @@ const RIVER = [
     term: 'When memory is enough',
     say: 'This puzzle has only ten safe positions, and it never grows. A model that simply remembers the best move for each one learns it almost at once.',
     picture: { kind: 'cards', count: 10, note: 'ten positions, all remembered' },
-    see: 'Setup: choose the lookup table and compare the runs.',
+    see: 'Design: choose the lookup table and compare the runs.',
   },
   {
     term: 'Choosing the model',
     say: 'A model that finds rules is worth its extra effort only when the problem is too big to remember, or keeps growing. Match the model to the problem.',
     picture: { kind: 'bars', labels: ['lookup table', 'dense network', 'note reader'], from: [0.5, 0.5, 0.5], to: [0.04, 0.04, 0.4], note: 'attempts needed here (shorter is better)' },
-    see: 'Why, step 2, has the measurements.',
+    see: 'Design: step 2 of Why this design has the measurements.',
   },
 ];
 
@@ -144,25 +144,31 @@ const DIGITS = [
     term: 'Accuracy',
     say: 'Accuracy is the share of answers it gets right. Ninety right out of a hundred is ninety percent. The share it gets wrong is called the error rate. Guessing among ten digits would score about ten percent.',
     picture: { kind: 'bars', labels: ['guessing', 'after a little training', 'after more training'], from: [0.1, 0.1, 0.1], to: [0.1, 0.7, 0.95], note: 'share of answers that are right' },
-    see: 'Watch: "How well it reads" shows the accuracy as it trains.',
+    see: 'Scores: accuracy on training pictures, unseen pictures and moved pictures.',
   },
   {
     term: 'Overfitting',
     say: 'Given only a few pictures, a network can learn them by heart. It then scores perfectly on those, and poorly on new ones. So always judge by pictures that were held back.',
     picture: { kind: 'bars', labels: ['on its 20 pictures', 'on new pictures'], from: [0.1, 0.1], to: [1, 0.63], note: 'memorised, not learned' },
-    see: 'Why, step 6: try twenty pictures.',
+    see: 'Design: step 6 of Why this design lets you try twenty pictures.',
+  },
+  {
+    term: 'Which mistakes it makes',
+    say: 'One number cannot say what goes wrong. A confusion table counts, for every digit, what it was mistaken for. It might show that fours are often read as nines, which tells you what to fix.',
+    picture: { kind: 'bars', labels: ['a 4 read as 4', 'a 4 read as 9', 'a 4 read as 1'], from: [0.33, 0.33, 0.33], to: [0.88, 0.09, 0.03], note: 'where the mistakes go' },
+    see: 'Scores: "Which digits it mixes up".',
   },
   {
     term: 'Something a little different',
     say: 'Move a digit by one pixel, and the score falls sharply, unless the training pictures were nudged around too. A model only copes with the kinds of change it has been shown.',
     picture: { kind: 'grid', mode: 'nudge', note: 'the same digit, moved' },
-    see: 'Test: "Move it a pixel". Setup: moved copies.',
+    see: 'Test: "Move it a pixel". Design: moved copies.',
   },
   {
     term: 'Plain memory',
     say: 'The simplest model keeps every picture and answers with the label of the closest match. On this small set it is the most accurate, but it must store and search everything.',
     picture: { kind: 'cards', count: 12, note: 'find the closest stored picture' },
-    see: 'Setup: choose "Nearest example" and compare.',
+    see: 'Design: choose "Nearest example" and compare.',
   },
 ];
 
@@ -224,4 +230,62 @@ const BASICS = [
   },
 ];
 
-module.exports = { CONCEPTS: { basics: BASICS, hanoi: HANOI, river: RIVER, digits: DIGITS } };
+// A class on the kinds of network and when to choose each.
+const NETWORKS = [
+  {
+    term: 'Why there are different networks',
+    say: 'Every network is a chain of simple steps with weights. What differs is how the steps are wired together, and the wiring is chosen to match the shape of the data. Some names describe the wiring. Others, like autoencoder, describe the job a network is trained to do.',
+    picture: { kind: 'flow', boxes: ['numbers', 'pictures', 'sequences', 'choices'], note: 'match the network to the data' },
+    see: 'The lessons on the home screen each use a different kind.',
+  },
+  {
+    term: 'Dense network',
+    say: 'In a dense network every input is connected to every unit. It assumes nothing about how the inputs are laid out, so it suits plain rows of numbers, such as the size and age of a house. It is the usual first thing to try.',
+    picture: { kind: 'flow', boxes: ['inputs', 'units', 'units', 'answer'], note: 'everything connects to everything' },
+    see: 'Tower of Hanoi and Handwritten digits both let you pick a dense network.',
+  },
+  {
+    term: 'Convolutional network',
+    say: 'A convolutional network slides small filters over its input. One filter finds its pattern wherever it appears. Choose it for pictures, and for anything laid out on a grid where nearby points belong together.',
+    picture: { kind: 'grid', mode: 'window', note: 'small filters, used everywhere' },
+    see: 'Handwritten digits, Inside tab.',
+  },
+  {
+    term: 'Recurrent network',
+    say: 'A recurrent network reads its input one piece at a time and carries a memory along. The same weights are used at every step, so the input can be any length. Choose it for sequences: sound, moves in a game, or short pieces of text.',
+    picture: { kind: 'flow', boxes: ['read', 'remember', 'read', 'remember', 'answer'], note: 'one piece at a time, with a memory' },
+    see: 'Tower of Hanoi: the note reader is a small recurrent network.',
+  },
+  {
+    term: 'Attention and transformers',
+    say: 'Attention lets every piece of the input look directly at every other piece, and decide which ones matter. Networks built on it are called transformers. They are the choice for language, and are what large language models are made of.',
+    picture: { kind: 'cards', count: 9, note: 'each piece looks at the others' },
+    see: 'A lesson on attention is planned.',
+  },
+  {
+    term: 'Autoencoder',
+    say: 'An autoencoder squeezes its input into a few numbers and then rebuilds it. It needs no labels. Choose it to compress data, to remove noise, or to spot something unusual, because unusual things rebuild badly.',
+    picture: { kind: 'flow', boxes: ['picture', 'squeeze', 'few numbers', 'rebuild', 'picture'], note: 'squeeze, then rebuild' },
+    see: 'A lesson on autoencoders is planned.',
+  },
+  {
+    term: 'Generative networks',
+    say: 'Some networks make new things. In a generative adversarial network, one network produces fakes and another tries to catch them, and each improves the other. Choose a generative network to create pictures, sound or text.',
+    picture: { kind: 'flow', boxes: ['forger', 'fake', 'detective', 'verdict'], note: 'two networks compete' },
+    see: 'A lesson on this is planned.',
+  },
+  {
+    term: 'When not to use a network',
+    say: 'A network is not always the answer. If the problem is small and fixed, a lookup table can be better. If you have little data, comparing with stored examples can be better. Start simple, and add power only when the simple way fails.',
+    picture: { kind: 'bars', labels: ['lookup table', 'stored examples', 'neural network'], from: [0.3, 0.3, 0.3], to: [0.2, 0.5, 1], note: 'effort to build and train' },
+    see: 'River crossing: the lookup table wins. Handwritten digits: stored examples score highest.',
+  },
+  {
+    term: 'How to choose',
+    say: 'Ask what the data looks like. Rows of numbers: dense. Pictures: convolutional. Sequences: recurrent, or a transformer if there is a lot of data. Then ask what the job is. Spotting the unusual with no labels: an autoencoder. Making new things: a generative network. Then measure, and compare with something simpler.',
+    picture: { kind: 'flow', boxes: ['data shape', 'pick', 'train', 'measure', 'compare'], note: 'choose, then check with measurements' },
+    see: 'The Design tab of each lesson shows this checking being done.',
+  },
+];
+
+module.exports = { CONCEPTS: { basics: BASICS, networks: NETWORKS, hanoi: HANOI, river: RIVER, digits: DIGITS } };

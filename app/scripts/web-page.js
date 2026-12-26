@@ -8,7 +8,11 @@ const page = path.join(dist, 'page');
 const js = path.join(dist, '_expo/static/js/web');
 fs.rmSync(page, { recursive: true, force: true });
 fs.mkdirSync(page, { recursive: true });
-fs.copyFileSync(path.join(js, fs.readdirSync(js).find((f) => f.endsWith('.js'))), path.join(page, 'app.js'));
+// The bundle asks for its pictures at /assets/..., which only works at the top of a site.
+// Copy them beside the page and point the bundle at the copies.
+const bundle = fs.readFileSync(path.join(js, fs.readdirSync(js).find((f) => f.endsWith('.js'))), 'utf8');
+fs.writeFileSync(path.join(page, 'app.js'), bundle.split('"/assets/').join('"assets/'));
+if (fs.existsSync(path.join(dist, 'assets'))) fs.cpSync(path.join(dist, 'assets'), path.join(page, 'assets'), { recursive: true });
 fs.writeFileSync(path.join(page, 'index.html'), `<!DOCTYPE html>
 <html lang="en">
 <head>

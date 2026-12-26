@@ -219,4 +219,20 @@ function accuracy(model, examples) {
   return right / examples.length;
 }
 
-module.exports = { MODELS, Conv, Dense, Nearest, loadDigits, shift, accuracy, best, softmax, seededRandom, SIZE, PIXELS, CLASSES };
+// A fuller report on a set of labelled examples:
+//   accuracy   share answered correctly
+//   loss       the average error: how little belief it gave the right answer (0 is perfect)
+//   confusion  confusion[truth][answer] = how many times a `truth` was read as `answer`
+function evaluate(model, examples) {
+  const confusion = Array.from({ length: CLASSES }, () => new Array(CLASSES).fill(0));
+  let right = 0, loss = 0;
+  for (const { x, label } of examples) {
+    const { p } = model.forward(x), answer = best(p);
+    confusion[label][answer]++;
+    if (answer === label) right++;
+    loss -= Math.log(Math.max(p[label], 1e-9));
+  }
+  return { accuracy: right / examples.length, loss: loss / examples.length, confusion };
+}
+
+module.exports = { MODELS, Conv, Dense, Nearest, loadDigits, shift, accuracy, evaluate, best, softmax, seededRandom, SIZE, PIXELS, CLASSES };

@@ -71,6 +71,20 @@ export function Button({ title, onPress, c, main, disabled, grow }) {
 
 export const Heading = ({ children, c }) => <Text accessibilityRole="header" style={[styles.heading, { color: c.ink }]}>{children}</Text>;
 
+// Two or three choices side by side, one of them on.
+export function Segments({ options, value, onChange, c }) {
+  return (
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 6, marginHorizontal: 16, marginTop: 12 }}>
+      {Object.entries(options).map(([key, label]) => (
+        <Pressable key={key} onPress={() => onChange(key)} role="tab" aria-selected={value === key}
+          style={{ flex: 1, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: value === key ? c.accent : c.panel }}>
+          <Text style={{ color: value === key ? c.onAccent : c.ink, fontSize: 15, fontWeight: '700' }}>{label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 export const percent = (share) => `${Math.floor(share * 1000) / 10}%`;
 
 // A list of choices where one is picked, each with a name and a sentence about it.
