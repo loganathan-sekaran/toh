@@ -10,6 +10,8 @@ import { Button, Choices, Heading, Segments, Slider, percent, styles, useTheme }
 import { PuzzleScores } from './Scores';
 import { DigitsLesson } from './DigitsLesson';
 import { Home, LessonShell } from './Shell';
+import { Settings as AppSettings } from './Settings';
+import { loadStore } from './store';
 import { Concepts } from './Concepts';
 import { Practice } from './Practice';
 import { CONCEPTS } from './concepts';
@@ -435,7 +437,7 @@ function Settings({ t, c }) {
   );
 }
 
-function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack, sound, setSound }) {
+function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack }) {
   const t = useTrainer(lesson);
   const [tab, setTab] = useState('ideas');
   const [design, setDesign] = useState('settings');
@@ -506,7 +508,7 @@ function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack, sound,
     : view.kind === 'practice' ? `Practice move ${view.step} of ${view.steps}.` : `Study step ${view.step} of ${view.steps}.`;
   const tabs = [
     { key: 'ideas', label: 'Ideas', quiet: true, fill: true, render: () => (
-      <Concepts concepts={CONCEPTS[view.game]} c={c} active={active && tab === 'ideas'} sound={sound} setSound={setSound} onFinish={() => { setTab('watch'); t.setPlaying(true); }} />
+      <Concepts concepts={CONCEPTS[view.game]} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(true); }} />
     ) },
     { key: 'watch', label: 'Watch', render: () => (
       <>
@@ -581,11 +583,11 @@ function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack, sound,
 }
 
 // A class: ideas and a quiz, with nothing to train.
-function ClassLesson({ c, width, height, bottom, active, onBack, sound, setSound, lesson, title }) {
+function ClassLesson({ c, width, height, bottom, active, onBack, lesson, title }) {
   const [tab, setTab] = useState('ideas');
   const tabs = [
     { key: 'ideas', label: 'Ideas', quiet: true, fill: true, render: () => (
-      <Concepts concepts={CONCEPTS[lesson]} c={c} active={active && tab === 'ideas'} sound={sound} setSound={setSound} onFinish={() => setTab('quiz')} finish="Take the quiz" />
+      <Concepts concepts={CONCEPTS[lesson]} c={c} active={active && tab === 'ideas'} onFinish={() => setTab('quiz')} finish="Take the quiz" />
     ) },
     { key: 'quiz', label: 'Quiz', quiet: true, fill: true, render: () => <Practice lesson={lesson} c={c} toIdeas={() => setTab('ideas')} /> },
   ];
@@ -597,20 +599,21 @@ function Lessons() {
   const window = useWindowDimensions(), insets = useSafeAreaInsets();
   const width = Math.min(window.width, 720), height = window.height - insets.top;
   const [lesson, setLesson] = useState(null); // null = the home screen
-  const [started, setStarted] = useState([]);
-  const [sound, setSound] = useState(true); // the tutor's voice, for every lesson // lessons opened so far stay alive, so a run is not lost
+  const [started, setStarted] = useState([]); // lessons opened so far stay alive, so a run is not lost
+  const [settings, setSettings] = useState(false); // the Settings screen, opened from the home screen
   const open = (key) => { setStarted((list) => (list.includes(key) ? list : [...list, key])); setLesson(key); };
   // The Android back button returns to the list of lessons.
   useEffect(() => {
     if (Platform.OS !== 'android') return undefined;
-    const press = BackHandler.addEventListener('hardwareBackPress', () => { if (!lesson) return false; setLesson(null); return true; });
+    const press = BackHandler.addEventListener('hardwareBackPress', () => { if (!lesson && !settings) return false; setLesson(null); setSettings(false); return true; });
     return () => press.remove();
-  }, [lesson]);
-  const shared = { c, width, height, bottom: insets.bottom, onBack: () => setLesson(null), sound, setSound };
+  }, [lesson, settings]);
+  const shared = { c, width, height, bottom: insets.bottom, onBack: () => setLesson(null) };
   return (
     <View style={{ flex: 1, backgroundColor: c.page, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }}>
       <StatusBar style={dark ? 'light' : 'dark'} />
-      <View style={{ flex: 1, display: lesson ? 'none' : 'flex' }}><Home c={c} width={width} bottom={insets.bottom} open={open} started={started} /></View>
+      {settings && <AppSettings c={c} width={width} bottom={insets.bottom} onBack={() => setSettings(false)} />}
+      <View style={{ flex: 1, display: lesson || settings ? 'none' : 'flex' }}><Home c={c} width={width} bottom={insets.bottom} open={open} started={started} openSettings={() => setSettings(true)} /></View>
       {started.map((key) => (
         <View key={key} style={{ flex: 1, display: lesson === key ? 'flex' : 'none' }}>
           {key === 'basics' ? <ClassLesson {...shared} lesson="basics" title="The basics" active={lesson === key} />
@@ -623,5 +626,8 @@ function Lessons() {
 }
 
 export default function App() {
-  return <SafeAreaProvider><Lessons /></SafeAreaProvider>;
+  // What was saved is read first, so the app never flashes the wrong theme.
+  const [ready, setReady] = useState(false);
+  useEffect(() => { loadStore().finally(() => setReady(true)); }, []);
+  return <SafeAreaProvider>{ready && <Lessons />}</SafeAreaProvider>;
 }

@@ -2,12 +2,13 @@
 // aloud, and shows the same words as a caption. It plays through by itself and can be
 // paused, stepped, or muted.
 import { useEffect, useRef, useState } from 'react';
-import { Animated, AppState, Easing, Platform, Pressable, ScrollView, Text, View } from 'react-native';
-import * as Speech from 'expo-speech';
+import { Animated, AppState, Easing, Pressable, ScrollView, Text, View } from 'react-native';
+import { canSpeak, hush, say } from './narrator';
+import { RATES } from './core/voices';
+import { useStored } from './store';
 import { Button } from './ui';
 
 const ORANGE = '#ef8a2b';
-const canSpeak = Platform.OS !== 'web' || (typeof window !== 'undefined' && 'speechSynthesis' in window);
 
 // One clock for every picture: runs from 0 to 1 and starts again.
 function useClock(running, ms = 4200) {
@@ -101,8 +102,9 @@ const PICTURES = { flow: Flow, bars: Bars, grid: Grid, cards: Cards };
 
 // `mode` is how the walkthrough is running: 'tour' reads each idea and moves on by itself,
 // 'step' reads the idea on screen and waits, 'paused' is silent.
-export function Concepts({ concepts, c, active, sound, setSound, onFinish, finish = 'Start' }) {
+export function Concepts({ concepts, c, active, onFinish, finish = 'Start' }) {
   const [at, setAt] = useState(0);
+  const [{ sound, voice, rate }, change] = useStored('settings');
   const [mode, setMode] = useState('tour');
   const [foreground, setForeground] = useState(true);
   const running = active && foreground;
@@ -129,16 +131,16 @@ export function Concepts({ concepts, c, active, sound, setSound, onFinish, finis
       if (mode === 'tour' && !last) timer = setTimeout(() => setAt((i) => i + 1), 700);
     };
     // a title that ends in a question mark needs no full stop after it
-    const text = `${concept.term}${/[?!.]$/.test(concept.term) ? '' : '.'} ${concept.say}`, readingTime = 75 * text.length;
+    const text = `${concept.term}${/[?!.]$/.test(concept.term) ? '' : '.'} ${concept.say}`, readingTime = 75 * text.length * RATES.normal / (sound ? RATES[rate] || RATES.normal : RATES.normal);
     if (sound && canSpeak) {
       // Some devices have a speech engine but no voice installed, and never say they are
       // done. So a timer stands by, and waits much longer once speech is heard to start.
       const wait = (ms) => { clearTimeout(timer); timer = setTimeout(next, ms); };
-      try { Speech.speak(text, { rate: 0.95, onStart: () => { if (!over) wait(3 * readingTime + 8000); }, onDone: next }); } catch (e) { /* no voice here */ }
+      say(text, { voice, rate }, { onStart: () => { if (!over) wait(3 * readingTime + 8000); }, onDone: next });
       wait(readingTime + 4000);
     } else timer = setTimeout(next, readingTime);
-    return () => { over = true; clearTimeout(timer); if (canSpeak) { try { Speech.stop(); } catch (e) { /* no voice here */ } } };
-  }, [at, running, sound, mode]);
+    return () => { over = true; clearTimeout(timer); hush(); };
+  }, [at, running, sound, mode, voice, rate]);
 
   const go = (step) => { setMode('step'); setAt((i) => Math.max(0, Math.min(concepts.length - 1, i + step))); };
   return (
@@ -146,7 +148,7 @@ export function Concepts({ concepts, c, active, sound, setSound, onFinish, finis
       <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text style={{ color: c.soft, fontSize: 14, fontWeight: '700' }}>Idea {at + 1} of {concepts.length}</Text>
-          <Pressable onPress={() => setSound(!sound)} disabled={!canSpeak} role="switch" aria-checked={sound && canSpeak} accessibilityLabel="Voice"
+          <Pressable onPress={() => change({ sound: !sound })} disabled={!canSpeak} role="switch" aria-checked={sound && canSpeak} accessibilityLabel="Voice"
             style={{ minHeight: 44, paddingHorizontal: 12, borderRadius: 22, justifyContent: 'center', backgroundColor: c.panel }}>
             <Text style={{ color: c.ink, fontSize: 14, fontWeight: '700' }}>{!canSpeak ? 'No voice on this device' : sound ? 'Voice on' : 'Voice off'}</Text>
           </Pressable>

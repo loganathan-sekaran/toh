@@ -244,7 +244,7 @@ function verdict({ example, taught, settings, notice }) {
   return says === label ? `${start} ${says}. Correct.` : `${start} ${says}, but this is a ${label}.`;
 }
 
-export function DigitsLesson({ c, width, height, bottom, active, onBack, sound, setSound }) {
+export function DigitsLesson({ c, width, height, bottom, active, onBack }) {
   const t = useDigits(active), { view } = t;
   const [tab, setTab] = useState('ideas');
   const [design, setDesign] = useState('settings');
@@ -290,7 +290,7 @@ export function DigitsLesson({ c, width, height, bottom, active, onBack, sound, 
 
   const tabs = [
     { key: 'ideas', label: 'Ideas', quiet: true, fill: true, render: () => (
-      <Concepts concepts={CONCEPTS.digits} c={c} active={active && tab === 'ideas'} sound={sound} setSound={setSound} onFinish={() => { setTab('watch'); t.setPlaying(true); }} />
+      <Concepts concepts={CONCEPTS.digits} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(true); }} />
     ) },
     { key: 'watch', label: 'Watch', render: () => (
       <>
