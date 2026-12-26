@@ -93,10 +93,21 @@ export function Opening({ width, height, onShown, onDone, onGone, c }) {
     // The tune is written for the letters as they land. His words wait for its last chord.
     const tune = may && soundsOn() ? 900 : 0;
     if (tune) sound('start');
-    // A browser speaks only after the first tap, so there the bubble has to do.
-    const hello = setTimeout(() => { if (settings.sound && Platform.OS !== 'web') say([hello1, hello2].filter(Boolean).join(' '), settings); }, 700 + tune);
-    const timer = setTimeout(leave, (first ? 5200 : may ? 3200 : 1800) + tune);
-    return () => { clearTimeout(timer); clearTimeout(hello); };
+    // The home screen comes when the picture has been seen and he has finished his greeting,
+    // however long the name and however slow the voice. A browser speaks only after the first
+    // tap, so there the bubble has to do.
+    const words = [hello1, hello2].filter(Boolean).join(' '), aloud = settings.sound && Platform.OS !== 'web';
+    let seen = false, said = !aloud, guard = null;
+    const go = () => { if (seen && said) leave(); };
+    const done = (pause) => { if (said) return; clearTimeout(guard); guard = setTimeout(() => { said = true; go(); }, pause); };
+    const hello = setTimeout(() => {
+      if (!aloud) return;
+      // a device without a voice never says that it began or ended, so nothing waits forever
+      guard = setTimeout(() => done(0), 5000);
+      say(words, settings, { onStart: () => { clearTimeout(guard); guard = setTimeout(() => done(0), 4000 + 300 * words.length); }, onDone: () => done(450), onError: () => done(0) });
+    }, 700 + tune);
+    const timer = setTimeout(() => { seen = true; go(); }, (first ? 5200 : may ? 3200 : 1800) + tune);
+    return () => { clearTimeout(timer); clearTimeout(hello); clearTimeout(guard); };
   }, []);
   if (gone) return null;
   const at = (v, from, to = 0) => v.interpolate({ inputRange: [0, 1], outputRange: [from, to] }), big = Math.min(width * 0.62, height * 0.36, 300), full = { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 };
