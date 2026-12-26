@@ -1,6 +1,7 @@
 // Pieces every lesson shares: colours, theme, buttons, sliders and common styles.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, Platform, Pressable, StyleSheet, Text, View, useColorScheme } from 'react-native';
+import { useStored } from './store';
 
 export const LIGHT = {
   page: '#ffffff', ink: '#12282c', soft: '#51666a', line: '#d5dfe0', panel: '#eef4f4',
@@ -12,9 +13,10 @@ export const DARK = {
   board: '#0c4a4e', wood: '#d3ae7e', onBoard: '#ffffff', accent: '#7fd6cf', onAccent: '#06201f',
   best: '#4fc48d', long: '#e8b339', slips: '#ee8a50', circles: '#ee6f6f',
 };
-// On the web the page may be told to be light or dark by its host.
+// The choice made in Settings comes first. Left on automatic, the web page may be
+// told to be light or dark by its host, and otherwise follows the device.
 export function useTheme() {
-  const system = useColorScheme();
+  const system = useColorScheme(), [{ theme }] = useStored('settings');
   const [forced, setForced] = useState(null);
   useEffect(() => {
     if (Platform.OS !== 'web') return undefined;
@@ -25,7 +27,7 @@ export function useTheme() {
     watch.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
     return () => watch.disconnect();
   }, []);
-  const dark = (forced || system) === 'dark';
+  const dark = (theme !== 'auto' ? theme : forced || system) === 'dark';
   return { dark, c: dark ? DARK : LIGHT };
 }
 

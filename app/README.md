@@ -44,8 +44,13 @@ last 60 keep their moves but drop the practice and study details, to save memory
   in the fewest moves, and agreement with practice.
 - `assets/lessons/*.png`, `scripts/make_pictures.py`: the lesson pictures and the Blender
   script that renders them (`Blender -b --factory-startup -P scripts/make_pictures.py -- out`),
-  followed by `python3 scripts/trim_pictures.py out` (needs Pillow) to crop and size them
-  and to make the icon files.
+  followed by `python3 scripts/trim_pictures.py out` (needs Pillow) to crop and size
+  them.
+- `scripts/make_mascots.py`, `scripts/make_app_icon.py`, `Mascot.js`: the mascot, rendered in
+  Blender, made into the app icon (`python3 scripts/make_app_icon.py RENDER_DIR graduate`) and
+  shown inside the app.
+- `Settings.js`, `narrator.js`, `core/voices.js`, `store.js`: theme, the tutor's voice and its
+  speed, and what the app remembers between visits.
 - `ui.js`: buttons, sliders, colours and styles shared by the lessons.
 - `games.js`: everything else the app needs to know about a puzzle (sizes, the words for
   its moves, how to mark it). Add a puzzle here.

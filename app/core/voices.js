@@ -1,0 +1,27 @@
+// Turns the voices a device reports into a short list a person can choose from.
+
+const REGIONS = { US: 'American', GB: 'British', IN: 'Indian', AU: 'Australian', NG: 'Nigerian', IE: 'Irish', ZA: 'South African', CA: 'Canadian', NZ: 'New Zealand', KE: 'Kenyan', SG: 'Singaporean', PH: 'Filipino', TZ: 'Tanzanian', HK: 'Hong Kong' };
+
+// The lessons are in English, so only English voices can read them properly.
+// Phones report codes such as "en-in-x-ena-network" for a name. Those become
+// "Indian English 1". Voices with real names, such as "Samantha", keep them.
+function listVoices(found) {
+  const seen = new Set(), counts = {};
+  return found
+    .filter((v) => v && v.identifier && /^en([-_]|$)/i.test(v.language || '') && !seen.has(v.identifier) && seen.add(v.identifier))
+    .map((v) => {
+      const region = ((v.language.split(/[-_]/)[1] || '')).toUpperCase();
+      return { ...v, accent: REGIONS[region] ? `${REGIONS[region]} English` : 'English', online: v.localService === false || /network/i.test(v.identifier) };
+    })
+    .sort((a, b) => a.accent.localeCompare(b.accent) || a.online - b.online || a.identifier.localeCompare(b.identifier))
+    .map((v) => {
+      const coded = !v.name || v.name === v.identifier || /^en[-_]/i.test(v.name);
+      counts[v.accent] = (counts[v.accent] || 0) + 1;
+      return { id: v.identifier, name: coded ? `${v.accent} ${counts[v.accent]}` : v.name, about: [coded ? null : v.accent, v.online ? 'needs internet' : 'works offline'].filter(Boolean).join(', ') };
+    });
+}
+
+// How fast the tutor speaks, as a multiple of the device's normal speed.
+const RATES = { slower: 0.75, normal: 0.95, faster: 1.2 };
+
+module.exports = { listVoices, RATES };

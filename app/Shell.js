@@ -5,6 +5,7 @@
 // the bottom. A panel scrolls inside itself only if its content is longer than the space.
 import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { Mascot } from './Mascot';
 
 // Keeps a panel alive while it is hidden, so that what you did in it is still there when
 // you come back, without redrawing it while it cannot be seen.
@@ -149,10 +150,18 @@ export const LESSONS = [
 const COMING = ['Decision boundaries', 'Next letter (recurrent network)', 'Squeeze and rebuild (autoencoder)', 'Where to look (attention)', 'Maze',
   'Word meanings as positions', 'Happy or sad?', 'Forger and detective (GAN)'];
 
-export function Home({ c, width, bottom, open, started }) {
+export function Home({ c, width, bottom, open, started, openSettings }) {
   return (
     <ScrollView contentContainerStyle={{ width, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: bottom + 24 }}>
-      <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 34, lineHeight: 38, fontWeight: '800', marginTop: 20 }}>AI Tutor</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 20 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Mascot pose="graduate" size={56} />
+          <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 34, lineHeight: 38, fontWeight: '800' }}>AI Tutor</Text>
+        </View>
+        <Pressable onPress={openSettings} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 22, justifyContent: 'center', backgroundColor: c.panel }}>
+          <Text style={{ color: c.ink, fontSize: 15, fontWeight: '700' }}>Settings</Text>
+        </Pressable>
+      </View>
       <Text style={{ color: c.soft, fontSize: 16, lineHeight: 23, marginTop: 6 }}>
         Learn how AI learns. Small models train on this device while you watch every step. Pick a lesson.
       </Text>

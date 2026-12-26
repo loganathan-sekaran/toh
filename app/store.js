@@ -1,0 +1,38 @@
+// What the app remembers between visits: your settings, what you have finished, and what
+// you have made. Each is a named value kept on the device. If the device refuses to store
+// anything, the values still work until the app is closed.
+import { useCallback, useSyncExternalStore } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+const PREFIX = 'ai-tutor:';
+const DEFAULTS = {
+  settings: { theme: 'auto', voice: null, rate: 'normal', sound: true },
+};
+const values = { ...DEFAULTS }, listeners = new Set();
+
+// Read everything once, before the first screen is drawn.
+export async function loadStore() {
+  for (const name of Object.keys(DEFAULTS)) {
+    try {
+      const saved = JSON.parse(await AsyncStorage.getItem(PREFIX + name));
+      if (saved && typeof saved === 'object') values[name] = Array.isArray(DEFAULTS[name]) ? saved : { ...DEFAULTS[name], ...saved };
+    } catch (e) { /* nothing saved, or storage is not allowed here */ }
+  }
+  listeners.forEach((tell) => tell());
+}
+
+function write(name, value) {
+  values[name] = value;
+  listeners.forEach((tell) => tell());
+  try { AsyncStorage.setItem(PREFIX + name, JSON.stringify(value)).catch(() => {}); } catch (e) { /* kept until the app closes */ }
+}
+
+const subscribe = (tell) => { listeners.add(tell); return () => listeners.delete(tell); };
+
+// A value and a way to change it. `change` takes the fields to replace, or a function from
+// the old value to the new one.
+export function useStored(name) {
+  const value = useSyncExternalStore(subscribe, () => values[name], () => values[name]);
+  const change = useCallback((next) => write(name, typeof next === 'function' ? next(values[name]) : { ...values[name], ...next }), [name]);
+  return [value, change];
+}

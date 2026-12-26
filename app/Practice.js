@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Pressable, ScrollView, Text, View } from 'react-native';
 import { buildRound, hasMore } from './practice';
 import { Button, Heading, styles } from './ui';
+import { Mascot } from './Mascot';
 
 export function Practice({ lesson, c, toIdeas }) {
   const [round, setRound] = useState(() => buildRound(lesson));
@@ -19,6 +20,7 @@ export function Practice({ lesson, c, toIdeas }) {
     const right = round.length - missed.length, ideas = [...new Set(missed.map((question) => question.idea))];
     body = (
       <>
+        <Mascot pose={right === round.length ? 'graduate' : 'book'} size={120} style={{ alignSelf: 'center', marginBottom: 8 }} />
         <Heading c={c}>{right === round.length ? 'All correct' : `${right} of ${round.length} correct`}</Heading>
         <Text style={[styles.body, { color: c.ink }]}>
           {ideas.length > 0 ? `Worth another look in Ideas: ${ideas.join(', ')}.`
