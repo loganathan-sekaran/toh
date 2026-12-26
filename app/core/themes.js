@@ -62,8 +62,11 @@ function palette(seeds, fixed) {
   let { panel } = seeds;
   for (let k = 1; k <= 20 && contrast(end, panel) < 6; k++) panel = mix(seeds.panel, page, k / 20);
   const on = [page, panel], ink = readable(seeds.ink, on, 7), accent = readable(seeds.accent, on), hero = readable(seeds.hero, [WHITE], 5.5), signs = SIGNS[dark ? 'dark' : 'light'];
+  // lines, and the shade behind the sentence being read, which must not swallow the text
+  let line = mix(ink, page, 0.82);
+  for (let share = 0.84; share <= 1 && contrast(ink, line) < 4.6; share += 0.02) line = mix(ink, page, share);
   return {
-    page, panel, ink, soft: readable(mix(ink, page, 0.32), on), line: mix(ink, page, 0.82),
+    page, panel, ink, soft: readable(mix(ink, page, 0.32), on), line,
     board: seeds.board, onBoard: textOn(seeds.board), wood: dark ? '#d3ae7e' : '#e9c79a', accent, onAccent: textOn(accent),
     ...Object.fromEntries(Object.entries(signs).map(([k, v]) => [k, readable(v, on, 3)])),
     // the start screen and the welcome, a card in the same colour, points, and what should catch the eye

@@ -30,3 +30,20 @@ test('after a pause the reading goes on at the start of the word it was in', () 
   assert.equal(wordAt(`${text} `, 999), 0, 'nothing left: from the beginning');
   assert.equal(wordAt(text, -5), 0);
 });
+
+test('the word and the sentence being read are found', () => {
+  const { spotAt } = require('../core/voices');
+  const { CONCEPTS } = require('../concepts');
+  const text = 'It costs 3.5 points. "Really?" Yes, it does!', cut = (r) => r && text.slice(...r);
+  assert.equal(cut(spotAt(text, 3).word), 'costs');
+  assert.equal(cut(spotAt(text, 3).sentence), 'It costs 3.5 points.', 'a point inside a number ends nothing');
+  assert.equal(spotAt(text, 2).word, null, 'between two words');
+  assert.equal(cut(spotAt(text, text.indexOf('Really')).sentence), '"Really?"');
+  assert.equal(cut(spotAt(text, text.indexOf('does')).sentence), 'Yes, it does!');
+  // every place in everything he reads belongs to a sentence, and the sentences leave nothing out
+  for (const ideas of Object.values(CONCEPTS)) for (const { say } of ideas) for (const m of say.matchAll(/\S+/g)) {
+    const { word, sentence } = spotAt(say, m.index);
+    assert.deepEqual(word, [m.index, m.index + m[0].length]);
+    assert.ok(sentence && sentence[0] <= word[0] && sentence[1] >= word[1], say);
+  }
+});

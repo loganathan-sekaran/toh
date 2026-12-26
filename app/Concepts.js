@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Easing, Pressable, ScrollView, Text, View } from 'react-native';
 import { canSpeak, hush, say } from './narrator';
-import { RATES, wordAt } from './core/voices';
+import { RATES, spotAt, wordAt } from './core/voices';
 import { useStored } from './store';
 import { useJourney } from './useJourney';
 import { Button } from './ui';
@@ -157,6 +157,32 @@ const Big = ({ name }) => <Prop name={name} size={170} rounds={6} />;
 
 const PICTURES = { flow: Flow, bars: Bars, grid: Grid, cards: Cards, dots: Dots, words: Words, row: Row, prop: Big };
 
+// The title and the words of an idea. While they are read aloud, the word being said stands out
+// and its sentence is shaded. Only this piece is drawn again for each word. `listen` is given a
+// function that takes the place in the spoken text, and whether the voice named the word itself.
+function Caption({ concept, c, small, easy, listen, prop }) {
+  const [spot, setSpot] = useState(null), { term, say: words } = concept;
+  useEffect(() => { setSpot(null); listen.current = setSpot; return () => { listen.current = null; }; }, [concept]);
+  // the spoken text ends with these words, and the title comes right before them
+  const at = spot ? spot.index - (spot.length - words.length) : -1, inTitle = spot && at < 0 && at >= -(term.length + 2);
+  const { word, sentence } = spot && at >= 0 ? spotAt(words, at) : {}, said = spot && spot.exact ? word : null;
+  const cuts = sentence ? [...new Set([0, sentence[0], ...(said || []), sentence[1], words.length])].sort((a, b) => a - b) : [0, words.length];
+  return (
+    <>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 }}>
+        {prop}
+        <Text accessibilityRole="header" style={{ flex: 1, color: c.ink, fontSize: small ? 25 : 20, lineHeight: small ? 31 : 25, fontWeight: '800' }}><Text style={inTitle ? { backgroundColor: c.pop, color: c.onPop } : null}>{term}</Text></Text>
+      </View>
+      <Text style={{ color: c.ink, fontSize: small ? 22 : easy ? 18 : 16, lineHeight: small ? 31 : easy ? 26 : 23, marginTop: 4 }}>
+        {cuts.slice(0, -1).map((from, i) => {
+          const loud = said && from === said[0], near = sentence && from >= sentence[0] && from < sentence[1];
+          return <Text key={from} style={loud ? { backgroundColor: c.pop, color: c.onPop } : near ? { backgroundColor: c.line } : null}>{words.slice(from, cuts[i + 1])}</Text>;
+        })}
+      </Text>
+    </>
+  );
+}
+
 // `mode` is how the walkthrough is running: 'tour' reads each idea and moves on by itself,
 // 'step' reads the idea on screen and waits, 'paused' is silent.
 export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', jump }) {
@@ -182,7 +208,7 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
 
   // How far the idea has been read: { key, text, index, done }. A pause, a look at another tab or
   // a change of voice goes on from there. Another idea starts at its beginning.
-  const place = useRef(null);
+  const place = useRef(null), caption = useRef(null);
   // Read the current idea aloud, then move on if touring. Without a voice, the caption
   // is given time to be read before moving on.
   useEffect(() => { if (scroller.current) scroller.current.scrollTo({ y: 0, animated: false }); }, [at]);
@@ -194,12 +220,13 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
     // paused in the moment between two ideas: on to the next one
     if (same && old.done && mode === 'tour' && !last) { setAt((i) => i + 1); return undefined; }
     const from = same && !old.done ? wordAt(text, old.index) : 0, rest = text.slice(from), perLetter = 75 * RATES.normal / (sound ? RATES[rate] || RATES.normal : RATES.normal), readingTime = perLetter * rest.length;
-    let timer = null, over = false, heard = null, began = sound && canSpeak ? null : Date.now();
+    const show = (index, exact) => { if (caption.current) caption.current(index === null ? null : { index, exact, length: text.length }); };
+    let timer = null, ticker = null, over = false, heard = null, began = sound && canSpeak ? null : Date.now();
     const next = () => {
       if (over) return;
       over = true;
       place.current = { key, text, index: 0, done: true };
-      clearTimeout(timer);
+      clearTimeout(timer); clearInterval(ticker); show(null);
       if (mode === 'tour' && !last) timer = setTimeout(() => setAt((i) => i + 1), 700);
     };
     if (sound && canSpeak) {
@@ -208,14 +235,16 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
       const wait = (ms) => { clearTimeout(timer); timer = setTimeout(next, ms); };
       say(rest, { voice, rate }, {
         onStart: () => { if (!over) { began = Date.now(); wait(3 * readingTime + 8000); } }, onDone: next,
-        onBoundary: (e) => { if (!over && e && Number.isFinite(e.charIndex)) heard = e.charIndex; },
+        onBoundary: (e) => { if (!over && e && Number.isFinite(e.charIndex)) { heard = e.charIndex; show(from + heard, true); } },
       });
+      // a voice that names no words: the sentence by the time
+      ticker = setInterval(() => { if (!over && heard === null && began && Date.now() - began > 500) show(from + Math.min(rest.length - 1, (Date.now() - began) / perLetter), false); }, 250);
       wait(readingTime + 4000);
     } else timer = setTimeout(next, readingTime);
     return () => {
       // Not every voice says which word it is at. Then the time tells, near enough.
       if (!over) place.current = { key, text, index: from + (heard !== null ? heard : began ? Math.min(rest.length - 1, (Date.now() - began) / perLetter) : 0), done: false };
-      over = true; clearTimeout(timer); hush();
+      over = true; clearTimeout(timer); clearInterval(ticker); hush();
     };
   }, [at, running, sound, mode, voice, rate]);
 
@@ -246,11 +275,7 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
           <Text style={{ color: c.soft, fontSize: 13, marginTop: 6 }}>{concept.picture.note}</Text>
         </View>
         {!!called && (at === 0 || last) && <Text style={{ color: c.accent, fontSize: 15, fontWeight: '700', marginTop: 8 }}>{hi(at === 0 ? 'Let us begin.' : 'The last idea.')}</Text>}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 }}>
-          {(at === 0 || last) && concept.picture.kind !== 'prop' && hasProp(name) && <Prop name={name} size={92} />}
-          <Text accessibilityRole="header" style={{ flex: 1, color: c.ink, fontSize: small ? 25 : 20, lineHeight: small ? 31 : 25, fontWeight: '800' }}>{concept.term}</Text>
-        </View>
-        <Text style={{ color: c.ink, fontSize: small ? 22 : way.easy ? 18 : 16, lineHeight: small ? 31 : way.easy ? 26 : 23, marginTop: 4 }}>{concept.say}</Text>
+        <Caption concept={concept} c={c} small={small} easy={way.easy} listen={caption} prop={(at === 0 || last) && concept.picture.kind !== 'prop' && hasProp(name) ? <Prop name={name} size={92} /> : null} />
         {!!concept.see && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 6 }}>Where to see it: {concept.see}</Text>}
       </ScrollView>
       <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingVertical: 8 }}>
