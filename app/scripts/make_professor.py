@@ -85,7 +85,7 @@ def lift(t):
     return 0.3 * math.sin(math.pi * 0.86 * t ** 0.55)
 
 
-def book(at, turning=None):
+def book(at, turning=None, size=1.0):
     """An open story book with curved pages, print, a picture and a ribbon. `turning` from 0 to 1
     carries one page over from the right to the left."""
     cover, paper = material("cover", "#ff5f4a", 0.3), material("paper", "#fff6e2", 0.7)
@@ -113,7 +113,7 @@ def book(at, turning=None):
         if turning is not None and 0 < turning < 1:
             swing, bend = math.pi * turning, 0.35 * math.sin(math.pi * turning)
             sheet(paper, [[(wide * t * math.cos(swing + bend * (0.5 - t)), y, 0.06 + wide * t * math.sin(swing + bend * (0.5 - t)) * 0.9) for t in steps] for y in (-tall, tall)], thick=0.012)
-    whole.move(Matrix.Translation(at) @ rot(52, "X"))
+    whole.move(Matrix.Translation(at) @ rot(44, "X") @ Matrix.Scale(size, 4))
 
 
 def spanner(at, lean=14):
@@ -124,16 +124,17 @@ def spanner(at, lean=14):
     whole.move(Matrix.Translation(at) @ rot(lean, "Y"))
 
 
-def magnifier(shift):
-    gold, navy = material("rim", "#ffc93c"), material("handle", "#24356b", 0.3)
-    x = 0.37 + shift
-    tube(gold, [(x + 0.52 * math.cos(a), -1.36, 1.81 + 0.52 * math.sin(a)) for a in (k * TAU / 64 for k in range(65))], 0.075)
-    tube(navy, [(x + 0.41, -1.36, 1.4), (1.3 + shift * 0.6, -0.75, 1.0)], 0.09)
-    near = min((-0.37, 0.37), key=lambda e: abs(e - x))       # the eye behind the glass looks bigger
-    if abs(near - x) < 0.22:
-        big = 0.25 - 0.35 * abs(near - x)
-        ball(material("big eye", "#10262a", 0.1), big, (near + 0.3 * (x - near), -1.12, 1.82), squash=(1, 0.35, 1.2))
-        ball(material("glint", "#ffffff", 0.05, glow=1.5), 0.08, (near + 0.09, -1.24, 1.95))
+def chart(at, t):
+    """A small board with three bars that grow, one after another, and start again."""
+    x, y, z = at
+    with Group() as whole:
+        box(material("frame", "#24356b", 0.3), (1.0, 0.09, 0.84), (0, 0, 0), bevel=0.06)
+        box(material("board", "#ffffff", 0.5), (0.88, 0.04, 0.72), (0, -0.05, 0), bevel=0.04)
+        for k, (shade, full) in enumerate((("#ff8a3d", 0.26), ("#ffc93c", 0.4), ("#35c7bd", 0.56))):
+            grown = min(1, max(0, (t * 1.35 - 0.22 * k) / 0.45)) if t < 0.9 else 1 - (t - 0.9) / 0.1 * 0.9
+            tall = 0.06 + (full - 0.06) * grown
+            box(material("bar", shade, 0.35), (0.18, 0.05, tall), (-0.26 + 0.26 * k, -0.08, -0.3 + tall / 2), bevel=0.02)
+    whole.move(Matrix.Translation(at) @ rot(-7, "Y") @ rot(-14, "Z"))
 
 
 # ------------------------------------------------------------------ the Professor
@@ -201,15 +202,15 @@ def pose(name, t):
             head(blink, mouth="open")
             lean = 4 * s
         elif name == "read":
-            turning = (t - 0.5) / 0.42 if 0.5 < t < 0.92 else None
-            head(0, gaze=(0.07 * math.cos(TAU * 2 * t), -0.05), mouth="half" if int(t * 12) % 3 else "smile")
-            nod = 3
+            turning = (t - 0.45) / 0.5 if 0.45 < t < 0.95 else None
+            head(blink=1.0 if 0.2 < t < 0.27 else 0.0, mouth="open")
+            lean = 2.5 * s
         elif name == "close":
-            head(blink)
-            lean, grow = 3 * s, 1.0 + 0.03 * s
+            head(blink, mouth="open")
+            lean = -3 + 2 * s
         elif name == "look":
-            sweep = -0.37 + 0.37 * math.cos(TAU * t)   # from the right eye to the left and back
-            head(0, gaze=(0.05 * math.cos(TAU * t), 0), mouth="small")
+            head(blink, gaze=(0.045, -0.04))
+            lean = 3 + 1.5 * s
         elif name == "idea":
             head(blink, mouth="open", gaze=(0, 0.03))
             rise = 0.05 * max(0, s)
@@ -265,12 +266,15 @@ def pose(name, t):
         arm(1, (1.42 + 0.2 * s, -0.3, 1.42 - 0.05 * abs(s)), elbow=(1.12, -0.1, 0.5))
         arm(-1, REST)
     elif name == "read":
-        book((0, -1.2, 0.5), turning)
+        book((0, -1.2, 0.12), turning, size=0.8)
         for side in (-1, 1):
-            arm(side, (side * 1.27, -1.05, 0.32), elbow=(side * 1.05, -0.3, 0.1))
+            arm(side, (side * 1.04, -1.08, 0.02), elbow=(side * 1.0, -0.4, 0.0))
     elif name == "look":
-        arm(1, (1.3 + sweep * 0.6, -0.7, 1.0))
-        magnifier(sweep)
+        chart((1.12, -1.0, 0.98), t)
+        arm(1, (1.12, -0.86, 0.42), elbow=(1.0, -0.3, 0.25))
+        arm(-1, REST)
+    elif name == "close":
+        arm(1, (1.42 + 0.05 * s, -0.55, 0.95 + 0.1 * c), elbow=(1.05, -0.2, 0.3))
         arm(-1, REST)
     elif name == "idea":
         for side in (-1, 1):
@@ -298,7 +302,7 @@ def pose(name, t):
 
 # name: (the moment that makes the best still, height the camera looks at, lens)
 POSES = {
-    "point": (0.0, 1.45, 60), "wave": (0.25, 1.45, 60), "read": (0.0, 1.2, 60), "close": (0.0, 1.62, 92), "look": (0.0, 1.45, 60),
+    "point": (0.0, 1.45, 60), "wave": (0.25, 1.45, 60), "read": (0.0, 1.25, 60), "close": (0.0, 1.45, 60), "look": (0.6, 1.45, 60),
     "idea": (0.5, 1.75, 52), "build": (0.0, 1.6, 58), "cap": (0.0, 1.75, 50), "think": (0.9, 1.6, 58), "oops": (0.25, 1.45, 60),
 }
 

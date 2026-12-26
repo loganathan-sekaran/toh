@@ -325,14 +325,25 @@ function shuffled(list, random) {
 }
 
 // A fresh round: `count` questions in a new order, each with its choices in a new order.
+// Each question says where it comes `from`, so that a missed one can be asked again.
+function ask(from, random) {
+  const item = PRACTICE[from.lesson][from.index], question = typeof item === 'function' ? item(random) : item;
+  return { ...question, from, options: shuffled(question.options, random) };
+}
+const everyOf = (lesson) => PRACTICE[lesson].map((_, index) => ({ lesson, index }));
 function buildRound(lesson, random = Math.random, count = 6) {
-  return shuffled(PRACTICE[lesson], random).slice(0, count).map((item) => {
-    const question = typeof item === 'function' ? item(random) : item;
-    return { ...question, options: shuffled(question.options, random) };
-  });
+  return shuffled(everyOf(lesson), random).slice(0, count).map((from) => ask(from, random));
+}
+
+// The daily mix: up to four questions that were missed before, filled up with others from the
+// lessons that were already practised.
+function buildMix(missed, lessons, random = Math.random, count = 6) {
+  const valid = missed.filter((m) => PRACTICE[m.lesson] && PRACTICE[m.lesson][m.index]), again = shuffled(valid, random).slice(0, 4);
+  const others = shuffled(lessons.filter((l) => PRACTICE[l]).flatMap(everyOf), random).filter((o) => !again.some((a) => a.lesson === o.lesson && a.index === o.index));
+  return shuffled([...again, ...others.slice(0, count - again.length)], random).map((from) => ({ ...ask(from, random), again: again.includes(from) }));
 }
 
 // Whether a new round of this lesson can bring questions the last one did not have.
 const hasMore = (lesson, count = 6) => PRACTICE[lesson].length > count;
 
-module.exports = { PRACTICE, buildRound, shuffled, hasMore };
+module.exports = { PRACTICE, buildRound, buildMix, shuffled, hasMore };

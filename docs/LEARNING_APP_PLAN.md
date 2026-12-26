@@ -43,7 +43,10 @@ drawings, sentences or maze) and is led step by step to a working model.
 
 The home screen shows the overall progress, the days in a row, the badges and the bookmarks.
 A lesson is half its ideas and half its quiz. A day counts when an idea walk, a quiz or a
-training is finished. The daily reminder is off until the learner turns it on, skips days that
+training is finished, and one missed day in seven is forgiven. Points stand for effort, never for
+ability, and nothing pays twice on one day, so repeating an easy quiz brings nothing. The daily
+mix brings back what was missed. There are no leagues against others: they need accounts, and
+they draw attention away from learning. The daily reminder is off until the learner turns it on, skips days that
 already had some learning, and ends by itself after two weeks away.
 
 ## Seeing inside the model

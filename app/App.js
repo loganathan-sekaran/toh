@@ -2,6 +2,7 @@ import { memo, useEffect, useRef, useState } from 'react';
 import { BackHandler, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import * as SplashScreen from 'expo-splash-screen';
 import { BOARDS } from './boards';
 import { GAMES } from './games';
 import { MODELS } from './core/models';
@@ -17,15 +18,22 @@ import { BY_KEY } from './lessons';
 import { Settings as AppSettings } from './Settings';
 import { loadStore } from './store';
 import { useJourney } from './useJourney';
+import { POINTS } from './core/journey';
 import { Progress } from './Progress';
 import { Celebrate } from './Celebrate';
 import { Concepts } from './Concepts';
-import { Mascot, OnScreen } from './Mascot';
+import { Mascot, askCalm } from './Mascot';
+import { Opening, Page } from './Motion';
+import { DailyMix } from './DailyMix';
 import { Practice } from './Practice';
 import { CONCEPTS } from './concepts';
 import { DesignNotes } from './DesignNotes';
 import { DESIGN_NOTES } from './design-notes';
 import VALUES from './setting-values';
+
+// The still picture shown by the phone while the app loads stays until the opening is drawn.
+SplashScreen.preventAutoHideAsync().catch(() => {});
+const hideSplash = () => { SplashScreen.hideAsync().catch(() => {}); };
 
 const OUTCOMES = {
   best: 'Solved in the fewest moves', long: 'Solved, but took extra moves',
@@ -449,7 +457,7 @@ function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack, jump }
   const t = useTrainer(lesson), { learned } = useJourney(), finished = !!t.view && !!t.view.done;
   const [tab, setTab] = useState('ideas');
   useEffect(() => { if (jump) setTab('ideas'); }, [jump]);
-  useEffect(() => { if (finished) learned(); }, [finished]);
+  useEffect(() => { if (finished) learned(POINTS.training, lesson); }, [finished]);
   const [design, setDesign] = useState('settings');
   // Nothing runs while it cannot be seen: on another lesson, or behind the quiz.
   useEffect(() => { if (!active || tab === 'quiz') t.setPlaying(false); }, [active, tab]);
@@ -614,7 +622,8 @@ function Lessons() {
   const width = Math.min(window.width, 720), height = window.height - insets.top;
   const [lesson, setLesson] = useState(null); // null = the home screen
   const [started, setStarted] = useState([]); // lessons opened so far stay alive, so a run is not lost
-  const [screen, setScreen] = useState(null); // 'settings' or 'progress', opened from the home screen
+  const [screen, setScreen] = useState(null); // 'settings', 'progress' or 'mix', opened from the home screen
+  const [entered, setEntered] = useState(false); // the opening has made way for the home screen
   const [jump, setJump] = useState(null); // an idea to go to: { lesson, idea }
   const open = (key, idea) => { setStarted((list) => (list.includes(key) ? list : [...list, key])); setJump(idea === undefined ? null : { lesson: key, idea }); setScreen(null); setLesson(key); };
   // The Android back button returns to the list of lessons.
@@ -626,21 +635,25 @@ function Lessons() {
   const shared = { c, width, height, bottom: insets.bottom, onBack: () => setLesson(null) };
   return (
     <View style={{ flex: 1, backgroundColor: c.page, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }}>
-      <StatusBar style={dark ? 'light' : 'dark'} />
-      {screen === 'settings' && <AppSettings c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} />}
-      {screen === 'progress' && <Progress c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} open={open} openSettings={() => setScreen('settings')} />}
-      <OnScreen.Provider value={!lesson && !screen}><View style={{ flex: 1, display: lesson || screen ? 'none' : 'flex' }}><Home c={c} width={width} bottom={insets.bottom} open={open} started={started} openSettings={() => setScreen('settings')} openProgress={() => setScreen('progress')} /></View></OnScreen.Provider>
-      {started.map((key) => (
-        <OnScreen.Provider key={key} value={lesson === key}>
-        <View style={{ flex: 1, display: lesson === key ? 'flex' : 'none' }}>
-          {key === 'lab' ? <Lab {...shared} active={lesson === key} jump={jump && jump.lesson === key ? jump : null} /> : key === 'basics' ? <ClassLesson {...shared} lesson="basics" title="The basics" active={lesson === key} jump={jump && jump.lesson === key ? jump : null} />
-            : key === 'networks' ? <ClassLesson {...shared} lesson="networks" title="Which network when?" active={lesson === key} jump={jump && jump.lesson === key ? jump : null} />
-            : BY_KEY[key] ? <TrainLesson {...shared} lesson={BY_KEY[key]} active={lesson === key} jump={jump && jump.lesson === key ? jump : null} />
-            : key === 'digits' ? <DigitsLesson {...shared} active={lesson === key} jump={jump && jump.lesson === key ? jump : null} /> : <PuzzleLesson {...shared} lesson={key} active={lesson === key} jump={jump && jump.lesson === key ? jump : null} />}
-        </View>
-        </OnScreen.Provider>
-      ))}
+      <StatusBar style={dark || !entered ? 'light' : 'dark'} />
+      {screen === 'settings' && <Page open><AppSettings c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} /></Page>}
+      {screen === 'progress' && <Page open><Progress c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} open={open} openSettings={() => setScreen('settings')} /></Page>}
+      {screen === 'mix' && <Page open><DailyMix c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} /></Page>}
+      <Page open={!lesson && !screen} from={-1} quiet><Home c={c} width={width} bottom={insets.bottom} open={open} started={started} entered={entered} openSettings={() => setScreen('settings')} openProgress={() => setScreen('progress')} openMix={() => setScreen('mix')} /></Page>
+      {started.map((key) => {
+        const active = lesson === key, given = { ...shared, active, jump: jump && jump.lesson === key ? jump : null };
+        return (
+          <Page key={key} open={active}>
+            {key === 'lab' ? <Lab {...given} />
+              : key === 'basics' ? <ClassLesson {...given} lesson="basics" title="The basics" />
+                : key === 'networks' ? <ClassLesson {...given} lesson="networks" title="Which network when?" />
+                  : BY_KEY[key] ? <TrainLesson {...given} lesson={BY_KEY[key]} />
+                    : key === 'digits' ? <DigitsLesson {...given} /> : <PuzzleLesson {...given} lesson={key} />}
+          </Page>
+        );
+      })}
       <Celebrate c={c} top={insets.top} width={width} onPress={() => { setLesson(null); setScreen('progress'); }} />
+      <Opening width={window.width} height={window.height} onShown={hideSplash} onDone={() => setEntered(true)} />
     </View>
   );
 }
@@ -648,6 +661,6 @@ function Lessons() {
 export default function App() {
   // What was saved is read first, so the app never flashes the wrong theme.
   const [ready, setReady] = useState(false);
-  useEffect(() => { loadStore().finally(() => setReady(true)); }, []);
+  useEffect(() => { Promise.all([loadStore(), askCalm()]).finally(() => setReady(true)); }, []);
   return <SafeAreaProvider>{ready && <Lessons />}</SafeAreaProvider>;
 }

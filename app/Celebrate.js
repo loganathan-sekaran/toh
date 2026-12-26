@@ -10,7 +10,7 @@ import { useStored } from './store';
 import { useJourney } from './useJourney';
 
 export function Celebrate({ c, top, width, onPress }) {
-  const { journey, change, streak } = useJourney(), [progress] = useStored('progress'), [settings] = useStored('settings');
+  const { journey, change, streak, points, today: today_, rank } = useJourney(), [progress] = useStored('progress'), [settings] = useStored('settings');
   const [queue, setQueue] = useState([]), today = dayName(new Date()), learnedToday = !!journey.days[today];
   const say = (m) => setQueue((q) => [...q, m]);
 
@@ -21,6 +21,18 @@ export function Celebrate({ c, top, width, onPress }) {
     if (fresh.length > 2) say({ medal: fresh[fresh.length - 1], title: `${fresh.length} new badges`, text: 'Tap to see them all.' });
     else fresh.forEach((id) => { const b = BADGES.find((x) => x.id === id); say({ medal: id, title: `New badge: ${b.name}`, text: b.how }); });
   }, [journey, progress]);
+  // The goal for today, and a new rank.
+  const reached = points > 0 && today_ >= settings.goal;
+  useEffect(() => {
+    if (!reached || journey.goalDay === today) return;
+    change((j) => ({ ...j, goalDay: today }));
+    say({ title: 'Goal reached', text: `${today_} points today.`, icon: 'badges' });
+  }, [reached, today]);
+  useEffect(() => {
+    if (rank.number <= (journey.rank || 1)) return;
+    change((j) => ({ ...j, rank: rank.number }));
+    say({ title: `New rank: ${rank.name}`, text: `${points} points in all.`, icon: 'badges' });
+  }, [rank.number]);
   // The first learning of a day is worth a word, from the second day in a row on.
   useEffect(() => {
     if (!learnedToday || journey.cheered === today) return;
@@ -53,7 +65,7 @@ export function Celebrate({ c, top, width, onPress }) {
           <Text style={{ color: c.ink, fontSize: 17, lineHeight: 22, fontWeight: '800' }}>{now.title}</Text>
           <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>{now.text}</Text>
         </View>
-        {now.medal ? <Medal id={now.medal} size={60} /> : <Icon name="streak" size={52} />}
+        {now.medal ? <Medal id={now.medal} size={60} /> : <Icon name={now.icon || 'streak'} size={52} />}
       </Pressable>
     </View>
   );

@@ -61,8 +61,10 @@ last 60 keep their moves but drop the practice and study details, to save memory
 - `scripts/make_professor.py`, `scripts/make_app_icon.py`, `Mascot.js`: the Professor in ten
   moving poses, rendered in Blender, made into the app icon and short films (`python3 scripts/make_app_icon.py RENDER_DIR pointer`) and
   shown inside the app. `make_mascots.py` keeps the ideas that led to him.
-- `core/journey.js`, `useJourney.js`: progress, the daily streak, badges, bookmarks and which
-  reminders are due. `Progress.js` is the progress screen, `Celebrate.js` the message for a new
+- `core/journey.js`, `useJourney.js`: progress, the daily streak with its rest days, points,
+  ranks, badges, bookmarks, the questions to ask again and which reminders are due.
+  `DailyMix.js` is the daily quiz from all lessons. `Motion.js` holds the opening when the app
+  starts and the movements between screens. `Progress.js` is the progress screen, `Celebrate.js` the message for a new
   badge, `Medal.js` the pictures of the badges, `reminders.js` the notifications (planned on the
   device, nothing goes over the internet; `reminders.web.js` stands in on the web).
 - `Settings.js`, `narrator.js`, `core/voices.js`, `store.js`: theme, the tutor's voice and its

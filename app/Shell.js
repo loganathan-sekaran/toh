@@ -6,15 +6,16 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Icon, OnScreen } from './Mascot';
+import { Rise } from './Motion';
 
 // Keeps a panel alive while it is hidden, so that what you did in it is still there when
 // you come back, without redrawing it while it cannot be seen.
 function Keep({ visible, fill, render }) {
   const drawn = useRef(null), seen = useContext(OnScreen) && visible;
   if (visible) drawn.current = render();
-  if (fill) return <OnScreen.Provider value={seen}><View style={{ flex: 1, display: visible ? 'flex' : 'none' }}>{drawn.current}</View></OnScreen.Provider>;
+  if (fill) return <OnScreen.Provider value={seen}><View style={{ flex: 1, display: visible ? 'flex' : 'none' }}><Rise when={visible} from={12} style={{ flex: 1 }}>{drawn.current}</Rise></View></OnScreen.Provider>;
   return (
-    <OnScreen.Provider value={seen}><ScrollView style={{ flex: 1, display: visible ? 'flex' : 'none' }} contentContainerStyle={{ paddingBottom: 16 }}>{drawn.current}</ScrollView></OnScreen.Provider>
+    <OnScreen.Provider value={seen}><ScrollView style={{ flex: 1, display: visible ? 'flex' : 'none' }} contentContainerStyle={{ paddingBottom: 16 }}><Rise when={visible} from={12}>{drawn.current}</Rise></ScrollView></OnScreen.Provider>
   );
 }
 

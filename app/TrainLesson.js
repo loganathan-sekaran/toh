@@ -13,6 +13,7 @@ import { PICTURES } from './lessons/pictures';
 import { Practice } from './Practice';
 import { SPEEDS, SPEED_NAMES, useSim } from './useSim';
 import { useJourney } from './useJourney';
+import { POINTS } from './core/journey';
 
 const said = (setting, value) => (setting.options ? setting.options[value].name : setting.show ? setting.show(value) : String(value));
 
@@ -92,7 +93,7 @@ export function TrainLesson({ lesson, c, width, height, bottom, active, onBack, 
   const t = useSim(lesson, active), { learned } = useJourney();
   const [tab, setTab] = useState('ideas');
   useEffect(() => { if (jump) setTab('ideas'); }, [jump]);
-  useEffect(() => { if (t.done) learned(); }, [t.done, t.runId]);
+  useEffect(() => { if (t.done) learned(POINTS.training, lesson.key); }, [t.done, t.runId]);
   const [design, setDesign] = useState('settings');
   useEffect(() => { if (tab === 'quiz') t.setPlaying(false); }, [tab]); // nothing runs behind the quiz
   const { Stage, Watch, Test } = PICTURES[lesson.key];

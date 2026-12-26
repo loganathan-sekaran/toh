@@ -2,8 +2,9 @@
 // when to send a reminder. Plain functions on stored data, so they can be tested.
 //
 //   journey  { days: { '2026-12-26': 2 }, heard: { maze: 4 }, last: { lesson, idea }, marks: [...], earned: { id: day } }
+//   points   in the journey: { '2026-12-26': 85 }, `missed`: questions to see again
 //   progress { maze: { right: 5, of: 6 } }        the best quiz of each lesson
-const EMPTY = { days: {}, heard: {}, last: null, marks: [], earned: {} };
+const EMPTY = { days: {}, heard: {}, last: null, marks: [], earned: {}, points: {}, paid: {}, missed: [] };
 
 // A day is named by the clock on the learner's wall, not by world time.
 const two = (n) => String(n).padStart(2, '0');
@@ -11,22 +12,55 @@ const dayName = (date) => `${date.getFullYear()}-${two(date.getMonth() + 1)}-${t
 // Counted from noon, so that days with 23 or 25 hours do no harm.
 const dayBefore = (date, n = 1) => new Date(date.getFullYear(), date.getMonth(), date.getDate() - n, 12);
 
-// Days in a row up to today. Today may still be empty: the row is not broken until it is over.
-function streak(days, now) {
-  let n = 0, at = days[dayName(now)] ? now : dayBefore(now);
-  while (days[dayName(at)]) { n++; at = dayBefore(at); }
-  return n;
-}
-function longest(days) {
-  let best = 0;
-  for (const name of Object.keys(days)) {
-    const [y, m, d] = name.split('-').map(Number), start = new Date(y, m - 1, d, 12);
-    if (days[dayName(dayBefore(start))]) continue; // counted from the first day of its row
-    let n = 0; while (days[dayName(dayBefore(start, -n))]) n++;
-    best = Math.max(best, n);
+// Days in a row, with a rest day: one missed day in any seven does not end the row, though it
+// does not count either. Walked from the first day forwards, so that what was true yesterday
+// stays true today. Today may still be empty: the row is not lost until the day is over.
+const REST_EVERY = 7;
+function rows(days, now) {
+  const names = Object.keys(days).filter((d) => days[d]).sort();
+  const out = { now: 0, best: 0, rested: new Set() };
+  if (names.length === 0) return out;
+  const [y, m, d] = names[0].split('-').map(Number), today = dayName(now);
+  let n = 0, sinceRest = REST_EVERY, restedYesterday = false;
+  for (let at = new Date(y, m - 1, d, 12), k = 0; dayName(at) <= today && k < 5000; at = dayBefore(at, -1), k++) {
+    const name = dayName(at);
+    sinceRest++;
+    if (days[name]) { n++; restedYesterday = false; } else if (name !== today) {
+      if (n > 0 && !restedYesterday && sinceRest >= REST_EVERY) { out.rested.add(name); restedYesterday = true; sinceRest = 0; } else { n = 0; restedYesterday = false; }
+    }
+    out.best = Math.max(out.best, n);
   }
-  return best;
+  out.now = n;
+  return out;
 }
+const streak = (days, now) => rows(days, now).now;
+const longest = (days, now = new Date(9999, 0, 1)) => { const last = Object.keys(days).sort().pop(); if (!last) return 0; const [y, m, d] = last.split('-').map(Number); return rows(days, new Date(Math.min(+now, +new Date(y, m - 1, d, 12)))).best; };
+
+// ---- Points. They stand for effort, not for how good you are: that is what the quiz results say.
+const POINTS = { idea: 5, right: 10, perfect: 20, training: 15, made: 30 };
+const RANKS = [[0, 'Newcomer'], [100, 'Explorer'], [300, 'Trainer'], [700, 'Builder'], [1500, 'Expert'], [3000, 'Professor']];
+const total = (points) => Object.values(points).reduce((a, b) => a + b, 0);
+// The rank for a number of points, and how far it is to the next one, from 0 to 1.
+function rank(sum) {
+  let k = 0; while (k + 1 < RANKS.length && sum >= RANKS[k + 1][0]) k++;
+  const next = RANKS[k + 1];
+  return { name: RANKS[k][1], number: k + 1, next: next ? next[1] : null, missing: next ? next[0] - sum : 0, share: next ? (sum - RANKS[k][0]) / (next[0] - RANKS[k][0]) : 1 };
+}
+const bestDay = (points) => Math.max(0, ...Object.values(points));
+// Adds points to a day. `once` names something that pays only once a day, such as training
+// the same lesson again and again.
+function award(journey, n, day, once) {
+  if (n === 0 || (once && isPaid(journey, once, day))) return journey;
+  const paid = Object.fromEntries(Object.entries(journey.paid).filter(([, d]) => d === day)); // yesterday's no longer matter
+  return { ...journey, points: { ...journey.points, [day]: (journey.points[day] || 0) + n }, paid: once ? { ...paid, [once]: day } : paid };
+}
+const isPaid = (journey, once, day) => journey.paid[once] === day;
+const askKey = (from) => `${from.lesson}-${from.index}`; // a question pays once a day, so that repeating an easy one brings nothing
+
+// ---- Questions to see again. A wrong answer puts one on the list, a right one takes it off.
+const sameAsk = (a, b) => a.lesson === b.lesson && a.index === b.index;
+const answered = (missed, from, right) => { const rest = missed.filter((m) => !sameAsk(m, from)); return right ? rest : [...rest, { lesson: from.lesson, index: from.index }].slice(-60); };
+
 // The last `count` days, oldest first.
 const lastDays = (days, now, count) => Array.from({ length: count }, (_, i) => { const at = dayBefore(now, count - 1 - i); return { name: dayName(at), date: at, done: !!days[dayName(at)], today: i === count - 1 }; });
 
@@ -93,4 +127,4 @@ const TEXTS = [
 ];
 const clock = (minutes) => `${two(Math.floor(minutes / 60))}:${two(minutes % 60)}`;
 
-module.exports = { EMPTY, BADGES, clock, dayBefore, dayName, deserved, lastDays, longest, passed, reminders, sameMark, share, streak, toggleMark };
+module.exports = { EMPTY, BADGES, POINTS, RANKS, answered, askKey, award, isPaid, bestDay, rank, rows, total, clock, dayBefore, dayName, deserved, lastDays, longest, passed, reminders, sameMark, share, streak, toggleMark };

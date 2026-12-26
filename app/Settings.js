@@ -37,6 +37,12 @@ export function Settings({ c, width, bottom, onBack }) {
         </View>
         <Segments options={{ auto: 'Automatic', light: 'Light', dark: 'Dark' }} value={settings.theme} onChange={(theme) => change({ theme })} c={c} />
         <View style={[styles.block, { marginTop: 10 }]}>
+          <Heading c={c}>Daily goal</Heading>
+          <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>Points a day. A quiz with 5 of 6 right brings 50.</Text>
+        </View>
+        <Segments options={{ 30: 'Easy: 30', 50: 'Usual: 50', 100: 'Keen: 100' }} value={String(settings.goal)} onChange={(v) => change({ goal: Number(v) })} c={c} />
+
+        <View style={[styles.block, { marginTop: 10 }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Icon name="reminder" size={28} /><Heading c={c}>Daily reminder</Heading></View>
           {!canRemind && <Text style={[styles.body, { color: c.soft }]}>A web page cannot remind you while it is closed. The app on your phone can.</Text>}
         </View>

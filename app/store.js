@@ -7,7 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const PREFIX = 'ai-tutor:';
 const DEFAULTS = {
-  settings: { theme: 'auto', voice: null, rate: 'normal', sound: true, calm: false, remind: false, remindAt: 18 * 60 }, // remindAt in minutes after midnight
+  settings: { theme: 'auto', voice: null, rate: 'normal', sound: true, calm: false, goal: 50, remind: false, remindAt: 18 * 60 }, // remindAt in minutes after midnight
   lab: { projects: [] }, // the use cases a learner has made
   journey: { ...EMPTY }, // days, badges, bookmarks: see core/journey.js
   progress: {}, // the best quiz score of each lesson: { lesson: { right, of } }
