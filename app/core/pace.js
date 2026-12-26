@@ -1,0 +1,84 @@
+// Which word is being said now? The device calls out each word, but not always at the right time:
+// when a voice reads something for the second time, some devices have the sound ready at once and
+// call out all its words in a rush, far ahead of the voice. And some never call out any. So each
+// call is checked against the clock. If the calls run ahead they are not believed, and the place is
+// worked out from how long the same words took before, or from the pace of the voice.
+const paces = {}, spans = {}; // milliseconds a letter for each voice and speed, and for each word of a text
+const forget = () => { for (const all of [paces, spans]) for (const key of Object.keys(all)) delete all[key]; };
+const SLACK = 500; // how far ahead a call may be before it counts as early
+
+// Follows one reading of `text` from the letter `from`. `letter` is the usual time for a letter.
+// `voice` names the voice and its speed, which it learns the pace of. Times are in milliseconds.
+function follow({ text, from, letter, voice }) {
+  const key = `${voice}|${text}`, known = spans[key] || {}, pace = () => paces[voice] || letter;
+  const words = [...text.matchAll(/\S+/g)].map((m) => m.index).filter((i) => i >= from), took = [];
+  if (words[0] !== from) words.unshift(from);
+  let began = null, heard = null, early = false, ended = false;
+  const length = (k) => { const end = k + 1 < words.length ? words[k + 1] : text.length; return known[words[k]] || (end - words[k]) * pace(); };
+  return {
+    start(now) { began = now; },
+    get started() { return began !== null; },
+    // The device calls out the word at `index`, counted from `from`.
+    call(index, now) {
+      if (began === null) began = now;
+      if (early) return;
+      const place = from + index, passed = now - began;
+      let due = 0, sure = true;
+      for (let k = 0; k < words.length && words[k] < place; k++) { due += length(k); sure = sure && known[words[k]] !== undefined; }
+      // where the time of every word is known, a call can be judged closely
+      if (due - passed > SLACK + (sure ? 0.1 : 0.38) * due) { early = true; return; }
+      heard = { place, at: now }; took.push([place, now]);
+    },
+    // The place now: { index, exact }. `exact` when the word is certain, and not just the sentence.
+    at(now) {
+      if (began === null) return null;
+      if (heard && !early) return { index: heard.place, exact: true };
+      let left = now - began, exact = early;
+      if (!early && left < 500) return null; // give the first call a moment
+      for (let k = 0; k < words.length; k++) {
+        const time = length(k);
+        exact = exact && known[words[k]] !== undefined;
+        if (left < time) return { index: words[k], exact };
+        left -= time;
+      }
+      return { index: words[words.length - 1], exact: false };
+    },
+    // The reading was stopped, or `done` when it came to its end. What it took is kept.
+    end(now, done) {
+      if (began === null || ended) return;
+      ended = true;
+      const passed = now - began, letters = done ? text.length - from : heard && !early ? heard.place - from : 0;
+      if (letters > 24 && passed > 1200) paces[voice] = Math.min(letter * 2.5, Math.max(letter * 0.5, passed / letters));
+      if (early || took.length < 2) return;
+      if (Object.keys(spans).length > 60) delete spans[Object.keys(spans)[0]];
+      const own = spans[key] = { ...known };
+      for (let k = 0; k + 1 < took.length; k++) if (took[k + 1][0] > took[k][0]) own[took[k][0]] = Math.max(30, took[k + 1][1] - took[k][1]);
+    },
+  };
+}
+
+// The same for a text that is said one sentence at a time, each a piece of its own for the voice. The
+// device says when it begins and ends a piece, so the place can never leave the sentence being said,
+// whatever the calls within it are worth. `stops` are where the sentences begin.
+function followAll({ text, from, stops, letter, voice }) {
+  const starts = stops.filter((i, k) => k === stops.length - 1 || stops[k + 1] > from), pieces = starts.map((start, k) => {
+    const words = text.slice(start, k + 1 < starts.length ? starts[k + 1] : text.length).trimEnd(), skip = Math.max(0, from - start);
+    return { start, says: words.slice(skip), it: follow({ text: words, from: skip, letter, voice }) };
+  });
+  let now = -1;
+  const turn = (k, time) => { if (k > now) { now = k; pieces[k].it.start(time); } };
+  return {
+    says: pieces.map((p) => p.says),
+    start: turn,
+    call(k, index, time) { if (k < now) return; turn(k, time); pieces[k].it.call(index, time); },
+    done(k, time) { if (k === now) pieces[k].it.end(time, true); },
+    at(time) {
+      if (now < 0) return null;
+      const { start, it } = pieces[now], spot = it.at(time);
+      return spot ? { index: start + spot.index, exact: spot.exact } : { index: now ? start : from, exact: false };
+    },
+    stop(time) { if (now >= 0) pieces[now].it.end(time, false); },
+  };
+}
+
+module.exports = { follow, followAll, forget };

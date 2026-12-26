@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, AppState, Easing, PanResponder, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { canSpeak, hush, say } from './narrator';
 import { RATES, spotAt, stopBeside, stopsOf, wordAt } from './core/voices';
+import { followAll } from './core/pace';
 import { sound as playSound } from './sounds';
 import { useStored } from './store';
 import { useJourney } from './useJourney';
@@ -194,7 +195,7 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
   const [at, setAt] = useState(jump ? Math.min(jump.idea, concepts.length - 1) : 0), trip = useJourney();
   const [{ sound, voice, rate }, change] = useStored('settings');
   const [mode, setMode] = useState('tour');
-  // Asked for with the player: { by } a sentence back (-1) or on (1), or { to } a sentence of the idea.
+  // Asked for with the player: { by } a sentence back (-1) or on (1), or { to } a sentence of the idea (-1 is its last).
   const wish = useRef(null), [asked, ask] = useState(0), bar = useRef(null);
   const [foreground, setForeground] = useState(true);
   const running = active && foreground;
@@ -226,9 +227,11 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
     let old = place.current, same = old && old.key === key && old.text === text;
     wish.current = null;
     if (want) {
-      const stops = stopsOf(text, concept.say), to = want.by ? stopBeside(stops, !same ? 0 : old.done ? text.length : old.index, want.by) : stops[want.to];
+      const stops = stopsOf(text, concept.say), to = want.by ? stopBeside(stops, !same ? 0 : old.done ? text.length : old.index, want.by) : want.to < 0 ? stops[stops.length - 1] : stops[want.to];
+      // before the first sentence comes the last one of the page before
+      if (to === -1 && at > 0) { wish.current = { to: -1 }; setAt((i) => i - 1); return undefined; }
       if (to === null && !last) { setAt((i) => i + 1); return undefined; }
-      old = place.current = { key, text, index: to === null ? text.length : to, done: to === null }; same = true;
+      old = place.current = { key, text, index: to === null ? text.length : Math.max(0, to), done: to === null }; same = true;
     }
     if (mode === 'paused' && !want) return undefined;
     // paused in the moment between two ideas: on to the next one
@@ -239,7 +242,14 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
       // the stage keeps the last picture when the idea has been read
       if (stage.current) stage.current(index === null ? concept.say.length : index - (text.length - concept.say.length));
     };
-    let timer = null, ticker = null, over = false, heard = null, began = sound && canSpeak ? null : Date.now();
+    let timer = null, ticker = null, over = false, shown = '';
+    // Where he is in the text. He says it sentence by sentence, so that the marks and the scene change
+    // when a sentence really begins. Within a sentence, the calls of the device are checked against the clock: see core/pace.js.
+    const reading = followAll({ text, from, stops: stopsOf(text, concept.say), letter: perLetter, voice: sound && canSpeak ? `${voice}|${rate}` : 'silent' });
+    const look = () => {
+      const spot = over ? null : reading.at(Date.now()), now = spot && `${spot.index}${spot.exact}`;
+      if (spot && now !== shown) { shown = now; show(spot.index, spot.exact); }
+    };
     // paused: the sentence is marked, and he waits there
     if (mode === 'paused') { show(old.done ? null : from, false); return undefined; }
     const next = () => {
@@ -249,25 +259,30 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
       clearTimeout(timer); clearInterval(ticker); show(null);
       if (mode === 'tour' && !last) timer = setTimeout(() => setAt((i) => i + 1), 700); else setMode('paused');
     };
+    if (want || from > 0) show(from, false); // the marks go there at once, and wait for the voice
+    ticker = setInterval(look, 120);
     if (sound && canSpeak) {
       // Some devices have a speech engine but no voice installed, and never say they are
       // done. So a timer stands by, and waits much longer once speech is heard to start.
       const wait = (ms) => { clearTimeout(timer); timer = setTimeout(next, ms); };
-      say(rest, { voice, rate }, {
-        onStart: () => { if (!over) { began = Date.now(); wait(3 * readingTime + 8000); } }, onDone: next,
-        onBoundary: (e) => { if (!over && e && Number.isFinite(e.charIndex)) { heard = e.charIndex; show(from + heard, true); } },
+      say(reading.says, { voice, rate }, {
+        onStart: (k) => { if (!over) { reading.start(k, Date.now()); look(); wait(3 * readingTime + 8000); } },
+        onDone: (k) => { if (!over) { reading.done(k, Date.now()); if (k === reading.says.length - 1) next(); } },
+        onBoundary: (k, e) => { if (!over && e && Number.isFinite(e.charIndex)) { reading.call(k, e.charIndex, Date.now()); look(); } },
       });
-      // a voice that names no words: the sentence by the time
-      ticker = setInterval(() => { if (!over && heard === null && began && Date.now() - began > 500) show(from + Math.min(rest.length - 1, (Date.now() - began) / perLetter), false); }, 250);
       wait(readingTime + 4000);
     } else {
-      // read in silence: the sentence and its scene go by the time
-      ticker = setInterval(() => show(from + Math.min(rest.length - 1, (Date.now() - began) / perLetter), false), 250);
-      timer = setTimeout(next, readingTime);
+      // read in silence: each sentence is given its time
+      let k = 0;
+      const turn = () => { reading.start(k, Date.now()); look(); const time = perLetter * (reading.says[k].length + 1); k++; timer = setTimeout(k < reading.says.length ? turn : next, time); };
+      turn();
     }
     return () => {
-      // Not every voice says which word it is at. Then the time tells, near enough.
-      if (!over) place.current = { key, text, index: from + (heard !== null ? heard : began ? Math.min(rest.length - 1, (Date.now() - began) / perLetter) : 0), done: false };
+      if (!over) {
+        const now = Date.now(), spot = reading.at(now);
+        place.current = { key, text, index: spot ? spot.index : from, done: false };
+        reading.stop(now);
+      }
       over = true; clearTimeout(timer); clearInterval(ticker); hush();
     };
   }, [at, running, sound, mode, voice, rate, asked]);
