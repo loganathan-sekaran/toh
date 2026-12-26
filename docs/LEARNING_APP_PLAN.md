@@ -31,7 +31,7 @@ The path runs from simple to complex. `app/path.js` holds the levels.
 | Start here | The basics (built), Which network when? (built) |
 | 1 First models | One neuron: house prices (built), Decision boundaries and XOR (built), Three kinds of flower (built), Finding groups with k-means (built) |
 | 2 Pictures | Handwritten digits (built), Squeeze and rebuild (autoencoder, built) |
-| 3 Language | Next letter (recurrent network), Word meanings (embeddings), Happy or sad? (text classification), Where to look (attention) |
+| 3 Language | Next letter (recurrent network, built), Word meanings (embeddings, built), Happy or sad? (text classification, built), Where to look (attention, built) |
 | 4 Learning by doing | Maze (Q-learning, built), River crossing (built), Tower of Hanoi (built) |
 | 5 Making new things | Forger and detective (GAN, built) |
 | 6 How chatbots work | Tokens, the next word and temperature, looking things up (RAG), agents |

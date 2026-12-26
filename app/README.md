@@ -39,7 +39,8 @@ last 60 keep their moves but drop the practice and study details, to save memory
   these two files, an entry in `lessons/index.js` and `lessons/pictures.js`, and a card
   picture in `Home.js`. The tests then check it.
 - `core/line.js`, `core/boundary.js`, `core/flowers.js`, `core/clusters.js`, `core/squeeze.js`,
-  `core/maze.js`, `core/gan.js`: the models of those lessons. `core/nn.js` is the small dense network they share.
+  `core/maze.js`, `core/gan.js`, `core/letters.js`, `core/meanings.js`, `core/mood.js`,
+  `core/attention.js`: the models of those lessons. `core/nn.js` is the small dense network they share.
 - `scripts/measure-lessons.js`: re-measures the numbers in those lessons' design notes.
 - `Plot.js`: draws dots, lines and coloured regions.
 - `concepts.js`, `Concepts.js`: the ideas each lesson introduces, and the narrated walk
@@ -55,7 +56,7 @@ last 60 keep their moves but drop the practice and study details, to save memory
   followed by `python3 scripts/trim_pictures.py out` (needs Pillow) to crop and size
   them.
 - `scripts/make_mascots.py`, `scripts/make_app_icon.py`, `Mascot.js`: the mascot, rendered in
-  Blender, made into the app icon (`python3 scripts/make_app_icon.py RENDER_DIR graduate`) and
+  Blender, made into the app icon (`python3 scripts/make_app_icon.py RENDER_DIR closeup`) and
   shown inside the app.
 - `Settings.js`, `narrator.js`, `core/voices.js`, `store.js`: theme, the tutor's voice and its
   speed, and what the app remembers between visits.

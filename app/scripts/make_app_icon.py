@@ -12,12 +12,12 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 SRC = sys.argv[1]
 S = 1024
-OPTIONS = {  # render, top colour, bottom colour, share of the icon the mascot fills
-    "tutor": ("tutor", "#ffd45e", "#ff8a3d", 0.74),
-    "graduate": ("graduate", "#8f7bff", "#4a2fc4", 0.76),
-    "idea": ("idea", "#2b5fd9", "#122a7a", 0.80),
-    "owl": ("owl-graduate", "#7fe8d2", "#128a8f", 0.80),
-    "spark": ("spark", "#3b2a8c", "#150d3d", 0.86),
+OPTIONS = {  # render, top colour, bottom colour, share of the icon the mascot fills, shift down
+    "cap": ("professor-cap", "#9a86ff", "#4a2fc4", 0.82, 0.03),
+    "pointer": ("professor", "#ffd75e", "#ff8a3d", 0.84, 0.03),
+    "idea": ("professor-idea", "#3f78ff", "#142c86", 0.84, 0.03),
+    "closeup": ("professor-face", "#ff9a8b", "#e0457b", 0.98, 0.10),
+    "storyteller": ("professor-book", "#ffe08a", "#f2a71b", 0.80, 0.03),
 }
 WHITE, BLACK, CLEAR = (255, 255, 255, 255), (0, 0, 0, 255), (0, 0, 0, 0)
 
@@ -50,10 +50,10 @@ def background(top, bottom):
     return base
 
 
-def full_icon(name, top, bottom, fill):
+def full_icon(name, top, bottom, fill, shift):
     """Background, shadow, mascot, and a curved shine over the top."""
-    icon, layer = background(top, bottom), centred(mascot(name, round(S * fill)), down=round(S * .03))
-    shadow = ImageChops.offset(layer.getchannel("A"), 0, 26).filter(ImageFilter.GaussianBlur(26)).point(lambda v: round(v * .34))
+    icon, layer = background(top, bottom), centred(mascot(name, round(S * fill)), down=round(S * shift))
+    shadow = layer.transform((S, S), Image.AFFINE, (1, 0, 0, 0, 1, -26)).getchannel("A").filter(ImageFilter.GaussianBlur(26)).point(lambda v: round(v * .34))
     icon.paste(BLACK, (0, 0, S, S), shadow)
     icon.alpha_composite(layer)
     shine = Image.new("L", (S, S), 0)
@@ -63,13 +63,13 @@ def full_icon(name, top, bottom, fill):
     return icon.convert("RGB")
 
 
-name, top, bottom, fill = OPTIONS[sys.argv[2] if len(sys.argv) > 2 else "graduate"]
-icon = full_icon(name, top, bottom, fill)
+name, top, bottom, fill, shift = OPTIONS[sys.argv[2] if len(sys.argv) > 2 else "closeup"]
+icon = full_icon(name, top, bottom, fill, shift)
 icon.quantize(256, dither=Image.Dither.FLOYDSTEINBERG).convert("RGB").save("assets/icon.png", optimize=True)
 icon.resize((48, 48), Image.LANCZOS).save("assets/favicon.png")
 
 # Android draws the icon from layers and may crop to the middle two thirds, so the mascot is smaller.
-front = centred(mascot(name, 580), down=10)
+front = centred(mascot(name, 640 if name == "professor-face" else 580), down=20)
 front.save("assets/android-icon-foreground.png", optimize=True)
 outline = Image.new("RGBA", (S, S), CLEAR)
 outline.paste(WHITE, (0, 0, S, S), front.getchannel("A"))
@@ -77,6 +77,8 @@ outline.save("assets/android-icon-monochrome.png", optimize=True)
 background(top, bottom).convert("RGB").save("assets/android-icon-background.png", optimize=True)
 
 os.makedirs("assets/mascot", exist_ok=True)
-for pose in ("tutor", "graduate", "idea", "book"):
-    centred(mascot(pose, 310), size=320).quantize(128).save(f"assets/mascot/{pose}.png", optimize=True)
+for pose, render in (("tutor", "professor"), ("graduate", "professor-cap"), ("idea", "professor-idea"), ("book", "professor-book")):
+    centred(mascot(render, 310), size=320).quantize(192).save(f"assets/mascot/{pose}.png", optimize=True)
+# He also introduces the first class on the home screen.
+centred(mascot("professor", 270), size=300).quantize(192).save("assets/lessons/basics.png", optimize=True)
 print("icon and mascot files written")

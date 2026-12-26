@@ -1,6 +1,6 @@
 // Pieces every lesson shares: colours, theme, buttons, sliders and common styles.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { PanResponder, Platform, Pressable, StyleSheet, Text, View, useColorScheme } from 'react-native';
+import { PanResponder, Platform, Pressable, StyleSheet, Text, TextInput, View, useColorScheme } from 'react-native';
 import { useStored } from './store';
 
 export const LIGHT = {
@@ -131,3 +131,27 @@ export const styles = StyleSheet.create({
   stage: { borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5 },
   finished: { marginHorizontal: 16, marginTop: 18, padding: 16, borderRadius: 14 },
 });
+
+// One line of text to fill in. `onSubmit` runs when the keyboard's done key is pressed.
+export function Field({ value, onChange, label, placeholder, c, onSubmit, max = 90 }) {
+  return (
+    <TextInput value={value} onChangeText={onChange} accessibilityLabel={label} placeholder={placeholder} placeholderTextColor={c.soft} maxLength={max}
+      autoCapitalize="none" autoCorrect={false} onSubmitEditing={onSubmit} returnKeyType="done"
+      style={{ minHeight: 48, borderWidth: 2, borderColor: c.line, borderRadius: 12, paddingHorizontal: 12, fontSize: 16, color: c.ink, backgroundColor: c.page, marginTop: 8 }} />
+  );
+}
+
+// Named bars from 0 to 1, longest first or in the order given. `marked` stands out.
+export function Chances({ rows, c, marked }) {
+  return (
+    <View style={{ gap: 5, marginTop: 8 }}>
+      {rows.map(([name, share, colour]) => (
+        <View key={name} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text numberOfLines={1} style={{ width: 76, color: c.ink, fontSize: 15, fontWeight: name === marked ? '800' : '500' }}>{name}</Text>
+          <View style={{ flex: 1, height: 14, borderRadius: 7, backgroundColor: c.panel }}><View style={{ height: 14, borderRadius: 7, backgroundColor: colour || (name === marked ? c.best : c.accent), width: `${Math.max(1, Math.min(1, share) * 100)}%` }} /></View>
+          <Text style={{ width: 44, textAlign: 'right', color: c.soft, fontSize: 14 }}>{Math.round(share * 100)}%</Text>
+        </View>
+      ))}
+    </View>
+  );
+}

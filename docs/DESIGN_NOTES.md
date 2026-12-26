@@ -472,6 +472,176 @@ Difference in a pixel after 600 corrections, middle of 10 runs:
 
 **Decision.** 0.01. It learns the most in the time given, and every run succeeded.
 
+## Next letter
+
+### 1. How much of the word must it remember?
+
+The simplest language model counts which letter follows which. It takes no training, so any network has to beat it. Letters it hesitates between in villages it never saw, middle of 6 runs of 300 corrections:
+
+| Setting | Result |
+| --- | --- |
+| Last letter only | 6.2 |
+| Last two letters | 3.8 |
+| **Recurrent network (chosen)** | 2.3 |
+
+**Decision.** The recurrent network. Knowing how the word began is worth the trouble of training.
+
+### 2. How big should the memory be?
+
+Same measure, middle of 6 runs of 300 corrections:
+
+| Setting | Result |
+| --- | --- |
+| 4 numbers | 7.1, worse than counting letters |
+| 8 numbers | 4.1 |
+| 16 numbers | 2.4 |
+| **24 numbers (chosen)** | 2.3 |
+| 32 numbers | 2.2 |
+
+**Decision.** 24. Beyond 16 there is almost nothing to gain, and every number costs time.
+
+### 3. Does it invent, or repeat what it read?
+
+A trained model was asked for 200 words, three times over. About half were villages from its own list. One to four in a hundred were real villages it had never been shown, kept back for the test. The rest, nearly half, were new combinations or slips.
+
+**Decision.** Both. That is worth remembering with any text machine: part of what sounds new is repeated, and nothing in the text tells you which part.
+
+### 4. What if the words have no pattern?
+
+The animal names share few building blocks. After 300 corrections the network hesitates between 5.5 letters on its own animals, and 17.7 on new ones. Counting the last letter does no worse, with 16.0. More training makes new animals more surprising, not less.
+
+**Decision.** The villages are the default, because they have a rule to find. The animals are there to show what happens when there is none.
+
+## Word meanings
+
+### 1. How far should "near" reach?
+
+Measured as the share of each word's three closest words that are of the same kind. Middle of 10 runs of 600 corrections:
+
+| Setting | Result |
+| --- | --- |
+| 1 word away | 71% |
+| 2 words away | 83% |
+| **3 words away (chosen)** | 100% |
+| 4 words away | 100%, but 63% in the worst run |
+
+**Decision.** 3. The direct neighbours are often "the" and "a", which stand beside every kind of word. The telling words, such as "straw" or "wheels", stand further away.
+
+### 2. How much must it read?
+
+Middle of 10 runs of 600 corrections each. The number of corrections is the same, only the number of different sentences changes:
+
+| Setting | Result |
+| --- | --- |
+| 20 sentences | 38% |
+| 50 sentences | 77% |
+| 100 sentences | 85% |
+| **400 sentences (chosen)** | 100% |
+
+**Decision.** 400. Reading the same few sentences again and again does not replace reading more of them.
+
+### 3. How many numbers for each word?
+
+More numbers give the words more room to spread out. Middle of 10 runs, and the worst run:
+
+| Setting | Result |
+| --- | --- |
+| 1 number | 46%, worst 44% |
+| **2 numbers (chosen)** | 100%, worst 77% |
+| 3 numbers | 100%, worst 88% |
+| 8 numbers | 100%, worst 100% |
+
+**Decision.** 2, so that you can see the map. If only the result counted it would be 8, because then the kinds never get in each other's way.
+
+## Happy or sad?
+
+### 1. Are single words enough?
+
+Without any "not", yes: every new sentence is right. With "not" in the training sentences, single words cannot cope, however long they train. Accuracy on new sentences, middle of 10 runs of 300 corrections:
+
+| Setting | Result |
+| --- | --- |
+| Words, no "not" in training | 100% |
+| Words, "not" in one in five | 76% |
+| Words, "not" in half | 45%, no better than a coin |
+| Pairs, "not" in one in five | 89% |
+| Pairs, "not" in half | 95% |
+
+**Decision.** The lesson starts with single words, so that you run into the wall first. Then let it look at pairs.
+
+### 2. Is a perfect score a good sign?
+
+Trained without "not", both models score 100% on new sentences of the same sort. On the 60 sentences with "not" they score 0%. They are not guessing there: they are wrong every time, because "good" makes them sure.
+
+| Setting | Result |
+| --- | --- |
+| Pairs, none in training | 0% |
+| Pairs, in one in five | 55% |
+| Pairs, in half | 100% |
+
+**Decision.** Test on the kind of thing you will meet later, and not only on more of the same.
+
+### 3. Which learning rate?
+
+Words and pairs with some "not", accuracy on new sentences, middle of 10 runs of 300 corrections:
+
+| Setting | Result |
+| --- | --- |
+| 0.01 | 61% |
+| 0.1 | 82% |
+| 0.3 | 85% |
+| **1 (chosen)** | 89% |
+| 3 | 95% |
+
+**Decision.** 1. A larger rate does even better here, because most weights are seldom touched. 1 is slow enough to follow.
+
+## Where to look
+
+### 1. Does choosing help at all?
+
+The rival mixes all items equally. Right answers on the look-up task with 5 people, middle of 10 runs:
+
+| Setting | Result |
+| --- | --- |
+| Everything equally | 40%, thanks to numbers that come up twice |
+| Learned attention, 100 corrections | 99% |
+| **Learned attention, 300 corrections (chosen)** | 100% |
+
+**Decision.** Attention. The rival has all the same facts in front of it. What it lacks is the choice.
+
+### 2. How many numbers does a query need?
+
+Eight names have to be told apart. After 300 corrections, middle of 10 runs:
+
+| Setting | Result |
+| --- | --- |
+| 1 number | 53% |
+| 2 numbers | 94% |
+| **4 numbers (chosen)** | 100% |
+| 8 numbers | 100% |
+
+**Decision.** 4. Two are enough in the end, since names can be arranged in a circle, but it takes longer to get there.
+
+### 3. Which learning rate?
+
+Attention on the right answer after 300 corrections, middle of 10 runs:
+
+| Setting | Result |
+| --- | --- |
+| 0.001 | 42% |
+| 0.003 | 71% |
+| **0.01 (chosen)** | 100% |
+| 0.03 | 100% |
+| 0.1 | 100% |
+
+**Decision.** 0.01. Larger rates work too, but then it is over before you have seen it happen.
+
+### 4. What was left out?
+
+In a real transformer the items also have values, separate from their keys, there are many attentions side by side, called heads, and layers are stacked. Here the value is simply the number an item holds.
+
+**Decision.** One head, one layer, nothing else. Every part you see is needed, and you can watch all of it at once.
+
 ## Maze
 
 ### 1. Why keep a table and not use a network?

@@ -11,6 +11,10 @@ const { Clusters } = require('../core/clusters');
 const { Squeeze } = require('../core/squeeze');
 const { Maze, MAZES } = require('../core/maze');
 const { Gan } = require('../core/gan');
+const { Letters } = require('../core/letters');
+const { Meanings } = require('../core/meanings');
+const { Mood } = require('../core/mood');
+const { Attention } = require('../core/attention');
 
 const run = (sim, steps) => { for (let i = 0; i < steps && !sim.finished; i++) sim.step(); return sim; };
 
@@ -101,4 +105,34 @@ test('maze: every maze can be solved, and a slippery floor makes it careful', ()
 test('forger and detective: the fakes move to where the real dots are, and a huge rate ruins it', () => {
   const start = new Gan({ shape: 'four', rate: 0.003, balance: 3 }, 1), before = start.scores(), after = run(start, 500).scores();
   assert.ok(after.apart < before.apart * 0.6 && after.covered > before.covered + 0.3, JSON.stringify([before, after]));
+});
+
+test('next letter: the network beats counting on villages, and memorises animals', () => {
+  const score = (change, steps = 300) => run(new Letters({ words: 'places', model: 'rnn', memory: 24, rate: 0.01, ...change }, 1), steps).scores();
+  const rnn = score({}).unseen, pairs = score({ model: 'pairs' }).unseen, animals = score({ words: 'animals' });
+  assert.ok(rnn < pairs * 0.6, `${rnn} against ${pairs}`);
+  assert.ok(animals.unseen > animals.training * 1.8);
+  const sim = run(new Letters({ words: 'places', model: 'rnn', memory: 24, rate: 0.01 }, 1), 300);
+  for (let i = 0; i < 50; i++) assert.match(sim.invent(sim.random, 'wh'), /^wh[a-z]*$/);
+  assert.ok(sim.unseen.every((w) => !sim.train.includes(w)));
+});
+
+test('word meanings: kinds of words find each other when there is enough to read', () => {
+  const middle = (change) => [1, 2, 3, 4, 5].map((seed) => run(new Meanings({ size: 2, reach: 3, sentences: 400, rate: 0.03, ...change }, seed), 600).scores().friends).sort((a, b) => a - b)[2];
+  assert.ok(middle({}) > 0.85 && middle({ sentences: 20 }) < 0.6);
+});
+
+test('happy or sad: single words cannot learn "not", pairs can, and only if they are shown it', () => {
+  const score = (change) => run(new Mood({ model: 'words', tricky: 'many', rate: 1, ...change }, 1), 300);
+  assert.ok(score({}).scores().tricky < 0.65);
+  assert.ok(score({ model: 'pairs' }).scores().tricky > 0.85);
+  const never = score({ model: 'pairs', tricky: 'none' });
+  assert.ok(never.scores().unseen > 0.97 && never.scores().tricky < 0.1);
+  assert.ok(never.hard.every((s) => never.train.every((t) => t.text !== s.text)));
+  assert.equal(never.read('').p > 0 && never.read('').words.length, 0); // an empty sentence is no accident
+});
+
+test('attention: it learns where to look, and one number is not enough', () => {
+  const score = (change) => run(new Attention({ task: 'lookup', model: 'learned', length: 5, size: 4, rate: 0.01, ...change }, 1), 300).scores();
+  assert.ok(score({}).sure > 0.9 && score({ task: 'reverse' }).sure > 0.9 && score({ size: 1 }).right < 0.7 && score({ model: 'even' }).right < 0.6);
 });
