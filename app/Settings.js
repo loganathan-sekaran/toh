@@ -7,7 +7,7 @@ import { Prop } from './Prop';
 import { clock } from './core/journey';
 import { allowReminders, canRemind } from './reminders';
 import { useStored } from './store';
-import { nameOf, number } from './classes';
+import { choiceName } from './classes';
 import { Heading, Segments, Slider, styles } from './ui';
 
 const SAMPLE = 'Hello. I am Professor Pico. Let us find out how a machine learns.';
@@ -36,11 +36,11 @@ export function Settings({ c, width, bottom, onBack, openWelcome }) {
       </View>
       <ScrollView contentContainerStyle={{ paddingBottom: bottom + 24 }}>
         <View style={styles.block}>
-          <Heading c={c}>Your class</Heading>
+          <Heading c={c}>Your level</Heading>
           <Pressable onPress={openWelcome} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60, borderRadius: 14, backgroundColor: c.panel, paddingHorizontal: 12, marginTop: 6 }}>
             <Mascot pose="note" size={56} />
             <View style={{ flex: 1 }}>
-              <Text style={{ color: c.ink, fontSize: 17, fontWeight: '800' }}>{number(learner.grade) >= 0 ? nameOf(learner.grade) : 'Not at school'}</Text>
+              <Text style={{ color: c.ink, fontSize: 17, fontWeight: '800' }}>{choiceName(learner)}</Text>
               <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>{learner.test ? `Test: ${learner.test.right} of ${learner.test.of} right. ` : ''}Change it, or take the test again</Text>
             </View>
             <Text style={{ color: c.soft, fontSize: 20 }}>›</Text>

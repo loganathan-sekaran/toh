@@ -4,7 +4,7 @@ import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-na
 import { Icon, Mascot, OnScreen } from './Mascot';
 import { Prop, hasProp } from './Prop';
 import { passed } from './path';
-import { baseOf, gradeOf, nameOf, number } from './classes';
+import { baseOf, gradeOf, choiceName, number } from './classes';
 import { useWay } from './useWay';
 import { useStored } from './store';
 import { CONCEPTS } from './concepts';
@@ -47,7 +47,7 @@ function Card({ lesson, best, going, far = 0, next, skipped, open, c }) {
 }
 
 export function Home({ c, width, bottom, open, started, openSettings, openProgress, openMix, openWelcome, entered }) {
-  const way = useWay(), [more, setMore] = useState(false);
+  const way = useWay(), [learner] = useStored('learner'), [more, setMore] = useState(false);
   const [progress] = useStored('progress'), watchers = useRef(new Set()).current, wait = useRef(null);
   const moved = () => { clearTimeout(wait.current); wait.current = setTimeout(() => watchers.forEach((look) => look()), 90); };
   const { journey, streak, points, today, rank } = useJourney(), [{ goal }] = useStored('settings'), all = overall(way, journey, progress), badges = Object.keys(journey.earned).length;
@@ -73,9 +73,9 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
       <Text style={{ color: c.soft, fontSize: 16, lineHeight: 23, marginTop: 6 }}>
         {way.easy ? 'Find out how machines learn!' : 'Learn how AI learns. Small models train on this device while you watch every step. Follow the path, or open any lesson you like.'}
       </Text>
-      {number(way.grade) >= 0 && (
-        <Pressable onPress={openWelcome} accessibilityRole="button" accessibilityLabel={`${nameOf(way.grade)}. Change the class`} style={{ alignSelf: 'flex-start', minHeight: 44, borderRadius: 22, paddingHorizontal: 16, marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#ffc93c' }}>
-          <Text style={{ color: '#1d1160', fontSize: 16, fontWeight: '800' }}>{nameOf(way.grade)}</Text><Text style={{ color: '#1d1160', fontSize: 14, fontWeight: '600' }}>Change</Text>
+      {!!learner.level && (
+        <Pressable onPress={openWelcome} accessibilityRole="button" accessibilityLabel={`${choiceName(learner)}. Change it`} style={{ alignSelf: 'flex-start', minHeight: 44, borderRadius: 22, paddingHorizontal: 16, marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#ffc93c' }}>
+          <Text style={{ color: '#1d1160', fontSize: 16, fontWeight: '800' }}>{choiceName(learner)}</Text><Text style={{ color: '#1d1160', fontSize: 14, fontWeight: '600' }}>Change</Text>
         </Pressable>
       )}
       <Rise when={entered} delay={60}><Pressable onPress={openProgress} accessibilityRole="button" accessibilityLabel={`Your progress: ${Math.floor(all * 100)} percent, ${done} of ${order.length} lessons done, ${streak} days in a row, ${badges} badges`}

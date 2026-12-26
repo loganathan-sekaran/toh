@@ -631,7 +631,7 @@ function Lessons() {
   const [jump, setJump] = useState(null); // an idea to go to: { lesson, idea }
   // Lessons are kept by class, as `maze@7`, because another class has other words.
   const way = useWay();
-  const asking = screen === 'welcome', known = useRef(learner.grade !== null);
+  const asking = screen === 'welcome', known = useRef(learner.level !== null);
   useEffect(() => { if (!known.current) setScreen('welcome'); }, []); // the first start
   const open = (key, idea) => { setStarted((list) => (list.includes(way.key(key)) ? list : [...list, way.key(key)])); setJump(idea === undefined ? null : { lesson: way.key(key), idea }); setScreen(null); setLesson(key); };
   // The Android back button returns to the list of lessons.
@@ -662,7 +662,7 @@ function Lessons() {
           </Page>
         );
       })}
-      <Celebrate c={c} top={insets.top} width={width} onPress={() => { setLesson(null); setScreen('progress'); }} />
+      {!asking && <Celebrate c={c} top={insets.top} width={width} onPress={() => { setLesson(null); setScreen('progress'); }} />}
       <Opening width={window.width} height={window.height} onShown={hideSplash} onDone={() => setEntered(true)} />
     </View>
   );
