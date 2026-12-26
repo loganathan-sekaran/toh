@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Easing, Pressable, ScrollView, Text, View } from 'react-native';
 import { canSpeak, hush, say } from './narrator';
-import { RATES } from './core/voices';
+import { RATES, wordAt } from './core/voices';
 import { useStored } from './store';
 import { useJourney } from './useJourney';
 import { Button } from './ui';
@@ -180,28 +180,43 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
   useEffect(() => { if (jump) { setAt(Math.min(jump.idea, concepts.length - 1)); setMode('step'); } }, [jump]);
   useEffect(() => { if (running) trip.heard(lesson, at); }, [at, running]);
 
+  // How far the idea has been read: { key, text, index, done }. A pause, a look at another tab or
+  // a change of voice goes on from there. Another idea starts at its beginning.
+  const place = useRef(null);
   // Read the current idea aloud, then move on if touring. Without a voice, the caption
   // is given time to be read before moving on.
+  useEffect(() => { if (scroller.current) scroller.current.scrollTo({ y: 0, animated: false }); }, [at]);
   useEffect(() => {
-    if (scroller.current) scroller.current.scrollTo({ y: 0, animated: false });
     if (!running || mode === 'paused') return undefined;
-    let timer = null, over = false;
+    // a title that ends in a question mark needs no full stop after it
+    const text = spoken(`${called && at === 0 ? `${hi('Let us begin.')} ` : called && last ? `${hi('The last idea.')} ` : ''}${concept.term}${/[?!.]$/.test(concept.term) ? '' : '.'} ${concept.say}`), key = `${lesson}-${at}`;
+    const old = place.current, same = old && old.key === key && old.text === text;
+    // paused in the moment between two ideas: on to the next one
+    if (same && old.done && mode === 'tour' && !last) { setAt((i) => i + 1); return undefined; }
+    const from = same && !old.done ? wordAt(text, old.index) : 0, rest = text.slice(from), perLetter = 75 * RATES.normal / (sound ? RATES[rate] || RATES.normal : RATES.normal), readingTime = perLetter * rest.length;
+    let timer = null, over = false, heard = null, began = sound && canSpeak ? null : Date.now();
     const next = () => {
       if (over) return;
       over = true;
+      place.current = { key, text, index: 0, done: true };
       clearTimeout(timer);
       if (mode === 'tour' && !last) timer = setTimeout(() => setAt((i) => i + 1), 700);
     };
-    // a title that ends in a question mark needs no full stop after it
-    const text = spoken(`${called && at === 0 ? `${hi('Let us begin.')} ` : called && last ? `${hi('The last idea.')} ` : ''}${concept.term}${/[?!.]$/.test(concept.term) ? '' : '.'} ${concept.say}`), readingTime = 75 * text.length * RATES.normal / (sound ? RATES[rate] || RATES.normal : RATES.normal);
     if (sound && canSpeak) {
       // Some devices have a speech engine but no voice installed, and never say they are
       // done. So a timer stands by, and waits much longer once speech is heard to start.
       const wait = (ms) => { clearTimeout(timer); timer = setTimeout(next, ms); };
-      say(text, { voice, rate }, { onStart: () => { if (!over) wait(3 * readingTime + 8000); }, onDone: next });
+      say(rest, { voice, rate }, {
+        onStart: () => { if (!over) { began = Date.now(); wait(3 * readingTime + 8000); } }, onDone: next,
+        onBoundary: (e) => { if (!over && e && Number.isFinite(e.charIndex)) heard = e.charIndex; },
+      });
       wait(readingTime + 4000);
     } else timer = setTimeout(next, readingTime);
-    return () => { over = true; clearTimeout(timer); hush(); };
+    return () => {
+      // Not every voice says which word it is at. Then the time tells, near enough.
+      if (!over) place.current = { key, text, index: from + (heard !== null ? heard : began ? Math.min(rest.length - 1, (Date.now() - began) / perLetter) : 0), done: false };
+      over = true; clearTimeout(timer); hush();
+    };
   }, [at, running, sound, mode, voice, rate]);
 
   const go = (step) => { setMode('step'); setAt((i) => Math.max(0, Math.min(concepts.length - 1, i + step))); };
