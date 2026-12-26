@@ -12,6 +12,8 @@ import { Button } from './ui';
 import { GROUPS } from './Plot';
 import { Icon, Mascot } from './Mascot';
 import { Prop, hasProp } from './Prop';
+import { Stage } from './Stage';
+import { scenesFor } from './scenes';
 import { isSmall, spoken } from './classes';
 import { CONCEPTS } from './concepts';
 import { useName } from './useName';
@@ -195,7 +197,7 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
   const running = active && foreground;
   const clock = useClock(running);
   const scroller = useRef(null);
-  const concept = concepts[at], Picture = PICTURES[concept.picture.kind], last = at === concepts.length - 1;
+  const concept = concepts[at], Picture = PICTURES[concept.picture.kind], last = at === concepts.length - 1, scenes = scenesFor(concept.say);
 
   // Fall silent when the app is put in the background.
   useEffect(() => {
@@ -209,7 +211,7 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
 
   // How far the idea has been read: { key, text, index, done }. A pause, a look at another tab or
   // a change of voice goes on from there. Another idea starts at its beginning.
-  const place = useRef(null), caption = useRef(null);
+  const place = useRef(null), caption = useRef(null), stage = useRef(null);
   // Read the current idea aloud, then move on if touring. Without a voice, the caption
   // is given time to be read before moving on.
   useEffect(() => { if (scroller.current) scroller.current.scrollTo({ y: 0, animated: false }); }, [at]);
@@ -221,7 +223,11 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
     // paused in the moment between two ideas: on to the next one
     if (same && old.done && mode === 'tour' && !last) { setAt((i) => i + 1); return undefined; }
     const from = same && !old.done ? wordAt(text, old.index) : 0, rest = text.slice(from), perLetter = 75 * RATES.normal / (sound ? RATES[rate] || RATES.normal : RATES.normal), readingTime = perLetter * rest.length;
-    const show = (index, exact) => { if (caption.current) caption.current(index === null ? null : { index, exact, length: text.length }); };
+    const show = (index, exact) => {
+      if (caption.current) caption.current(index === null ? null : { index, exact, length: text.length });
+      // the stage keeps the last picture when the idea has been read
+      if (stage.current) stage.current(index === null ? concept.say.length : index - (text.length - concept.say.length));
+    };
     let timer = null, ticker = null, over = false, heard = null, began = sound && canSpeak ? null : Date.now();
     const next = () => {
       if (over) return;
@@ -241,7 +247,11 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
       // a voice that names no words: the sentence by the time
       ticker = setInterval(() => { if (!over && heard === null && began && Date.now() - began > 500) show(from + Math.min(rest.length - 1, (Date.now() - began) / perLetter), false); }, 250);
       wait(readingTime + 4000);
-    } else timer = setTimeout(next, readingTime);
+    } else {
+      // read in silence: the sentence and its scene go by the time
+      ticker = setInterval(() => show(from + Math.min(rest.length - 1, (Date.now() - began) / perLetter), false), 250);
+      timer = setTimeout(next, readingTime);
+    }
     return () => {
       // Not every voice says which word it is at. Then the time tells, near enough.
       if (!over) place.current = { key, text, index: from + (heard !== null ? heard : began ? Math.min(rest.length - 1, (Date.now() - began) / perLetter) : 0), done: false };
@@ -275,12 +285,12 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
             </Pressable>
           </View>
         </View>
-        <View style={{ minHeight: 118, alignItems: 'center', justifyContent: 'center', marginTop: 4 }} accessible accessibilityRole="image" accessibilityLabel={concept.picture.note}>
+        {scenes ? <View style={{ marginTop: 8 }}><Stage words={concept.say} scenes={scenes} c={c} listen={stage} label={concept.picture.note} /></View> : <View style={{ minHeight: 118, alignItems: 'center', justifyContent: 'center', marginTop: 4 }} accessible accessibilityRole="image" accessibilityLabel={concept.picture.note}>
           <Picture {...concept.picture} clock={clock} c={c} />
           <Text style={{ color: c.soft, fontSize: 13, marginTop: 6 }}>{concept.picture.note}</Text>
-        </View>
+        </View>}
         {!!called && (at === 0 || last) && <Text style={{ color: c.accent, fontSize: 15, fontWeight: '700', marginTop: 8 }}>{hi(at === 0 ? 'Let us begin.' : 'The last idea.')}</Text>}
-        <Caption concept={concept} c={c} small={small} easy={way.easy} listen={caption} prop={(at === 0 || last) && concept.picture.kind !== 'prop' && hasProp(name) ? <Prop name={name} size={92} /> : null} />
+        <Caption concept={concept} c={c} small={small} easy={way.easy} listen={caption} prop={!scenes && (at === 0 || last) && concept.picture.kind !== 'prop' && hasProp(name) ? <Prop name={name} size={92} /> : null} />
         {!!concept.see && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 6 }}>Where to see it: {concept.see}</Text>}
       </ScrollView>
       <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingVertical: 8 }}>

@@ -94,3 +94,17 @@ last 60 keep their moves but drop the practice and study details, to save memory
 - `App.js`: the app root and the puzzle lesson.
 
 See `../docs/LEARNING_APP_PLAN.md` for where this is going.
+
+## The stage: a scene for every sentence
+
+While Pico reads an idea, `Stage.js` shows the scene of the sentence he is saying. Things come in and
+change at the word that names them, also after a pause. Scenes are in `scenes/`, one file per lesson,
+each named by its sentence, and written with the short forms in `scenes/kit.js`. An idea keeps its old
+picture until all its sentences have a scene. `test/stage.test.js` checks that every cue is a word of
+its sentence, that the models exist, and that finished lessons have no gaps.
+
+The models are made in Blender:
+
+    /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P scripts/make_models.py -- OUT
+    /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P scripts/make_models.py -- OUT/move --moving
+    python3 scripts/trim_models.py OUT

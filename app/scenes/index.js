@@ -1,0 +1,15 @@
+// Every scene by its sentence. A sentence that is spoken in several lessons or classes has one scene.
+// Lessons are added one by one. Until all sentences of an idea have a scene, it keeps its old picture.
+const { sentencesOf } = require('../core/stage');
+
+const SCENES = { ...require('./basics') };
+const cache = {};
+// The scenes of a text, one for each sentence, or null when one is missing.
+function scenesFor(words) {
+  if (cache[words] === undefined) {
+    const found = sentencesOf(words).map(([from, to]) => SCENES[words.slice(from, to)]);
+    cache[words] = found.every(Boolean) ? found : null;
+  }
+  return cache[words];
+}
+module.exports = { SCENES, scenesFor };
