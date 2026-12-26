@@ -66,7 +66,7 @@ def sheet(mat, rows, thick=0.0):
 
 
 # ------------------------------------------------------------------ things he holds
-def pencil(at, lean=20, long=1.0, thick=0.25):
+def pencil(at, lean=20, long=1.0, thick=0.25, place=None):
     """A chunky pencil standing on `at`, point up, leaning to the right by `lean` degrees."""
     with Group() as whole:
         def ring(mat, r1, r2, tall, z, sides=48):
@@ -77,7 +77,10 @@ def pencil(at, lean=20, long=1.0, thick=0.25):
         ring(material("paint", "#ff9a1f", 0.2), thick, thick, long, 0.0, sides=6)
         ring(material("wood", "#f6d9ae", 0.5), thick * 0.98, 0.075, 0.38, long)
         ring(material("lead", "#24356b", 0.3), 0.075, 0.0, 0.15, long + 0.38)
-    whole.move(Matrix.Translation(at) @ rot(lean, "Y"))
+    if place:
+        place(whole)
+    else:
+        whole.move(Matrix.Translation(at) @ rot(lean, "Y"))
 
 
 def lift(t):
@@ -114,6 +117,55 @@ def book(at, turning=None, size=1.0):
             swing, bend = math.pi * turning, 0.35 * math.sin(math.pi * turning)
             sheet(paper, [[(wide * t * math.cos(swing + bend * (0.5 - t)), y, 0.06 + wide * t * math.sin(swing + bend * (0.5 - t)) * 0.9) for t in steps] for y in (-tall, tall)], thick=0.012)
     whole.move(Matrix.Translation(at) @ rot(44, "X") @ Matrix.Scale(size, 4))
+
+
+# The notepad: four lines of writing and a tick, and the way the pencil takes over them.
+LINES = [(-0.36, 0.34), (-0.36, 0.3), (-0.36, 0.36)]      # where each line begins and ends
+
+
+def writing(t):
+    """How much of each line is written at a moment, the tick, and where the pencil's point is."""
+    done, point = [], None
+    for k, (a, b) in enumerate(LINES):
+        part = min(1, max(0, (t - 0.05 - 0.2 * k) / 0.17))
+        done.append(part)
+        if 0 < part < 1 or (part == 0 and point is None):
+            point = (a + (b - a) * part, 0.22 - 0.2 * k + 0.03 * math.sin(part * 40))
+    tick = min(1, max(0, (t - 0.66) / 0.1))
+    if point is None:
+        point = (0.02, -0.36) if tick < 0.35 else (0.02 + 0.26 * tick, -0.4 + 0.2 * tick)
+    return done, tick, point
+
+
+def notepad(at, t):
+    """A pad with rings at the top, held up so that we can read what he writes. Returns the
+    place of the pencil's point in the scene."""
+    x, y, z = at
+    done, tick, point = writing(t)
+    if t > 0.92:                      # the sheet is turned, and a clean one is underneath
+        done, tick = [0, 0, 0], 0
+    navy, paper = material("back", "#e0457b", 0.35), material("paper", "#fffaf0", 0.7)
+    ink = material("ink", "#24356b", 0.5)
+    with Group() as whole:
+        box(navy, (1.06, 0.08, 1.24), (0, 0.02, 0), bevel=0.05)
+        box(paper, (0.94, 0.05, 1.08), (0, -0.04, -0.04), bevel=0.02)
+        for k in range(6):
+            tube(material("ring", "#aebfc6", 0.2), [(-0.35 + 0.14 * k, 0.05 * math.cos(a) * 1.4 - 0.02, 0.58 + 0.08 * math.sin(a)) for a in (i * TAU / 16 for i in range(17))], 0.016)
+        for k, ((a, b), part) in enumerate(zip(LINES, done)):
+            if part > 0.03:
+                n = max(2, int(24 * part))
+                tube(ink, [(a + (b - a) * part * i / (n - 1), -0.075, 0.22 - 0.2 * k + 0.028 * math.sin(part * i / (n - 1) * 40)) for i in range(n)], 0.024)
+        if tick > 0.05:
+            mark = [(-0.1, -0.34), (0.02, -0.44), (0.28, -0.2)]
+            tube(material("tick", "#1f8a5b", 0.4), [(p, -0.08, q) for p, q in (mark if tick > 0.6 else mark[:2])], 0.045)
+        if t > 0.86:                  # the written sheet flies over the top
+            turn = min(1, (t - 0.86) / 0.14)
+            with Group() as page:
+                box(paper, (0.94, 0.012, 1.08), (0, -0.09, -0.04), bevel=0)
+            page.move(about((0, -0.06, 0.55), rot(-170 * turn, "X")))
+    place = Matrix.Translation(at) @ rot(-10, "Z") @ rot(-16, "X")
+    whole.move(place)
+    return place @ Vector((point[0], -0.09, point[1]))
 
 
 def spanner(at, lean=14):
@@ -211,6 +263,10 @@ def pose(name, t):
         elif name == "look":
             head(blink, gaze=(0.045, -0.04))
             lean = 3 + 1.5 * s
+        elif name == "note":
+            _, _, eye = writing(t)
+            head(1.0 if 0.88 < t < 0.95 else 0.0, gaze=(-0.05 + 0.03 * eye[0], -0.055), mouth="smile")
+            lean, nod = -5, 4
         elif name == "idea":
             head(blink, mouth="open", gaze=(0, 0.03))
             rise = 0.05 * max(0, s)
@@ -279,6 +335,15 @@ def pose(name, t):
     elif name == "idea":
         for side in (-1, 1):
             arm(side, (side * (1.34 + 0.04 * s), -0.3, 1.1 + 0.18 * max(0, s)))
+    elif name == "note":
+        tip = notepad((-0.7, -1.22, 0.36), t)
+        lift = 0.12 if t > 0.84 or t < 0.04 else 0.0       # off the paper while the sheet turns
+        tip = tip + Vector((0.05 * lift, -lift, 0.6 * lift))
+        lean = Vector((0.8, -0.45, 0.42)).normalized()      # from the point towards the rubber
+        pencil((0, 0, 0), lean=0, long=0.72, thick=0.16, place=lambda whole: whole.move(Matrix.Translation(tip) @ Vector((0, 0, -1)).rotation_difference(lean).to_matrix().to_4x4() @ Matrix.Translation((0, 0, -(0.72 + 0.53)))))
+        grip = tip + lean * 0.62
+        arm(1, tuple(grip), elbow=(1.2, -0.7, 0.35))
+        arm(-1, (-1.2, -1.1, 0.12), elbow=(-1.05, -0.4, 0.05))
     elif name == "build":
         turn = 22 * s
         arm(1, (1.32, -0.36, 1.0 + 0.08 * s))
@@ -303,7 +368,7 @@ def pose(name, t):
 # name: (the moment that makes the best still, height the camera looks at, lens)
 POSES = {
     "point": (0.0, 1.45, 60), "wave": (0.25, 1.45, 60), "read": (0.0, 1.25, 60), "close": (0.0, 1.45, 60), "look": (0.6, 1.45, 60),
-    "idea": (0.5, 1.75, 52), "build": (0.0, 1.6, 58), "cap": (0.0, 1.75, 50), "think": (0.9, 1.6, 58), "oops": (0.25, 1.45, 60),
+    "idea": (0.5, 1.75, 52), "build": (0.0, 1.6, 58), "cap": (0.0, 1.75, 50), "think": (0.9, 1.6, 58), "note": (0.8, 1.25, 60), "oops": (0.25, 1.45, 60),
 }
 
 

@@ -58,8 +58,8 @@ last 60 keep their moves but drop the practice and study details, to save memory
   script that renders them (`Blender -b --factory-startup -P scripts/make_pictures.py -- out`),
   followed by `python3 scripts/trim_pictures.py out` (needs Pillow) to crop and size
   them.
-- `scripts/make_professor.py`, `scripts/make_app_icon.py`, `Mascot.js`: the Professor in ten
-  moving poses, rendered in Blender, made into the app icon and short films (`python3 scripts/make_app_icon.py RENDER_DIR pointer`) and
+- `scripts/make_professor.py`, `scripts/make_app_icon.py`, `Mascot.js`: Professor Pico, the
+  tutor, in eleven moving poses, rendered in Blender, made into the app icon and short films (`python3 scripts/make_app_icon.py RENDER_DIR pointer`) and
   shown inside the app. `make_mascots.py` keeps the ideas that led to him.
 - `core/journey.js`, `useJourney.js`: progress, the daily streak with its rest days, points,
   ranks, badges, bookmarks, the questions to ask again and which reminders are due.

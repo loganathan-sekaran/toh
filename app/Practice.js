@@ -47,12 +47,12 @@ export function Practice({ lesson, c, toIdeas }) {
     const sum = earned.reduce((a, b) => a + b, 0) + (perfectPaid.current ? POINTS.perfect : 0);
     body = (
       <>
-        <Mascot pose={passed({ right, of: round.length }) ? 'cap' : 'read'} size={150} style={{ alignSelf: 'center', marginBottom: 8 }} />
+        <Mascot pose={passed({ right, of: round.length }) ? 'cap' : 'note'} size={150} style={{ alignSelf: 'center', marginBottom: 8 }} />
         <Heading c={c}>{right === round.length ? 'All correct' : `${right} of ${round.length} correct`}</Heading>
         {sum > 0 && <Text style={{ color: c.best, fontSize: 18, fontWeight: '800', marginTop: 4 }}>+{sum} points</Text>}
         {sum === 0 && right > 0 && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>Each question pays once a day. Tomorrow it counts again.</Text>}
         <Text style={[styles.body, { color: c.ink }]}>
-          {mix ? (ideas.length > 0 ? 'What you missed comes back in another mix.' : 'Every answer was right. The questions you missed before are off the list.') : ideas.length > 0 ? `Worth another look in Ideas: ${ideas.join(', ')}.`
+          {mix ? (ideas.length > 0 ? 'What you missed comes back in another mix.' : 'Every answer was right. The questions you missed before are off the list.') : ideas.length > 0 ? `Worth another look in Ideas: ${ideas.join(', ')}. I have noted what you missed for your Daily mix.`
             : hasMore(lesson) ? 'Every answer was right. A new round brings different questions, and some come with new numbers.'
               : 'Every answer was right. A new round asks these again in a different order.'}
         </Text>

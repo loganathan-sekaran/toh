@@ -1,4 +1,4 @@
-// The Professor. Every pose is a short film of 24 pictures made by scripts/make_professor.py,
+// Professor Pico, the tutor. Every pose is a short film of 24 pictures made by scripts/make_professor.py,
 // and has one meaning throughout the app:
 //   point   shows the way: the home screen, the start of something, "look here"
 //   wave    says hello: the first idea of a lesson
@@ -9,6 +9,7 @@
 //   idea    has a bright idea: a right answer, the key thought
 //   oops    something went wrong: a wrong answer, a model that failed
 //   build   is at work: the Lab, the settings of a model
+//   note    writes it down: something saved, something to come back to
 //   cap     celebrates: a quiz passed, a model that works
 import { createContext, useContext, useEffect, useState } from 'react';
 import { AccessibilityInfo, AppState, Image, View } from 'react-native';
@@ -25,13 +26,14 @@ const FILMS = {
   oops: require('./assets/mascot/oops.png'),
   build: require('./assets/mascot/build.png'),
   cap: require('./assets/mascot/cap.png'),
+  note: require('./assets/mascot/note.png'),
 };
 // The picture to rest on, and whether he goes on for as long as he is shown. The others play
 // three times and then stand still, so that nothing fidgets beside a text you are reading.
-const REST = { idea: 12, wave: 6, oops: 6 }, GOES_ON = ['look'];
+const REST = { idea: 12, wave: 6, oops: 6, note: 19 }, GOES_ON = ['look'];
 const ACROSS = 6, DOWN = 4, FRAMES = ACROSS * DOWN, ROUNDS = 3;
 // Milliseconds for each picture. Calm things move calmly.
-const PACE = { read: 120, close: 90, look: 110, think: 80 }, USUAL = 65;
+const PACE = { read: 120, close: 90, look: 110, think: 80, note: 120 }, USUAL = 65;
 
 // False inside anything that is hidden, so that nothing plays where nobody can see it.
 export const OnScreen = createContext(true);

@@ -1,4 +1,4 @@
-// The tutor's voice: the device's own text-to-speech, with the voice and speed chosen in Settings.
+// The voice of Professor Pico: the device's own text-to-speech, with the voice and speed chosen in Settings.
 import { Platform } from 'react-native';
 import * as Speech from 'expo-speech';
 import { RATES, listVoices } from './core/voices';

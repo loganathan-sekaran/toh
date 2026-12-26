@@ -120,7 +120,7 @@ function reminders(days, now, minutes) {
   return out;
 }
 const TEXTS = [
-  { title: 'Five minutes with the Professor?', body: 'Your next idea is waiting.' },
+  { title: 'Five minutes with Professor Pico?', body: 'Your next idea is waiting.' },
   { title: 'What will the machine learn today?', body: 'Pick up where you left off.' },
   { title: 'A quick quiz?', body: 'Six questions, mixed afresh.' },
   { title: 'Start a new streak', body: 'One idea today is a fine beginning.' },
