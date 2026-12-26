@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { canSpeak, findVoices, hush, say } from './narrator';
-import { Icon, Mascot } from './Mascot';
+import { Mascot } from './Mascot';
+import { Prop } from './Prop';
 import { clock } from './core/journey';
 import { allowReminders, canRemind } from './reminders';
 import { useStored } from './store';
@@ -43,7 +44,7 @@ export function Settings({ c, width, bottom, onBack }) {
         <Segments options={{ 30: 'Easy: 30', 50: 'Usual: 50', 100: 'Keen: 100' }} value={String(settings.goal)} onChange={(v) => change({ goal: Number(v) })} c={c} />
 
         <View style={[styles.block, { marginTop: 10 }]}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Icon name="reminder" size={28} /><Heading c={c}>Daily reminder</Heading></View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Prop name="bell" size={40} /><Heading c={c}>Daily reminder</Heading></View>
           {!canRemind && <Text style={[styles.body, { color: c.soft }]}>A web page cannot remind you while it is closed. The app on your phone can.</Text>}
         </View>
         {canRemind && (
@@ -64,7 +65,7 @@ export function Settings({ c, width, bottom, onBack }) {
         <View style={[styles.block, { marginTop: 10 }]}>
           <Heading c={c}>Movement</Heading>
         </View>
-        <Segments options={{ on: 'Pico moves', off: 'He keeps still' }} value={settings.calm ? 'off' : 'on'} onChange={(v) => change({ calm: v === 'off' })} c={c} />
+        <Segments options={{ on: 'Pico and things move', off: 'All keep still' }} value={settings.calm ? 'off' : 'on'} onChange={(v) => change({ calm: v === 'off' })} c={c} />
 
         <View style={[styles.block, { marginTop: 10 }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Mascot pose="read" size={76} /><Heading c={c}>Professor Pico's voice</Heading></View>

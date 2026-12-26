@@ -5,6 +5,7 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, Text, View } from 'react-native';
 import { Mascot, OnScreen, useMayMove } from './Mascot';
 import { hush, say } from './narrator';
+import { Prop } from './Prop';
 import { useStored } from './store';
 
 const NATIVE = Platform.OS !== 'web', OUT = Easing.out(Easing.cubic);
@@ -102,7 +103,9 @@ export function Opening({ width, height, onShown, onDone }) {
             const x1 = NODES[a][0] * width, y1 = NODES[a][1] * height, x2 = NODES[b][0] * width, y2 = NODES[b][1] * height, long = Math.hypot(x2 - x1, y2 - y1);
             return <Animated.View key={i} style={{ position: 'absolute', left: (x1 + x2) / 2 - long / 2, top: (y1 + y2) / 2 - 1, width: long, height: 2, backgroundColor: '#ffffff', opacity: at(parts.nodes[b], 0, 0.22), transform: [{ rotate: `${Math.atan2(y2 - y1, x2 - x1)}rad` }] }} />;
           })}
-          {NODES.map(([x, y], i) => <Animated.View key={i} style={{ position: 'absolute', left: x * width - 9, top: y * height - 9, width: 18, height: 18, borderRadius: 9, backgroundColor: DOTS[i % 4], transform: [{ scale: parts.nodes[i] }] }} />)}
+          {/* three props from the lessons, in the corners */}
+          {[['rocket', 0.8, 0.15, 3], ['lab', 0.16, 0.8, 4], ['nextword', 0.82, 0.82, 7]].map(([name, x, y, i]) => <Animated.View key={name} style={{ position: 'absolute', left: x * width - 46, top: y * height - 46, transform: [{ scale: parts.nodes[i] }] }}><Prop name={name} size={92} rounds={4} /></Animated.View>)}
+          {NODES.map(([x, y], i) => ![3, 4, 7].includes(i) && <Animated.View key={i} style={{ position: 'absolute', left: x * width - 9, top: y * height - 9, width: 18, height: 18, borderRadius: 9, backgroundColor: DOTS[i % 4], transform: [{ scale: parts.nodes[i] }] }} />)}
         </View>
         <Animated.View style={{ opacity: parts.bubble.interpolate({ inputRange: [0, 0.4], outputRange: [0, 1], extrapolate: 'clamp' }), transform: [{ scale: at(parts.bubble, 0.5, 1) }], alignItems: 'center', marginBottom: 6 }}>
           <View style={{ backgroundColor: '#ffffff', borderRadius: 22, paddingHorizontal: 20, paddingVertical: 12, maxWidth: Math.min(width - 48, 340) }}>
