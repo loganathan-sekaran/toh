@@ -60,6 +60,8 @@ last 60 keep their moves but drop the practice and study details, to save memory
 - `useAwake.js`: keeps the screen on while the app is open, unless Settings lets it sleep
 - `sounds.js`, `assets/sounds/`, `scripts/make_sounds.py`: music and sound effects, when each is played, and
   the script that makes them from scratch (needs numpy and ffmpeg).
+- `core/profiles.js`, `store.js`: profiles for several people on one device, each with values of their
+  own. `Profiles.js` is the screen, `Avatar.js` and `photo.js` the pictures.
 - `core/themes.js`: the ten base themes, and how all colours of the app follow from the seven a
   person can choose, so that text can always be read. `Themes.js` is the screen for them.
 - `classes/`: the five levels of knowledge that the welcome asks for, and, for children, what each

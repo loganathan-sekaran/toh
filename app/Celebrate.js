@@ -12,7 +12,8 @@ import { certifiable } from './path';
 import { useWay } from './useWay';
 import { planReminders } from './reminders';
 import { sound } from './sounds';
-import { useStored } from './store';
+import { calledOf } from './core/names';
+import { everybody, useStored } from './store';
 import { useJourney } from './useJourney';
 
 export function Celebrate({ c, top, width, onPress }) {
@@ -56,7 +57,7 @@ export function Celebrate({ c, top, width, onPress }) {
   // Reminders are planned again whenever something changes that matters to them, and each
   // time the app is opened, so that the two weeks start anew.
   useEffect(() => {
-    const plan = () => planReminders(settings.remind, settings.remindAt, journey.days, called);
+    const plan = () => planReminders(everybody().map((p) => ({ on: p.settings.remind, minutes: p.settings.remindAt, days: p.journey.days, called: calledOf(p.learner) })));
     plan();
     const watch = AppState.addEventListener('change', (s) => { if (s === 'active') plan(); });
     return () => watch.remove();

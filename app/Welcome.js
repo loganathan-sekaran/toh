@@ -6,6 +6,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { LONGEST, TITLES, calledOf, tidy, withName } from './core/names';
 import { CHILD, CLASSES, LEVELS, TEST, carry, isEasy, isSmall, keyFor, nameOf, number, placement, spoken, startAt, testLessons } from './classes';
 import { canSpeak, hush, say } from './narrator';
+import { Avatar, AvatarChoice } from './Avatar';
 import { VoiceChoice } from './VoiceChoice';
 import { Mascot } from './Mascot';
 import { Rise } from './Motion';
@@ -45,7 +46,7 @@ export function Welcome({ width, height, bottom, onDone, onClose, again, nameOnl
   const [at, setAt] = useState(0), [answers, setAnswers] = useState([]), scroller = useRef(null);
   const child = isEasy(grade), way = useMemo(() => wayFor({ grade, part: 0 }), [grade]);
   const round = useMemo(() => (step !== 'test' ? [] : buildTest(testLessons(rating, way.lessons).map((l) => way.key(l.key)), TEST(grade), number(grade) >= 0 ? keyFor('school', grade) : null)), [step === 'test', grade, rating]);
-  const [result, setResult] = useState(null);
+  const [result, setResult] = useState(null), [picking, setPicking] = useState(false);
 
   const called = step === 'name' ? '' : calledOf({ name, title }), hi = (text) => withName(text, called);
   const ask = {
@@ -131,9 +132,15 @@ export function Welcome({ width, height, bottom, onDone, onClose, again, nameOnl
                 </View>
               </View>
             ))}
+            <Pressable onPress={() => setPicking(!picking)} accessibilityRole="button" aria-expanded={picking} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, marginTop: 14 }}>
+              <Avatar learner={{ ...learner, name: tidy(name) }} size={52} />
+              <Text style={{ flex: 1, color: '#ffffff', fontSize: 16, fontWeight: '700' }}>{learner.photo ? 'Change the picture' : 'Add a picture, if you like'}</Text>
+              <Text style={{ color: '#ffffff', fontSize: 20 }}>{picking ? '–' : '+'}</Text>
+            </Pressable>
+            {picking && <View style={{ backgroundColor: LIGHT.page, borderRadius: 20, padding: 14, marginTop: 6 }}><AvatarChoice learner={learner} c={LIGHT} onChange={(photo) => change({ photo })} /></View>}
             {!!tidy(name) && <Big title={nameOnly ? `Call me ${calledOf({ name, title })}` : `I am ${calledOf({ name, title })}`} onPress={() => giveName(true)} />}
             <Pressable onPress={() => giveName(false)} accessibilityRole="button" style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center', marginTop: 6 }}><Text style={{ color: '#ffffff', fontSize: 15, fontWeight: '700', textDecorationLine: 'underline' }}>Go on without a name</Text></Pressable>
-            <Text style={{ color: '#ffffff', fontSize: 14, lineHeight: 20, textAlign: 'center' }}>Your name stays on this device.</Text>
+            <Text style={{ color: '#ffffff', fontSize: 14, lineHeight: 20, textAlign: 'center' }}>Your name and picture stay on this device.</Text>
           </Rise>
         )}
 

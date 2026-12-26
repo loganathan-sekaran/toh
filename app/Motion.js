@@ -70,14 +70,14 @@ const NODES = [[0.12, 0.14], [0.36, 0.08], [0.66, 0.12], [0.9, 0.2], [0.08, 0.86
 const DOTS = ['#35c7bd', '#ffc93c', '#ff7d92', '#8fb8ff'];
 const spring = (v, delay, tension = 70) => Animated.sequence([Animated.delay(delay), Animated.spring(v, { toValue: 1, friction: 5.5, tension, useNativeDriver: NATIVE })]);
 
-export function Opening({ width, height, onShown, onDone, c }) {
+export function Opening({ width, height, onShown, onDone, onGone, c }) {
   const may = useMayMove(), [gone, setGone] = useState(false), over = useRef(false);
   const [settings] = useStored('settings'), [met, meet] = useStored('met'), first = useRef(met.times === 0).current, { called } = useName(), hello1 = called ? `Hello, ${called}!` : 'Hello! I am Professor Pico.', hello2 = called ? 'It is me, Professor Pico.' : first ? 'Let us find out how AI learns.' : null;
   const parts = useRef({ who: new Animated.Value(0), letters: [...'AI Tutor'].map(() => new Animated.Value(0)), line: new Animated.Value(0), bubble: new Animated.Value(0), nodes: NODES.map(() => new Animated.Value(0)), out: new Animated.Value(0) }).current;
   const leave = () => {
     if (over.current) return;
     over.current = true; onDone(); hush();
-    Animated.timing(parts.out, { toValue: 1, duration: may ? 380 : 120, easing: Easing.in(Easing.quad), useNativeDriver: NATIVE }).start(() => setGone(true));
+    Animated.timing(parts.out, { toValue: 1, duration: may ? 380 : 120, easing: Easing.in(Easing.quad), useNativeDriver: NATIVE }).start(() => { setGone(true); onGone(); });
   };
   useEffect(() => {
     const all = [parts.who, ...parts.letters, parts.line, parts.bubble, ...parts.nodes];

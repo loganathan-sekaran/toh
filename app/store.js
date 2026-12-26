@@ -3,36 +3,67 @@
 // anything, the values still work until the app is closed.
 import { useCallback, useSyncExternalStore } from 'react';
 import { EMPTY } from './core/journey';
+import { ALONE, PERSONAL, added, removed, sound as checked, storageKey, switched } from './core/profiles';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const PREFIX = 'ai-tutor:';
 const DEFAULTS = {
+  profiles: ALONE, // who uses the app: see core/profiles.js. The values it calls personal are kept for each of them
   themes: { own: [] }, // the learner's own themes: see core/themes.js
   settings: { theme: 'auto', look: 'pico', voice: null, rate: 'normal', sound: true, effects: 'soft', calm: false, awake: true, goal: 50, remind: false, remindAt: 18 * 60 }, // `theme` is light, dark or auto, `look` the theme's key, `sound` is Pico's voice and `effects` the sound effects, `awake` keeps the screen on, remindAt in minutes after midnight
   lab: { projects: [] }, // the use cases a learner has made
-  learner: { name: '', title: '', asked: false, voiced: false, grade: null, level: null, rating: null, part: 0, test: null }, // the name and title, whether they and the voice were asked for, the set of texts (a class, or 'none' or 'depth'), the level they chose, and where the starting test put them: see classes/index.js
+  learner: { name: '', title: '', asked: false, voiced: false, grade: null, level: null, rating: null, part: 0, test: null, photo: null }, // the name and title, whether they and the voice were asked for, the set of texts (a class, or 'none' or 'depth'), the level they chose, and where the starting test put them: see classes/index.js. `photo` is { photo } or { pic }, see Avatar.js
   met: { times: 0 }, // how often Professor Pico has said hello
   journey: { ...EMPTY }, // days, badges, bookmarks: see core/journey.js
   progress: {}, // the best quiz score of each lesson: { lesson: { right, of } }
 };
 const values = { ...DEFAULTS }, listeners = new Set();
 
+const people = {}; // the personal values of everybody, by profile
+
+async function read(name, id) {
+  try {
+    const saved = JSON.parse(await AsyncStorage.getItem(storageKey(name, id)));
+    if (saved && typeof saved === 'object') return { ...DEFAULTS[name], ...saved };
+  } catch (e) { /* nothing saved, or storage is not allowed here */ }
+  return DEFAULTS[name];
+}
+const personal = async (id) => Object.fromEntries(await Promise.all(PERSONAL.map(async (name) => [name, await read(name, id)])));
+
 // Read everything once, before the first screen is drawn.
 export async function loadStore() {
-  for (const name of Object.keys(DEFAULTS)) {
-    try {
-      const saved = JSON.parse(await AsyncStorage.getItem(PREFIX + name));
-      if (saved && typeof saved === 'object') values[name] = Array.isArray(DEFAULTS[name]) ? saved : { ...DEFAULTS[name], ...saved };
-    } catch (e) { /* nothing saved, or storage is not allowed here */ }
-  }
+  values.profiles = checked(await read('profiles'));
+  for (const name of Object.keys(DEFAULTS)) if (name !== 'profiles' && !PERSONAL.includes(name)) values[name] = await read(name);
+  for (const id of values.profiles.list) people[id] = await personal(id);
+  Object.assign(values, people[values.profiles.active]);
   listeners.forEach((tell) => tell());
 }
 
 function write(name, value) {
+  const id = values.profiles.active;
   values[name] = value;
+  if (PERSONAL.includes(name)) people[id] = { ...people[id], [name]: value };
   listeners.forEach((tell) => tell());
-  try { AsyncStorage.setItem(PREFIX + name, JSON.stringify(value)).catch(() => {}); } catch (e) { /* kept until the app closes */ }
+  try { AsyncStorage.setItem(storageKey(name, id), JSON.stringify(value)).catch(() => {}); } catch (e) { /* kept until the app closes */ }
 }
+
+// ---- Profiles. App.js draws everything afresh when another one becomes active.
+function become(next) {
+  if (next === values.profiles) return;
+  if (!people[next.active]) people[next.active] = Object.fromEntries(PERSONAL.map((name) => [name, DEFAULTS[name]]));
+  Object.assign(values, people[next.active]);
+  write('profiles', next);
+}
+export const switchProfile = (id) => become(switched(values.profiles, id));
+export const addProfile = () => become(added(values.profiles, Date.now().toString(36)));
+export function removeProfile(id) {
+  const next = removed(values.profiles, id);
+  if (next === values.profiles) return;
+  become(next);
+  delete people[id];
+  try { AsyncStorage.multiRemove(PERSONAL.map((name) => storageKey(name, id))).catch(() => {}); } catch (e) { /* nothing was kept */ }
+}
+// Everybody's values, in order: [{ id, learner, journey, settings, ... }].
+export const everybody = () => values.profiles.list.map((id) => ({ id, ...people[id] }));
 
 const subscribe = (tell) => { listeners.add(tell); return () => listeners.delete(tell); };
 

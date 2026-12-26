@@ -16,7 +16,7 @@ import { Lab } from './Lab';
 import { TrainLesson } from './TrainLesson';
 import { BY_KEY } from './lessons';
 import { Settings as AppSettings } from './Settings';
-import { loadStore, useStored } from './store';
+import { loadStore, removeProfile, useStored } from './store';
 import { useJourney } from './useJourney';
 import { useTrainingSounds } from './useTrainingSounds';
 import { sound } from './sounds';
@@ -33,6 +33,7 @@ import { Practice } from './Practice';
 import { DesignNotes } from './DesignNotes';
 import { DESIGN_NOTES } from './design-notes';
 import { EasyStatus, EasyWatch } from './EasyWatch';
+import { Profiles } from './Profiles';
 import { Themes } from './Themes';
 import { Welcome } from './Welcome';
 import { Certificate } from './Certificate';
@@ -628,6 +629,8 @@ function ClassLesson({ c, width, height, bottom, active, onBack, lesson, title, 
   return <LessonShell c={c} width={width} height={height} bottom={bottom} title={way.title(lesson, title)} onBack={onBack} tabs={tabs} tab={tab} setTab={setTab} />;
 }
 
+let opened = false; // the opening is for the start of the app, not for a change of profile
+
 function Lessons() {
   const { dark, c } = useTheme();
   const window = useWindowDimensions(), insets = useSafeAreaInsets();
@@ -638,7 +641,8 @@ function Lessons() {
   const [learner] = useStored('learner');
   const [{ awake }] = useStored('settings');
   useAwake(awake);
-  const [entered, setEntered] = useState(false); // the opening has made way for the home screen
+  const [entered, setEntered] = useState(opened); // the opening has made way for the home screen
+  const [profiles] = useStored('profiles'), alone = profiles.list.length < 2;
   const [jump, setJump] = useState(null); // an idea to go to: { lesson, idea }
   // Lessons are kept by class, as `maze@7`, because another class has other words.
   const way = useWay();
@@ -653,7 +657,7 @@ function Lessons() {
     return () => press.remove();
   }, [lesson, screen]);
   // A screen opens or closes. How deep each one lies tells which.
-  const depth = lesson || ['settings', 'progress', 'mix'].includes(screen) ? 1 : screen ? 2 : 0, was = useRef({ depth, place: null }), at = `${lesson}-${screen}`;
+  const depth = lesson || ['settings', 'progress', 'mix', 'profiles'].includes(screen) ? 1 : screen ? 2 : 0, was = useRef({ depth, place: null }), at = `${lesson}-${screen}`;
   useEffect(() => {
     if (entered && was.current.place !== null && was.current.place !== at) sound(depth < was.current.depth ? 'back' : 'open');
     was.current = { depth, place: at };
@@ -662,13 +666,14 @@ function Lessons() {
   return (
     <View style={{ flex: 1, backgroundColor: c.page, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }}>
       <StatusBar style={dark || !entered || asking ? 'light' : 'dark'} />
-      {asking && entered && <Page open quiet><Welcome key={screen} nameOnly={screen === 'name'} width={width} height={height} bottom={insets.bottom} again={known.current} onClose={known.current ? () => setScreen(null) : null} onDone={(key) => { known.current = true; if (key) open(key); else setScreen(null); }} /></Page>}
-      {screen === 'settings' && <Page open><AppSettings openThemes={() => setScreen('themes')} openWelcome={() => setScreen('welcome')} openName={() => setScreen('name')} c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} /></Page>}
+      {asking && entered && <Page open quiet><Welcome key={screen} nameOnly={screen === 'name'} width={width} height={height} bottom={insets.bottom} again={known.current} onClose={known.current ? () => setScreen(null) : alone ? null : () => removeProfile(profiles.active)} onDone={(key) => { known.current = true; if (key) open(key); else setScreen(null); }} /></Page>}
+      {screen === 'settings' && <Page open><AppSettings openProfiles={() => setScreen('profiles')} openThemes={() => setScreen('themes')} openWelcome={() => setScreen('welcome')} openName={() => setScreen('name')} c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} /></Page>}
+      {screen === 'profiles' && <Page open><Profiles c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} openName={() => setScreen('name')} /></Page>}
       {screen === 'themes' && <Page open><Themes c={c} dark={dark} width={width} bottom={insets.bottom} onBack={() => setScreen('settings')} /></Page>}
       {screen === 'progress' && <Page open><Progress c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} open={open} openSettings={() => setScreen('settings')} openCertificate={(id) => { setCertificate(id); setScreen('certificate'); }} /></Page>}
       {screen === 'certificate' && <Page open><Certificate id={certificate} c={c} width={width} bottom={insets.bottom} onBack={() => setScreen('progress')} openName={() => setScreen('name')} /></Page>}
       {screen === 'mix' && <Page open><DailyMix c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} /></Page>}
-      <Page open={!lesson && !asking && !screen} from={-1} quiet><Home c={c} width={width} bottom={insets.bottom} open={open} started={started} entered={entered} openWelcome={() => setScreen('welcome')} openSettings={() => setScreen('settings')} openProgress={() => setScreen('progress')} openMix={() => setScreen('mix')} /></Page>
+      <Page open={!lesson && !asking && !screen} from={-1} quiet><Home c={c} width={width} bottom={insets.bottom} open={open} started={started} entered={entered} openWelcome={() => setScreen('welcome')} openSettings={() => setScreen('settings')} openProgress={() => setScreen('progress')} openMix={() => setScreen('mix')} openProfiles={() => setScreen('profiles')} /></Page>
       {started.filter((id) => gradeOf(id) === way.grade).map((id) => {
         const key = baseOf(id), active = lesson === key, given = { ...shared, active, jump: jump && jump.lesson === id ? jump : null };
         return (
@@ -683,7 +688,7 @@ function Lessons() {
         );
       })}
       {!asking && <Celebrate c={c} top={insets.top} width={width} onPress={() => { setLesson(null); setScreen('progress'); }} />}
-      <Opening c={c} width={window.width} height={window.height} onShown={hideSplash} onDone={() => setEntered(true)} />
+      {!opened && <Opening c={c} width={window.width} height={window.height} onShown={hideSplash} onDone={() => setEntered(true)} onGone={() => { opened = true; }} />}
     </View>
   );
 }
@@ -692,5 +697,6 @@ export default function App() {
   // What was saved is read first, so the app never flashes the wrong theme.
   const [ready, setReady] = useState(false);
   useEffect(() => { Promise.all([loadStore(), askCalm()]).finally(() => setReady(true)); }, []);
-  return <SafeAreaProvider>{ready && <Lessons />}</SafeAreaProvider>;
+  const [{ active }] = useStored('profiles');
+  return <SafeAreaProvider>{ready && <Lessons key={active} />}</SafeAreaProvider>;
 }
