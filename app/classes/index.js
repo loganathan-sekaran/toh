@@ -24,7 +24,7 @@ const isSmall = (grade) => number(grade) >= 0 && number(grade) <= 2;
 // The class in which each lesson joins the way. The others can still be opened from the home screen.
 const FROM = {
   basics: 0, clusters: 0, mood: 0, maze: 0, hanoi: 0, flowers: 0, digits: 1, letters: 2, river: 2, line: 3, nextword: 3, tokens: 4, boundary: 4,
-  networks: 5, meanings: 5, gan: 5, squeeze: 7, rag: 7, agent: 7, attention: 8,
+  chess: 3, networks: 5, meanings: 5, gan: 5, squeeze: 7, rag: 7, agent: 7, attention: 8,
 };
 const onPath = (lesson, grade) => number(grade) < 0 || lesson === 'school' || number(grade) >= FROM[lesson];
 

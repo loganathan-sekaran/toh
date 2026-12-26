@@ -9,6 +9,7 @@ import * as flowers from './flowers-picture';
 import * as clusters from './clusters-picture';
 import * as squeeze from './squeeze-picture';
 import * as maze from './maze-picture';
+import * as chess from './chess-picture';
 import * as gan from './gan-picture';
 import * as letters from './letters-picture';
 import * as meanings from './meanings-picture';
@@ -19,4 +20,4 @@ import * as nextword from './nextword-picture';
 import * as rag from './rag-picture';
 import * as agent from './agent-picture';
 
-export const PICTURES = { line, boundary, flowers, clusters, squeeze, letters, meanings, mood, attention, maze, gan, tokens, nextword, rag, agent };
+export const PICTURES = { line, boundary, flowers, clusters, squeeze, letters, meanings, mood, attention, maze, chess, gan, tokens, nextword, rag, agent };

@@ -97,7 +97,7 @@ export function TrainLesson({ lesson, c, width, height, bottom, active, onBack, 
   useEffect(() => { if (jump) setTab('ideas'); }, [jump]);
   useEffect(() => { if (t.done) learned(POINTS.training, lesson.key); }, [t.done, t.runId]);
   const [design, setDesign] = useState('settings');
-  useEffect(() => { if (tab === 'quiz') t.setPlaying(false); }, [tab]); // nothing runs behind the quiz
+  useEffect(() => { if (tab === 'quiz' || (tab === 'test' && lesson.testName)) t.setPlaying(false); }, [tab]); // nothing runs behind the quiz or a game
   const { Stage, Watch, Test } = PICTURES[lesson.key];
   const size = Math.round(Math.max(150, Math.min(300, width - 32, height * (tab === 'ideas' ? 0.22 : 0.33))));
   const begin = (settings, seed) => { t.start(settings, seed); setTab('watch'); };
@@ -139,7 +139,7 @@ export function TrainLesson({ lesson, c, width, height, bottom, active, onBack, 
       </View>
     ) },
     { key: 'scores', label: 'Scores', render: () => <LessonScores lesson={lesson} t={t} c={c} width={width} /> },
-    ...(Test ? [{ key: 'test', label: 'Test', render: () => <Test key={t.runId} {...shared} /> }] : []),
+    ...(Test ? [{ key: 'test', label: lesson.testName || 'Test', easy: !!lesson.testName, alone: !!lesson.testName, quiet: !!lesson.testName, render: () => <Test key={t.runId} {...shared} /> }] : []),
     { key: 'quiz', label: 'Quiz', quiet: true, alone: true, fill: true, render: () => <Practice lesson={lesson.key} c={c} toIdeas={() => setTab('ideas')} /> },
     { key: 'design', label: 'Design', render: () => (
       <>

@@ -9,7 +9,7 @@ const FILMS = {
   clusters: require('./assets/props/clusters.png'), digits: require('./assets/props/digits.png'), squeeze: require('./assets/props/squeeze.png'), letters: require('./assets/props/letters.png'),
   meanings: require('./assets/props/meanings.png'), mood: require('./assets/props/mood.png'), attention: require('./assets/props/attention.png'), maze: require('./assets/props/maze.png'),
   river: require('./assets/props/river.png'), hanoi: require('./assets/props/hanoi.png'), gan: require('./assets/props/gan.png'), tokens: require('./assets/props/tokens.png'),
-  nextword: require('./assets/props/nextword.png'), rag: require('./assets/props/rag.png'), agent: require('./assets/props/agent.png'), lab: require('./assets/props/lab.png'),
+  nextword: require('./assets/props/nextword.png'), rag: require('./assets/props/rag.png'), agent: require('./assets/props/agent.png'), lab: require('./assets/props/lab.png'), chess: require('./assets/props/chess.png'),
   // rewards and reminders
   chest: require('./assets/props/chest.png'), trophy: require('./assets/props/trophy.png'), rocket: require('./assets/props/rocket.png'), mix: require('./assets/props/mix.png'),
   bell: require('./assets/props/bell.png'), fire: require('./assets/props/fire.png'), medal: require('./assets/props/medal.png'),
@@ -21,7 +21,7 @@ const STILLS = {
   clusters: require('./assets/stills/clusters.png'), digits: require('./assets/stills/digits.png'), squeeze: require('./assets/stills/squeeze.png'), letters: require('./assets/stills/letters.png'),
   meanings: require('./assets/stills/meanings.png'), mood: require('./assets/stills/mood.png'), attention: require('./assets/stills/attention.png'), maze: require('./assets/stills/maze.png'),
   river: require('./assets/stills/river.png'), hanoi: require('./assets/stills/hanoi.png'), gan: require('./assets/stills/gan.png'), tokens: require('./assets/stills/tokens.png'),
-  nextword: require('./assets/stills/nextword.png'), rag: require('./assets/stills/rag.png'), agent: require('./assets/stills/agent.png'), lab: require('./assets/stills/lab.png'),
+  nextword: require('./assets/stills/nextword.png'), rag: require('./assets/stills/rag.png'), agent: require('./assets/stills/agent.png'), lab: require('./assets/stills/lab.png'), chess: require('./assets/stills/chess.png'),
 };
 const PACE = { bell: 55, fire: 70, networks: 90, attention: 120, digits: 110 };
 
