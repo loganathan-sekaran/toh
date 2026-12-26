@@ -1,22 +1,14 @@
 // Pieces every lesson shares: colours, theme, buttons, sliders and common styles.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, Platform, Pressable, StyleSheet, Text, TextInput, View, useColorScheme } from 'react-native';
+import { find, sides } from './core/themes';
 import { useStored } from './store';
 
-export const LIGHT = {
-  page: '#ffffff', ink: '#12282c', soft: '#51666a', line: '#d5dfe0', panel: '#eef4f4',
-  board: '#0e5a5e', wood: '#e9c79a', onBoard: '#ffffff', accent: '#0e5a5e', onAccent: '#ffffff',
-  best: '#1f8a5b', long: '#c98a00', slips: '#d0662a', circles: '#c03a3a',
-};
-export const DARK = {
-  page: '#0b1a1c', ink: '#eaf3f3', soft: '#9db2b5', line: '#27393c', panel: '#14282b',
-  board: '#0c4a4e', wood: '#d3ae7e', onBoard: '#ffffff', accent: '#7fd6cf', onAccent: '#06201f',
-  best: '#4fc48d', long: '#e8b339', slips: '#ee8a50', circles: '#ee6f6f',
-};
-// The choice made in Settings comes first. Left on automatic, the web page may be
+// The colours in use, from core/themes.js. `light` is the light side of the theme, whatever is on.
+// For light or dark, the choice made in Settings comes first. Left on automatic, the web page may be
 // told to be light or dark by its host, and otherwise follows the device.
 export function useTheme() {
-  const system = useColorScheme(), [{ theme }] = useStored('settings');
+  const system = useColorScheme(), [{ theme, look }] = useStored('settings'), [{ own }] = useStored('themes');
   const [forced, setForced] = useState(null);
   useEffect(() => {
     if (Platform.OS !== 'web') return undefined;
@@ -27,8 +19,8 @@ export function useTheme() {
     watch.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
     return () => watch.disconnect();
   }, []);
-  const dark = (theme !== 'auto' ? theme : forced || system) === 'dark';
-  return { dark, c: dark ? DARK : LIGHT };
+  const dark = (theme !== 'auto' ? theme : forced || system) === 'dark', both = sides(find(look, own));
+  return { dark, c: dark ? both.dark : both.light, light: both.light };
 }
 
 export function Slider({ value, count, onChange, c, label, text }) {

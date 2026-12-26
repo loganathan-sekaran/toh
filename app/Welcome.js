@@ -13,15 +13,15 @@ import { Question } from './Practice';
 import { buildTest } from './practice';
 import { wayFor } from './path';
 import { useStored } from './store';
-import { LIGHT } from './ui';
+import { useTheme } from './ui';
 
-const VIOLET = '#3a2596', YELLOW = '#ffc93c', NIGHT = '#1d1160';
 const FACES = ['😶', '🙂', '🙂', '🙂', '😀', '😀', '😀', '😎', '😎', '🤓', '🤓'];
 
 function Big({ title, onPress, quiet }) {
+  const { c } = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ minHeight: 54, borderRadius: 27, paddingHorizontal: 22, alignItems: 'center', justifyContent: 'center', marginTop: 12, backgroundColor: quiet ? '#ffffff22' : YELLOW, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-      <Text style={{ color: quiet ? '#ffffff' : NIGHT, fontSize: 17, lineHeight: 22, fontWeight: '800', textAlign: 'center' }}>{title}</Text>
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ minHeight: 54, borderRadius: 27, paddingHorizontal: 22, alignItems: 'center', justifyContent: 'center', marginTop: 12, backgroundColor: quiet ? '#ffffff22' : c.pop, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+      <Text style={{ color: quiet ? '#ffffff' : c.onPop, fontSize: 17, lineHeight: 22, fontWeight: '800', textAlign: 'center' }}>{title}</Text>
     </Pressable>
   );
 }
@@ -37,6 +37,7 @@ function Notes({ lines }) {
 }
 
 export function Welcome({ width, height, bottom, onDone, onClose, again, nameOnly }) {
+  const { c, light: LIGHT } = useTheme(), NIGHT = c.heroInk;
   const [learner, change] = useStored('learner'), [settings] = useStored('settings');
   const [step, setStep] = useState(nameOnly || !again ? 'name' : 'level'), [name, setName] = useState(learner.name), [title, setTitle] = useState(learner.title), [level, setLevel] = useState(null), [, addProgress] = useStored('progress'), [, addJourney] = useStored('journey'), [grade, setGrade] = useState(null), [rating, setRating] = useState(null);
   const [at, setAt] = useState(0), [answers, setAnswers] = useState([]), scroller = useRef(null);
@@ -91,7 +92,7 @@ export function Welcome({ width, height, bottom, onDone, onClose, again, nameOnl
   const part = result ? result.part : 0, first = way.lessons[startAt(part, way.lessons)], tile = Math.floor((Math.min(width, 520) - 32 - 3 * 8) / 4);
 
   return (
-    <View style={{ flex: 1, backgroundColor: VIOLET }}>
+    <View style={{ flex: 1, backgroundColor: c.hero }}>
       <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" contentContainerStyle={{ width: Math.min(width, 520), alignSelf: 'center', paddingHorizontal: 16, paddingTop: 12, paddingBottom: bottom + 24 }}>
         <View style={{ minHeight: 44, flexDirection: 'row', justifyContent: 'space-between' }}>
           {step === 'rate' || step === 'ready' || step === 'class' || (step === 'name' && onClose) || step === 'level' ? <Pressable onPress={back} accessibilityRole="button" style={{ minHeight: 44, minWidth: 60, justifyContent: 'center' }}><Text style={{ color: '#ffffff', fontSize: 17, fontWeight: '700' }}>‹ Back</Text></Pressable> : <View />}
@@ -106,12 +107,12 @@ export function Welcome({ width, height, bottom, onDone, onClose, again, nameOnl
 
         {step === 'name' && (
           <Rise when style={{ marginTop: 18 }}>
-            <TextInput value={name} onChangeText={setName} accessibilityLabel="Your name" placeholder="Your name" placeholderTextColor="#6b6390" maxLength={LONGEST} autoCapitalize="words" autoCorrect={false} autoComplete="off" returnKeyType="done"
+            <TextInput value={name} onChangeText={setName} accessibilityLabel="Your name" placeholder="Your name" placeholderTextColor="#66666f" maxLength={LONGEST} autoCapitalize="words" autoCorrect={false} autoComplete="off" returnKeyType="done"
               onSubmitEditing={() => { if (tidy(name)) giveName(true); }} style={{ minHeight: 58, borderRadius: 16, backgroundColor: '#ffffff', color: NIGHT, fontSize: 21, fontWeight: '700', paddingHorizontal: 16 }} />
             <Text style={{ color: '#ffffff', fontSize: 15, marginTop: 14 }}>Title, if you like</Text>
             <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
               {['', ...TITLES].map((t) => (
-                <Pressable key={t} onPress={() => setTitle(t)} role="radio" aria-checked={title === t} style={{ minWidth: 58, minHeight: 46, borderRadius: 23, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: title === t ? YELLOW : '#ffffff' }}>
+                <Pressable key={t} onPress={() => setTitle(t)} role="radio" aria-checked={title === t} style={{ minWidth: 58, minHeight: 46, borderRadius: 23, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: title === t ? c.pop : '#ffffff' }}>
                   <Text style={{ color: NIGHT, fontSize: 16, fontWeight: '800' }}>{t || 'None'}</Text>
                 </Pressable>
               ))}
@@ -126,9 +127,9 @@ export function Welcome({ width, height, bottom, onDone, onClose, again, nameOnl
           <Rise when style={{ marginTop: 18, gap: 9 }}>
             {LEVELS.map((l) => (
               <Pressable key={l.key} onPress={() => choose(l)} accessibilityRole="button"
-                style={({ pressed }) => ({ minHeight: 62, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 9, justifyContent: 'center', backgroundColor: again && learner.level === l.key ? YELLOW : '#ffffff', transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+                style={({ pressed }) => ({ minHeight: 62, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 9, justifyContent: 'center', backgroundColor: again && learner.level === l.key ? c.pop : '#ffffff', transform: [{ scale: pressed ? 0.97 : 1 }] })}>
                 <Text style={{ color: NIGHT, fontSize: 18, lineHeight: 23, fontWeight: '800' }}>{l.name}</Text>
-                <Text style={{ color: '#4a3f7a', fontSize: 14, lineHeight: 19 }}>{l.about}</Text>
+                <Text style={{ color: '#4d4d5c', fontSize: 14, lineHeight: 19 }}>{l.about}</Text>
               </Pressable>
             ))}
             <Pressable onPress={() => setStep('class')} accessibilityRole="button" style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center' }}><Text style={{ color: '#ffffff', fontSize: 15, fontWeight: '700', textDecorationLine: 'underline', textAlign: 'center' }}>Setting it up for a child? KG to class 12</Text></Pressable>
@@ -148,7 +149,7 @@ export function Welcome({ width, height, bottom, onDone, onClose, again, nameOnl
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {CLASSES.map((g) => (
                 <Pressable key={g} onPress={() => { setGrade(g); setStep('rate'); }} accessibilityRole="button" accessibilityLabel={nameOf(g)}
-                  style={({ pressed }) => ({ width: g === 'kg' ? 2 * tile + 8 : tile, height: 62, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: again && learner.grade === g ? YELLOW : '#ffffff', transform: [{ scale: pressed ? 0.94 : 1 }] })}>
+                  style={({ pressed }) => ({ width: g === 'kg' ? 2 * tile + 8 : tile, height: 62, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: again && learner.grade === g ? c.pop : '#ffffff', transform: [{ scale: pressed ? 0.94 : 1 }] })}>
                   <Text style={{ color: NIGHT, fontSize: 25, fontWeight: '800' }}>{g === 'kg' ? 'KG' : g}</Text>
                 </Pressable>
               ))}
@@ -164,7 +165,7 @@ export function Welcome({ width, height, bottom, onDone, onClose, again, nameOnl
                 const on = rating === n;
                 return (
                   <Pressable key={n} onPress={() => setRating(n)} role="radio" aria-checked={on} aria-label={`${n} out of 10`}
-                    style={{ width: tile, height: 62, borderRadius: 16, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? YELLOW : '#ffffff' }}>
+                    style={{ width: tile, height: 62, borderRadius: 16, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.pop : '#ffffff' }}>
                     <Text style={{ color: NIGHT, fontSize: 23, fontWeight: '800' }}>{n}</Text><Text style={{ fontSize: 20 }}>{face}</Text>
                   </Pressable>
                 );
