@@ -91,6 +91,8 @@ for pose in POSES:
     for k, f in enumerate(film):
         film_sheet.paste(f.crop(square).resize((SIDE, SIDE), Image.LANCZOS), (k % ACROSS * SIDE, k // ACROSS * SIDE))
     film_sheet.quantize(256).save(f"assets/mascot/{pose}.png", optimize=True)
+# The still picture while the app loads. Android shows it in a circle, so it has room around it.
+centred(mascot("wave" if os.path.exists(os.path.join(SRC, "still", "wave.png")) else name, 400), size=640).save("assets/splash-icon.png", optimize=True)
 # He also introduces the first class on the home screen.
 centred(mascot("point", 270), size=300).quantize(192).save("assets/lessons/basics.png", optimize=True)
 print("icon and mascot files written")

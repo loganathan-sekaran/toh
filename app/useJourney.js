@@ -1,18 +1,21 @@
 // The stored journey and the ways to change it. See core/journey.js.
 import { useCallback, useMemo } from 'react';
-import { dayName, sameMark, streak, toggleMark } from './core/journey';
+import { POINTS, answered, askKey, award, dayName, rank, sameMark, streak, toggleMark, total } from './core/journey';
 import { useStored } from './store';
 
 export function useJourney() {
   const [journey, change] = useStored('journey');
   // Something was really learned: an idea walk finished, a quiz done, a model trained.
-  const learned = useCallback(() => change((j) => { const day = dayName(new Date()); return { ...j, days: { ...j.days, [day]: (j.days[day] || 0) + 1 } }; }), [change]);
+  // `points` are earned with it. `once` names something that pays only once a day.
+  const learned = useCallback((points = 0, once) => change((j) => { const day = dayName(new Date()); return award({ ...j, days: { ...j.days, [day]: (j.days[day] || 0) + 1 } }, points, day, once); }), [change]);
   // An idea was opened. Keeps the furthest one for the progress, and the latest for "continue".
-  const heard = useCallback((lesson, idea) => change((j) => ({ ...j, heard: { ...j.heard, [lesson]: Math.max(j.heard[lesson] || 0, idea + 1) }, last: { lesson, idea } })), [change]);
+  const heard = useCallback((lesson, idea) => change((j) => award({ ...j, heard: { ...j.heard, [lesson]: Math.max(j.heard[lesson] || 0, idea + 1) }, last: { lesson, idea } }, idea + 1 > (j.heard[lesson] || 0) ? POINTS.idea : 0, dayName(new Date()))), [change]);
+  // An answer to a question: points for a right one, and a wrong one is asked again another day.
+  const answer = useCallback((from, right) => change((j) => award({ ...j, missed: answered(j.missed, from, right) }, right ? POINTS.right : 0, dayName(new Date()), askKey(from))), [change]);
   const mark = useCallback((lesson, idea) => change((j) => ({ ...j, marks: toggleMark(j.marks, { lesson, idea }) })), [change]);
   const made = useCallback(() => change((j) => (j.made ? j : { ...j, made: true })), [change]);
   return useMemo(() => ({
-    journey, change, learned, heard, mark, made, streak: streak(journey.days, new Date()),
+    journey, change, learned, heard, answer, mark, made, points: total(journey.points), today: journey.points[dayName(new Date())] || 0, rank: rank(total(journey.points)), streak: streak(journey.days, new Date()),
     isMarked: (lesson, idea) => journey.marks.some((m) => sameMark(m, { lesson, idea })),
   }), [journey]);
 }

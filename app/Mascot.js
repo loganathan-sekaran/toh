@@ -3,8 +3,8 @@
 //   point   shows the way: the home screen, the start of something, "look here"
 //   wave    says hello: the first idea of a lesson
 //   read    explains: the ideas, telling a story
-//   close   comes closer: going into detail
-//   look    watches closely: while a model trains
+//   close   goes into detail, with an open hand (he stays where he is: coming nearer was scary)
+//   look    follows a small chart: while a model trains
 //   think   is thinking: a question is waiting for an answer, a result needs another look
 //   idea    has a bright idea: a right answer, the key thought
 //   oops    something went wrong: a wrong answer, a model that failed
@@ -29,14 +29,20 @@ const FILMS = {
 // The picture to rest on, and whether he goes on for as long as he is shown. The others play
 // three times and then stand still, so that nothing fidgets beside a text you are reading.
 const REST = { idea: 12, wave: 6, oops: 6 }, GOES_ON = ['look'];
-const ACROSS = 6, DOWN = 4, FRAMES = ACROSS * DOWN, PACE = 65, ROUNDS = 3;
+const ACROSS = 6, DOWN = 4, FRAMES = ACROSS * DOWN, ROUNDS = 3;
+// Milliseconds for each picture. Calm things move calmly.
+const PACE = { read: 120, close: 90, look: 110, think: 80 }, USUAL = 65;
 
 // False inside anything that is hidden, so that nothing plays where nobody can see it.
 export const OnScreen = createContext(true);
 
+// Asked once before the first screen is drawn, so that the opening already knows.
+let deviceCalm = false;
+export const askCalm = () => AccessibilityInfo.isReduceMotionEnabled().then((v) => { deviceCalm = !!v; }).catch(() => {});
+
 // Whether pictures may move: not if the device or the Settings screen asks for calm.
-function useMayMove() {
-  const [{ calm }] = useStored('settings'), [device, setDevice] = useState(false), [front, setFront] = useState(true);
+export function useMayMove() {
+  const [{ calm }] = useStored('settings'), [device, setDevice] = useState(deviceCalm), [front, setFront] = useState(true);
   useEffect(() => {
     let here = true;
     AccessibilityInfo.isReduceMotionEnabled().then((v) => { if (here) setDevice(!!v); }).catch(() => {});
@@ -57,7 +63,7 @@ export function Mascot({ pose = 'point', size = 96, style }) {
       k++;
       if (k >= FRAMES * ROUNDS && !GOES_ON.includes(pose)) clearInterval(timer);
       setFrame((rest + k) % FRAMES);
-    }, PACE);
+    }, PACE[pose] || USUAL);
     return () => clearInterval(timer);
   }, [pose, seen, may]);
   return (

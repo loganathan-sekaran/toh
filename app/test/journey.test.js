@@ -2,8 +2,9 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
-const { BADGES, EMPTY, clock, dayBefore, dayName, deserved, lastDays, longest, reminders, share, streak, toggleMark } = require('../core/journey');
+const { BADGES, EMPTY, clock, dayBefore, dayName, deserved, POINTS, RANKS, answered, award, bestDay, isPaid, lastDays, longest, rank, reminders, rows, total, share, streak, toggleMark } = require('../core/journey');
 const { LESSONS, LEVELS } = require('../path');
+const { PRACTICE, buildMix } = require('../practice');
 
 const NOW = new Date(2026, 11, 26, 10, 30);
 const row = (...ago) => Object.fromEntries(ago.map((n) => [dayName(dayBefore(NOW, n)), 1]));
@@ -13,7 +14,8 @@ test('a streak counts days in a row, and today may still be open', () => {
   assert.equal(streak(row(0), NOW), 1);
   assert.equal(streak(row(1, 2, 3), NOW), 3); // nothing yet today: not lost
   assert.equal(streak(row(0, 1, 2, 3), NOW), 4);
-  assert.equal(streak(row(2, 3), NOW), 0); // yesterday was missed
+  assert.equal(streak(row(2, 3), NOW), 2); // yesterday was a rest day
+  assert.equal(streak(row(3, 4), NOW), 0); // two days missed
   assert.equal(longest(row(0, 5, 6, 7, 8)), 4);
   assert.equal(longest({}), 0);
 });
@@ -69,4 +71,49 @@ test('reminders: one a day, never after learning or in the past, and they end', 
   assert.match(reminders(row(1, 2, 3), NOW, at)[0].title, /3-day streak/);
   assert.equal([...after.slice(1), ...reminders({}, NOW, at)].filter((r) => /Keep your/.test(r.title)).length, 0, 'no talk of a streak that is gone by then');
   assert.equal(clock(9 * 60 + 30), '09:30');
+});
+
+test('rest days: one missed day in seven is forgiven, two in a row or two in a week are not', () => {
+  assert.equal(streak(row(0, 1, 3, 4), NOW), 4);
+  assert.deepEqual([...rows(row(0, 1, 3, 4), NOW).rested], [dayName(dayBefore(NOW, 2))]);
+  assert.equal(streak(row(0, 1, 4, 5), NOW), 2);
+  assert.equal(streak(row(0, 2, 4, 5), NOW), 1, 'the second gap comes too soon');
+  assert.equal(streak(row(0, 1, 2, 3, 4, 5, 6, 8, 9), NOW), 9);
+  assert.equal(rows(row(0, 1, 3, 4), NOW).best, 4);
+  // what counts today does not change tomorrow
+  const days = row(0, 1, 2, 4, 5, 6, 7, 8, 9, 12, 13);
+  for (let n = 9; n > 0; n--) { const a = rows(Object.fromEntries(Object.entries(days).filter(([d]) => d <= dayName(dayBefore(NOW, n)))), dayBefore(NOW, n)); assert.equal(a.now, rows(days, dayBefore(NOW, n)).now); }
+});
+
+test('points add up by day, and what pays once a day pays once a day', () => {
+  let j = award(EMPTY, POINTS.right, '2026-12-25', 'maze-3');
+  j = award(j, POINTS.right, '2026-12-25', 'maze-3');
+  assert.deepEqual(j.points, { '2026-12-25': 10 });
+  j = award(award(j, POINTS.right, '2026-12-26', 'maze-3'), POINTS.idea, '2026-12-26');
+  assert.ok(isPaid(j, 'maze-3', '2026-12-26') && total(j.points) === 25 && bestDay(j.points) === 15);
+  assert.equal(award(j, 0, '2026-12-26'), j);
+  assert.deepEqual(EMPTY.points, {}, 'the empty journey is never changed');
+  assert.equal(bestDay({}), 0);
+});
+
+test('ranks go up with the points and end at the top', () => {
+  assert.deepEqual(RANKS.map(([n]) => rank(n).name), RANKS.map(([, name]) => name));
+  assert.deepEqual([rank(0).missing, rank(99).name, rank(150).share], [100, 'Newcomer', 0.25]);
+  assert.ok(rank(9999).next === null && rank(9999).share === 1);
+});
+
+test('the daily mix brings back what was missed, until it is right', () => {
+  const from = { lesson: 'maze', index: 2 };
+  let missed = answered([], from, false);
+  assert.deepEqual(answered(missed, from, false), [from], 'once on the list, however often it is missed');
+  missed = [from, { lesson: 'digits', index: 0 }, { lesson: 'gone', index: 1 }, { lesson: 'maze', index: 999 }];
+  for (let k = 0; k < 40; k++) {
+    const mix = buildMix(missed, ['maze', 'digits', 'gone']);
+    assert.equal(mix.length, 6);
+    assert.equal(new Set(mix.map((q) => `${q.from.lesson}-${q.from.index}`)).size, 6);
+    assert.equal(mix.filter((q) => q.again).length, 2);
+    assert.ok(mix.every((q) => PRACTICE[q.from.lesson][q.from.index] && q.options.filter((o) => o.right).length === 1));
+  }
+  assert.equal(buildMix([], ['basics']).length, 6);
+  assert.deepEqual(answered(missed, from, true).length, 3);
 });

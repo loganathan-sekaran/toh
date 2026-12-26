@@ -5,7 +5,8 @@ import { LESSONS, LEVELS, passed } from './path';
 import { useStored } from './store';
 import { CONCEPTS } from './concepts';
 import { useJourney } from './useJourney';
-import { Bar, Bookmarks, Week, lessonShare, overall } from './Progress';
+import { Bookmarks, Week, lessonShare, overall } from './Progress';
+import { Bar, Rise } from './Motion';
 
 // Rendered in Blender by scripts/make_pictures.py.
 const RENDERS = {
@@ -39,7 +40,7 @@ function Card({ lesson, best, going, far = 0, next, open, c }) {
   const state = done ? '✓ Done' : best ? `Best quiz: ${best.right} of ${best.of}` : going || far > 0 ? 'In progress' : next ? 'Up next' : null;
   return (
     <Pressable onPress={() => open(lesson.key)} accessibilityRole="button" accessibilityLabel={`${lesson.name}. ${lesson.kind}. ${lesson.about}${state ? ` ${state.replace('✓ ', '')}.` : ''}`}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 12, borderRadius: 16, overflow: 'hidden', backgroundColor: c.panel, borderWidth: 2, borderColor: next ? c.accent : c.panel, opacity: pressed ? 0.8 : 1 })}>
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 12, borderRadius: 16, overflow: 'hidden', backgroundColor: c.panel, borderWidth: 2, borderColor: next ? c.accent : c.panel, opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
       <View style={{ width: 108, alignSelf: 'stretch', minHeight: 108, backgroundColor: c.board, alignItems: 'center', justifyContent: 'center' }}>
         <Image source={RENDERS[lesson.key]} style={{ width: 98, height: 98 }} resizeMode="contain" accessibilityIgnoresInvertColors />
       </View>
@@ -53,9 +54,9 @@ function Card({ lesson, best, going, far = 0, next, open, c }) {
   );
 }
 
-export function Home({ c, width, bottom, open, started, openSettings, openProgress }) {
+export function Home({ c, width, bottom, open, started, openSettings, openProgress, openMix, entered }) {
   const [progress] = useStored('progress');
-  const { journey, streak } = useJourney(), all = overall(journey, progress), badges = Object.keys(journey.earned).length;
+  const { journey, streak, points, today, rank } = useJourney(), [{ goal }] = useStored('settings'), all = overall(journey, progress), badges = Object.keys(journey.earned).length;
   // Only worth continuing if the ideas were left in the middle.
   const last = journey.last && CONCEPTS[journey.last.lesson] && journey.last.idea > 0 && journey.last.idea < CONCEPTS[journey.last.lesson].length - 1 ? journey.last : null;
   const order = LESSONS, next = order.find((l) => !passed(progress[l.key]));
@@ -75,15 +76,16 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
       <Text style={{ color: c.soft, fontSize: 16, lineHeight: 23, marginTop: 6 }}>
         Learn how AI learns. Small models train on this device while you watch every step. Follow the path, or open any lesson you like.
       </Text>
-      <Pressable onPress={openProgress} accessibilityRole="button" accessibilityLabel={`Your progress: ${Math.floor(all * 100)} percent, ${done} of ${order.length} lessons done, ${streak} days in a row, ${badges} badges`}
+      <Rise when={entered} delay={60}><Pressable onPress={openProgress} accessibilityRole="button" accessibilityLabel={`Your progress: ${Math.floor(all * 100)} percent, ${done} of ${order.length} lessons done, ${streak} days in a row, ${badges} badges`}
         style={{ borderRadius: 18, backgroundColor: c.panel, padding: 14, marginTop: 12, gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
           <Text style={{ color: c.ink, fontSize: 18, fontWeight: '800' }}>Your progress: {Math.floor(all * 100)}%</Text>
           <Text style={{ color: c.accent, fontSize: 15, fontWeight: '700' }}>See all ›</Text>
         </View>
         <Bar value={all} c={c} height={12} back={c.line} />
+        <Text style={{ color: c.soft, fontSize: 14, marginTop: -6 }}>{done} of {order.length} lessons done</Text>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          {[['streak', streak, streak === 1 ? 'day' : 'days in a row'], ['badges', badges, badges === 1 ? 'badge' : 'badges'], ['quiz', `${done} of ${order.length}`, 'lessons']].map(([icon, n, word]) => (
+          {[['streak', streak, streak === 1 ? 'day' : 'days in a row'], ['badges', badges, badges === 1 ? 'badge' : 'badges'], ['scores', points.toLocaleString(), rank.name]].map(([icon, n, word]) => (
             <View key={icon} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Icon name={icon} size={30} style={{ opacity: n === 0 ? 0.35 : 1 }} />
               <View><Text style={{ color: c.ink, fontSize: 17, lineHeight: 20, fontWeight: '800' }}>{n}</Text><Text style={{ color: c.soft, fontSize: 13, lineHeight: 16 }}>{word}</Text></View>
@@ -91,7 +93,20 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
           ))}
         </View>
         <Week days={journey.days} c={{ ...c, panel: c.page }} size={30} />
-      </Pressable>
+        <View>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}><Text style={{ color: c.ink, fontSize: 14, fontWeight: '700' }}>{today >= goal ? 'Goal for today reached' : 'Goal for today'}</Text><Text style={{ color: c.soft, fontSize: 14 }}>{today} of {goal} points</Text></View>
+          <Bar value={Math.min(1, today / goal)} c={c} colour="#7a5cff" back={c.line} />
+        </View>
+      </Pressable></Rise>
+      {Object.keys(progress).length > 0 && (
+        <Pressable onPress={openMix} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, backgroundColor: '#5b3fd6', paddingHorizontal: 14, paddingVertical: 10, marginTop: 12, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+          <Icon name="quiz" size={44} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: '#ffffff', fontSize: 18, lineHeight: 23, fontWeight: '800' }}>Daily mix</Text>
+            <Text style={{ color: '#ffffff', fontSize: 14, lineHeight: 19 }}>{journey.missed.length ? `Six questions, with some you missed before. ${journey.missed.length} on the list.` : 'Six questions from all lessons you have practised.'}</Text>
+          </View>
+        </Pressable>
+      )}
       {last && (
         <Pressable onPress={() => open(last.lesson, last.idea)} accessibilityRole="button" style={{ borderRadius: 16, backgroundColor: c.accent, paddingHorizontal: 16, paddingVertical: 11, marginTop: 12 }}>
           <Text style={{ color: c.onAccent, fontSize: 13, fontWeight: '700' }}>Continue where you left off</Text>
@@ -105,16 +120,16 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
           {journey.marks.length > 3 && <Pressable onPress={openProgress} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: c.accent, fontSize: 15, fontWeight: '700' }}>All {journey.marks.length} bookmarks ›</Text></Pressable>}
         </View>
       )}
-      <Card lesson={LAB} open={open} c={c} />
+      <Rise when={entered} delay={140}><Card lesson={LAB} open={open} c={c} /></Rise>
       {LEVELS.map((level, i) => {
         const lessons = order.filter((l) => l.level === i);
         if (lessons.length === 0) return null;
         return (
-          <View key={level.name} style={{ marginTop: 24 }}>
+          <Rise key={level.name} when={entered} delay={220 + 80 * Math.min(i, 2)} style={{ marginTop: 24 }}>
             <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 21, lineHeight: 26, fontWeight: '800' }}>{level.name}</Text>
             <Text style={{ color: c.soft, fontSize: 15, lineHeight: 20 }}>{level.about}</Text>
             {lessons.map((lesson) => <Card key={lesson.key} lesson={lesson} best={progress[lesson.key]} going={started.includes(lesson.key)} far={lessonShare(lesson.key, journey, progress)} next={lesson === next} open={open} c={c} />)}
-          </View>
+          </Rise>
         );
       })}
       <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 14 }}>A lesson is done when you get at least 5 of 6 right in its quiz.</Text>

@@ -218,7 +218,7 @@ export function Concepts({ lesson, concepts, c, active, onFinish, finish = 'Star
       <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingVertical: 8 }}>
         <Button c={c} grow title="‹ Previous" disabled={at === 0} onPress={() => go(-1)} />
         {last
-          ? <Button c={c} main grow title={finish} onPress={() => { trip.learned(); onFinish(); }} />
+          ? <Button c={c} main grow title={finish} onPress={() => { trip.learned(0); onFinish(); }} />
           : <Button c={c} main grow title={mode === 'tour' ? 'Pause' : 'Play'} onPress={() => setMode(mode === 'tour' ? 'paused' : 'tour')} />}
         <Button c={c} grow title="Next ›" disabled={last} onPress={() => go(1)} />
       </View>

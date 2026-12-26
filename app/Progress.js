@@ -1,6 +1,6 @@
 // The progress screen: how far you are, your days in a row, your badges and your bookmarks.
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { BADGES, clock, lastDays, longest, passed, share } from './core/journey';
+import { BADGES, RANKS, bestDay, clock, lastDays, longest, passed, rows, share } from './core/journey';
 import { CONCEPTS } from './concepts';
 import { Icon, Mascot } from './Mascot';
 import { Medal } from './Medal';
@@ -8,27 +8,47 @@ import { LESSONS, LEVELS } from './path';
 import { useStored } from './store';
 import { useJourney } from './useJourney';
 import { Heading } from './ui';
+import { Bar } from './Motion';
 
 const LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 export const lessonShare = (key, journey, progress) => share(key, CONCEPTS[key].length, journey, progress);
 export const overall = (journey, progress) => LESSONS.reduce((s, l) => s + lessonShare(l.key, journey, progress), 0) / LESSONS.length;
 
-export function Bar({ value, c, colour, height = 10, back }) {
-  return <View style={{ height, borderRadius: height / 2, backgroundColor: back || c.panel, overflow: 'hidden' }}><View style={{ height, borderRadius: height / 2, backgroundColor: colour || c.best, width: `${value > 0 ? Math.max(2, value * 100) : 0}%` }} /></View>;
-}
-
 // The last seven days as a row of circles, today at the end.
 export function Week({ days, c, size = 34 }) {
+  const { rested } = rows(days, new Date());
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
       {lastDays(days, new Date(), 7).map((d) => (
-        <View key={d.name} style={{ alignItems: 'center', gap: 3 }} accessible accessibilityLabel={`${d.name}: ${d.done ? 'learned' : d.today ? 'not yet' : 'no learning'}`}>
-          <View style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: d.done ? '#ef8a2b' : c.panel, borderWidth: d.today ? 2.5 : 0, borderColor: c.ink }}>
-            <Text style={{ color: d.done ? '#ffffff' : c.soft, fontSize: size * 0.42, fontWeight: '800' }}>{d.done ? '✓' : ''}</Text>
+        <View key={d.name} style={{ alignItems: 'center', gap: 3 }} accessible accessibilityLabel={`${d.name}: ${d.done ? 'learned' : rested.has(d.name) ? 'a rest day' : d.today ? 'not yet' : 'no learning'}`}>
+          <View style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: d.done ? '#ef8a2b' : rested.has(d.name) ? '#ef8a2b55' : c.panel, borderWidth: d.today ? 2.5 : 0, borderColor: c.ink }}>
+            <Text style={{ color: d.done ? '#ffffff' : c.soft, fontSize: size * 0.42, fontWeight: '800' }}>{d.done ? '✓' : rested.has(d.name) ? 'z' : ''}</Text>
           </View>
           <Text style={{ color: d.today ? c.ink : c.soft, fontSize: 13, fontWeight: d.today ? '800' : '500' }}>{LETTERS[d.date.getDay()]}</Text>
         </View>
       ))}
+    </View>
+  );
+}
+
+// Points on each of the last seven days, with the daily goal as a line.
+function PointDays({ points, goal, c }) {
+  const days = lastDays({}, new Date(), 7), most = Math.max(goal * 1.25, ...days.map((d) => points[d.name] || 0));
+  return (
+    <View style={{ height: 118, marginTop: 14 }} accessible accessibilityLabel={`Points in the last seven days: ${days.map((d) => points[d.name] || 0).join(', ')}. The goal is ${goal}.`}>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 22 + 76 * goal / most, borderTopWidth: 2, borderStyle: 'dashed', borderColor: c.soft, opacity: 0.6 }} />
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 118, gap: 10 }}>
+        {days.map((d) => {
+          const n = points[d.name] || 0;
+          return (
+            <View key={d.name} style={{ flex: 1, alignItems: 'center' }}>
+              <Text style={{ color: c.ink, fontSize: 13, fontWeight: '800' }}>{n || ''}</Text>
+              <View style={{ alignSelf: 'stretch', height: Math.max(3, 76 * n / most), borderRadius: 5, backgroundColor: n >= goal ? c.best : n ? '#7a5cff' : c.panel }} />
+              <Text style={{ color: d.today ? c.ink : c.soft, fontSize: 13, lineHeight: 22, fontWeight: d.today ? '800' : '500' }}>{LETTERS[d.date.getDay()]}</Text>
+            </View>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -49,7 +69,7 @@ export function Bookmarks({ c, open, most = Infinity }) {
 }
 
 export function Progress({ c, width, bottom, onBack, open, openSettings }) {
-  const { journey, streak } = useJourney(), [progress] = useStored('progress'), [settings] = useStored('settings');
+  const { journey, streak, points, today: pointsToday, rank } = useJourney(), [progress] = useStored('progress'), [settings] = useStored('settings');
   const all = overall(journey, progress), done = LESSONS.filter((l) => passed(progress[l.key])).length, best = longest(journey.days), days = Object.keys(journey.days).length;
   const got = BADGES.filter((b) => journey.earned[b.id]).length, today = lastDays(journey.days, new Date(), 1)[0].done;
   const block = { paddingHorizontal: 16, marginTop: 28 };
@@ -78,12 +98,37 @@ export function Progress({ c, width, bottom, onBack, open, openSettings }) {
             </View>
           </View>
           <Week days={journey.days} c={c} size={38} />
-          <Text style={{ color: c.soft, fontSize: 15, marginTop: 10 }}>Longest: {best} {best === 1 ? 'day' : 'days'}. Days with learning: {days}.</Text>
+          <Text style={{ color: c.soft, fontSize: 15, marginTop: 10 }}>Longest: {best} {best === 1 ? 'day' : 'days'}. Days with learning: {days}. One missed day in seven is a rest day and does not end your streak.</Text>
           <Pressable onPress={openSettings} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, borderRadius: 14, backgroundColor: c.panel, paddingHorizontal: 14, marginTop: 12 }}>
             <Icon name="reminder" size={26} />
             <Text style={{ flex: 1, color: c.ink, fontSize: 16, fontWeight: '700' }}>{settings.remind ? `Daily reminder at ${clock(settings.remindAt)}` : 'Set a daily reminder'}</Text>
             <Text style={{ color: c.soft, fontSize: 20 }}>›</Text>
           </Pressable>
+        </View>
+
+        <View style={block}>
+          <Heading c={c}>Points</Heading>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 4 }}>
+            <Text style={{ color: c.ink, fontSize: 28, fontWeight: '800' }}>{points.toLocaleString()}</Text>
+            <Text style={{ color: c.ink, fontSize: 16, fontWeight: '800' }}>Rank {rank.number} of {RANKS.length}: {rank.name}</Text>
+          </View>
+          <View style={{ marginTop: 4 }}><Bar value={rank.share} c={c} colour="#7a5cff" height={12} /></View>
+          <Text style={{ color: c.soft, fontSize: 15, marginTop: 4 }}>{rank.next ? `${rank.missing} more to become ${rank.next === 'Explorer' || rank.next === 'Expert' ? 'an' : 'a'} ${rank.next}.` : 'The highest rank there is.'}</Text>
+          <PointDays points={journey.points} goal={settings.goal} c={c} />
+          <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 8 }}>Points stand for effort: 5 for a new idea, 10 for a right answer, 20 more for a perfect round, 15 for a training, 30 for a working model in the Lab. Each question pays once a day.</Text>
+        </View>
+
+        <View style={block}>
+          <Heading c={c}>Your records</Heading>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+            {[['Best day', bestDay(journey.points), 'points'], ['Today', pointsToday, 'points'], ['Longest streak', best, best === 1 ? 'day' : 'days'], ['Perfect quizzes', Object.values(progress).filter((b) => b.right === b.of).length, `of ${LESSONS.length} lessons`]].map(([name, n, unit]) => (
+              <View key={name} style={{ flexGrow: 1, flexBasis: '45%', borderRadius: 14, backgroundColor: c.panel, padding: 12 }}>
+                <Text style={{ color: c.soft, fontSize: 14, fontWeight: '700' }}>{name}</Text>
+                <Text style={{ color: c.ink, fontSize: 24, lineHeight: 29, fontWeight: '800' }}>{n}</Text>
+                <Text style={{ color: c.soft, fontSize: 13 }}>{unit}</Text>
+              </View>
+            ))}
+          </View>
         </View>
 
         <View style={block}>
