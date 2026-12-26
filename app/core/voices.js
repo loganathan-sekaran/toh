@@ -32,4 +32,12 @@ function wordAt(text, index) {
   return text.slice(i).trim() ? i : 0;
 }
 
-module.exports = { wordAt, listVoices, RATES };
+// The word and the sentence at `index`, each as [start, end]. `word` is null between two words.
+function spotAt(text, index) {
+  let word = null, sentence = null;
+  for (const m of text.matchAll(/\S+/g)) if (index >= m.index && index < m.index + m[0].length) word = [m.index, m.index + m[0].length];
+  for (const m of text.matchAll(/\S.*?(?:[.!?]+["']?(?=\s|$)|$)/gs)) if (index >= m.index && index <= m.index + m[0].length) sentence = [m.index, m.index + m[0].length];
+  return { word, sentence };
+}
+
+module.exports = { spotAt, wordAt, listVoices, RATES };

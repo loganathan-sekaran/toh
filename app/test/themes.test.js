@@ -5,6 +5,7 @@ const { BASE, SEEDS, changed, contrast, copyOf, find, fromHsl, isBase, isHex, le
 const check = (c, where) => {
   for (const [k, v] of Object.entries(c)) assert.ok(isHex(v), `${where}: ${k} is ${v}`);
   assert.ok(least(c.ink, [c.page, c.panel]) >= 4.5, `${where}: text`);
+  assert.ok(contrast(c.ink, c.line) >= 4.5, `${where}: the sentence being read`);
   for (const k of ['soft', 'accent']) assert.ok(least(c[k], [c.page, c.panel]) >= 4.4, `${where}: ${k} ${least(c[k], [c.page, c.panel]).toFixed(2)}`);
   for (const k of ['best', 'slips', 'circles']) assert.ok(least(c[k], [c.page, c.panel]) >= 2.9, `${where}: ${k}`);
   for (const [a, b] of [['onAccent', 'accent'], ['onPop', 'pop'], ['onBoard', 'board']]) assert.ok(contrast(c[a], c[b]) >= 4.4, `${where}: ${a}`);
