@@ -1,14 +1,85 @@
-// The tutor itself, in the poses rendered by scripts/make_mascots.py.
-import { Image } from 'react-native';
+// The Professor. Every pose is a short film of twelve pictures made by scripts/make_professor.py,
+// and has one meaning throughout the app:
+//   point   shows the way: the home screen, the start of something, "look here"
+//   wave    says hello: the first idea of a lesson
+//   read    explains: the ideas, telling a story
+//   close   comes closer: going into detail
+//   look    watches closely: while a model trains
+//   think   is thinking: a question is waiting for an answer, a result needs another look
+//   idea    has a bright idea: a right answer, the key thought
+//   oops    something went wrong: a wrong answer, a model that failed
+//   build   is at work: the Lab, the settings of a model
+//   cap     celebrates: a quiz passed, a model that works
+import { createContext, useContext, useEffect, useState } from 'react';
+import { AccessibilityInfo, AppState, Image, View } from 'react-native';
+import { useStored } from './store';
 
-const POSES = {
-  tutor: require('./assets/mascot/tutor.png'),
-  graduate: require('./assets/mascot/graduate.png'),
+const FILMS = {
+  point: require('./assets/mascot/point.png'),
+  wave: require('./assets/mascot/wave.png'),
+  read: require('./assets/mascot/read.png'),
+  close: require('./assets/mascot/close.png'),
+  look: require('./assets/mascot/look.png'),
+  think: require('./assets/mascot/think.png'),
   idea: require('./assets/mascot/idea.png'),
-  book: require('./assets/mascot/book.png'),
+  oops: require('./assets/mascot/oops.png'),
+  build: require('./assets/mascot/build.png'),
+  cap: require('./assets/mascot/cap.png'),
 };
+// The picture to rest on, and whether he goes on for as long as he is shown. The others play
+// three times and then stand still, so that nothing fidgets beside a text you are reading.
+const REST = { idea: 6, wave: 3, oops: 3 }, GOES_ON = ['look'];
+const ACROSS = 4, DOWN = 3, FRAMES = ACROSS * DOWN, PACE = 110, ROUNDS = 3;
+
+// False inside anything that is hidden, so that nothing plays where nobody can see it.
+export const OnScreen = createContext(true);
+
+// Whether pictures may move: not if the device or the Settings screen asks for calm.
+function useMayMove() {
+  const [{ calm }] = useStored('settings'), [device, setDevice] = useState(false), [front, setFront] = useState(true);
+  useEffect(() => {
+    let here = true;
+    AccessibilityInfo.isReduceMotionEnabled().then((v) => { if (here) setDevice(!!v); }).catch(() => {});
+    const a = AccessibilityInfo.addEventListener('reduceMotionChanged', (v) => setDevice(!!v)), b = AppState.addEventListener('change', (s) => setFront(s === 'active'));
+    return () => { here = false; if (a) a.remove(); b.remove(); };
+  }, []);
+  return !calm && !device && front;
+}
 
 // Decoration only, so screen readers pass over it.
-export const Mascot = ({ pose = 'tutor', size = 96, style }) => (
-  <Image source={POSES[pose]} style={[{ width: size, height: size }, style]} resizeMode="contain" accessible={false} aria-hidden accessibilityIgnoresInvertColors />
+export function Mascot({ pose = 'point', size = 96, style }) {
+  const seen = useContext(OnScreen), may = useMayMove(), rest = REST[pose] || 0, [frame, setFrame] = useState(rest);
+  useEffect(() => {
+    setFrame(rest);
+    if (!seen || !may) return undefined;
+    let k = 0;
+    const timer = setInterval(() => {
+      k++;
+      if (k >= FRAMES * ROUNDS && !GOES_ON.includes(pose)) clearInterval(timer);
+      setFrame((rest + k) % FRAMES);
+    }, PACE);
+    return () => clearInterval(timer);
+  }, [pose, seen, may]);
+  return (
+    <View accessible={false} aria-hidden pointerEvents="none" style={[{ width: size, height: size, overflow: 'hidden' }, style]}>
+      <Image source={FILMS[pose]} accessibilityIgnoresInvertColors fadeDuration={0} resizeMode="stretch"
+        style={{ position: 'absolute', width: size * ACROSS, height: size * DOWN, left: -size * (frame % ACROSS), top: -size * Math.floor(frame / ACROSS) }} />
+    </View>
+  );
+}
+
+// Small pictures for tabs and buttons, from scripts/make_pictures.py.
+const ICONS = {
+  ideas: require('./assets/icons/ideas.png'),
+  watch: require('./assets/icons/watch.png'),
+  inside: require('./assets/icons/inside.png'),
+  scores: require('./assets/icons/scores.png'),
+  test: require('./assets/icons/test.png'),
+  attempts: require('./assets/icons/tries.png'),
+  quiz: require('./assets/icons/quiz.png'),
+  design: require('./assets/icons/design.png'),
+  settings: require('./assets/icons/settings.png'),
+};
+export const Icon = ({ name, size, style }) => (
+  <Image source={ICONS[name]} style={[{ width: size, height: size }, style]} resizeMode="contain" accessible={false} aria-hidden accessibilityIgnoresInvertColors />
 );

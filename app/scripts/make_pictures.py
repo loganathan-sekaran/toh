@@ -487,8 +487,84 @@ def lab():
     render(scene, "lab")
 
 
+# Small pictures for the tabs and buttons. They are shown at about 26 points, so each is one
+# bold shape seen nearly from the front.
+def small(name, build):
+    def make():
+        scene = new_scene(size=256)
+        build()
+        light_and_camera(scene, target=(0, 0, 1.0), distance=8.0, height=1.9, side=-1.0, lens=80)
+        render(scene, name)
+    return make
+
+
+def icon_ideas():
+    ball(material("bulb", YELLOW, 0.2), 0.85, (0, 0, 1.4), squash=(1, 1, 1.08))
+    for k in range(3):
+        cylinder(material("cap", GREY, 0.3), 0.4 - 0.05 * k, 0.16, (0, 0, 0.5 - 0.17 * k))
+
+
+def icon_watch():
+    ball(material("eye", "#a9d3f5", 0.25), 1.05, (0, 0, 1), squash=(1.1, 0.6, 0.72))
+    ball(material("iris", TEAL, 0.2), 0.52, (0, -0.46, 1), squash=(1, 0.4, 1))
+    ball(material("pupil", "#12282c", 0.1), 0.27, (0, -0.63, 1), squash=(1, 0.4, 1))
+
+
+def icon_inside():
+    wire = material("wire", GREY, 0.4)
+    spots = [(-0.8, 1.6), (-0.8, 0.4), (0.8, 1.0)]
+    for a in spots[:2]:
+        tube(wire, [(a[0], 0, a[1]), (0.8, 0, 1.0)], 0.09)
+    for (x, z), shade in zip(spots, (ORANGE, YELLOW, TEAL)):
+        ball(material("node", shade, 0.25), 0.42, (x, 0, z))
+
+
+def icon_scores():
+    for x, tall, shade in ((-0.72, 0.8, ORANGE), (0, 1.35, YELLOW), (0.72, 1.95, TEAL)):
+        box(material("bar", shade, 0.35), (0.56, 0.56, tall), (x, 0, 0.05 + tall / 2), bevel=0.1)
+
+
+def icon_test():
+    glass = material("glass", "#a9d3f5", 0.15)
+    bpy.ops.mesh.primitive_cone_add(vertices=64, radius1=0.95, radius2=0.72, depth=0.6, location=(0, 0, 0.35))
+    finish(bpy.context.object, material("juice", PINK, 0.25), 0.08)
+    bpy.ops.mesh.primitive_cone_add(vertices=64, radius1=0.72, radius2=0.28, depth=0.75, location=(0, 0, 1.0))
+    finish(bpy.context.object, glass, 0.03)
+    cylinder(glass, 0.28, 0.5, (0, 0, 1.6))
+    cylinder(glass, 0.38, 0.12, (0, 0, 1.87), bevel=0.05)
+
+
+def icon_tries():
+    tube(material("pole", GREY, 0.4), [(-0.6, 0, 0), (-0.6, 0, 2.1)], 0.1)
+    box(material("flag", ORANGE, 0.35), (1.35, 0.16, 0.9), (0.15, 0, 1.55), bevel=0.07)
+
+
+def icon_quiz():
+    ball(material("bubble", PURPLE, 0.3), 1.0, (0, 0, 1.1), squash=(1.05, 0.5, 0.88))
+    bpy.ops.mesh.primitive_cone_add(radius1=0.3, depth=0.7, location=(-0.55, 0, 0.25), rotation=(0, math.radians(205), 0))
+    finish(bpy.context.object, material("bubble", PURPLE, 0.3))
+    words(material("ink", "#ffffff", 0.5), "?", (0, -0.55, 1.1), 1.5)
+
+
+def icon_design():
+    for x, z, shade in ((-0.7, 1.35, ORANGE), (0, 0.65, TEAL), (0.7, 1.55, YELLOW)):
+        tube(material("rail", GREY, 0.4), [(x, 0, 0.1), (x, 0, 1.95)], 0.09)
+        ball(material("knob", shade, 0.25), 0.33, (x, -0.1, z))
+
+
+def icon_settings():
+    m = material("gear", BLUE, 0.3)
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.62, minor_radius=0.26, location=(0, 0, 1), rotation=(math.pi / 2, 0, 0), major_segments=64, minor_segments=24)
+    finish(bpy.context.object, m)
+    for k in range(8):
+        a = k * math.pi / 4
+        box(m, (0.34, 0.42, 0.34), (0.95 * math.cos(a), 0, 1 + 0.95 * math.sin(a)), bevel=0.06).rotation_euler = (0, -a, 0)
+
+
+ICONS = [icon_ideas, icon_watch, icon_inside, icon_scores, icon_test, icon_tries, icon_quiz, icon_design, icon_settings]
 LATER = [networks, line, boundary, flowers, clusters, squeeze, letters, meanings, mood, attention, maze, gan, tokens, nextword, rag, agent, lab]
-MAKERS = {"basics": basics, "hanoi": hanoi, "river": river, "digits": digits, "icon": icon, **{make.__name__: make for make in LATER}}
+MAKERS = {"basics": basics, "hanoi": hanoi, "river": river, "digits": digits, "icon": icon, **{make.__name__: make for make in LATER},
+          **{build.__name__: small(build.__name__, build) for build in ICONS}}
 for name in WANTED or MAKERS:
     MAKERS[name]()
 print("DONE")

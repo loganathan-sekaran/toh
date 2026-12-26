@@ -18,7 +18,7 @@ fs.writeFileSync(path.join(page, 'index.html'), `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <title>AI Tutor</title>
-<meta name="claude:search" content="A learning app where small AI models learn live while you watch. A home screen shows a path of levels, from the basics and a single neuron through sorting dots, flowers and handwritten digits to puzzles learned by trial and error. Each lesson has narrated, animated ideas with a robot tutor, a live training view with play and step controls, scores, a quiz, and settings to change. An AI playground and course for beginners.">
+<meta name="claude:search" content="A learning app where small AI models learn live while you watch. A home screen shows a path of levels, from the basics and a single neuron through pictures, language and games to how chatbots work, and a Lab for making your own. Each lesson has narrated, animated ideas with a robot tutor, a live training view with play and step controls, scores, a quiz, and settings to change. An AI playground and course for beginners.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1a1c);--ink:light-dark(#12282c,#eaf3f3)}

@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { canSpeak, findVoices, hush, say } from './narrator';
+import { Mascot } from './Mascot';
 import { useStored } from './store';
 import { Heading, Segments, styles } from './ui';
 
@@ -27,9 +28,13 @@ export function Settings({ c, width, bottom, onBack }) {
           <Heading c={c}>Theme</Heading>
         </View>
         <Segments options={{ auto: 'Automatic', light: 'Light', dark: 'Dark' }} value={settings.theme} onChange={(theme) => change({ theme })} c={c} />
+        <View style={[styles.block, { marginTop: 10 }]}>
+          <Heading c={c}>Movement</Heading>
+        </View>
+        <Segments options={{ on: 'The Professor moves', off: 'He keeps still' }} value={settings.calm ? 'off' : 'on'} onChange={(v) => change({ calm: v === 'off' })} c={c} />
 
         <View style={[styles.block, { marginTop: 10 }]}>
-          <Heading c={c}>The tutor's voice</Heading>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Mascot pose="read" size={76} /><Heading c={c}>The tutor's voice</Heading></View>
           {!canSpeak && <Text style={[styles.body, { color: c.soft }]}>This browser cannot speak. The captions carry every word.</Text>}
         </View>
         {canSpeak && (

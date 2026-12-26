@@ -17,6 +17,7 @@ import { BY_KEY } from './lessons';
 import { Settings as AppSettings } from './Settings';
 import { loadStore } from './store';
 import { Concepts } from './Concepts';
+import { Mascot, OnScreen } from './Mascot';
 import { Practice } from './Practice';
 import { CONCEPTS } from './concepts';
 import { DesignNotes } from './DesignNotes';
@@ -493,9 +494,12 @@ function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack }) {
           ))}
         </View>
       </View>
-      <Text accessibilityLiveRegion="polite" numberOfLines={3} style={{ color: view.outcome ? c[view.outcome] : c.ink, fontSize: 15, lineHeight: 20, height: 60, marginTop: 4, fontWeight: view.outcome ? '700' : '400' }}>
-        {whatHappened(view)}
-      </Text>
+      <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
+        <Mascot pose={t.playing ? 'look' : view.done ? 'cap' : view.gaveUp ? 'oops' : view.kind === 'study' ? 'read' : 'point'} size={68} />
+        <Text accessibilityLiveRegion="polite" numberOfLines={4} style={{ flex: 1, color: view.outcome ? c[view.outcome] : c.ink, fontSize: 15, lineHeight: 20, height: 72, fontWeight: view.outcome ? '700' : '400' }}>
+          {whatHappened(view)}
+        </Text>
+      </View>
     </View>
   );
 
@@ -570,7 +574,7 @@ function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack }) {
         <TestIt c={c} tryScrambled={actions.tryScrambled} game={game} />
       </>
     ) },
-    { key: 'quiz', label: 'Quiz', quiet: true, fill: true, render: () => <Practice lesson={view.game} c={c} toIdeas={() => setTab('ideas')} /> },
+    { key: 'quiz', label: 'Quiz', quiet: true, alone: true, fill: true, render: () => <Practice lesson={view.game} c={c} toIdeas={() => setTab('ideas')} /> },
     { key: 'design', label: 'Design', render: () => (
       <>
         <Segments options={{ settings: 'Settings', why: 'Why this design' }} value={design} onChange={setDesign} c={c} />
@@ -593,7 +597,7 @@ function ClassLesson({ c, width, height, bottom, active, onBack, lesson, title }
     { key: 'ideas', label: 'Ideas', quiet: true, fill: true, render: () => (
       <Concepts concepts={CONCEPTS[lesson]} c={c} active={active && tab === 'ideas'} onFinish={() => setTab('quiz')} finish="Take the quiz" />
     ) },
-    { key: 'quiz', label: 'Quiz', quiet: true, fill: true, render: () => <Practice lesson={lesson} c={c} toIdeas={() => setTab('ideas')} /> },
+    { key: 'quiz', label: 'Quiz', quiet: true, alone: true, fill: true, render: () => <Practice lesson={lesson} c={c} toIdeas={() => setTab('ideas')} /> },
   ];
   return <LessonShell c={c} width={width} height={height} bottom={bottom} title={title} onBack={onBack} tabs={tabs} tab={tab} setTab={setTab} />;
 }
@@ -617,14 +621,16 @@ function Lessons() {
     <View style={{ flex: 1, backgroundColor: c.page, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }}>
       <StatusBar style={dark ? 'light' : 'dark'} />
       {settings && <AppSettings c={c} width={width} bottom={insets.bottom} onBack={() => setSettings(false)} />}
-      <View style={{ flex: 1, display: lesson || settings ? 'none' : 'flex' }}><Home c={c} width={width} bottom={insets.bottom} open={open} started={started} openSettings={() => setSettings(true)} /></View>
+      <OnScreen.Provider value={!lesson && !settings}><View style={{ flex: 1, display: lesson || settings ? 'none' : 'flex' }}><Home c={c} width={width} bottom={insets.bottom} open={open} started={started} openSettings={() => setSettings(true)} /></View></OnScreen.Provider>
       {started.map((key) => (
-        <View key={key} style={{ flex: 1, display: lesson === key ? 'flex' : 'none' }}>
+        <OnScreen.Provider key={key} value={lesson === key}>
+        <View style={{ flex: 1, display: lesson === key ? 'flex' : 'none' }}>
           {key === 'lab' ? <Lab {...shared} active={lesson === key} /> : key === 'basics' ? <ClassLesson {...shared} lesson="basics" title="The basics" active={lesson === key} />
             : key === 'networks' ? <ClassLesson {...shared} lesson="networks" title="Which network when?" active={lesson === key} />
             : BY_KEY[key] ? <TrainLesson {...shared} lesson={BY_KEY[key]} active={lesson === key} />
             : key === 'digits' ? <DigitsLesson {...shared} active={lesson === key} /> : <PuzzleLesson {...shared} lesson={key} active={lesson === key} />}
         </View>
+        </OnScreen.Provider>
       ))}
     </View>
   );

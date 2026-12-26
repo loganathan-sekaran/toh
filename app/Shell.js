@@ -3,29 +3,30 @@
 // A lesson fills the screen and does not scroll as a page: the picture, the status and the
 // controls stay put, and one panel at a time is shown below them, chosen with the tabs at
 // the bottom. A panel scrolls inside itself only if its content is longer than the space.
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Icon, OnScreen } from './Mascot';
 
 // Keeps a panel alive while it is hidden, so that what you did in it is still there when
 // you come back, without redrawing it while it cannot be seen.
 function Keep({ visible, fill, render }) {
-  const drawn = useRef(null);
+  const drawn = useRef(null), seen = useContext(OnScreen) && visible;
   if (visible) drawn.current = render();
-  if (fill) return <View style={{ flex: 1, display: visible ? 'flex' : 'none' }}>{drawn.current}</View>;
+  if (fill) return <OnScreen.Provider value={seen}><View style={{ flex: 1, display: visible ? 'flex' : 'none' }}>{drawn.current}</View></OnScreen.Provider>;
   return (
-    <ScrollView style={{ flex: 1, display: visible ? 'flex' : 'none' }} contentContainerStyle={{ paddingBottom: 16 }}>{drawn.current}</ScrollView>
+    <OnScreen.Provider value={seen}><ScrollView style={{ flex: 1, display: visible ? 'flex' : 'none' }} contentContainerStyle={{ paddingBottom: 16 }}>{drawn.current}</ScrollView></OnScreen.Provider>
   );
 }
 
 // A tab can be `quiet` (hides the status and controls, for the introduction) and `fill`
-// (lays out its own space and does its own scrolling).
+// (lays out its own space and does its own scrolling). `alone` leaves out the picture too.
 export function LessonShell({ c, width, height, bottom, title, onBack, stage, status, transport, tabs, tab, setTab }) {
   const current = tabs.find((t) => t.key === tab) || tabs[0];
   const [visited, setVisited] = useState([current.key]);
   useEffect(() => { setVisited((list) => (list.includes(current.key) ? list : [...list, current.key])); }, [current.key]);
   // On a very short window nothing fits, so the lesson scrolls as a whole there. On a short
   // one the introduction is given the stage's room.
-  const cramped = height < 560, showStage = !(current.quiet && height < 780);
+  const cramped = height < 560, showStage = !current.alone && !(current.quiet && height < 780);
   const fixed = (
     <>
       {showStage && stage}
@@ -39,7 +40,8 @@ export function LessonShell({ c, width, height, bottom, title, onBack, stage, st
         const on = t.key === current.key;
         return (
           <Pressable key={t.key} onPress={() => setTab(t.key)} role="tab" aria-selected={on}
-            style={{ flex: 1, height: 52, alignItems: 'center', justifyContent: 'center', borderTopWidth: 3, borderColor: on ? c.accent : 'transparent' }}>
+            style={{ flex: 1, height: 58, alignItems: 'center', justifyContent: 'center', gap: 2, borderTopWidth: 3, borderColor: on ? c.accent : 'transparent' }}>
+            <Icon name={t.key} size={24} style={{ opacity: on ? 1 : 0.6 }} />
             <Text numberOfLines={1} style={{ color: on ? c.accent : c.soft, fontSize: tabs.length > 5 ? 13 : 14, fontWeight: on ? '800' : '600' }}>{t.label}</Text>
           </Pressable>
         );

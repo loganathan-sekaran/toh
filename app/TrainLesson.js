@@ -7,6 +7,7 @@ import { Button, Choices, Heading, Segments, Slider, styles } from './ui';
 import { Concepts } from './Concepts';
 import { DesignNotes } from './DesignNotes';
 import { LessonShell } from './Shell';
+import { Mascot } from './Mascot';
 import { Measure, Trend, Verdict } from './Scores';
 import { PICTURES } from './lessons/pictures';
 import { Practice } from './Practice';
@@ -96,10 +97,15 @@ export function TrainLesson({ lesson, c, width, height, bottom, active, onBack }
   const begin = (settings, seed) => { t.start(settings, seed); setTab('watch'); };
   const shared = { sim: t.sim, settings: t.settings, marks: t.marks, c, width, show: t.show };
 
+  // He points at the start, watches while it trains, and at the end reacts to the result.
+  const now = t.marks[t.marks.length - 1];
+  const pose = t.playing ? 'look' : t.sim.steps === 0 ? 'point' : !t.done ? 'close' : lesson.diagnose(now, t.settings, t.sim).good ? 'cap' : 'think';
+
   const stage = <View style={{ paddingHorizontal: 16, paddingTop: 4 }}><Stage {...shared} size={size} /></View>;
   const status = (
-    <View style={{ paddingHorizontal: 16, paddingTop: 6 }}>
-      <Text accessibilityLiveRegion="polite" numberOfLines={3} style={{ color: c.ink, fontSize: 15, lineHeight: 20, height: 60 }}>{lesson.status(t.sim, t.settings)}</Text>
+    <View style={{ paddingHorizontal: 16, paddingTop: 6, flexDirection: 'row', gap: 10 }}>
+      <Mascot pose={pose} size={76} />
+      <Text accessibilityLiveRegion="polite" numberOfLines={4} style={{ flex: 1, color: c.ink, fontSize: 15, lineHeight: 20, height: 80 }}>{lesson.status(t.sim, t.settings)}</Text>
     </View>
   );
   const transport = (
@@ -127,7 +133,7 @@ export function TrainLesson({ lesson, c, width, height, bottom, active, onBack }
     ) },
     { key: 'scores', label: 'Scores', render: () => <LessonScores lesson={lesson} t={t} c={c} width={width} /> },
     ...(Test ? [{ key: 'test', label: 'Test', render: () => <Test key={t.runId} {...shared} /> }] : []),
-    { key: 'quiz', label: 'Quiz', quiet: true, fill: true, render: () => <Practice lesson={lesson.key} c={c} toIdeas={() => setTab('ideas')} /> },
+    { key: 'quiz', label: 'Quiz', quiet: true, alone: true, fill: true, render: () => <Practice lesson={lesson.key} c={c} toIdeas={() => setTab('ideas')} /> },
     { key: 'design', label: 'Design', render: () => (
       <>
         <Segments options={{ settings: 'Settings', why: 'Why this design' }} value={design} onChange={setDesign} c={c} />

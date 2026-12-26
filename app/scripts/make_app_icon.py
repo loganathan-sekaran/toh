@@ -1,7 +1,8 @@
-"""Makes the app icon files and the mascot pictures from the renders of make_mascots.py.
+"""Makes the app icon files and the mascot pictures from the renders of make_professor.py.
 
     python3 scripts/make_app_icon.py RENDER_DIR [option]      (run from app/, needs Pillow)
 
+RENDER_DIR holds two folders: still/ (one picture of each pose) and move/ (made with --moving).
 `option` is one of the names in OPTIONS. Writes the icon files in assets/ and the mascot
 pictures used inside the app in assets/mascot/.
 """
@@ -12,13 +13,15 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 SRC = sys.argv[1]
 S = 1024
-OPTIONS = {  # render, top colour, bottom colour, share of the icon the mascot fills, shift down
-    "cap": ("professor-cap", "#9a86ff", "#4a2fc4", 0.82, 0.03),
-    "pointer": ("professor", "#ffd75e", "#ff8a3d", 0.84, 0.03),
-    "idea": ("professor-idea", "#3f78ff", "#142c86", 0.84, 0.03),
-    "closeup": ("professor-face", "#ff9a8b", "#e0457b", 0.98, 0.10),
-    "storyteller": ("professor-book", "#ffe08a", "#f2a71b", 0.80, 0.03),
+OPTIONS = {  # pose, top colour, bottom colour, share of the icon the mascot fills, shift down
+    "pointer": ("point", "#ffd75e", "#ff8a3d", 0.84, 0.03),
+    "cap": ("cap", "#9a86ff", "#4a2fc4", 0.90, 0.03),
+    "idea": ("idea", "#3f78ff", "#142c86", 0.84, 0.03),
+    "closeup": ("close", "#ff9a8b", "#e0457b", 0.98, 0.10),
+    "storyteller": ("read", "#3f8cff", "#1c3f9e", 0.82, 0.03),
 }
+POSES = ("point", "wave", "read", "close", "look", "think", "idea", "oops", "build", "cap")
+ACROSS, DOWN, SIDE = 4, 3, 200  # a film: 12 pictures in rows of 4, each SIDE pixels
 WHITE, BLACK, CLEAR = (255, 255, 255, 255), (0, 0, 0, 255), (0, 0, 0, 0)
 
 
@@ -28,7 +31,7 @@ def rgb(code):
 
 def mascot(name, side):
     """The render cropped to what is drawn, scaled so its longer side is `side`."""
-    picture = Image.open(os.path.join(SRC, name + ".png")).convert("RGBA")
+    picture = Image.open(os.path.join(SRC, "still", name + ".png")).convert("RGBA")
     picture = picture.crop(picture.getchannel("A").point(lambda v: 255 if v > 20 else 0).getbbox())
     k = side / max(picture.size)
     return picture.resize((round(picture.width * k), round(picture.height * k)), Image.LANCZOS)
@@ -63,13 +66,13 @@ def full_icon(name, top, bottom, fill, shift):
     return icon.convert("RGB")
 
 
-name, top, bottom, fill, shift = OPTIONS[sys.argv[2] if len(sys.argv) > 2 else "closeup"]
+name, top, bottom, fill, shift = OPTIONS[sys.argv[2] if len(sys.argv) > 2 else "pointer"]
 icon = full_icon(name, top, bottom, fill, shift)
-icon.quantize(256, dither=Image.Dither.FLOYDSTEINBERG).convert("RGB").save("assets/icon.png", optimize=True)
+icon.save("assets/icon.png", optimize=True)
 icon.resize((48, 48), Image.LANCZOS).save("assets/favicon.png")
 
 # Android draws the icon from layers and may crop to the middle two thirds, so the mascot is smaller.
-front = centred(mascot(name, 640 if name == "professor-face" else 580), down=20)
+front = centred(mascot(name, 640 if name == "close" else 580), down=20)
 front.save("assets/android-icon-foreground.png", optimize=True)
 outline = Image.new("RGBA", (S, S), CLEAR)
 outline.paste(WHITE, (0, 0, S, S), front.getchannel("A"))
@@ -77,8 +80,17 @@ outline.save("assets/android-icon-monochrome.png", optimize=True)
 background(top, bottom).convert("RGB").save("assets/android-icon-background.png", optimize=True)
 
 os.makedirs("assets/mascot", exist_ok=True)
-for pose, render in (("tutor", "professor"), ("graduate", "professor-cap"), ("idea", "professor-idea"), ("book", "professor-book")):
-    centred(mascot(render, 310), size=320).quantize(192).save(f"assets/mascot/{pose}.png", optimize=True)
+for pose in POSES:
+    film = [Image.open(os.path.join(SRC, "move", f"{pose}-{k:02d}.png")).convert("RGBA") for k in range(ACROSS * DOWN)]
+    # One crop for the whole film, a square around everything that is ever drawn, so nothing jumps.
+    boxes = [f.getchannel("A").point(lambda v: 255 if v > 20 else 0).getbbox() for f in film]
+    left, top, right, low = (f(b[i] for b in boxes) for i, f in enumerate((min, min, max, max)))
+    side, middle, base = max(right - left, low - top) + 4, (left + right) / 2, low + 2
+    square = tuple(round(v) for v in (middle - side / 2, base - side, middle + side / 2, base))
+    film_sheet = Image.new("RGBA", (ACROSS * SIDE, DOWN * SIDE), CLEAR)
+    for k, f in enumerate(film):
+        film_sheet.paste(f.crop(square).resize((SIDE, SIDE), Image.LANCZOS), (k % ACROSS * SIDE, k // ACROSS * SIDE))
+    film_sheet.quantize(256).save(f"assets/mascot/{pose}.png", optimize=True)
 # He also introduces the first class on the home screen.
-centred(mascot("professor", 270), size=300).quantize(192).save("assets/lessons/basics.png", optimize=True)
+centred(mascot("point", 270), size=300).quantize(192).save("assets/lessons/basics.png", optimize=True)
 print("icon and mascot files written")
