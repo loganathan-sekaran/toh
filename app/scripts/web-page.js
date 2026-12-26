@@ -17,7 +17,7 @@ fs.writeFileSync(path.join(page, 'index.html'), `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>AI Tutor</title>
+<title>Easy Learn AI</title>
 <meta name="claude:search" content="A learning app where small AI models learn live while you watch. A home screen shows a path of levels, from the basics and a single neuron through pictures, language and games to how chatbots work, and a Lab for making your own. Each lesson has narrated, animated ideas with a robot tutor called Professor Pico, a live training view with play and step controls, scores, a quiz, and settings to change. An AI playground and course for beginners.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>

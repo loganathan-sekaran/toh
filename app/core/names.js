@@ -6,4 +6,6 @@ const calledOf = ({ name, title }) => { const n = tidy(name); return n ? `${titl
 // Puts the name at the end of the first sentence: "Correct. Well done." becomes "Correct, Asha. Well done."
 const withName = (text, called) => (called ? text.replace(/^([^.!?]*)([.!?])/, (all, start, end) => `${start}, ${called}${end}`) : text);
 
-module.exports = { LONGEST, TITLES, calledOf, tidy, withName };
+const APP = 'Easy Learn AI'; // the name of the app, as people see it
+
+module.exports = { APP, LONGEST, TITLES, calledOf, tidy, withName };

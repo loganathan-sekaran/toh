@@ -1,4 +1,4 @@
-"""The Professor, the mascot of AI Tutor, still and moving. Headless Blender.
+"""The Professor, the mascot of Easy Learn AI, still and moving. Headless Blender.
 
     /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P make_professor.py -- OUT_DIR [name ...]
     /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P make_professor.py -- OUT_DIR --moving [name ...]
