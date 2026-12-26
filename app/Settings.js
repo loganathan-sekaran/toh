@@ -9,13 +9,15 @@ import { clock } from './core/journey';
 import { allowReminders, canRemind } from './reminders';
 import { sound } from './sounds';
 import { useStored } from './store';
+import { Avatar } from './Avatar';
 import { useName } from './useName';
 import { find } from './core/themes';
 import { Swatches } from './Themes';
 import { choiceName } from './classes';
 import { Heading, Segments, Slider, styles } from './ui';
 
-export function Settings({ c, width, bottom, onBack, openWelcome, openName, openThemes }) {
+export function Settings({ c, width, bottom, onBack, openWelcome, openName, openThemes, openProfiles }) {
+  const many = useStored('profiles')[0].list.length > 1;
   const { called } = useName();
   const [learner] = useStored('learner'), [{ own }] = useStored('themes');
   const [settings, change] = useStored('settings');
@@ -36,6 +38,14 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
       </View>
       <ScrollView contentContainerStyle={{ paddingBottom: bottom + 24 }}>
         <View style={styles.block}>
+          <Heading c={c}>{many ? 'Profiles' : 'Sharing this app?'}</Heading>
+          <Pressable onPress={openProfiles} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, borderRadius: 14, backgroundColor: c.panel, paddingHorizontal: 12, paddingVertical: 8, marginTop: 6 }}>
+            <Avatar learner={learner} size={44} />
+            <View style={{ flex: 1 }}><Text style={{ color: c.ink, fontSize: 17, fontWeight: '800' }}>{many ? 'Switch or change profiles' : 'Add a profile'}</Text><Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>Everybody has their own progress, points and settings. A picture is possible too.</Text></View>
+            <Text style={{ color: c.soft, fontSize: 20 }}>›</Text>
+          </Pressable>
+        </View>
+        <View style={[styles.block, { marginTop: 10 }]}>
           <Heading c={c}>Your name</Heading>
           <Pressable onPress={openName} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, borderRadius: 14, backgroundColor: c.panel, paddingHorizontal: 14, marginTop: 6 }}>
             <Text style={{ flex: 1, color: called ? c.ink : c.soft, fontSize: 17, fontWeight: '800' }}>{called || 'Not given'}</Text><Text style={{ color: c.accent, fontSize: 15, fontWeight: '700' }}>{called ? 'Change ›' : 'Add ›'}</Text>

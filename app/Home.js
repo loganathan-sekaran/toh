@@ -6,6 +6,7 @@ import { Prop, hasProp } from './Prop';
 import { passed } from './path';
 import { baseOf, gradeOf, choiceName } from './classes';
 import { useName } from './useName';
+import { Avatar } from './Avatar';
 import { useTurns } from './useTurns';
 import { useWay } from './useWay';
 import { useStored } from './store';
@@ -46,7 +47,8 @@ function Card({ lesson, best, going, far = 0, next, skipped, open, c }) {
   );
 }
 
-export function Home({ c, width, bottom, open, started, openSettings, openProgress, openMix, openWelcome, entered }) {
+export function Home({ c, width, bottom, open, started, openSettings, openProgress, openMix, openWelcome, openProfiles, entered }) {
+  const many = useStored('profiles')[0].list.length > 1;
   const way = useWay(), [learner] = useStored('learner'), { called, hi } = useName(), [more, setMore] = useState(false);
   const [progress] = useStored('progress'), watchers = useRef(new Set()).current, wait = useRef(null);
   const moved = () => { clearTimeout(wait.current); wait.current = setTimeout(() => watchers.forEach((look) => look()), 90); };
@@ -71,7 +73,13 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
           <Text style={{ color: c.ink, fontSize: 15, fontWeight: '700' }}>Settings</Text>
         </Pressable>
       </View>
-      {!!called && <Text style={{ color: c.ink, fontSize: 20, lineHeight: 26, fontWeight: '800', marginTop: 8 }}>{Object.keys(journey.days).length ? 'Welcome back' : 'Hello'}, {called}!</Text>}
+      {(!!called || many) && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 }}>
+          {many && <Avatar learner={learner} size={44} />}
+          <Text style={{ flex: 1, color: c.ink, fontSize: 20, lineHeight: 26, fontWeight: '800' }}>{Object.keys(journey.days).length ? 'Welcome back' : 'Hello'}{called ? `, ${called}` : ''}!</Text>
+          {many && <Pressable onPress={openProfiles} accessibilityRole="button" accessibilityLabel="Switch profile" style={{ minHeight: 44, borderRadius: 22, paddingHorizontal: 14, justifyContent: 'center', backgroundColor: c.panel }}><Text style={{ color: c.ink, fontSize: 15, fontWeight: '700' }}>Switch</Text></Pressable>}
+        </View>
+      )}
       <Text style={{ color: c.soft, fontSize: 16, lineHeight: 23, marginTop: 6 }}>
         {way.easy ? 'Find out how machines learn!' : 'Learn how AI learns. Small models train on this device while you watch every step. Follow the path, or open any lesson you like.'}
       </Text>

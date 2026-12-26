@@ -18,14 +18,15 @@ export async function allowReminders() {
   } catch (e) { return false; }
 }
 
-// Plans the coming days afresh. The latest call wins, however quickly they follow each other.
+// Plans the coming days afresh, for everybody who wants to be reminded: [{ on, minutes, days, called }]. The latest call wins, however quickly they follow each other.
 let turn = 0;
-export async function planReminders(on, minutes, days, called) {
+export async function planReminders(people) {
   const mine = ++turn;
   try {
     await Notifications.cancelAllScheduledNotificationsAsync();
-    if (!on || !(await Notifications.getPermissionsAsync()).granted) return;
-    for (const { at, title, body } of reminders(days, new Date(), minutes, called)) {
+    const wanted = people.filter((p) => p.on);
+    if (wanted.length === 0 || !(await Notifications.getPermissionsAsync()).granted) return;
+    for (const { at, title, body } of wanted.flatMap((p) => reminders(p.days, new Date(), p.minutes, p.called))) {
       if (mine !== turn) return;
       await Notifications.scheduleNotificationAsync({ content: { title, body }, trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: CHANNEL } });
     }
