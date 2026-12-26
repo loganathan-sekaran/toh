@@ -22,7 +22,10 @@ function listVoices(found) {
 }
 
 // How fast the tutor speaks, as a multiple of the device's normal speed.
-const RATES = { slower: 0.75, normal: 0.95, faster: 1.2 };
+const RATES = { slower: 0.75, normal: 0.95, faster: 1.2, quick: 1.43, fastest: 1.9 };
+// The same as they are written on the speed button, from slow to fast.
+const SPEEDS = { slower: '0.8×', normal: '1×', faster: '1.25×', quick: '1.5×', fastest: '2×' };
+const nextSpeed = (rate) => { const all = Object.keys(SPEEDS); return all[(all.indexOf(rate) + 1) % all.length]; };
 
 // Where to go on after a pause: the start of the word at `index`, so that no word is cut. At the
 // very end there is nothing left to say, and it begins again.
@@ -40,4 +43,19 @@ function spotAt(text, index) {
   return { word, sentence };
 }
 
-module.exports = { spotAt, wordAt, listVoices, RATES };
+// Where the sentences of an idea begin in the spoken text. The title, with a greeting before it,
+// is the first of them. `words` are the idea's own words, at the end of the text.
+function stopsOf(text, words) {
+  const start = text.length - words.length, out = [0];
+  for (const m of words.matchAll(/\S.*?(?:[.!?]+["']?(?=\s|$)|$)/gs)) if (start + m.index > 0) out.push(start + m.index);
+  return out;
+}
+// The beginning of the sentence before (-1) or after (1) the one at `index`. Before the first
+// comes the first again, and after the last comes null: the idea is over.
+function stopBeside(stops, index, by) {
+  let now = 0;
+  while (now + 1 < stops.length && stops[now + 1] <= index) now++;
+  return now + by >= stops.length ? null : stops[Math.max(0, now + by)];
+}
+
+module.exports = { SPEEDS, nextSpeed, stopBeside, stopsOf, spotAt, wordAt, listVoices, RATES };

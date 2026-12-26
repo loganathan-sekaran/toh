@@ -2,6 +2,7 @@
 // the settings and in the welcome, where only the first few are shown until you ask for all.
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
+import { SPEEDS } from './core/voices';
 import { findVoices, hush, say } from './narrator';
 import { useStored } from './store';
 import { Segments, styles } from './ui';
@@ -20,7 +21,8 @@ export function VoiceChoice({ c, few = Infinity }) {
   return (
     <>
       <Segments options={{ on: 'Voice on', off: 'Voice off' }} value={settings.sound ? 'on' : 'off'} onChange={(v) => { hush(); change({ sound: v === 'on' }); if (v === 'on') play({}); }} c={c} />
-      {settings.sound && <Segments options={{ slower: 'Slower', normal: 'Normal', faster: 'Faster' }} value={settings.rate} onChange={(rate) => { change({ rate }); play({ rate }); }} c={c} />}
+      {settings.sound && <Text style={{ color: c.soft, fontSize: 15, paddingHorizontal: 16, marginTop: 12, marginBottom: -4 }}>How fast he speaks</Text>}
+      {settings.sound && <Segments options={SPEEDS} value={settings.rate} onChange={(rate) => { change({ rate }); play({ rate }); }} c={c} />}
       {settings.sound && (
         <View style={styles.block}>
           <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>

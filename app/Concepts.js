@@ -1,16 +1,17 @@
 // A narrated walk through the ideas a lesson uses. Each idea has a moving picture, is read
 // aloud, and shows the same words as a caption. It plays through by itself and can be
 // paused, stepped, or muted.
-import { useEffect, useRef, useState } from 'react';
-import { Animated, AppState, Easing, Pressable, ScrollView, Text, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, AppState, Easing, PanResponder, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { canSpeak, hush, say } from './narrator';
-import { RATES, spotAt, wordAt } from './core/voices';
+import { RATES, spotAt, stopBeside, stopsOf, wordAt } from './core/voices';
 import { sound as playSound } from './sounds';
 import { useStored } from './store';
 import { useJourney } from './useJourney';
 import { Button } from './ui';
 import { GROUPS } from './Plot';
 import { Icon, Mascot } from './Mascot';
+import { Player } from './Player';
 import { Prop, hasProp } from './Prop';
 import { Stage } from './Stage';
 import { scenesFor } from './scenes';
@@ -165,7 +166,7 @@ const PICTURES = { flow: Flow, bars: Bars, grid: Grid, cards: Cards, dots: Dots,
 // function that takes the place in the spoken text, and whether the voice named the word itself.
 function Caption({ concept, c, small, easy, listen, prop }) {
   const [spot, setSpot] = useState(null), { term, say: words } = concept;
-  useEffect(() => { setSpot(null); listen.current = setSpot; return () => { listen.current = null; }; }, [concept]);
+  useEffect(() => { setSpot(null); listen.current = (next) => { setSpot(next); if (listen.also) listen.also(next); }; return () => { listen.current = null; }; }, [concept]);
   // the spoken text ends with these words, and the title comes right before them
   const at = spot ? spot.index - (spot.length - words.length) : -1, inTitle = spot && at < 0 && at >= -(term.length + 2);
   const { word, sentence } = spot && at >= 0 ? spotAt(words, at) : {}, said = spot && spot.exact ? word : null;
@@ -193,6 +194,8 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
   const [at, setAt] = useState(jump ? Math.min(jump.idea, concepts.length - 1) : 0), trip = useJourney();
   const [{ sound, voice, rate }, change] = useStored('settings');
   const [mode, setMode] = useState('tour');
+  // Asked for with the player: { by } a sentence back (-1) or on (1), or { to } a sentence of the idea.
+  const wish = useRef(null), [asked, ask] = useState(0), bar = useRef(null);
   const [foreground, setForeground] = useState(true);
   const running = active && foreground;
   const clock = useClock(running);
@@ -216,25 +219,35 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
   // is given time to be read before moving on.
   useEffect(() => { if (scroller.current) scroller.current.scrollTo({ y: 0, animated: false }); }, [at]);
   useEffect(() => {
-    if (!running || mode === 'paused') return undefined;
+    if (!running) return undefined;
     // a title that ends in a question mark needs no full stop after it
     const text = spoken(`${called && at === 0 ? `${hi('Let us begin.')} ` : called && last ? `${hi('The last idea.')} ` : ''}${concept.term}${/[?!.]$/.test(concept.term) ? '' : '.'} ${concept.say}`), key = `${lesson}-${at}`;
-    const old = place.current, same = old && old.key === key && old.text === text;
+    const want = wish.current;
+    let old = place.current, same = old && old.key === key && old.text === text;
+    wish.current = null;
+    if (want) {
+      const stops = stopsOf(text, concept.say), to = want.by ? stopBeside(stops, !same ? 0 : old.done ? text.length : old.index, want.by) : stops[want.to];
+      if (to === null && !last) { setAt((i) => i + 1); return undefined; }
+      old = place.current = { key, text, index: to === null ? text.length : to, done: to === null }; same = true;
+    }
+    if (mode === 'paused' && !want) return undefined;
     // paused in the moment between two ideas: on to the next one
     if (same && old.done && mode === 'tour' && !last) { setAt((i) => i + 1); return undefined; }
-    const from = same && !old.done ? wordAt(text, old.index) : 0, rest = text.slice(from), perLetter = 75 * RATES.normal / (sound ? RATES[rate] || RATES.normal : RATES.normal), readingTime = perLetter * rest.length;
+    const from = same && !old.done ? wordAt(text, old.index) : 0, rest = text.slice(from), perLetter = 75 * RATES.normal / (RATES[rate] || RATES.normal), readingTime = perLetter * rest.length;
     const show = (index, exact) => {
       if (caption.current) caption.current(index === null ? null : { index, exact, length: text.length });
       // the stage keeps the last picture when the idea has been read
       if (stage.current) stage.current(index === null ? concept.say.length : index - (text.length - concept.say.length));
     };
     let timer = null, ticker = null, over = false, heard = null, began = sound && canSpeak ? null : Date.now();
+    // paused: the sentence is marked, and he waits there
+    if (mode === 'paused') { show(old.done ? null : from, false); return undefined; }
     const next = () => {
       if (over) return;
       over = true;
       place.current = { key, text, index: 0, done: true };
       clearTimeout(timer); clearInterval(ticker); show(null);
-      if (mode === 'tour' && !last) timer = setTimeout(() => setAt((i) => i + 1), 700);
+      if (mode === 'tour' && !last) timer = setTimeout(() => setAt((i) => i + 1), 700); else setMode('paused');
     };
     if (sound && canSpeak) {
       // Some devices have a speech engine but no voice installed, and never say they are
@@ -257,16 +270,34 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
       if (!over) place.current = { key, text, index: from + (heard !== null ? heard : began ? Math.min(rest.length - 1, (Date.now() - began) / perLetter) : 0), done: false };
       over = true; clearTimeout(timer); clearInterval(ticker); hush();
     };
-  }, [at, running, sound, mode, voice, rate]);
+  }, [at, running, sound, mode, voice, rate, asked]);
 
   // a page turns, except for the first idea on opening the lesson
   const turned = useRef(at);
   useEffect(() => { if (turned.current !== at) { turned.current = at; if (running) playSound('next'); } }, [at]);
 
-  const go = (step) => { setMode('step'); setAt((i) => Math.max(0, Math.min(concepts.length - 1, i + step))); };
+  // Like a player: the next idea or sentence plays on if he is reading, and waits if he is paused.
+  const sentence = (by) => { wish.current = { by }; ask((n) => n + 1); };
+  const goTo = (idea, to) => { wish.current = { to }; setAt(idea); ask((n) => n + 1); };
+  // The caption hears each word. The bar is told when a new sentence begins.
+  caption.also = (spot) => {
+    if (!bar.current || !spot) return;
+    const stops = stopsOf(' '.repeat(Math.max(0, spot.length - concept.say.length)) + concept.say, concept.say);
+    bar.current(stops.filter((i) => i <= spot.index).length - 1);
+  };
+  const pages = useMemo(() => concepts.map((k) => ({ name: k.term, stops: stopsOf(` ${k.say}`, k.say).length })), [concepts]);
+  // A swipe to the side turns the page. (Not with a mouse, which marks text that way.)
+  const turn = useRef(null), latestGo = useRef(null);
+  if (!turn.current) {
+    const sideways = (g) => Math.abs(g.dx) > 24 && Math.abs(g.dx) > 2.2 * Math.abs(g.dy), touch = Platform.OS !== 'web' || (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0);
+    turn.current = PanResponder.create({ onMoveShouldSetPanResponderCapture: (e, g) => touch && sideways(g), onPanResponderTerminationRequest: () => false, onPanResponderRelease: (e, g) => { if (Math.abs(g.dx) > 55) latestGo.current(g.dx < 0 ? 1 : -1); } });
+  }
+
+  const go = (step) => { setAt((i) => Math.max(0, Math.min(concepts.length - 1, i + step))); };
+  latestGo.current = go;
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8 }}>
+      <ScrollView {...turn.current.panHandlers} ref={scroller} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             {/* He notes down an idea you save. Otherwise he says hello, reads it out, comes closer for the details, and ends on the key thought. */}
@@ -294,11 +325,10 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
         {!!concept.see && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 6 }}>Where to see it: {concept.see}</Text>}
       </ScrollView>
       <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingVertical: 8 }}>
-        <Button c={c} grow title="‹ Previous" disabled={at === 0} onPress={() => go(-1)} />
-        {last
-          ? <Button c={c} main grow title={finish} onPress={() => { trip.learned(0); onFinish(); }} />
-          : <Button c={c} main grow title={mode === 'tour' ? 'Pause' : 'Play'} onPress={() => setMode(mode === 'tour' ? 'paused' : 'tour')} />}
-        <Button c={c} grow title="Next ›" disabled={last} onPress={() => go(1)} />
+        <View style={{ flex: 1, gap: 8 }}>
+          <Player c={c} playing={mode !== 'paused'} onPlay={() => setMode(mode === 'paused' ? 'tour' : 'paused')} sentence={sentence} idea={go} rate={rate} onRate={(next) => change({ rate: next })} pages={pages} at={at} listen={bar} onGo={goTo} first={at === 0} last={last} />
+          {last && <Button c={c} main title={finish} onPress={() => { trip.learned(0); onFinish(); }} />}
+        </View>
       </View>
     </View>
   );

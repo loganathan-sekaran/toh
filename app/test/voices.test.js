@@ -17,6 +17,10 @@ test('phone voice codes become readable names, English only, without repeats', (
   assert.equal(by['en-us-x-sfg-local'].about, 'works offline');
   assert.deepEqual(listVoices([]), []);
   assert.ok(RATES.slower < RATES.normal && RATES.normal < RATES.faster);
+  const { SPEEDS, nextSpeed } = require('../core/voices');
+  assert.deepEqual(Object.keys(SPEEDS), Object.keys(RATES), 'every speed has a sign');
+  for (const [name, sign] of Object.entries(SPEEDS)) assert.ok(Math.abs(RATES[name] / RATES.normal - parseFloat(sign)) < 0.03, sign);
+  assert.equal(nextSpeed('normal'), 'faster'); assert.equal(nextSpeed('fastest'), 'slower'); assert.equal(nextSpeed('gone'), 'slower');
 });
 
 test('after a pause the reading goes on at the start of the word it was in', () => {
@@ -63,4 +67,24 @@ test('sounds: off is off, small ones stay small, and his voice comes first', () 
   const root = path.join(__dirname, '..'), code = [...fs.readdirSync(root), ...fs.readdirSync(path.join(root, 'lessons')).map((f) => `lessons/${f}`)].filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
   const asked = new Set([...code.matchAll(/[sS]ound\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g)].flatMap((m) => [...m[1].matchAll(/'([a-z]+)'/g)].map((x) => x[1])));
   for (const name of files) assert.ok(asked.has(name), `${name} is never played`);
+});
+
+test('a sentence back and a sentence on', () => {
+  const { stopBeside, stopsOf } = require('../core/voices');
+  const { CONCEPTS } = require('../concepts');
+  const words = 'One is 3.5 long. Is two? Three!', text = `Let us begin, Asha. Numbers. ${words}`, stops = stopsOf(text, words), at = (part) => text.indexOf(part);
+  assert.deepEqual(stops.map((i) => text.slice(i, i + 5)), ['Let u', 'One i', 'Is tw', 'Three']);
+  assert.equal(stopBeside(stops, at('Numbers'), 1), at('One'));
+  assert.equal(stopBeside(stops, at('long'), 1), at('Is two'));
+  assert.equal(stopBeside(stops, at('two'), -1), at('One'));
+  assert.equal(stopBeside(stops, at('One'), -1), 0);
+  assert.equal(stopBeside(stops, 3, -1), 0, 'before the first comes the first again');
+  assert.equal(stopBeside(stops, at('Three'), 1), null, 'after the last the idea is over');
+  assert.equal(stopBeside(stops, text.length, -1), at('Is two'), 'from the end');
+  // going on through any idea meets each sentence once
+  for (const ideas of Object.values(CONCEPTS)) for (const { term, say } of ideas) {
+    const all = stopsOf(`${term}. ${say}`, say), seen = [0];
+    for (let i = stopBeside(all, 0, 1); i !== null; i = stopBeside(all, i, 1)) seen.push(i);
+    assert.deepEqual(seen, all);
+  }
 });
