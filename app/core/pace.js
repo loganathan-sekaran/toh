@@ -5,16 +5,19 @@
 // worked out from how long the same words took before, or from the pace of the voice.
 const paces = {}, spans = {}; // milliseconds a letter for each voice and speed, and for each word of a text
 const forget = () => { for (const all of [paces, spans]) for (const key of Object.keys(all)) delete all[key]; };
+const TAIL = 200; // the silence at the end of a piece
 const SLACK = 500; // how far ahead a call may be before it counts as early
 
 // Follows one reading of `text` from the letter `from`. `letter` is the usual time for a letter.
 // `voice` names the voice and its speed, which it learns the pace of. Times are in milliseconds.
+const COMMA = 3; // a comma takes as long as three letters
 function follow({ text, from, letter, voice }) {
   const key = `${voice}|${text}`, known = spans[key] || {}, pace = () => paces[voice] || letter;
   const words = [...text.matchAll(/\S+/g)].map((m) => m.index).filter((i) => i >= from), took = [];
   if (words[0] !== from) words.unshift(from);
   let began = null, heard = null, early = false, ended = false;
-  const length = (k) => { const end = k + 1 < words.length ? words[k + 1] : text.length; return known[words[k]] || (end - words[k]) * pace(); };
+  const size = (a, b) => b - a + COMMA * (text.slice(a, b).match(/[,;:](?=\s)/g) || []).length;
+  const length = (k) => { const end = k + 1 < words.length ? words[k + 1] : text.length; return known[words[k]] || size(words[k], end) * pace(); };
   return {
     start(now) { began = now; },
     get started() { return began !== null; },
@@ -22,7 +25,9 @@ function follow({ text, from, letter, voice }) {
     call(index, now) {
       if (began === null) began = now;
       if (early) return;
-      const place = from + index, passed = now - began;
+      // some calls point at the space or into the word
+      const word = words.findIndex((w, k) => from + index < (k + 1 < words.length ? words[k + 1] - 1 : Infinity));
+      const place = words[word], passed = now - began;
       let due = 0, sure = true;
       for (let k = 0; k < words.length && words[k] < place; k++) { due += length(k); sure = sure && known[words[k]] !== undefined; }
       // where the time of every word is known, a call can be judged closely
@@ -47,7 +52,7 @@ function follow({ text, from, letter, voice }) {
     end(now, done) {
       if (began === null || ended) return;
       ended = true;
-      const passed = now - began, letters = done ? text.length - from : heard && !early ? heard.place - from : 0;
+      const passed = now - began - (done ? TAIL : 0), letters = done ? size(from, text.length) : heard && !early ? size(from, heard.place) : 0;
       if (letters > 24 && passed > 1200) paces[voice] = Math.min(letter * 2.5, Math.max(letter * 0.5, passed / letters));
       if (early || took.length < 2) return;
       if (Object.keys(spans).length > 60) delete spans[Object.keys(spans)[0]];

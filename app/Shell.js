@@ -29,6 +29,8 @@ function Keep({ visible, fill, render }) {
 // otherwise comes from here: { rail, bottom, edge }, the tabs at the side and what the screen itself
 // takes at its edges. Null when upright.
 export const WideFrame = createContext(null);
+// Opens a lesson by its key, from anywhere inside another one.
+export const OpenLesson = createContext(null);
 const RAIL = 78;
 // The room of one column when the window is wide: `width` and `height` for a lesson, or null.
 export const wideRoom = (width, height) => (width > height && height < 700 ? { width: Math.floor((width - RAIL) / 2), height: Math.round(height * 1.7) } : null);

@@ -4,7 +4,7 @@
 //   journey  { days: { '2026-12-26': 2 }, heard: { maze: 4 }, last: { lesson, idea }, marks: [...], earned: { id: day } }
 //   points   in the journey: { '2026-12-26': 85 }, `missed`: questions to see again, `certified`: { certificate: day }
 //   progress { maze: { right: 5, of: 6 } }        the best quiz of each lesson
-const EMPTY = { days: {}, heard: {}, last: null, marks: [], earned: {}, points: {}, paid: {}, missed: [], certified: {} };
+const EMPTY = { days: {}, heard: {}, last: null, marks: [], earned: {}, points: {}, paid: {}, ever: {}, missed: [], certified: {} };
 
 // A day is named by the clock on the learner's wall, not by world time.
 const two = (n) => String(n).padStart(2, '0');
@@ -49,10 +49,15 @@ function rank(sum) {
 const bestDay = (points) => Math.max(0, ...Object.values(points));
 // Adds points to a day. `once` names something that pays only once a day, such as training
 // the same lesson again and again.
-function award(journey, n, day, once) {
-  if (n === 0 || (once && isPaid(journey, once, day))) return journey;
+// What has paid on an earlier day pays half from then on: going over something again is worth a
+// reward, but something new is worth more. `ever` holds everything that has paid.
+const half = (n) => Math.floor(n / 2);
+const worth = (journey, n, day, once) => (!once ? n : isPaid(journey, once, day) ? 0 : (journey.ever || {})[once] ? half(n) : n);
+function award(journey, full, day, once) {
+  const n = worth(journey, full, day, once);
+  if (n === 0) return journey;
   const paid = Object.fromEntries(Object.entries(journey.paid).filter(([, d]) => d === day)); // yesterday's no longer matter
-  return { ...journey, points: { ...journey.points, [day]: (journey.points[day] || 0) + n }, paid: once ? { ...paid, [once]: day } : paid };
+  return { ...journey, points: { ...journey.points, [day]: (journey.points[day] || 0) + n }, paid: once ? { ...paid, [once]: day } : paid, ever: once ? { ...journey.ever, [once]: 1 } : journey.ever || {} };
 }
 const isPaid = (journey, once, day) => journey.paid[once] === day;
 const askKey = (from) => `${from.lesson}-${from.index}`; // a question pays once a day, so that repeating an easy one brings nothing
@@ -128,4 +133,4 @@ const TEXTS = [
 ];
 const clock = (minutes) => `${two(Math.floor(minutes / 60))}:${two(minutes % 60)}`;
 
-module.exports = { EMPTY, BADGES, POINTS, RANKS, answered, askKey, award, isPaid, bestDay, rank, rows, total, clock, dayBefore, dayName, deserved, lastDays, longest, passed, reminders, sameMark, share, streak, toggleMark };
+module.exports = { EMPTY, BADGES, POINTS, RANKS, answered, askKey, award, half, worth, isPaid, bestDay, rank, rows, total, clock, dayBefore, dayName, deserved, lastDays, longest, passed, reminders, sameMark, share, streak, toggleMark };

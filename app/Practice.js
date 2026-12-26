@@ -3,15 +3,17 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Pressable, ScrollView, Text, View } from 'react-native';
 import { buildMix, buildRound, hasMore } from './practice';
-import { POINTS, askKey, dayName, isPaid } from './core/journey';
+import { POINTS, askKey, dayName, worth } from './core/journey';
 import { Button, Heading, styles } from './ui';
 import { Mascot, OnScreen } from './Mascot';
 import { gradeOf, isEasy, isSmall, questionsIn, spoken } from './classes';
 import { canSpeak, hush, say } from './narrator';
 import { useName } from './useName';
 import { useWay } from './useWay';
-import { Prop } from './Prop';
-import { passed } from './path';
+import { Prop, hasProp } from './Prop';
+import { nextAfter, passed } from './path';
+import { restart } from './Concepts';
+import { OpenLesson } from './Shell';
 import { sound, soundsOn } from './sounds';
 import { useStored } from './store';
 import { useJourney } from './useJourney';
@@ -67,34 +69,43 @@ export function Practice({ lesson: name, c, toIdeas }) {
   const [at, setAt] = useState(0);
   const [answers, setAnswers] = useState([]); // the choice made on each question so far
   const [earned, setEarned] = useState([]); // the points for each answer so far
-  const scroller = useRef(null);
+  const scroller = useRef(null), openLesson = useContext(OpenLesson), here = useContext(OnScreen), [settings] = useStored('settings');
   const again = () => { setRound(make()); setAt(0); setAnswers([]); setEarned([]); };
   // Each answer is worth points once, and a wrong one comes back in the daily mix.
   useEffect(() => {
     if (answers.length === 0) return;
     const question = round[answers.length - 1], right = !!question.options[answers[answers.length - 1]].right;
-    setEarned((list) => [...list, right && !isPaid(journey, askKey(question.from), dayName(new Date())) ? POINTS.right : 0]);
+    setEarned((list) => [...list, right ? worth(journey, POINTS.right, dayName(new Date()), askKey(question.from)) : 0]);
     answer(question.from, right);
   }, [answers.length]);
   useEffect(() => { if (scroller.current) scroller.current.scrollTo({ y: 0, animated: false }); }, [at, round]);
 
-  const perfectPaid = useRef(false); // whether this round brings the points for a perfect one
+  const perfectPaid = useRef(0); // the points this round brings for being perfect
   // A finished round is remembered if it is the best so far.
   useEffect(() => {
     if (at < round.length) return;
     const right = round.filter((question, i) => question.options[answers[i]].right).length, best = progress[lesson];
     sound(right === round.length ? 'perfect' : passed({ right, of: round.length }) ? 'pass' : 'again');
-    perfectPaid.current = right === round.length && !isPaid(journey, `perfect-${lesson}`, dayName(new Date()));
+    perfectPaid.current = right === round.length ? worth(journey, POINTS.perfect, dayName(new Date()), `perfect-${lesson}`) : 0;
     learned(right === round.length ? POINTS.perfect : 0, `perfect-${lesson}`);
     if (mix) return;
     if (!best || right / round.length > best.right / best.of || (best.carried && right / round.length >= best.right / best.of)) change({ [lesson]: { right, of: round.length } });
   }, [at]);
 
+  // When the quiz is over, the way goes on with the next lesson.
+  const over = at >= round.length, good = over && passed({ right: round.filter((question, i) => question.options[answers[i]].right).length, of: round.length });
+  const following = over && !mix && openLesson ? nextAfter(way, name, progress) : null;
+  useEffect(() => {
+    if (!good || !following || !here || !settings.sound || !canSpeak) return undefined;
+    const timer = setTimeout(() => say(spoken(`${hi('Well done.')} The next lesson is: ${following.name}`), settings), soundsOn() ? 1600 : 300);
+    return () => { clearTimeout(timer); hush(); };
+  }, [good, here]);
+
   let body;
   if (at >= round.length) {
     const missed = round.filter((question, i) => !question.options[answers[i]].right);
     const right = round.length - missed.length, ideas = [...new Set(missed.map((question) => question.idea).filter(Boolean))];
-    const sum = earned.reduce((a, b) => a + b, 0) + (perfectPaid.current ? POINTS.perfect : 0);
+    const sum = earned.reduce((a, b) => a + b, 0) + perfectPaid.current;
     body = (
       <>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 6, marginBottom: 8 }}>
@@ -103,16 +114,28 @@ export function Practice({ lesson: name, c, toIdeas }) {
         </View>
         <Heading c={c}>{right === round.length ? 'All correct' : `${right} of ${round.length} correct`}{called ? `, ${called}` : ''}</Heading>
         {sum > 0 && <Text style={{ color: c.best, fontSize: 18, fontWeight: '800', marginTop: 4 }}>+{sum} points</Text>}
-        {sum === 0 && right > 0 && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>Each question pays once a day. Tomorrow it counts again.</Text>}
+        {sum === 0 && right > 0 && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>Each question pays once a day. From tomorrow it pays half, because you know it already.</Text>}
         <Text style={[styles.body, { color: c.ink }]}>
           {way.easy ? (missed.length === 0 ? 'Every answer was right. You are a star!' : passed({ right, of: round.length }) ? 'Well done! Only one was wrong.' : 'Good try! Look at the story again, and then play once more.')
             : mix ? (missed.length > 0 ? 'What you missed comes back in another mix.' : 'Every answer was right. The questions you missed before are off the list.') : missed.length > 0 ? `${ideas.length ? `Worth another look in Ideas: ${ideas.join(', ')}. ` : ''}I have noted what you missed for your Daily mix.`
             : hasMore(lesson) ? 'Every answer was right. A new round brings different questions, and some come with new numbers.'
               : 'Every answer was right. A new round asks these again in a different order.'}
         </Text>
+        {following && (
+          <Pressable onPress={() => openLesson(following.key)} accessibilityRole="button" accessibilityLabel={`Next lesson: ${following.name}`}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, padding: 12, marginTop: 14, backgroundColor: good ? c.accent : c.panel, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+            <View style={{ width: 76, height: 76, borderRadius: 14, backgroundColor: c.board, alignItems: 'center', justifyContent: 'center' }}>{hasProp(following.key) ? <Prop name={following.key} size={70} rounds={2} /> : <Mascot pose={following.key === 'school' ? 'read' : 'point'} size={70} />}</View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: good ? c.onAccent : c.soft, fontSize: 14, fontWeight: '700' }}>Next lesson</Text>
+              <Text style={{ alignSelf: 'flex-start', color: good ? c.onPop : c.ink, backgroundColor: good ? c.pop : 'transparent', borderRadius: 8, overflow: 'hidden', paddingHorizontal: good ? 8 : 0, paddingVertical: 2, fontSize: 21, lineHeight: 27, fontWeight: '800', marginTop: 2 }}>{following.name}</Text>
+            </View>
+            <Text style={{ color: good ? c.onAccent : c.ink, fontSize: 30, fontWeight: '800' }}>›</Text>
+          </Pressable>
+        )}
+        {over && !mix && good && !following && <Text style={{ color: c.best, fontSize: 17, lineHeight: 23, fontWeight: '800', marginTop: 12 }}>{hi('You have finished every lesson.')}</Text>}
         <View style={[styles.buttons, { flexWrap: 'wrap' }]}>
-          <Button c={c} main title={way.easy ? 'Play again' : 'Practise again'} onPress={again} />
-          {missed.length > 0 && !mix && <Button c={c} title={way.easy ? 'Back to the story' : 'Go to Ideas'} onPress={toIdeas} />}
+          <Button c={c} main={!good || !following} title={way.easy ? 'Play again' : 'Practise again'} onPress={again} />
+          {!mix && <Button c={c} title={way.easy ? 'Hear the story again' : 'Take the lesson again'} onPress={() => { restart(lesson); toIdeas(); }} />}
         </View>
       </>
     );

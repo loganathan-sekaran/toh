@@ -10,7 +10,7 @@ import { DEFAULTS, SPEEDS, useTrainer } from './useTrainer';
 import { Button, Choices, Heading, Segments, Slider, percent, styles, useTheme } from './ui';
 import { PuzzleScores } from './Scores';
 import { DigitsLesson } from './DigitsLesson';
-import { LessonShell, wideRoom } from './Shell';
+import { LessonShell, OpenLesson, wideRoom } from './Shell';
 import { Home } from './Home';
 import { Lab } from './Lab';
 import { TrainLesson } from './TrainLesson';
@@ -39,6 +39,7 @@ import { Welcome } from './Welcome';
 import { Certificate } from './Certificate';
 import { canSpeak } from './narrator';
 import { useAwake } from './useAwake';
+import { NavigationBar } from 'expo-navigation-bar';
 import { canTurn, useTurn } from './useTurn';
 import { useWay } from './useWay';
 import { baseOf, gradeOf } from './classes';
@@ -667,7 +668,9 @@ function Lessons() {
   }, [at, entered]);
   const shared = { c, width, height, ...room, room, bottom: insets.bottom, onBack: () => setLesson(null) };
   return (
+    <OpenLesson.Provider value={open}>
     <View style={{ flex: 1, backgroundColor: c.page, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }}>
+      <NavigationBar hidden={!!room && !!lesson} />
       <StatusBar hidden={!!room} style={dark || !entered || asking ? 'light' : 'dark'} />
       {asking && entered && <Page open quiet><Welcome key={screen} nameOnly={screen === 'name'} width={width} height={height} bottom={insets.bottom} again={known.current} onClose={known.current ? () => setScreen(null) : alone ? null : () => removeProfile(profiles.active)} onDone={(key) => { known.current = true; if (key) open(key); else setScreen(null); }} /></Page>}
       {screen === 'settings' && <Page open><AppSettings openProfiles={() => setScreen('profiles')} openThemes={() => setScreen('themes')} openWelcome={() => setScreen('welcome')} openName={() => setScreen('name')} c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} /></Page>}
@@ -693,6 +696,7 @@ function Lessons() {
       {!asking && <Celebrate c={c} top={insets.top} width={width} onPress={() => { setLesson(null); setScreen('progress'); }} />}
       {!opened && <Opening c={c} width={window.width} height={window.height} onShown={hideSplash} onDone={() => setEntered(true)} onGone={() => { opened = true; }} />}
     </View>
+    </OpenLesson.Provider>
   );
 }
 

@@ -2,7 +2,7 @@
 // aloud, and shows the same words as a caption. It plays through by itself and can be
 // paused, stepped, or muted.
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, AppState, Easing, PanResponder, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, AppState, Easing, Image, PanResponder, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { canSpeak, hush, say } from './narrator';
 import { RATES, spotAt, stopBeside, stopsOf, wordAt } from './core/voices';
 import { followAll } from './core/pace';
@@ -17,6 +17,7 @@ import { Prop } from './Prop';
 import { WideFrame } from './Shell';
 import { Stage } from './Stage';
 import { scenesFor } from './scenes';
+import { MODELS } from './models';
 import { isSmall, speedOf, spoken } from './classes';
 import { CONCEPTS } from './concepts';
 import { useName } from './useName';
@@ -167,7 +168,7 @@ const PICTURES = { flow: Flow, bars: Bars, grid: Grid, cards: Cards, dots: Dots,
 // at a time, with the word being said marked. `whole` shows all the words of the idea instead, to
 // read them in peace. Only this piece is drawn again for each word. `listen` is given a function that
 // takes the place in the spoken text, and whether the voice named the word itself.
-function Caption({ concept, greeting, c, small, easy, listen, whole, wide, foot, side }) {
+function Caption({ concept, greeting, c, small, easy, listen, whole, wide, foot, side, right, hidden }) {
   const [spot, setSpot] = useState(null), { term, say: words, see } = concept;
   // when he has finished, the last sentence stays
   useEffect(() => { setSpot(null); listen.current = (next) => { if (next) setSpot(next); if (listen.also) listen.also(next); }; return () => { listen.current = null; }; }, [concept]);
@@ -184,7 +185,7 @@ function Caption({ concept, greeting, c, small, easy, listen, whole, wide, foot,
   if (whole) {
     return (
       <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: c.page }}>
-        <ScrollView contentContainerStyle={{ paddingLeft: 16 + side, paddingRight: 16, paddingTop: 64, paddingBottom: foot + 16, width: '100%', maxWidth: 760 + side, alignSelf: 'center' }}>
+        <ScrollView contentContainerStyle={{ paddingLeft: 16 + side, paddingRight: 16 + right, paddingTop: 64, paddingBottom: foot + 16, width: '100%', maxWidth: 760 + side, alignSelf: 'center' }}>
           <Text accessibilityRole="header" style={{ color: c.ink, fontSize: small ? 25 : 20, lineHeight: small ? 31 : 25, fontWeight: '800' }}>{term}</Text>
           <Text style={{ color: c.ink, fontSize: small ? 22 : easy ? 18 : 17, lineHeight: small ? 31 : easy ? 26 : 25, marginTop: 4 }}>{pieces(0, words.length, true)}</Text>
           {!!see && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 6 }}>Where to see it: {see}</Text>}
@@ -194,7 +195,7 @@ function Caption({ concept, greeting, c, small, easy, listen, whole, wide, foot,
   }
   const size = small ? 25 : wide ? 21 : 20;
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: 12 + side, right: 12, bottom: foot, alignItems: 'center' }}>
+    <View pointerEvents="none" style={{ position: 'absolute', left: 12 + side, right: 12 + right, bottom: foot, opacity: hidden ? 0 : 1, alignItems: 'center' }}>
       <View style={{ maxWidth: 780, borderRadius: 12, backgroundColor: 'rgba(9, 22, 26, 0.84)', paddingHorizontal: 14, paddingVertical: 7 }}>
         {!sentence && !!greeting && <Text style={{ color: '#ffe08a', fontSize: 16, lineHeight: 22, fontWeight: '700', textAlign: 'center' }}>{greeting}</Text>}
         {sentence ? <Text style={{ color: '#ffffff', fontSize: size, lineHeight: size * 1.36, fontWeight: '600', textAlign: 'center' }}>{pieces(...sentence)}</Text>
@@ -204,13 +205,17 @@ function Caption({ concept, greeting, c, small, easy, listen, whole, wide, foot,
   );
 }
 
+// Others can ask for a lesson to begin again, by its key: the end of the quiz does.
+const restarts = new Set();
+export const restart = (lesson) => restarts.forEach((tell) => tell(lesson));
+
 // `mode` is how the walkthrough is running: 'tour' reads each idea and moves on by itself,
 // 'step' reads the idea on screen and waits, 'paused' is silent.
 export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', jump }) {
   const { called, hi } = useName(), way = useWay(), lesson = way.key(name), concepts = CONCEPTS[lesson], small = isSmall(way.grade);
   const [at, setAt] = useState(jump ? Math.min(jump.idea, concepts.length - 1) : 0), trip = useJourney();
   const [{ sound, voice, rate: chose }, change] = useStored('settings'), rate = speedOf(chose, way.grade);
-  const [mode, setMode] = useState('tour');
+  const [mode, setMode] = useState('tour'), [ended, setEnded] = useState(false); // `ended`: he has read the last idea to its end
   // Asked for with the player: { by } a sentence back (-1) or on (1), or { to } a sentence of the idea (-1 is its last).
   const wish = useRef(null), [asked, ask] = useState(0), bar = useRef(null);
   const [foreground, setForeground] = useState(true);
@@ -259,6 +264,7 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
       old = place.current = { key, text, index: to === null ? text.length : Math.max(0, to), done: to === null }; same = true;
     }
     if (mode === 'paused' && !want) return undefined;
+    setEnded(false);
     // paused in the moment between two ideas: on to the next one
     if (same && old.done && mode === 'tour' && !last) { setAt((i) => i + 1); return undefined; }
     const from = same && !old.done ? wordAt(text, old.index) : 0, rest = text.slice(from), perLetter = 75 * RATES.normal / (RATES[rate] || RATES.normal), readingTime = perLetter * rest.length;
@@ -273,7 +279,8 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
     const reading = followAll({ text, from, stops: stopsOf(text, concept.say), letter: perLetter, voice: sound && canSpeak ? `${voice}|${rate}` : 'silent' });
     const look = () => {
       const spot = over ? null : reading.at(Date.now()), now = spot && `${spot.index}${spot.exact}`;
-      if (spot && now !== shown) { shown = now; show(spot.index, spot.exact); }
+      // aloud, the word is marked in any case: as the device calls it, or as near as the clock can tell
+      if (spot && now !== shown) { shown = now; show(spot.index, spot.exact || (sound && canSpeak)); }
     };
     // paused: the sentence is marked, and he waits there
     if (mode === 'paused') { show(old.done ? null : from, false); return undefined; }
@@ -281,8 +288,9 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
       if (over) return;
       over = true;
       place.current = { key, text, index: 0, done: true };
+      trip.reread(lesson, at);
       clearTimeout(timer); clearInterval(ticker); show(null);
-      if (mode === 'tour' && !last) timer = setTimeout(() => setAt((i) => i + 1), 700); else setMode('paused');
+      if (mode === 'tour' && !last) timer = setTimeout(() => setAt((i) => i + 1), 700); else { setMode('paused'); if (last) setEnded(true); }
     };
     if (want || from > 0) show(from, false); // the marks go there at once, and wait for the voice
     ticker = setInterval(look, 120);
@@ -314,11 +322,13 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
 
   // a page turns, except for the first idea on opening the lesson
   const turned = useRef(at);
-  useEffect(() => { if (turned.current !== at) { turned.current = at; if (running) playSound('next'); } }, [at]);
+  useEffect(() => { if (turned.current !== at) { turned.current = at; setEnded(false); if (running) playSound('next'); } }, [at]);
 
   // Like a player: the next idea or sentence plays on if he is reading, and waits if he is paused.
   const sentence = (by) => { wish.current = { by }; ask((n) => n + 1); };
   const goTo = (idea, to) => { wish.current = { to }; setAt(idea); ask((n) => n + 1); };
+  const startAgain = () => { setWhole(false); setMode('tour'); goTo(0, 0); };
+  useEffect(() => { const tell = (key) => { if (key === lesson) startAgain(); }; restarts.add(tell); return () => restarts.delete(tell); }, [lesson]);
   // The caption hears each word. The bar is told when a new sentence begins.
   caption.also = (spot) => {
     if (!bar.current || !spot) return;
@@ -336,11 +346,12 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
   const go = (step) => { setAt((i) => Math.max(0, Math.min(concepts.length - 1, i + step))); };
   latestGo.current = go;
   const greeting = called && (at === 0 || last) ? hi(at === 0 ? 'Let us begin.' : 'The last idea.') : '', saved = trip.isMarked(lesson, at);
-  const pill = { minHeight: 44, minWidth: 48, paddingHorizontal: 12, borderRadius: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: wide && !whole ? c.page : c.panel }, label = { color: c.ink, fontSize: 14, fontWeight: '700' };
+  const pill = { minHeight: 44, minWidth: 48, paddingHorizontal: wide ? 12 : 10, borderRadius: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: wide && !whole ? c.page : c.panel }, label = { color: c.ink, fontSize: 14, fontWeight: '700' };
   const head = (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-      <View style={wide ? [pill, { flexShrink: 1 }] : { flexShrink: 1 }}><Text numberOfLines={1} style={{ color: wide ? c.ink : c.soft, fontSize: 14, fontWeight: '700' }}>{at + 1} of {concepts.length}{wide ? `. ${concept.term}` : ''}</Text></View>
+      <View style={wide ? [pill, { flexShrink: 1 }] : { flexShrink: 1 }}><Text numberOfLines={1} style={{ color: wide ? c.ink : c.soft, fontSize: 14, fontWeight: '700' }}>{wide ? `${at + 1} of ${concepts.length}. ${concept.term}` : at > 0 || ended ? `${at + 1}/${concepts.length}` : `${at + 1} of ${concepts.length}`}</Text></View>
       <View style={{ flexDirection: 'row', gap: 6 }}>
+        {(at > 0 || ended) && <Pressable onPress={startAgain} accessibilityRole="button" accessibilityLabel="Start again from the beginning" style={pill}><Image source={MODELS.round_again[0]} style={{ width: 24, height: 24 / MODELS.round_again[1] }} accessibilityIgnoresInvertColors />{!!wide && <Text style={label}>Start again</Text>}</Pressable>}
         <Pressable onPress={() => setWhole(!whole)} role="switch" aria-checked={whole} accessibilityLabel="Show all the words" style={pill}><Text style={label}>{whole ? 'Scene' : 'Words'}</Text></Pressable>
         <Pressable onPress={() => trip.mark(lesson, at)} role="switch" aria-checked={saved} accessibilityLabel={`Bookmark this idea: ${concept.term}`} style={pill}>
           <Icon name="bookmark" size={22} style={{ opacity: saved ? 1 : 0.3 }} />
@@ -349,22 +360,36 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
         <Pressable onPress={() => change({ sound: !sound })} disabled={!canSpeak} role="switch" aria-checked={sound && canSpeak} accessibilityLabel="Voice" style={pill}>
           <Text style={label}>{!canSpeak ? 'No voice' : sound ? 'Voice on' : 'Voice off'}</Text>
         </Pressable>
-        {wide && last && <Button c={c} main title={finish} onPress={() => { trip.learned(0); onFinish(); }} />}
+        {wide && last && !ended && <Button c={c} main title={finish} onPress={() => { trip.learned(0); onFinish(); }} />}
       </View>
     </View>
   );
   const player = <Player c={c} wide={!!wide} playing={mode !== 'paused'} onPlay={() => setMode(mode === 'paused' ? 'tour' : 'paused')} sentence={sentence} idea={go} rate={rate} onRate={(next) => change({ rate: next })} pages={pages} at={at} listen={bar} onGo={goTo} first={at === 0} last={last} />;
-  const low = wide ? wide.bottom : 0, foot = wide ? (shown ? 82 : 14) + low : 14, side = wide && shown ? 78 + wide.edge.left : 0;
+  const low = wide ? wide.bottom : 0, foot = wide ? (shown ? 82 : 14) + low : 14, side = wide ? (shown ? 78 : 0) + wide.edge.left : 0;
+  // the room for the scene, without the phone's own buttons, and what the controls leave of it
+  const free = wide ? { left: wide.edge.left, right: wide.edge.right, top: 0, foot: 56 + low } : { left: 0, right: 0, top: 0, foot: small ? 130 : 100 };
+  const left = wide && shown && !whole ? { left: side, right: wide.edge.right, top: 30, foot: 122 + low } : free;
   return (
     <View style={{ flex: 1 }}>
       {!wide && <View key="head" style={{ paddingHorizontal: 12, paddingVertical: 6 }}>{head}</View>}
       <View key="scene" {...turn.current.panHandlers} style={{ flex: 1, overflow: 'hidden', backgroundColor: c.panel }}>
-        {scenes ? <Stage words={concept.say} scenes={scenes} c={c} idea={at} listen={stage} label={concept.picture.note} foot={wide ? 56 : small ? 130 : 100} /> : <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 80 }} accessible accessibilityRole="image" accessibilityLabel={concept.picture.note}>
+        {scenes ? <Stage words={concept.say} scenes={scenes} c={c} idea={at} listen={stage} label={concept.picture.note} free={free} now={left} /> : <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 80 }} accessible accessibilityRole="image" accessibilityLabel={concept.picture.note}>
           <Picture {...concept.picture} clock={clock} c={c} />
           <Text style={{ color: c.soft, fontSize: 13, marginTop: 6 }}>{concept.picture.note}</Text>
         </View>}
         {!!wide && <Pressable key="touch" accessibilityRole="button" onPress={() => (shown ? touch(0) : wake())} accessibilityLabel={shown ? 'Hide the controls' : 'Show the controls'} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, cursor: 'default' }} />}
-        <Caption key="words" concept={concept} greeting={greeting} c={c} small={small} easy={way.easy} listen={caption} whole={whole} wide={!!wide} foot={foot} side={side} />
+        <Caption key="words" concept={concept} greeting={greeting} c={c} small={small} easy={way.easy} listen={caption} whole={whole} wide={!!wide} foot={foot} side={side} right={wide ? wide.edge.right : 0} hidden={ended && !whole} />
+        {ended && !whole && (
+          <View key="end" pointerEvents="box-none" style={{ position: 'absolute', left: side, right: free.right, top: wide ? 56 : 0, bottom: wide ? 82 + low : 0, alignItems: 'center', justifyContent: 'center', padding: 12 }}>
+            <View style={{ width: '100%', maxWidth: 420, borderRadius: 20, backgroundColor: c.page, padding: 16, gap: 10 }}>
+              <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 20, lineHeight: 26, fontWeight: '800', textAlign: 'center' }}>{hi('You have finished this lesson.')}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 }}>
+                <Button c={c} title="Start again" onPress={startAgain} />
+                <Button c={c} main title={finish === 'Start' ? 'Watch it learn' : finish} onPress={() => { trip.learned(0); onFinish(); }} />
+              </View>
+            </View>
+          </View>
+        )}
         {!!wide && (
           <View key="controls" pointerEvents={shown ? 'box-none' : 'none'} onStartShouldSetResponderCapture={() => { wake(); return false; }} onFocus={() => { if (!shown) wake(); }} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, opacity: shown ? 1 : 0 }}>
             <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, flexDirection: 'row', paddingLeft: wide.edge.left, backgroundColor: c.page }}>{wide.rail}</View>
@@ -376,7 +401,7 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
       {!wide && (
         <View key="player" style={{ gap: 8, paddingHorizontal: 16, paddingVertical: 8 }}>
           {player}
-          {last && <Button c={c} main title={finish} onPress={() => { trip.learned(0); onFinish(); }} />}
+          {last && !ended && <Button c={c} main title={finish} onPress={() => { trip.learned(0); onFinish(); }} />}
         </View>
       )}
     </View>
