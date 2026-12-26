@@ -2,9 +2,11 @@
 
     python3 scripts/trim_pictures.py RENDER_DIR      (run from app/, needs Pillow)
 
-RENDER_DIR holds basics.png, hanoi.png, river.png and digits.png from make_pictures.py.
-Writes assets/lessons/*.png (320 px). The app icon comes from make_app_icon.py.
+RENDER_DIR holds the pictures made by make_pictures.py.
+Writes assets/lessons/*.png (300 px). The app icon comes from make_app_icon.py.
 """
+import glob
+import os
 import sys
 
 from PIL import Image
@@ -22,6 +24,7 @@ def trimmed(name, size, pad=0.06):
     return canvas.resize((size, size), Image.LANCZOS)
 
 
-for name in ("basics", "hanoi", "river", "digits"):
-    trimmed(name, 320).save(f"assets/lessons/{name}.png", optimize=True)
+for path in sorted(glob.glob(SRC + "*.png")):
+    name = os.path.basename(path)[:-4]
+    trimmed(name, 300).quantize(192).save(f"assets/lessons/{name}.png", optimize=True)
 print("pictures written")

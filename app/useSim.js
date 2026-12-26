@@ -1,0 +1,70 @@
+// Runs a lesson's model: plays its corrections, keeps the scores along the way, and lists
+// earlier runs. `lesson.create(settings, seed)` gives something with step(), scores(),
+// steps, and optionally `finished`, `extra` data or methods that its picture uses.
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+export const SPEEDS = [1, 3, 10, 40, 150];
+export const SPEED_NAMES = ['Very slow', 'Slow', 'Steady', 'Fast', 'Very fast'];
+
+export function useSim(lesson, active) {
+  const [, redraw] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState(lesson.speed === undefined ? 2 : lesson.speed);
+  const [runs, setRuns] = useState([]);
+  const box = useRef(null);
+  const show = useCallback(() => redraw((n) => n + 1), []);
+
+  const mark = () => {
+    const b = box.current, last = b.marks[b.marks.length - 1];
+    if (last && last.step === b.sim.steps) return;
+    b.marks.push({ step: b.sim.steps, ...b.sim.scores() });
+    if (b.marks.length > 160) b.marks = b.marks.filter((m, i) => i === 0 || i >= 100 || i % 2 === 0); // thin out the oldest
+  };
+  const begin = (settings, seed) => {
+    box.current = { settings, seed, sim: lesson.create(settings, seed), marks: [], target: lesson.steps, runId: (box.current ? box.current.runId : 0) + 1 };
+    mark();
+  };
+  if (!box.current) begin(lesson.defaults, 1);
+
+  const stepOnce = () => {
+    const b = box.current;
+    if (b.sim.finished) return;
+    b.sim.step();
+    if (b.sim.steps % (lesson.markEvery || 1) === 0 || b.sim.finished) mark();
+  };
+
+  // Start again. The run so far joins the list if it got anywhere.
+  const start = useCallback((settings, seed) => {
+    const b = box.current;
+    if (b.sim.steps > 0) { mark(); setRuns((r) => [...r, { settings: b.settings, step: b.sim.steps, scores: b.marks[b.marks.length - 1] }].slice(-12)); }
+    begin(settings, seed === undefined ? b.seed : seed);
+    setPlaying(false);
+    show();
+  }, []);
+
+  useEffect(() => { if (!active) setPlaying(false); }, [active]);
+  useEffect(() => {
+    if (!playing) return undefined;
+    const b = box.current;
+    if (b.sim.steps >= b.target) b.target += lesson.steps; // Play after the end means: keep going
+    const perSecond = SPEEDS[speed], frames = Math.min(perSecond, 8);
+    let owed = 0;
+    const timer = setInterval(() => {
+      owed += perSecond / frames;
+      const began = Date.now();
+      while (owed >= 1 && b.sim.steps < b.target && !b.sim.finished) {
+        stepOnce(); owed--;
+        if (Date.now() - began > 90) owed = 0; // a slow device does fewer, and stays responsive
+      }
+      if (b.sim.finished || b.sim.steps >= b.target) { mark(); setPlaying(false); }
+      show();
+    }, 1000 / frames);
+    return () => clearInterval(timer);
+  }, [playing, speed, box.current.runId]);
+
+  const b = box.current;
+  return {
+    sim: b.sim, marks: b.marks, settings: b.settings, seed: b.seed, runId: b.runId, runs, playing, speed, done: !!b.sim.finished || b.sim.steps >= b.target,
+    setPlaying, setSpeed, start, show, step: () => { setPlaying(false); stepOnce(); show(); },
+  };
+}

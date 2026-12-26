@@ -6,6 +6,10 @@
 //   bars   bars that move between two sets of values
 //   grid   a small picture with a window or blocks moving over it
 //   cards  a stack of remembered items, one of which is picked out
+//   dots   dots on a square, with a line that swings or marks that travel
+//   words  words that glow by how much they matter
+
+const { TRAINED } = require('./lessons');
 
 const HANOI = [
   {
@@ -288,4 +292,7 @@ const NETWORKS = [
   },
 ];
 
-module.exports = { CONCEPTS: { basics: BASICS, networks: NETWORKS, hanoi: HANOI, river: RIVER, digits: DIGITS } };
+const CONCEPTS = { basics: BASICS, networks: NETWORKS, hanoi: HANOI, river: RIVER, digits: DIGITS };
+for (const lesson of TRAINED) CONCEPTS[lesson.key] = lesson.ideas;
+
+module.exports = { CONCEPTS };

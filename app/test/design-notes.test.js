@@ -6,6 +6,7 @@ const { DESIGN_NOTES } = require('../design-notes');
 const VALUES = require('../setting-values');
 const { MODELS: PUZZLE_MODELS } = require('../core/models');
 const { MODELS: DIGIT_MODELS } = require('../core/digits');
+const { TRAINED } = require('../lessons');
 const { render } = require('../scripts/write-design-notes');
 
 // The values each control in the app offers, from the same lists the screens use.
@@ -14,9 +15,10 @@ const ALLOWED = {
   digits: { ...VALUES.digits, moved: [true, false], model: Object.keys(DIGIT_MODELS) },
 };
 ALLOWED.river = ALLOWED.hanoi;
+for (const lesson of TRAINED) ALLOWED[lesson.key] = Object.fromEntries(lesson.settings.map((s) => [s.key, s.values || Object.keys(s.options)]));
 
 test('every example has design notes, and every step is complete', () => {
-  assert.deepEqual(Object.keys(DESIGN_NOTES).sort(), ['digits', 'hanoi', 'river']);
+  assert.deepEqual(Object.keys(DESIGN_NOTES).sort(), ['digits', 'hanoi', 'river', ...TRAINED.map((l) => l.key)].sort());
   for (const [subject, steps] of Object.entries(DESIGN_NOTES)) {
     assert.ok(steps.length >= 3, subject);
     for (const step of steps) {

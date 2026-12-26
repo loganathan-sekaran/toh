@@ -2,7 +2,7 @@
 
     /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P make_pictures.py -- OUT_DIR [name ...]
 
-Writes one transparent PNG per picture into OUT_DIR. Names: basics hanoi river digits icon.
+Writes one transparent PNG per picture into OUT_DIR. With no names, makes all of them.
 Everything is built from simple shapes by this script, so there is nothing else to load.
 """
 import math
@@ -13,7 +13,7 @@ import bpy
 
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = os.path.abspath(args[0]) if args else os.path.abspath("out")
-WANTED = args[1:] or ["basics", "hanoi", "river", "digits", "icon"]
+WANTED = args[1:]
 os.makedirs(OUT, exist_ok=True)
 
 
@@ -206,7 +206,289 @@ def icon():
     render(scene, "icon")
 
 
-MAKERS = {"basics": basics, "hanoi": hanoi, "river": river, "digits": digits, "icon": icon}
-for name in WANTED:
+def tube(mat, points, thickness=0.04):
+    """A round tube through the given points."""
+    data = bpy.data.curves.new("tube", "CURVE")
+    data.dimensions = "3D"
+    data.bevel_depth, data.bevel_resolution, data.use_fill_caps = thickness, 6, True
+    spline = data.splines.new("POLY")
+    spline.points.add(len(points) - 1)
+    for point, at in zip(spline.points, points):
+        point.co = (*at, 1)
+    obj = bpy.data.objects.new("tube", data)
+    bpy.context.collection.objects.link(obj)
+    obj.data.materials.append(mat)
+    return obj
+
+
+def words(mat, text, at, size=0.6, rotation=(math.pi / 2, 0, 0)):
+    """Raised lettering, facing the viewer unless turned."""
+    bpy.ops.object.text_add(location=at, rotation=rotation)
+    obj = bpy.context.object
+    obj.data.body, obj.data.size, obj.data.extrude = text, size, 0.03
+    obj.data.align_x, obj.data.align_y = "CENTER", "CENTER"
+    obj.data.materials.append(mat)
+    return obj
+
+
+def block(shade, text, x, z=0.6, width=1.1, y=0, ink="#ffffff", size=0.7):
+    """A toy block with a word or letter on its front."""
+    box(material("block", shade, 0.4), (width, 1.1, 1.1), (x, y, z), bevel=0.12)
+    if text:
+        words(material("ink", ink, 0.5), text, (x, y - 0.57, z), size)
+
+
+BLUE, ORANGE, PURPLE, TEAL, PINK, YELLOW, WHITE, GREY = "#2f7de1", "#ef8a2b", "#8f56c4", "#35c7bd", "#e0518d", "#f2c230", "#f4fbfb", "#9fb3b6"
+
+
+def networks():
+    scene = new_scene()
+    wire = material("wire", WHITE, 0.5)
+    layers = [(-1.9, 3, ORANGE), (0, 4, TEAL), (1.9, 2, YELLOW)]
+    spots = [[(x, (k - (n - 1) / 2) * 0.95 + 1.8) for k in range(n)] for x, n, _ in layers]
+    for left, right in zip(spots, spots[1:]):
+        for a in left:
+            for b in right:
+                tube(wire, [(a[0], 0, a[1]), (b[0], 0, b[1])], 0.025)
+    for (x, n, shade), column in zip(layers, spots):
+        for at in column:
+            ball(material("node", shade, 0.3), 0.36, (at[0], 0, at[1]))
+    light_and_camera(scene, target=(0, 0, 1.8), distance=9.5, height=2.8, side=-2.2)
+    render(scene, "networks")
+
+
+def house(at, scale, wall, roof):
+    x, y, z = at
+    box(material("wall", wall, 0.6), (scale, scale, scale * 0.85), (x, y, z + scale * 0.425), bevel=0.03)
+    bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=scale * 0.86, depth=scale * 0.6, location=(x, y, z + scale * 1.13), rotation=(0, 0, math.pi / 4))
+    finish(bpy.context.object, material("roof", roof, 0.5), smooth=False)
+    box(material("door", "#12282c", 0.6), (scale * 0.24, 0.04, scale * 0.42), (x, y - scale * 0.51, z + scale * 0.21), bevel=0.01)
+
+
+def line():
+    scene = new_scene()
+    tube(material("line", YELLOW, 0.3), [(-2.8, 0.9, 0.6), (2.8, 0.9, 3.4)], 0.07)
+    for x, size in ((-2.1, 0.7), (-0.75, 0.95), (0.85, 1.25), (2.45, 1.6)):
+        house((x, 0, 0), size, "#f4e3c8", ORANGE)
+    light_and_camera(scene, target=(0.1, 0, 1.4), distance=10.5, height=3.6, side=-3.0)
+    render(scene, "line")
+
+
+def boundary():
+    scene = new_scene()
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box(material("tile", "#bcd6f7" if sx * sy > 0 else "#fbd9b4", 0.7), (2.1, 2.1, 0.2), (sx * 1.07, sy * 1.07, 0.1), bevel=0.05)
+            for dx, dy in ((-0.45, 0.3), (0.4, 0.45), (0.1, -0.4)):
+                ball(material("dot", BLUE if sx * sy > 0 else ORANGE, 0.3), 0.27, (sx * 1.07 + dx, sy * 1.07 + dy, 0.46))
+    light_and_camera(scene, target=(0, 0, 0.3), distance=8.5, height=7.0, side=-3.0)
+    render(scene, "boundary")
+
+
+def flowers():
+    scene = new_scene()
+    stem, middle = material("stem", "#4c9a5b", 0.6), material("middle", YELLOW, 0.5)
+    for x, tall, shade in ((-1.5, 1.7, BLUE), (0, 2.4, ORANGE), (1.5, 1.9, PURPLE)):
+        tube(stem, [(x, 0, 0), (x, 0, tall)], 0.06)
+        ball(stem, 0.3, (x + 0.26, 0, tall * 0.4), squash=(1, 0.3, 0.4))
+        petal = material("petal", shade, 0.45)
+        for k in range(6):
+            a = k * math.pi / 3
+            ball(petal, 0.36, (x + 0.42 * math.cos(a), -0.02, tall + 0.42 * math.sin(a)), squash=(1, 0.35, 1))
+        ball(middle, 0.26, (x, -0.16, tall), squash=(1, 0.6, 1))
+    light_and_camera(scene, target=(0, 0, 1.55), distance=9.0, height=2.6, side=-2.0)
+    render(scene, "flowers")
+
+
+def clusters():
+    scene = new_scene()
+    box(material("plate", WHITE, 0.7), (4.6, 4.2, 0.18), (0, 0, 0.09), bevel=0.1)
+    for (x, y), shade in (((-1.2, 0.8), BLUE), ((1.3, 0.9), ORANGE), ((0.1, -1.1), PURPLE)):
+        m = material("dot", shade, 0.3)
+        for k in range(7):
+            a, d = k * 2.4, 0.22 + 0.09 * k
+            ball(m, 0.21, (x + d * math.cos(a), y + d * math.sin(a), 0.4))
+        tube(material("pole", "#12282c", 0.5), [(x, y, 0.2), (x, y, 1.7)], 0.04)
+        box(m, (0.6, 0.05, 0.38), (x + 0.32, y, 1.5), bevel=0.02)
+    light_and_camera(scene, target=(0, 0, 0.5), distance=8.5, height=6.0, side=-3.0)
+    render(scene, "clusters")
+
+
+def squeeze():
+    scene = new_scene()
+    glass = material("funnel", TEAL, 0.3)
+    for x, turn in ((-0.95, math.pi / 2), (0.95, -math.pi / 2)):
+        bpy.ops.mesh.primitive_cone_add(vertices=64, radius1=1.15, radius2=0.2, depth=1.5, location=(x, 0, 1.4), rotation=(0, turn, 0))
+        finish(bpy.context.object, glass, 0.04)
+    ball(material("code", YELLOW, 0.3), 0.34, (0, 0, 1.4))
+    for side in (-1, 1):
+        for i in range(3):
+            for j in range(3):
+                on = (i, j) in ((0, 0), (0, 1), (0, 2), (1, 2), (2, 1))
+                box(material("pixel", "#12282c" if on else WHITE, 0.6), (0.12, 0.52, 0.52), (side * 2.3, (1 - j) * 0.55 * -1, 1.4 + (1 - i) * 0.55), bevel=0.03)
+    light_and_camera(scene, target=(0, 0, 1.4), distance=8.5, height=3.4, side=-4.5)
+    render(scene, "squeeze")
+
+
+def letters():
+    scene = new_scene()
+    for x, text, shade in ((-1.85, "c", BLUE), (-0.62, "a", ORANGE), (0.62, "t", PURPLE), (1.85, "?", GREY)):
+        block(shade, text, x, size=0.95)
+    light_and_camera(scene, target=(0, 0, 0.6), distance=9.0, height=3.0, side=-2.6)
+    render(scene, "letters")
+
+
+def meanings():
+    scene = new_scene()
+    box(material("floor", "#d7e6e7", 0.8), (4.8, 4.2, 0.12), (0, 0, 0.0), bevel=0.05)
+    for x, y, text, shade in ((-1.4, 0.8, "cat", ORANGE), (-0.5, -0.6, "dog", ORANGE), (1.5, 1.0, "car", BLUE), (1.35, -0.95, "bus", BLUE)):
+        tube(material("pin", "#12282c", 0.5), [(x, y, 0), (x, y, 0.75)], 0.035)
+        box(material("sign", shade, 0.4), (1.2, 0.18, 0.62), (x, y, 1.02), bevel=0.06)
+        words(material("ink", "#ffffff", 0.5), text, (x, y - 0.12, 1.0), 0.5)
+    light_and_camera(scene, target=(0, 0, 0.6), distance=10.0, height=5.2, side=-2.0)
+    render(scene, "meanings")
+
+
+def mood():
+    scene = new_scene()
+    dark = material("dark", "#12282c", 0.3)
+    for x, shade, bend in ((-1.15, YELLOW, 1), (1.15, "#6fa8dc", -1)):
+        ball(material("face", shade, 0.3), 1.0, (x, 0, 1.1))
+        for dx in (-0.32, 0.32):
+            ball(dark, 0.12, (x + dx, -0.92, 1.35), squash=(1, 0.5, 1.3))
+        tube(dark, [(x + 0.42 * math.sin(a), -0.99, 0.88 - bend * 0.16 * math.cos(a) + bend * 0.05) for a in (i * math.pi / 14 - math.pi / 2.4 for i in range(12))], 0.05)
+    light_and_camera(scene, target=(0, 0, 1.1), distance=8.5, height=2.0, side=-1.0)
+    render(scene, "mood")
+
+
+def attention():
+    scene = new_scene()
+    shades = (GREY, ORANGE, GREY, GREY, TEAL)
+    for i, shade in enumerate(shades):
+        block(shade, "", -2.4 + 1.2 * i, width=1.0)
+    for i, thick in ((0, 0.03), (1, 0.12), (2, 0.05), (3, 0.03)):
+        a, b = -2.4 + 1.2 * i, 2.4
+        tube(material("arc", YELLOW, 0.3), [((a + b) / 2 - (b - a) / 2 * math.cos(t), 0, 1.15 + (0.5 + 0.35 * (b - a)) * math.sin(t)) for t in (k * math.pi / 24 for k in range(25))], thick)
+    light_and_camera(scene, target=(0, 0, 1.4), distance=10.0, height=3.2, side=-2.4)
+    render(scene, "attention")
+
+
+MAZE = ["#######", "#S....#", "###.#.#", "#...#.#", "#.###.#", "#....G#", "#######"]
+
+
+def maze():
+    scene = new_scene()
+    wall = material("wall", TEAL, 0.5)
+    box(material("floor", WHITE, 0.8), (4.5, 4.5, 0.12), (0, 0, 0), bevel=0.03)
+    for i, row in enumerate(MAZE):
+        for j, what in enumerate(row):
+            x, y = (j - 3) * 0.62, (3 - i) * 0.62
+            if what == "#":
+                box(wall, (0.62, 0.62, 0.55), (x, y, 0.3), bevel=0.04)
+            elif what == "S":
+                ball(material("ball", ORANGE, 0.3), 0.24, (x, y, 0.32))
+            elif what == "G":
+                tube(material("pole", "#12282c", 0.5), [(x, y, 0), (x, y, 1.3)], 0.035)
+                box(material("flag", YELLOW, 0.4), (0.5, 0.05, 0.34), (x + 0.26, y, 1.12), bevel=0.02)
+    light_and_camera(scene, target=(0, 0, 0.3), distance=7.5, height=8.0, side=-2.6)
+    render(scene, "maze")
+
+
+def magnifier(at, size=1.0, tilt=0.5):
+    """A magnifying glass facing the viewer, its handle down to the right."""
+    x, y, z = at
+    ring = [(x + size * 0.7 * math.cos(a), y, z + size * 0.7 * math.sin(a)) for a in (k * math.pi / 24 for k in range(49))]
+    tube(material("rim", "#12282c", 0.3), ring, 0.09 * size)
+    tube(material("handle", "#b5733c", 0.5), [(x + size * 0.55, y, z - size * 0.55), (x + size * 1.25, y, z - size * 1.25)], 0.13 * size)
+
+
+def gan():
+    scene = new_scene()
+    for x, shade, mark in ((-1.35, YELLOW, "1"), (0.95, "#d9b24a", "1")):
+        cylinder(material("coin", shade, 0.25), 1.0, 0.22, (x, 0, 1.15), rotation=(math.pi / 2, 0, 0), bevel=0.05)
+        cylinder(material("coin inside", shade, 0.35), 0.78, 0.26, (x, 0, 1.15), rotation=(math.pi / 2, 0, 0), bevel=0.03)
+        words(material("mark", "#7a5410", 0.5), mark if x < 0 else "7", (x, -0.16, 1.15), 1.1)
+    magnifier((1.0, -0.9, 1.2), 1.25)
+    light_and_camera(scene, target=(0, 0, 1.0), distance=9.0, height=2.6, side=-1.6)
+    render(scene, "gan")
+
+
+def tokens():
+    scene = new_scene()
+    x = -2.55
+    for text, width, shade in (("un", 1.25, BLUE), ("break", 2.15, ORANGE), ("able", 1.7, PURPLE)):
+        block(shade, text, x + width / 2, width=width, size=0.66)
+        x += width + 0.14
+    light_and_camera(scene, target=(0.05, 0, 0.6), distance=9.0, height=3.2, side=-2.4)
+    render(scene, "tokens")
+
+
+def nextword():
+    scene = new_scene()
+    glass, hot = material("glass", WHITE, 0.2), material("hot", "#e2513b", 0.3)
+    tube(glass, [(-1.5, 0, 0.7), (-1.5, 0, 3.1)], 0.3)
+    ball(hot, 0.55, (-1.5, -0.05, 0.6))
+    tube(hot, [(-1.5, -0.24, 0.6), (-1.5, -0.24, 2.2)], 0.12)
+    for y, z, turn, shade in ((0.1, 0.65, 0.35, TEAL), (0.0, 1.95, -0.25, YELLOW)):
+        bpy.ops.mesh.primitive_cube_add(size=1.15, location=(0.9, y, z), rotation=(0, 0, turn))
+        finish(bpy.context.object, material("die", shade, 0.35), 0.14, smooth=False)
+        for a, b in ((-0.28, -0.28), (0.28, 0.28), (0, 0)) if shade == TEAL else ((-0.28, -0.28), (0.28, 0.28), (-0.28, 0.28), (0.28, -0.28)):
+            ball(material("pip", "#12282c", 0.4), 0.1, (0.9 + a * math.cos(turn) + 0.58 * math.sin(turn), y + a * math.sin(turn) - 0.58 * math.cos(turn), z + b), squash=(1, 0.5, 1))
+    light_and_camera(scene, target=(-0.1, 0, 1.55), distance=8.5, height=3.0, side=-2.2)
+    render(scene, "nextword")
+
+
+def rag():
+    scene = new_scene()
+    page = material("page", "#fffaf0", 0.7)
+    for k, (shade, turn) in enumerate(((BLUE, 0.06), (ORANGE, -0.08), (PURPLE, 0.1))):
+        z = 0.25 + 0.5 * k
+        for part, size, up in ((material("cover", shade, 0.45), (2.9, 2.0, 0.07), 0.2), (material("cover", shade, 0.45), (2.9, 2.0, 0.07), -0.2), (page, (2.75, 1.85, 0.34), 0)):
+            box(part, size, (-0.4, 0, z + up), bevel=0.02).rotation_euler = (0, 0, turn)
+        spine = box(material("cover", shade, 0.45), (0.08, 2.0, 0.46), (-0.4 - 1.42 * math.cos(turn), -1.42 * math.sin(turn), z), bevel=0.02)
+        spine.rotation_euler = (0, 0, turn)
+    magnifier((0.9, -1.4, 1.75), 1.0)
+    light_and_camera(scene, target=(0, 0, 1.0), distance=9.0, height=3.8, side=-3.0)
+    render(scene, "rag")
+
+
+def agent():
+    scene = new_scene()
+    tutor(scene)
+    box(material("calculator", "#3b4a63", 0.4), (0.85, 0.16, 1.15), (-1.75, -0.7, 0.75), bevel=0.06)
+    box(material("screen", "#bfe8c9", 0.4), (0.65, 0.05, 0.26), (-1.75, -0.8, 1.1), bevel=0.02)
+    for i in range(3):
+        for j in range(3):
+            box(material("key", ORANGE if j == 2 else WHITE, 0.5), (0.16, 0.05, 0.14), (-1.97 + 0.22 * j, -0.8, 0.8 - 0.2 * i), bevel=0.02)
+    box(material("list", WHITE, 0.7), (0.95, 0.08, 1.25), (1.75, -0.7, 0.8), bevel=0.03)
+    for i in range(3):
+        box(material("tick", "#1f8a5b", 0.5), (0.15, 0.05, 0.15), (1.45, -0.76, 1.15 - 0.33 * i), bevel=0.02)
+        box(material("row", GREY, 0.6), (0.5, 0.05, 0.08), (1.86, -0.76, 1.15 - 0.33 * i), bevel=0.01)
+    light_and_camera(scene, target=(0, 0, 1.4), distance=9.5, height=2.4, side=-1.2)
+    render(scene, "agent")
+
+
+def lab():
+    scene = new_scene()
+    glass, juice = material("glass", "#dff3f4", 0.1), material("juice", PINK, 0.25)
+    bpy.ops.mesh.primitive_cone_add(vertices=64, radius1=1.15, radius2=0.95, depth=0.45, location=(-0.2, 0, 0.25))
+    finish(bpy.context.object, juice, 0.06)
+    bpy.ops.mesh.primitive_cone_add(vertices=64, radius1=0.95, radius2=0.3, depth=1.35, location=(-0.2, 0, 1.15))
+    finish(bpy.context.object, glass, 0.03)
+    cylinder(glass, 0.3, 0.8, (-0.2, 0, 2.15))
+    cylinder(glass, 0.4, 0.12, (-0.2, 0, 2.55), bevel=0.05)
+    for x, z, r, shade in ((-0.3, 3.0, 0.2, PINK), (0.15, 3.45, 0.27, YELLOW), (-0.45, 3.75, 0.17, TEAL)):
+        ball(material("bubble", shade, 0.2), r, (x, 0, z))
+    box(material("pencil", YELLOW, 0.5), (0.22, 0.22, 1.9), (1.55, 0, 1.15), bevel=0.03)
+    bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=0.155, depth=0.35, location=(1.55, 0, 0.03), rotation=(math.pi, 0, math.pi / 4))
+    finish(bpy.context.object, material("tip", "#f4d9b8", 0.6), smooth=False)
+    box(material("rubber", PINK, 0.6), (0.23, 0.23, 0.25), (1.55, 0, 2.2), bevel=0.04)
+    light_and_camera(scene, target=(0.2, 0, 1.8), distance=9.5, height=3.0, side=-2.0)
+    render(scene, "lab")
+
+
+LATER = [networks, line, boundary, flowers, clusters, squeeze, letters, meanings, mood, attention, maze, gan, tokens, nextword, rag, agent, lab]
+MAKERS = {"basics": basics, "hanoi": hanoi, "river": river, "digits": digits, "icon": icon, **{make.__name__: make for make in LATER}}
+for name in WANTED or MAKERS:
     MAKERS[name]()
-print("DONE", ", ".join(WANTED))
+print("DONE")

@@ -9,7 +9,10 @@ import { DEFAULTS, SPEEDS, useTrainer } from './useTrainer';
 import { Button, Choices, Heading, Segments, Slider, percent, styles, useTheme } from './ui';
 import { PuzzleScores } from './Scores';
 import { DigitsLesson } from './DigitsLesson';
-import { Home, LessonShell } from './Shell';
+import { LessonShell } from './Shell';
+import { Home } from './Home';
+import { TrainLesson } from './TrainLesson';
+import { BY_KEY } from './lessons';
 import { Settings as AppSettings } from './Settings';
 import { loadStore } from './store';
 import { Concepts } from './Concepts';
@@ -618,6 +621,7 @@ function Lessons() {
         <View key={key} style={{ flex: 1, display: lesson === key ? 'flex' : 'none' }}>
           {key === 'basics' ? <ClassLesson {...shared} lesson="basics" title="The basics" active={lesson === key} />
             : key === 'networks' ? <ClassLesson {...shared} lesson="networks" title="Which network when?" active={lesson === key} />
+            : BY_KEY[key] ? <TrainLesson {...shared} lesson={BY_KEY[key]} active={lesson === key} />
             : key === 'digits' ? <DigitsLesson {...shared} active={lesson === key} /> : <PuzzleLesson {...shared} lesson={key} active={lesson === key} />}
         </View>
       ))}

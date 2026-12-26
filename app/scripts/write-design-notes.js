@@ -4,11 +4,13 @@ const fs = require('fs');
 const path = require('path');
 const { DESIGN_NOTES } = require('../design-notes');
 
-const TITLES = { hanoi: 'Tower of Hanoi', river: 'River crossing', digits: 'Handwritten digits' };
+const { TRAINED } = require('../lessons');
+
+const TITLES = { hanoi: 'Tower of Hanoi', river: 'River crossing', digits: 'Handwritten digits', ...Object.fromEntries(TRAINED.map((l) => [l.key, l.name])) };
 function render() {
   const lines = ['# Why each example is built the way it is', '',
-    'Written from `app/design-notes.js` by `npm run notes`. Edit that file, not this one. The same text is shown in the app under "Why it is built this way".',
-    'The numbers in the tables come from `app/scripts/measure-hanoi.js`, `measure-river.js` and `measure-digits.js`.', ''];
+    'Written from `app/design-notes.js` and `app/lessons/` by `npm run notes`. Edit those files, not this one. The same text is shown in the app under "Why it is built this way".',
+    'The numbers in the tables come from `app/scripts/measure-hanoi.js`, `measure-river.js`, `measure-digits.js` and `measure-lessons.js`.', ''];
   for (const [key, steps] of Object.entries(DESIGN_NOTES)) {
     lines.push(`## ${TITLES[key]}`, '');
     steps.forEach((step, i) => {

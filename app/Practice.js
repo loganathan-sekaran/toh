@@ -5,14 +5,23 @@ import { AccessibilityInfo, Pressable, ScrollView, Text, View } from 'react-nati
 import { buildRound, hasMore } from './practice';
 import { Button, Heading, styles } from './ui';
 import { Mascot } from './Mascot';
+import { useStored } from './store';
 
 export function Practice({ lesson, c, toIdeas }) {
   const [round, setRound] = useState(() => buildRound(lesson));
   const [at, setAt] = useState(0);
   const [answers, setAnswers] = useState([]); // the choice made on each question so far
+  const [progress, change] = useStored('progress');
   const scroller = useRef(null);
   const again = () => { setRound(buildRound(lesson)); setAt(0); setAnswers([]); };
   useEffect(() => { if (scroller.current) scroller.current.scrollTo({ y: 0, animated: false }); }, [at, round]);
+
+  // A finished round is remembered if it is the best so far.
+  useEffect(() => {
+    if (at < round.length) return;
+    const right = round.filter((question, i) => question.options[answers[i]].right).length, best = progress[lesson];
+    if (!best || right / round.length > best.right / best.of) change({ [lesson]: { right, of: round.length } });
+  }, [at]);
 
   let body;
   if (at >= round.length) {

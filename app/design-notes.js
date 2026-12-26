@@ -264,4 +264,7 @@ const DIGITS = [
   },
 ];
 
-module.exports = { DESIGN_NOTES: { hanoi: HANOI, river: RIVER, digits: DIGITS } };
+const DESIGN_NOTES = { hanoi: HANOI, river: RIVER, digits: DIGITS };
+for (const lesson of require('./lessons').TRAINED) DESIGN_NOTES[lesson.key] = lesson.notes;
+
+module.exports = { DESIGN_NOTES };
