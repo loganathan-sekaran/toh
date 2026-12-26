@@ -7,6 +7,10 @@ const TRAINED = [
   require('./flowers'),
   require('./clusters'),
   require('./squeeze'),
+  require('./letters'),
+  require('./meanings'),
+  require('./mood'),
+  require('./attention'),
   require('./maze'),
   require('./gan'),
 ];

@@ -165,7 +165,7 @@ def tip(objects, pivot, degrees):
         obj.matrix_world = turn @ obj.matrix_world
 
 
-def extras(name):
+def extras(name, up=0.0):
     before = set(bpy.data.objects)
     if name == "graduate":   # a mortarboard: the tutor has finished school
         cap = material("cap", "#24356b", 0.75, coat=0)        # cloth, or the lights bleach its top
@@ -202,6 +202,10 @@ def extras(name):
         for side in (-1, 1):
             box(cover, (1.25, 0.1, 0.95), (side * 0.62, -1.22, 0.55), bevel=0.04, rotation=(math.radians(-58), 0, math.radians(side * -9)))
             box(page, (1.12, 0.1, 0.84), (side * 0.6, -1.26, 0.6), bevel=0.03, rotation=(math.radians(-58), 0, math.radians(side * -9)))
+    if up:                   # for a taller head
+        bpy.context.view_layer.update()
+        for obj in set(bpy.data.objects) - before:
+            obj.matrix_world = Matrix.Translation((0, 0, up)) @ obj.matrix_world
 
 
 def clear_glass(name, tint):
@@ -293,9 +297,11 @@ def sprout():
     arms(green, z=0.5)
 
 
-def professor():
-    """The patient teacher: round glasses, a bow tie and a pointer."""
-    body, face = material("body", "#ff9a4d"), material("face", "#fffaf2", 0.12)
+def professor(pose="point"):
+    """The patient teacher: round glasses, white hair and a bow tie, in the teal of the first
+    robot. Poses: point (with a pointer), cap (graduation cap), idea (a bulb lights up), book, and face
+    (no arms, for a close-up)."""
+    body, face = material("body", "#35c7bd"), material("face", "#fffaf2", 0.12)
     navy, gold = material("navy", "#24356b", 0.3), material("gold", "#ffc93c")
     box(body, (2.0, 1.55, 1.6), (0, 0, 1.7), bevel=0.5, rounds=2)
     box(face, (1.6, 0.16, 1.08), (0, -0.76, 1.7), bevel=0.3, rounds=1)
@@ -304,6 +310,7 @@ def professor():
         tube(navy, [(x + 0.31 * math.cos(a), -0.97, 1.81 + 0.31 * math.sin(a)) for a in (i * math.pi / 16 for i in range(33))], 0.04)
     tube(navy, [(-0.07, -0.97, 1.84), (0.07, -0.97, 1.84)], 0.035)
     smile(navy, -0.87, 1.42, wide=0.22, deep=0.1)
+    cheeks(-0.86, 1.45, apart=0.58)
     for side in (-1, 1):   # a tuft of hair on each side, as on an old teacher
         for k, z in enumerate((2.2, 1.98, 1.76)):
             ball(material("hair", "#ffffff", 0.5), 0.2 - 0.02 * k, (side * (1.02 + 0.04 * k), 0.05, z))
@@ -311,9 +318,15 @@ def professor():
         smooth(bpy.context.object, navy)
     ball(gold, 0.1, (0, -0.64, 0.76))
     box(body, (1.3, 1.05, 0.75), (0, 0, 0.42), bevel=0.28, rounds=1)
-    arms(body, z=0.55)
-    tube(gold, [(1.24, -0.32, 1.1), (1.62, -0.42, 2.35)], 0.045)
-    ball(material("tip", "#ff5f5f"), 0.08, (1.63, -0.42, 2.38))
+    if pose not in ("book", "face"):
+        arms(body, z=0.55)
+    if pose == "point":
+        tube(gold, [(1.24, -0.32, 1.1), (1.62, -0.42, 2.35)], 0.045)
+        ball(material("tip", "#ff5f5f"), 0.08, (1.63, -0.42, 2.38))
+    elif pose == "book":
+        extras("book")
+    elif pose != "face":
+        extras({"cap": "graduate"}.get(pose, pose), up=0.1)
 
 
 def pixel():
@@ -373,7 +386,7 @@ def melody():
     arms(body, z=0.52)
 
 
-ROBOTS = {"neuro": neuro, "sprout": sprout, "professor": professor, "pixel": pixel, "tinker": tinker, "melody": melody}
+ROBOTS = {"neuro": neuro, "sprout": sprout, "professor": professor, "professor-cap": lambda: professor("cap"), "professor-idea": lambda: professor("idea"), "professor-face": lambda: professor("face"), "professor-book": lambda: professor("book"), "pixel": pixel, "tinker": tinker, "melody": melody}
 
 
 def render(name):
@@ -405,7 +418,7 @@ def render(name):
         mascot(antenna=name in ("tutor", "book"))
         extras(name)
 
-    tall = {"graduate": 1.75, "idea": 1.85, "network": 2.0, "book": 1.35, "owl": 1.45, "owl-graduate": 1.6, "spark": 1.55, "neuro": 1.45, "sprout": 1.75, "professor": 1.35, "pixel": 1.6, "tinker": 1.4, "melody": 1.4}.get(name, 1.6)
+    tall = {"graduate": 1.75, "idea": 1.85, "network": 2.0, "book": 1.35, "owl": 1.45, "owl-graduate": 1.6, "spark": 1.55, "neuro": 1.45, "sprout": 1.75, "professor": 1.35, "professor-cap": 1.6, "professor-idea": 1.85, "professor-book": 1.35, "professor-face": 1.35, "pixel": 1.6, "tinker": 1.4, "melody": 1.4}.get(name, 1.6)
     bpy.ops.object.empty_add(location=(0, 0, tall))
     aim = bpy.context.object
     bpy.ops.object.camera_add(location=(-1.6, -11.5, tall + 1.2))
