@@ -112,3 +112,5 @@ The models are made in Blender:
     /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P scripts/make_models.py -- OUT
     /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P scripts/make_models.py -- OUT/move --moving
     python3 scripts/trim_models.py OUT
+
+`scripts/SceneSheet.js` draws many scenes on one page, to look them over.
