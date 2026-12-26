@@ -76,8 +76,8 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
         {way.easy ? 'Find out how machines learn!' : 'Learn how AI learns. Small models train on this device while you watch every step. Follow the path, or open any lesson you like.'}
       </Text>
       {!!learner.level && (
-        <Pressable onPress={openWelcome} accessibilityRole="button" accessibilityLabel={`${choiceName(learner)}. Change it`} style={{ alignSelf: 'flex-start', minHeight: 44, borderRadius: 22, paddingHorizontal: 16, marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#ffc93c' }}>
-          <Text style={{ color: '#1d1160', fontSize: 16, fontWeight: '800' }}>{choiceName(learner)}</Text><Text style={{ color: '#1d1160', fontSize: 14, fontWeight: '600' }}>Change</Text>
+        <Pressable onPress={openWelcome} accessibilityRole="button" accessibilityLabel={`${choiceName(learner)}. Change it`} style={{ alignSelf: 'flex-start', minHeight: 44, borderRadius: 22, paddingHorizontal: 16, marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: c.pop }}>
+          <Text style={{ color: c.onPop, fontSize: 16, fontWeight: '800' }}>{choiceName(learner)}</Text><Text style={{ color: c.onPop, fontSize: 14, fontWeight: '600' }}>Change</Text>
         </Pressable>
       )}
       <Rise when={entered} delay={60}><Pressable onPress={openProgress} accessibilityRole="button" accessibilityLabel={`Your progress: ${Math.floor(all * 100)} percent, ${done} of ${order.length} lessons done, ${streak} days in a row, ${badges} badges`}
@@ -99,11 +99,11 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
         <Week days={journey.days} c={{ ...c, panel: c.page }} size={30} />
         <View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}><Text style={{ color: c.ink, fontSize: 14, fontWeight: '700' }}>{today >= goal ? `Goal for today reached${called ? `, ${called}` : ''}` : 'Goal for today'}</Text><Text style={{ color: c.soft, fontSize: 14 }}>{today} of {goal} points</Text></View>
-          <Bar value={Math.min(1, today / goal)} c={c} colour="#7a5cff" back={c.line} />
+          <Bar value={Math.min(1, today / goal)} c={c} colour={c.bar} back={c.line} />
         </View>
       </Pressable></Rise>
       {Object.keys(progress).some((l) => gradeOf(l) === way.grade) && (
-        <Pressable onPress={openMix} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, backgroundColor: '#5b3fd6', paddingHorizontal: 14, paddingVertical: 10, marginTop: 12, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+        <Pressable onPress={openMix} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, backgroundColor: c.heroCard, paddingHorizontal: 14, paddingVertical: 10, marginTop: 12, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
           <Prop name="mix" size={62} />
           <View style={{ flex: 1 }}>
             <Text style={{ color: '#ffffff', fontSize: 18, lineHeight: 23, fontWeight: '800' }}>Daily mix</Text>

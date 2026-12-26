@@ -29,6 +29,7 @@ import { Practice } from './Practice';
 import { DesignNotes } from './DesignNotes';
 import { DESIGN_NOTES } from './design-notes';
 import { EasyStatus, EasyWatch } from './EasyWatch';
+import { Themes } from './Themes';
 import { Welcome } from './Welcome';
 import { Certificate } from './Certificate';
 import { useWay } from './useWay';
@@ -647,7 +648,8 @@ function Lessons() {
     <View style={{ flex: 1, backgroundColor: c.page, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }}>
       <StatusBar style={dark || !entered || asking ? 'light' : 'dark'} />
       {asking && entered && <Page open quiet><Welcome key={screen} nameOnly={screen === 'name'} width={width} height={height} bottom={insets.bottom} again={known.current} onClose={known.current ? () => setScreen(null) : null} onDone={(key) => { known.current = true; if (key) open(key); else setScreen(null); }} /></Page>}
-      {screen === 'settings' && <Page open><AppSettings openWelcome={() => setScreen('welcome')} openName={() => setScreen('name')} c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} /></Page>}
+      {screen === 'settings' && <Page open><AppSettings openThemes={() => setScreen('themes')} openWelcome={() => setScreen('welcome')} openName={() => setScreen('name')} c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} /></Page>}
+      {screen === 'themes' && <Page open><Themes c={c} dark={dark} width={width} bottom={insets.bottom} onBack={() => setScreen('settings')} /></Page>}
       {screen === 'progress' && <Page open><Progress c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} open={open} openSettings={() => setScreen('settings')} openCertificate={(id) => { setCertificate(id); setScreen('certificate'); }} /></Page>}
       {screen === 'certificate' && <Page open><Certificate id={certificate} c={c} width={width} bottom={insets.bottom} onBack={() => setScreen('progress')} openName={() => setScreen('name')} /></Page>}
       {screen === 'mix' && <Page open><DailyMix c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} /></Page>}
@@ -666,7 +668,7 @@ function Lessons() {
         );
       })}
       {!asking && <Celebrate c={c} top={insets.top} width={width} onPress={() => { setLesson(null); setScreen('progress'); }} />}
-      <Opening width={window.width} height={window.height} onShown={hideSplash} onDone={() => setEntered(true)} />
+      <Opening c={c} width={window.width} height={window.height} onShown={hideSplash} onDone={() => setEntered(true)} />
     </View>
   );
 }

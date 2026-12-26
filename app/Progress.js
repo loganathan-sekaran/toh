@@ -47,7 +47,7 @@ function PointDays({ points, goal, c }) {
           return (
             <View key={d.name} style={{ flex: 1, alignItems: 'center' }}>
               <Text style={{ color: c.ink, fontSize: 13, fontWeight: '800' }}>{n || ''}</Text>
-              <View style={{ alignSelf: 'stretch', height: Math.max(3, 76 * n / most), borderRadius: 5, backgroundColor: n >= goal ? c.best : n ? '#7a5cff' : c.panel }} />
+              <View style={{ alignSelf: 'stretch', height: Math.max(3, 76 * n / most), borderRadius: 5, backgroundColor: n >= goal ? c.best : n ? c.bar : c.panel }} />
               <Text style={{ color: d.today ? c.ink : c.soft, fontSize: 13, lineHeight: 22, fontWeight: d.today ? '800' : '500' }}>{LETTERS[d.date.getDay()]}</Text>
             </View>
           );
@@ -118,7 +118,7 @@ export function Progress({ c, width, bottom, onBack, open, openSettings, openCer
             <Text style={{ color: c.ink, fontSize: 28, fontWeight: '800' }}>{points.toLocaleString()}</Text>
             <Text style={{ color: c.ink, fontSize: 16, fontWeight: '800' }}>Rank {rank.number} of {RANKS.length}: {rank.name}</Text>
           </View>
-          <View style={{ marginTop: 4 }}><Bar value={rank.share} c={c} colour="#7a5cff" height={12} /></View>
+          <View style={{ marginTop: 4 }}><Bar value={rank.share} c={c} colour={c.bar} height={12} /></View>
           <Text style={{ color: c.soft, fontSize: 15, marginTop: 4 }}>{rank.next ? `${rank.missing} more to become ${rank.next === 'Explorer' || rank.next === 'Expert' ? 'an' : 'a'} ${rank.next}.` : 'The highest rank there is.'}</Text>
           <PointDays points={journey.points} goal={settings.goal} c={c} />
           <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 8 }}>Points stand for effort: 5 for a new idea, 10 for a right answer, 20 more for a perfect round, 15 for a training, 30 for a working model in the Lab. Each question pays once a day.</Text>

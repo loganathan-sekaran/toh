@@ -8,15 +8,18 @@ import { clock } from './core/journey';
 import { allowReminders, canRemind } from './reminders';
 import { useStored } from './store';
 import { useName } from './useName';
+import { find } from './core/themes';
+import { Swatches } from './Themes';
 import { choiceName } from './classes';
 import { Heading, Segments, Slider, styles } from './ui';
 
 const sample = (called) => `Hello${called ? `, ${called}` : ''}. I am Professor Pico. Let us find out how a machine learns.`;
 
-export function Settings({ c, width, bottom, onBack, openWelcome, openName }) {
+export function Settings({ c, width, bottom, onBack, openWelcome, openName, openThemes }) {
   const { called } = useName();
-  const [learner] = useStored('learner');
+  const [learner] = useStored('learner'), [{ own }] = useStored('themes');
   const [settings, change] = useStored('settings');
+  const look = find(settings.look, own);
   const [voices, setVoices] = useState(null); // null while looking
   useEffect(() => { let here = true; findVoices().then((list) => { if (here) setVoices(list); }); return () => { here = false; hush(); }; }, []);
   const [refused, setRefused] = useState(false);
@@ -57,7 +60,14 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName }) {
         <View style={[styles.block, { marginTop: 10 }]}>
           <Heading c={c}>Theme</Heading>
         </View>
-        <Segments options={{ auto: 'Automatic', light: 'Light', dark: 'Dark' }} value={settings.theme} onChange={(theme) => change({ theme })} c={c} />
+        <Segments options={{ auto: 'System', light: 'Light', dark: 'Dark' }} value={settings.theme} onChange={(theme) => change({ theme })} c={c} />
+        <View style={{ paddingHorizontal: 16, marginTop: 8 }}>
+          <Pressable onPress={openThemes} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, borderRadius: 14, backgroundColor: c.panel, paddingHorizontal: 12 }}>
+            <Swatches theme={look} />
+            <View style={{ flex: 1 }}><Text style={{ color: c.ink, fontSize: 17, fontWeight: '800' }}>{look.name}</Text><Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>Choose another theme, or make your own</Text></View>
+            <Text style={{ color: c.soft, fontSize: 20 }}>›</Text>
+          </Pressable>
+        </View>
         <View style={[styles.block, { marginTop: 10 }]}>
           <Heading c={c}>Daily goal</Heading>
           <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>Points a day. Each right answer brings 10.</Text>
