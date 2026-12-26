@@ -214,7 +214,7 @@ export const restart = (lesson) => restarts.forEach((tell) => tell(lesson));
 export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', jump }) {
   const { called, hi } = useName(), way = useWay(), lesson = way.key(name), concepts = CONCEPTS[lesson], small = isSmall(way.grade);
   const [at, setAt] = useState(jump ? Math.min(jump.idea, concepts.length - 1) : 0), trip = useJourney();
-  const [{ sound, voice, rate: chose }, change] = useStored('settings'), rate = speedOf(chose, way.grade);
+  const [{ sound, voice, captions, rate: chose }, change] = useStored('settings'), rate = speedOf(chose, way.grade);
   const [mode, setMode] = useState('tour'), [ended, setEnded] = useState(false); // `ended`: he has read the last idea to its end
   // Asked for with the player: { by } a sentence back (-1) or on (1), or { to } a sentence of the idea (-1 is its last).
   const wish = useRef(null), [asked, ask] = useState(0), bar = useRef(null);
@@ -355,10 +355,18 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
         <Pressable onPress={() => setWhole(!whole)} role="switch" aria-checked={whole} accessibilityLabel="Show all the words" style={pill}><Text style={label}>{whole ? 'Scene' : 'Words'}</Text></Pressable>
         <Pressable onPress={() => trip.mark(lesson, at)} role="switch" aria-checked={saved} accessibilityLabel={`Bookmark this idea: ${concept.term}`} style={pill}>
           <Icon name="bookmark" size={22} style={{ opacity: saved ? 1 : 0.3 }} />
-          <Text style={label}>{saved ? 'Saved' : 'Save'}</Text>
+          {!!wide && <Text style={label}>{saved ? 'Saved' : 'Save'}</Text>}
         </Pressable>
-        <Pressable onPress={() => change({ sound: !sound })} disabled={!canSpeak} role="switch" aria-checked={sound && canSpeak} accessibilityLabel="Voice" style={pill}>
-          <Text style={label}>{!canSpeak ? 'No voice' : sound ? 'Voice on' : 'Voice off'}</Text>
+        {/* the usual sign for captions, crossed out when they are off */}
+        <Pressable onPress={() => change({ captions: !captions })} role="switch" aria-checked={captions} accessibilityLabel="Captions" style={pill}>
+          <View style={{ borderWidth: 2, borderColor: captions ? c.accent : c.soft, backgroundColor: captions ? c.accent : 'transparent', borderRadius: 6, paddingHorizontal: 4 }}><Text style={{ color: captions ? c.onAccent : c.soft, fontSize: 13, lineHeight: 18, fontWeight: '800' }}>CC</Text></View>
+          {!captions && <View pointerEvents="none" style={{ position: 'absolute', left: '50%', top: '50%', marginLeft: -17, marginTop: -1.5, width: 34, height: 3, borderRadius: 2, backgroundColor: c.soft, transform: [{ rotate: '-32deg' }] }} />}
+        </Pressable>
+        {/* without his voice the words are needed, so they come back with it off */}
+        <Pressable onPress={() => change(sound ? { sound: false, captions: true } : { sound: true })} disabled={!canSpeak} role="switch" aria-checked={sound && canSpeak} accessibilityLabel="Voice" style={pill}>
+          {wide ? <Text style={label}>{!canSpeak ? 'No voice' : sound ? 'Voice on' : 'Voice off'}</Text>
+            : <><Image source={MODELS.speaker[0]} style={{ width: 25 * Math.min(1, MODELS.speaker[1]), height: 25 / Math.max(1, MODELS.speaker[1]), opacity: sound && canSpeak ? 1 : 0.35 }} accessibilityIgnoresInvertColors />
+              {!(sound && canSpeak) && <View pointerEvents="none" style={{ position: 'absolute', left: '50%', top: '50%', marginLeft: -17, marginTop: -1.5, width: 34, height: 3, borderRadius: 2, backgroundColor: c.soft, transform: [{ rotate: '-32deg' }] }} />}</>}
         </Pressable>
         {wide && last && !ended && <Button c={c} main title={finish} onPress={() => { trip.learned(0); onFinish(); }} />}
       </View>
@@ -367,8 +375,8 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
   const player = <Player c={c} wide={!!wide} playing={mode !== 'paused'} onPlay={() => setMode(mode === 'paused' ? 'tour' : 'paused')} sentence={sentence} idea={go} rate={rate} onRate={(next) => change({ rate: next })} pages={pages} at={at} listen={bar} onGo={goTo} first={at === 0} last={last} />;
   const low = wide ? wide.bottom : 0, foot = wide ? (shown ? 82 : 14) + low : 14, side = wide ? (shown ? 78 : 0) + wide.edge.left : 0;
   // the room for the scene, without the phone's own buttons, and what the controls leave of it
-  const free = wide ? { left: wide.edge.left, right: wide.edge.right, top: 0, foot: 56 + low } : { left: 0, right: 0, top: 0, foot: small ? 130 : 100 };
-  const left = wide && shown && !whole ? { left: side, right: wide.edge.right, top: 30, foot: 122 + low } : free;
+  const free = wide ? { left: wide.edge.left, right: wide.edge.right, top: 0, foot: (captions ? 56 : 6) + low } : { left: 0, right: 0, top: 0, foot: !captions ? 10 : small ? 130 : 100 };
+  const left = wide && shown && !whole ? { left: side, right: wide.edge.right, top: 30, foot: (captions ? 122 : 84) + low } : free;
   return (
     <View style={{ flex: 1 }}>
       {!wide && <View key="head" style={{ paddingHorizontal: 12, paddingVertical: 6 }}>{head}</View>}
@@ -378,7 +386,7 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
           <Text style={{ color: c.soft, fontSize: 13, marginTop: 6 }}>{concept.picture.note}</Text>
         </View>}
         {!!wide && <Pressable key="touch" accessibilityRole="button" onPress={() => (shown ? touch(0) : wake())} accessibilityLabel={shown ? 'Hide the controls' : 'Show the controls'} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, cursor: 'default' }} />}
-        <Caption key="words" concept={concept} greeting={greeting} c={c} small={small} easy={way.easy} listen={caption} whole={whole} wide={!!wide} foot={foot} side={side} right={wide ? wide.edge.right : 0} hidden={ended && !whole} />
+        <Caption key="words" concept={concept} greeting={greeting} c={c} small={small} easy={way.easy} listen={caption} whole={whole} wide={!!wide} foot={foot} side={side} right={wide ? wide.edge.right : 0} hidden={(ended || !captions) && !whole} />
         {ended && !whole && (
           <View key="end" pointerEvents="box-none" style={{ position: 'absolute', left: side, right: free.right, top: wide ? 56 : 0, bottom: wide ? 82 + low : 0, alignItems: 'center', justifyContent: 'center', padding: 12 }}>
             <View style={{ width: '100%', maxWidth: 420, borderRadius: 20, backgroundColor: c.page, padding: 16, gap: 10 }}>
