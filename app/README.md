@@ -112,3 +112,23 @@ The models are made in Blender:
     /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P scripts/make_models.py -- OUT
     /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P scripts/make_models.py -- OUT/move --moving
     python3 scripts/trim_models.py OUT
+
+## Building the APK
+
+Needs JDK 17 and the Android SDK. Raise `version` and `android.versionCode` in `app.json` first, or
+the phone will not install it over the older one.
+
+```
+npm ci
+npx expo prebuild --platform android --no-install
+echo "sdk.dir=/path/to/android-sdk" > android/local.properties
+cd android
+./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a -Pexpo.useLegacyPackaging=true
+```
+
+The APK is then `android/app/build/outputs/apk/release/app-release.apk`. It is for 64-bit phones, and
+`useLegacyPackaging` makes the file much smaller. It is signed with the debug key of the Expo
+template, which is fine for trying it out but not for a store. The folder `android/` is made afresh
+each time and is not kept in the repository.
+
+`preview/` has the page that shows all animations of Professor Pico, and how to make its pictures.

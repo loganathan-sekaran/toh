@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Professor Pico in motion</title>
+<meta name="claude:search" content="A preview page for Professor Pico, the robot mascot of the AI Tutor app. His 27 moving props. Eleven looping animations of a teal robot with glasses and a bow tie: pointing with a pencil, waving, reading a story book, holding a growing chart, celebrating and more. Tap one to see it large, pause it, step through it or change its speed, and scroll to see each one in the place where the app uses it. A character animation sheet.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sun:#5b3fd6;--sun2:#2a1980;--on:#ffffff;--bg:light-dark(#fff,#0b1a1c);--ink:light-dark(#12282c,#eaf3f3);--soft:light-dark(#51666a,#a3b7ba);--panel:light-dark(#eef4f4,#14282b);--line:light-dark(#cfdcdd,#27393c);--teal:light-dark(#0e5a5e,#7fd6cf);--onteal:light-dark(#fff,#06201f);--good:light-dark(#1f8a5b,#4fc48d);--bad:light-dark(#c03a3a,#ef6f6f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",Nunito,system-ui,sans-serif;line-height:1.08;margin:0}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #7a5cff;outline-offset:2px}
+.m{background-repeat:no-repeat;background-size:600% 400%;flex:none}
+header{background:linear-gradient(var(--sun),var(--sun2));color:var(--on);padding:28px 16px 24px}
+.wrap{max-width:1080px;margin:auto}
+.hero{display:grid;gap:8px 40px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
+h1{font-size:clamp(34px,6vw,52px);font-weight:800;margin-bottom:8px}
+.big{width:min(100%,420px);aspect-ratio:1;justify-self:center;grid-column:2;grid-row:1/3}.title{align-self:end}#info{align-self:start}
+#name{font-size:30px;margin-top:18px}
+#when{margin:2px 0 0;font-size:18px;max-width:34ch;min-height:3em}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.ctl button{min-height:46px;padding:0 18px;border-radius:23px;border:0;background:#ffc93c;color:#1d1160;font-weight:800;cursor:pointer}
+.ctl button+button{background:#fff;color:#2a1400}
+label{display:flex;align-items:center;gap:10px;font-weight:700;min-height:44px}
+input[type=range]{width:150px;accent-color:#ffc93c;height:44px}
+#pick{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:8px;margin-top:20px}
+#pick button{border:3px solid transparent;border-radius:16px;background:#ffffff26;color:#fff;padding:4px 2px 6px;cursor:pointer;font-weight:800;font-size:13px;letter-spacing:-.3px;line-height:1.15;display:flex;flex-direction:column;align-items:center;gap:2px}
+#pick button[aria-pressed=true]{border-color:#ffc93c;background:#fff;color:#1d1160}
+#pick .m{width:100%;max-width:84px;aspect-ratio:1}
+main{padding:36px 16px 56px}
+main h2{font-size:32px;margin-bottom:4px}main>div>p{margin:0 0 20px;color:var(--soft);max-width:62ch}
+#uses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 24px}
+#props{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-bottom:44px}
+#props div.p{background:var(--panel);border-radius:18px;padding:10px 8px 12px;display:flex;flex-direction:column;align-items:center;text-align:center;font-weight:800;line-height:1.2}#props span{font-weight:500;font-size:14px;color:var(--soft);margin-top:3px}#props .m{width:100%!important;max-width:150px;height:auto!important;aspect-ratio:1}
+figure{margin:0;display:flex;flex-direction:column}
+.app{border:2px solid var(--line);border-radius:22px;padding:14px;height:240px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column;gap:9px;font-size:15px;line-height:1.35}
+.app h3{font:800 19px/1.2 Nunito,system-ui,sans-serif}
+.row{display:flex;gap:10px;align-items:center}.row>p,.app>p{margin:0}
+.soft{color:var(--soft);font-size:14px;font-weight:700}
+.btn{background:var(--teal);color:var(--onteal);border-radius:12px;padding:10px;text-align:center;font-weight:800;flex:1}.btn.q{background:var(--panel);color:var(--ink)}
+.opt{border:2px solid var(--line);border-radius:12px;padding:8px 11px}.opt.y{border-color:var(--good);background:var(--panel);font-weight:800}.opt.n{border-color:var(--bad);background:var(--panel);font-weight:800}
+.bar{height:10px;border-radius:5px;background:var(--panel);overflow:hidden}.bar i{display:block;height:100%;background:var(--good)}
+.flow{display:flex;gap:6px;justify-content:center;align-items:center}.flow b{background:var(--panel);border-radius:10px;padding:9px 11px;font-size:14px}.flow b.on{background:var(--good);color:var(--bg)}
+.dots{position:relative;height:92px;border-radius:10px;background:linear-gradient(105deg,#2f7de140 49%,#ef8a2b40 51%)}.dots i{position:absolute;width:10px;height:10px;border-radius:5px}
+figcaption{padding:9px 4px 0;font-size:15px;color:var(--soft)}figcaption b{color:var(--ink);font-size:17px}
+footer{color:var(--soft);font-size:14px;padding-top:32px}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}.big{order:-1;width:min(84vw,330px);grid-area:auto}#pick{grid-template-columns:repeat(4,minmax(0,1fr))}#name{margin-top:6px}header{padding-top:18px}.title{order:-2}#when{min-height:0}#uses{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="hero">
+    <div class="title"><h1>Professor Pico in motion</h1>
+      </div>
+    <div class="m big" id="big" role="img" aria-label="Professor Pico"></div>
+    <div id="info">
+      <h2 id="name"></h2><p id="when" aria-live="polite"></p>
+      <div class="ctl"><button id="play">Pause</button><button id="step">One picture</button><label>Speed <input type="range" id="speed" min="4" max="30" value="13" aria-label="Speed"></label></div>
+    </div>
+  </div>
+  <div id="pick" role="group" aria-label="Choose an animation"></div>
+</div></header>
+<main><div class="wrap">
+  <h2>His props move too</h2>
+  <p>Each lesson has a small scene of its own, and rewards have theirs. They are modelled in Blender like the professor.</p>
+  <div id="props"></div>
+  <h2>Where the app uses him</h2>
+  <p>Each animation has one meaning everywhere in the app. In the app most of them play three times and then rest, so nothing moves beside a text you are reading. Here they keep going. The screens below are sketches of the real ones.</p>
+  <div id="uses"></div>
+  <footer>Every picture is modelled and rendered in Blender: 24 for each loop.</footer>
+</div></main>
+<script>
+{
+const P=[
+ ['point','Pointing','He shows the way: on the home screen, and at the start of a lesson.','Home screen',m=>`<div class="row">${m(84)}<h3 style="font-size:28px">AI Tutor</h3></div><p>Learn how AI learns. Follow the path, or open any lesson you like.</p><div class="bar"><i style="width:35%"></i></div><p class="soft">7 of 20 done</p>`],
+ ['wave','Hello','He greets you on the first idea of every lesson.','First idea of a lesson',m=>`<div class="row">${m(96)}<p class="soft">Idea 1 of 6</p></div><h3>Learning from reward</h3><p>Nobody shows it the way. It moves, and sometimes something good or bad happens.</p>`],
+ ['read','Telling a story','He smiles, reads the ideas aloud and turns a page.','Explaining an idea',m=>`<div class="row">${m(104)}<p class="soft">Idea 2 of 6</p></div><div class="flow"><b>look</b>›<b class="on">move</b>›<b>reward</b></div><h3>Four notes for every square</h3>`],
+ ['close','Showing','He offers you the idea with an open hand when it goes into detail.','Going into detail',m=>`<div class="row">${m(100)}<p class="soft">Idea 3 of 6</p></div><h3>News travels backwards</h3><p>The square beside the goal learns first. Then the square before it.</p>`],
+ ['look','Watching it learn','He holds a small chart that grows for as long as a model is training.','While a model trains',m=>`<div class="dots">${[[12,20,0],[24,62,0],[33,30,0],[8,48,0],[41,74,0],[60,24,1],[72,60,1],[84,30,1],[66,80,1],[90,66,1]].map(([x,y,g])=>`<i style="left:${x}%;top:${y}%;background:${g?'#ef8a2b':'#2f7de1'}"></i>`).join('')}</div><div class="row">${m(74)}<p>94% of its dots are on the right side, after 210 corrections.</p></div><div class="row"><span class="btn">Pause</span></div>`],
+ ['think','Thinking','He ponders with you while a question waits, or when a result needs another look.','A quiz question is waiting',m=>`<div class="row">${m(76)}<p class="soft">Question 3 of 6</p></div><p style="font-weight:800">What does each hidden unit add?</p><div class="opt">One more line for the border</div><div class="opt">One more example</div>`],
+ ['idea','Bright idea','The bulb lights up for a right answer, and for the key thought of a lesson.','A right answer',m=>`<div class="opt y">✓ One more line for the border</div><p class="soft">The last neuron combines the lines into a shape.</p><div class="row">${m(104)}<p style="font-weight:800">✓ Correct.</p></div>`],
+ ['oops','Oops','He sweats with you after a wrong answer, or when a model fails.','A wrong answer',m=>`<div class="opt n">✕ One more example</div><div class="opt y">✓ One more line for the border</div><div class="row">${m(94)}<p style="font-weight:800">✕ Not quite. The right answer is marked.</p></div>`],
+ ['build','At work','Hard hat on: he helps you build something of your own.','The Lab',m=>`<div class="row">${m(116)}<p>Now it is your turn. I will lead you to a working model in seven steps.</p></div><div class="opt" style="border-color:var(--teal)"><b>Pictures</b><br><span class="soft">Draw, and teach a network.</span></div>`],
+ ['cap','Celebrating','The cap flies when a quiz is passed or a model works.','A quiz passed',m=>`<div style="display:grid;justify-items:center">${m(126)}</div><h3>All correct</h3><div class="row"><span class="btn">Practise again</span><span class="btn q">Lessons</span></div>`],
+ ['note','Taking notes','He writes it down on his own pad, and turns the page when it is full. This is for when you save an idea or miss a question.','An idea saved',m=>`<div class="row">${m(112)}<p class="soft">Idea 4 of 6<br><span style="color:var(--ink);font-weight:800">✓ Saved</span></p></div><h3>Patience</h3><p>A reward far away is worth less than one close by.</p>`]];
+const Q=[['hanoi','Tower of Hanoi','A disc travels'],['river','River crossing','The boat sets over'],['maze','Maze','The ball finds its way'],['networks','Which network when?','Signals run through'],['line','One neuron','The line finds its place'],['boundary','Decision boundaries','Two groups hop'],['flowers','Three kinds of flower','They sway'],['clusters','Finding groups','Balls gather'],['digits','Handwritten digits','A frame scans the picture'],['squeeze','Squeeze and rebuild','Squeezed, then whole again'],['letters','Next letter','Which one comes next?'],['meanings','Word meanings','Words drift together'],['mood','Happy or sad?','Two moods bounce'],['attention','Where to look','Attention moves along'],['gan','Forger and detective','The magnifier checks'],['tokens','Cutting text','Pieces join'],['nextword','The next word','The dice roll'],['rag','Looking things up','Searching the books'],['agent','An agent with tools','Pico and his tools'],['lab','The Lab','The flask bubbles'],['chest','Treasure chest','Daily goal, quiz passed'],['trophy','Trophy','All answers right'],['rocket','Rocket','A new rank'],['fire','Flame','Your streak'],['medal','Medal','Your badges'],['bell','Bell','Daily reminder'],['mix','Question cards','Daily mix']];
+const N=24,$=i=>document.getElementById(i),img=p=>`url('${p}.webp')`;
+const m=p=>s=>`<div class="m" data-p="${p}" style="width:${s}px;height:${s}px;background-image:${img(p)}"></div>`;
+$('pick').innerHTML=P.map(([p,n],i)=>`<button data-i="${i}" id="pick-${p}">${m(p)(84).replace('width:84px;height:84px;','')}${n}</button>`).join('');
+$('uses').innerHTML=P.map(([p,n,,w,f])=>`<figure><div class="app">${f(m(p))}</div><figcaption><b>${w}</b><br>${n}</figcaption></figure>`).join('');
+$('props').innerHTML=Q.map(([p,n,w])=>`<div class="p">${m('prop-'+p)(150)}${n}<span>${w}</span></div>`).join('');
+let at=0,frame=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,last=0;
+const seen=new Set(),io=new IntersectionObserver(l=>l.forEach(e=>e.isIntersecting?seen.add(e.target):seen.delete(e.target)));
+document.querySelectorAll('.m').forEach(e=>io.observe(e));
+const draw=()=>{const f=frame%N,pos=`${f%6*20}% ${Math.floor(f/6)*100/3}%`;for(const e of seen)e.style.backgroundPosition=pos;$('big').style.backgroundPosition=pos};
+const say=()=>{$('play').textContent=playing?'Pause':'Play'};
+const choose=i=>{at=i;const[p,n,w]=P[i];$('big').style.backgroundImage=img(p);$('big').setAttribute('aria-label',`Professor Pico: ${n}`);$('name').textContent=n;$('when').textContent=w;document.querySelectorAll('#pick button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));try{history.replaceState(null,'','#'+p)}catch(e){}};
+$('pick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)choose(+b.dataset.i)});
+$('play').addEventListener('click',()=>{playing=!playing;say()});
+$('step').addEventListener('click',()=>{playing=false;frame++;say();draw()});
+const tick=t=>{if(playing&&t-last>=1000/$('speed').value){last=t;frame++;draw()}requestAnimationFrame(tick)};
+choose(Math.max(0,P.findIndex(([p])=>'#'+p===location.hash)));say();draw();requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
