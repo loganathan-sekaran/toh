@@ -57,6 +57,7 @@ last 60 keep their moves but drop the practice and study details, to save memory
 - `core/chess.js`: the rules of chess, checked against known counts of positions. `core/chess-learner.js`:
   the player that learns from its own games. `scripts/train_chess.js` trains the stronger players of the
   Play tab (`core/chess-trained.json`) with the same code. `ChessBoard.js` draws the board.
+- `useAwake.js`: keeps the screen on while the app is open, unless Settings lets it sleep
 - `sounds.js`, `assets/sounds/`, `scripts/make_sounds.py`: music and sound effects, when each is played, and
   the script that makes them from scratch (needs numpy and ffmpeg).
 - `core/themes.js`: the ten base themes, and how all colours of the app follow from the seven a
