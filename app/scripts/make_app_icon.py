@@ -20,7 +20,7 @@ OPTIONS = {  # pose, top colour, bottom colour, share of the icon the mascot fil
     "closeup": ("close", "#ff9a8b", "#e0457b", 0.98, 0.10),
     "storyteller": ("read", "#3f8cff", "#1c3f9e", 0.82, 0.03),
 }
-POSES = ("point", "wave", "read", "close", "look", "think", "idea", "oops", "build", "cap")
+POSES = ("point", "wave", "read", "close", "look", "think", "idea", "oops", "build", "cap", "note")
 ACROSS, DOWN, SIDE = 6, 4, 200  # a film: 24 pictures in rows of 6, each SIDE pixels
 WHITE, BLACK, CLEAR = (255, 255, 255, 255), (0, 0, 0, 255), (0, 0, 0, 0)
 

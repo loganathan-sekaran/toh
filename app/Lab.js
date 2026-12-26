@@ -21,7 +21,7 @@ const STEPS = {
   maze: ['What should it learn?', 'Build the maze', 'What counts as success?', 'Choose a model', 'Choose the settings', 'Let it try', 'How good is it?'],
 };
 // What the Professor is doing at each step but the last.
-const POSES = ['wave', 'point', 'read', 'think', 'build', 'look'];
+const POSES = ['note', 'point', 'read', 'think', 'build', 'look'];
 // Which step a diagnosis sends you back to.
 const GO = { examples: 1, model: 3, settings: 4 };
 const TOOLS = [['#', 'Wall'], ['P', 'Pit'], ['.', 'Rub out'], ['S', 'Start'], ['G', 'Goal']];
@@ -333,7 +333,7 @@ export function Lab({ c, width, bottom, active, onBack }) {
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottom + 24 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Mascot pose="build" size={110} />
-          <Text style={{ flex: 1, color: c.ink, fontSize: 16, lineHeight: 23 }}>Now it is your turn. Think of something a machine could learn, and I will lead you to a working model in seven steps.</Text>
+          <Text style={{ flex: 1, color: c.ink, fontSize: 16, lineHeight: 23 }}>Pico here. Now it is your turn. Think of something a machine could learn, and I will lead you to a working model in seven steps.</Text>
         </View>
         {lab.projects.length > 0 && <View style={{ marginTop: 18 }}><Heading c={c}>Your use cases</Heading></View>}
         {lab.projects.map((x) => (

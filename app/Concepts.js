@@ -191,9 +191,9 @@ export function Concepts({ lesson, concepts, c, active, onFinish, finish = 'Star
       <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            {/* He says hello, reads it out, comes closer for the details, and ends on the key thought. */}
-            <Mascot pose={at === 0 ? 'wave' : last ? 'idea' : at % 2 ? 'read' : 'close'} size={72} />
-            <Text style={{ color: c.soft, fontSize: 14, fontWeight: '700' }}>Idea {at + 1} of {concepts.length}</Text>
+            {/* He notes down an idea you save. Otherwise he says hello, reads it out, comes closer for the details, and ends on the key thought. */}
+            <Mascot pose={trip.isMarked(lesson, at) ? 'note' : at === 0 ? 'wave' : last ? 'idea' : at % 2 ? 'read' : 'close'} size={72} />
+            <Text style={{ color: c.soft, fontSize: 14, fontWeight: '700' }}>{at + 1} of {concepts.length}</Text>
           </View>
           <View style={{ flexDirection: 'row', gap: 6 }}>
             <Pressable onPress={() => trip.mark(lesson, at)} role="switch" aria-checked={trip.isMarked(lesson, at)} accessibilityLabel={`Bookmark this idea: ${concept.term}`}

@@ -180,7 +180,7 @@ const DIGITS = [
 const BASICS = [
   {
     term: 'What is AI?',
-    say: 'Most programs follow rules that a person wrote down. Much of today\'s AI is different. Nobody writes the rules for its task. The program works them out, from examples or from trying things.',
+    say: 'Hello, I am Professor Pico. Most programs follow rules that a person wrote down. Much of today\'s AI is different. Nobody writes the rules for its task. The program works them out, from examples or from trying things.',
     picture: { kind: 'flow', boxes: ['examples', 'learning', 'rules', 'answers'], note: 'it finds the rules itself' },
     see: 'Every lesson in this app shows a program doing exactly this.',
   },

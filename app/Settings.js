@@ -8,7 +8,7 @@ import { allowReminders, canRemind } from './reminders';
 import { useStored } from './store';
 import { Heading, Segments, Slider, styles } from './ui';
 
-const SAMPLE = 'Hello. I am your tutor. Let us find out how a machine learns.';
+const SAMPLE = 'Hello. I am Professor Pico. Let us find out how a machine learns.';
 
 export function Settings({ c, width, bottom, onBack }) {
   const [settings, change] = useStored('settings');
@@ -64,10 +64,10 @@ export function Settings({ c, width, bottom, onBack }) {
         <View style={[styles.block, { marginTop: 10 }]}>
           <Heading c={c}>Movement</Heading>
         </View>
-        <Segments options={{ on: 'The Professor moves', off: 'He keeps still' }} value={settings.calm ? 'off' : 'on'} onChange={(v) => change({ calm: v === 'off' })} c={c} />
+        <Segments options={{ on: 'Pico moves', off: 'He keeps still' }} value={settings.calm ? 'off' : 'on'} onChange={(v) => change({ calm: v === 'off' })} c={c} />
 
         <View style={[styles.block, { marginTop: 10 }]}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Mascot pose="read" size={76} /><Heading c={c}>The tutor's voice</Heading></View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Mascot pose="read" size={76} /><Heading c={c}>Professor Pico's voice</Heading></View>
           {!canSpeak && <Text style={[styles.body, { color: c.soft }]}>This browser cannot speak. The captions carry every word.</Text>}
         </View>
         {canSpeak && (
