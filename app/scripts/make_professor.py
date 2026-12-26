@@ -138,32 +138,47 @@ def writing(t):
 
 
 def notepad(at, t):
-    """A pad with rings at the top, held up so that we can read what he writes. Returns the
-    place of the pencil's point in the scene."""
-    x, y, z = at
+    """A pad with rings at the top, held so that he can read it: we see its back, and the pencil
+    going to and fro above it. When the page is full it goes over the top, and there we see what
+    he wrote. Returns the place of the pencil's point in the scene."""
     done, tick, point = writing(t)
-    if t > 0.92:                      # the sheet is turned, and a clean one is underneath
-        done, tick = [0, 0, 0], 0
-    navy, paper = material("back", "#e0457b", 0.35), material("paper", "#fffaf0", 0.7)
+    if t > 0.8:
+        done, tick = [0, 0, 0], 0     # the full page is on its way, a clean one is underneath
+    back, paper = material("back", "#e0457b", 0.35), material("paper", "#fffaf0", 0.7)
     ink = material("ink", "#24356b", 0.5)
-    with Group() as whole:
-        box(navy, (1.06, 0.08, 1.24), (0, 0.02, 0), bevel=0.05)
-        box(paper, (0.94, 0.05, 1.08), (0, -0.04, -0.04), bevel=0.02)
-        for k in range(6):
-            tube(material("ring", "#aebfc6", 0.2), [(-0.35 + 0.14 * k, 0.05 * math.cos(a) * 1.4 - 0.02, 0.58 + 0.08 * math.sin(a)) for a in (i * TAU / 16 for i in range(17))], 0.016)
+
+    def written(done, tick, y):
         for k, ((a, b), part) in enumerate(zip(LINES, done)):
             if part > 0.03:
                 n = max(2, int(24 * part))
-                tube(ink, [(a + (b - a) * part * i / (n - 1), -0.075, 0.22 - 0.2 * k + 0.028 * math.sin(part * i / (n - 1) * 40)) for i in range(n)], 0.024)
+                tube(ink, [(a + (b - a) * part * i / (n - 1), y, 0.22 - 0.2 * k + 0.028 * math.sin(part * i / (n - 1) * 40)) for i in range(n)], 0.024)
         if tick > 0.05:
             mark = [(-0.1, -0.34), (0.02, -0.44), (0.28, -0.2)]
-            tube(material("tick", "#1f8a5b", 0.4), [(p, -0.08, q) for p, q in (mark if tick > 0.6 else mark[:2])], 0.045)
-        if t > 0.86:                  # the written sheet flies over the top
-            turn = min(1, (t - 0.86) / 0.14)
+            tube(material("tick", "#1f8a5b", 0.4), [(p, y - 0.005, q) for p, q in (mark if tick > 0.6 else mark[:2])], 0.045)
+
+    # Made with the paper towards us, and turned round at the end.
+    with Group() as whole:
+        box(back, (1.06, 0.08, 1.24), (0, 0.02, 0), bevel=0.05)
+        box(paper, (0.94, 0.05, 1.08), (0, -0.04, -0.04), bevel=0.02)
+        for k in range(6):
+            tube(material("ring", "#aebfc6", 0.2), [(-0.35 + 0.14 * k, 0.07 * math.cos(a) - 0.02, 0.58 + 0.08 * math.sin(a)) for a in (i * TAU / 16 for i in range(17))], 0.016)
+        # a small Pico on the back
+        box(material("body", "#35c7bd"), (0.66, 0.05, 0.54), (0, 0.07, -0.06), bevel=0.14)
+        box(paper, (0.52, 0.05, 0.36), (0, 0.09, -0.06), bevel=0.11)
+        for x in (-0.12, 0.12):
+            ball(material("dark", "#10262a", 0.1), 0.05, (x, 0.12, -0.01), squash=(1, 0.5, 1.2))
+        tube(ink, [(0.09 * math.sin(a), 0.12, -0.1 - 0.05 * math.cos(a)) for a in (i * math.pi / 12 - math.pi / 2.4 for i in range(11))], 0.018)
+        for x in (-0.36, 0.36):
+            ball(material("gold", "#ffc93c"), 0.08, (x, 0.07, -0.06), squash=(0.6, 0.5, 1))
+        written(done, tick, -0.075)
+        if t > 0.8:                   # over the top it goes, and away
+            turn = min(1, (t - 0.8) / 0.16)
             with Group() as page:
                 box(paper, (0.94, 0.012, 1.08), (0, -0.09, -0.04), bevel=0)
-            page.move(about((0, -0.06, 0.55), rot(-170 * turn, "X")))
-    place = Matrix.Translation(at) @ rot(-10, "Z") @ rot(-16, "X")
+                written([1, 1, 1], 1, -0.11)
+            small = 1 - 0.75 * max(0, turn - 0.6) / 0.4
+            page.move(Matrix.Translation((1.15 * turn, 0.3 * turn, 0.7 * turn ** 0.7)) @ about((0, -0.06, 0.5), rot(-165 * turn, "X") @ Matrix.Scale(small, 4)))
+    place = Matrix.Translation(at) @ rot(12, "Z") @ rot(24, "X") @ rot(180, "Z")
     whole.move(place)
     return place @ Vector((point[0], -0.09, point[1]))
 
@@ -265,8 +280,8 @@ def pose(name, t):
             lean = 3 + 1.5 * s
         elif name == "note":
             _, _, eye = writing(t)
-            head(1.0 if 0.88 < t < 0.95 else 0.0, gaze=(-0.05 + 0.03 * eye[0], -0.055), mouth="smile")
-            lean, nod = -5, 4
+            head(1.0 if 0.88 < t < 0.95 else 0.0, gaze=(-0.05 - 0.05 * eye[0], -0.09), mouth="smile")
+            lean, nod = -5, 9
         elif name == "idea":
             head(blink, mouth="open", gaze=(0, 0.03))
             rise = 0.05 * max(0, s)
@@ -336,14 +351,14 @@ def pose(name, t):
         for side in (-1, 1):
             arm(side, (side * (1.34 + 0.04 * s), -0.3, 1.1 + 0.18 * max(0, s)))
     elif name == "note":
-        tip = notepad((-0.7, -1.22, 0.36), t)
-        lift = 0.12 if t > 0.84 or t < 0.04 else 0.0       # off the paper while the sheet turns
-        tip = tip + Vector((0.05 * lift, -lift, 0.6 * lift))
-        lean = Vector((0.8, -0.45, 0.42)).normalized()      # from the point towards the rubber
+        tip = notepad((-0.42, -1.55, 0.2), t)
+        lift = 0.12 if t > 0.8 or t < 0.04 else 0.0       # off the paper while the sheet turns
+        tip = tip + Vector((0.05 * lift, lift, 0.6 * lift))
+        lean = Vector((0.62, 0.2, 0.75)).normalized()      # from the point towards the rubber
         pencil((0, 0, 0), lean=0, long=0.72, thick=0.16, place=lambda whole: whole.move(Matrix.Translation(tip) @ Vector((0, 0, -1)).rotation_difference(lean).to_matrix().to_4x4() @ Matrix.Translation((0, 0, -(0.72 + 0.53)))))
         grip = tip + lean * 0.62
-        arm(1, tuple(grip), elbow=(1.2, -0.7, 0.35))
-        arm(-1, (-1.2, -1.1, 0.12), elbow=(-1.05, -0.4, 0.05))
+        arm(1, tuple(grip), elbow=(1.35, -0.7, 0.2))
+        arm(-1, (-1.0, -1.6, 0.02), elbow=(-1.2, -0.6, 0.0))
     elif name == "build":
         turn = 22 * s
         arm(1, (1.32, -0.36, 1.0 + 0.08 * s))

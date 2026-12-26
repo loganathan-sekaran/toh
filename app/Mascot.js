@@ -30,7 +30,7 @@ const FILMS = {
 };
 // The picture to rest on, and whether he goes on for as long as he is shown. The others play
 // three times and then stand still, so that nothing fidgets beside a text you are reading.
-const REST = { idea: 12, wave: 6, oops: 6, note: 19 }, GOES_ON = ['look'];
+const REST = { idea: 12, wave: 6, oops: 6, note: 12 }, GOES_ON = ['look'];
 const ACROSS = 6, DOWN = 4, FRAMES = ACROSS * DOWN;
 // Milliseconds for each picture. Calm things move calmly.
 const PACE = { read: 120, close: 90, look: 110, think: 80, note: 120 }, USUAL = 65;
