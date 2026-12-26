@@ -2,9 +2,9 @@
 // when to send a reminder. Plain functions on stored data, so they can be tested.
 //
 //   journey  { days: { '2026-12-26': 2 }, heard: { maze: 4 }, last: { lesson, idea }, marks: [...], earned: { id: day } }
-//   points   in the journey: { '2026-12-26': 85 }, `missed`: questions to see again
+//   points   in the journey: { '2026-12-26': 85 }, `missed`: questions to see again, `certified`: { certificate: day }
 //   progress { maze: { right: 5, of: 6 } }        the best quiz of each lesson
-const EMPTY = { days: {}, heard: {}, last: null, marks: [], earned: {}, points: {}, paid: {}, missed: [] };
+const EMPTY = { days: {}, heard: {}, last: null, marks: [], earned: {}, points: {}, paid: {}, missed: [], certified: {} };
 
 // A day is named by the clock on the learner's wall, not by world time.
 const two = (n) => String(n).padStart(2, '0');
@@ -108,14 +108,15 @@ const toggleMark = (marks, mark) => (marks.some((m) => sameMark(m, mark)) ? mark
 // The next reminders, one a day at `minutes` after midnight. None on a day that already had
 // some learning, and they stop after two weeks, so nobody is nagged for ever.
 const DAYS_AHEAD = 14;
-function reminders(days, now, minutes) {
+function reminders(days, now, minutes, called = '') {
   const out = [], row = streak(days, now);
   for (let i = 0; i < DAYS_AHEAD; i++) {
     const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, Math.floor(minutes / 60), minutes % 60);
     if (at <= now || (i === 0 && days[dayName(now)])) continue;
     // The row is only still alive on the first day that has no learning yet.
     const alive = row > 0 && (days[dayName(now)] ? i === 1 : i === 0);
-    out.push({ at, ...(alive ? { title: `Keep your ${row}-day streak`, body: 'One idea or one quiz is enough for today.' } : TEXTS[i % TEXTS.length]) });
+    const text = alive ? { title: `Keep your ${row}-day streak`, body: 'One idea or one quiz is enough for today.' } : TEXTS[i % TEXTS.length];
+    out.push({ at, title: called ? `${called}: ${text.title}` : text.title, body: text.body });
   }
   return out;
 }

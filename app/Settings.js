@@ -7,12 +7,14 @@ import { Prop } from './Prop';
 import { clock } from './core/journey';
 import { allowReminders, canRemind } from './reminders';
 import { useStored } from './store';
+import { useName } from './useName';
 import { choiceName } from './classes';
 import { Heading, Segments, Slider, styles } from './ui';
 
-const SAMPLE = 'Hello. I am Professor Pico. Let us find out how a machine learns.';
+const sample = (called) => `Hello${called ? `, ${called}` : ''}. I am Professor Pico. Let us find out how a machine learns.`;
 
-export function Settings({ c, width, bottom, onBack, openWelcome }) {
+export function Settings({ c, width, bottom, onBack, openWelcome, openName }) {
+  const { called } = useName();
   const [learner] = useStored('learner');
   const [settings, change] = useStored('settings');
   const [voices, setVoices] = useState(null); // null while looking
@@ -23,7 +25,7 @@ export function Settings({ c, width, bottom, onBack, openWelcome }) {
     const ok = await allowReminders();
     setRefused(!ok); change({ remind: ok });
   };
-  const play = (next) => { hush(); say(SAMPLE, { ...settings, ...next }); };
+  const play = (next) => { hush(); say(sample(called), { ...settings, ...next }); };
   const all = [{ id: null, name: "The device's own choice", about: 'whatever your device normally uses' }, ...(voices || [])];
   const gone = settings.voice && voices && !voices.some((v) => v.id === settings.voice);
   return (
@@ -36,6 +38,12 @@ export function Settings({ c, width, bottom, onBack, openWelcome }) {
       </View>
       <ScrollView contentContainerStyle={{ paddingBottom: bottom + 24 }}>
         <View style={styles.block}>
+          <Heading c={c}>Your name</Heading>
+          <Pressable onPress={openName} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, borderRadius: 14, backgroundColor: c.panel, paddingHorizontal: 14, marginTop: 6 }}>
+            <Text style={{ flex: 1, color: called ? c.ink : c.soft, fontSize: 17, fontWeight: '800' }}>{called || 'Not given'}</Text><Text style={{ color: c.accent, fontSize: 15, fontWeight: '700' }}>{called ? 'Change ›' : 'Add ›'}</Text>
+          </Pressable>
+        </View>
+        <View style={[styles.block, { marginTop: 10 }]}>
           <Heading c={c}>Your level</Heading>
           <Pressable onPress={openWelcome} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60, borderRadius: 14, backgroundColor: c.panel, paddingHorizontal: 12, marginTop: 6 }}>
             <Mascot pose="note" size={56} />

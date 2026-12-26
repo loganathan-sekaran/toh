@@ -30,6 +30,7 @@ import { DesignNotes } from './DesignNotes';
 import { DESIGN_NOTES } from './design-notes';
 import { EasyStatus, EasyWatch } from './EasyWatch';
 import { Welcome } from './Welcome';
+import { Certificate } from './Certificate';
 import { useWay } from './useWay';
 import { baseOf, gradeOf } from './classes';
 import VALUES from './setting-values';
@@ -631,7 +632,8 @@ function Lessons() {
   const [jump, setJump] = useState(null); // an idea to go to: { lesson, idea }
   // Lessons are kept by class, as `maze@7`, because another class has other words.
   const way = useWay();
-  const asking = screen === 'welcome', known = useRef(learner.level !== null);
+  const asking = screen === 'welcome' || screen === 'name', known = useRef(learner.level !== null && learner.asked);
+  const [certificate, setCertificate] = useState(null);
   useEffect(() => { if (!known.current) setScreen('welcome'); }, []); // the first start
   const open = (key, idea) => { setStarted((list) => (list.includes(way.key(key)) ? list : [...list, way.key(key)])); setJump(idea === undefined ? null : { lesson: way.key(key), idea }); setScreen(null); setLesson(key); };
   // The Android back button returns to the list of lessons.
@@ -644,9 +646,10 @@ function Lessons() {
   return (
     <View style={{ flex: 1, backgroundColor: c.page, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }}>
       <StatusBar style={dark || !entered || asking ? 'light' : 'dark'} />
-      {asking && entered && <Page open quiet><Welcome width={width} height={height} bottom={insets.bottom} again={known.current} onClose={known.current ? () => setScreen(null) : null} onDone={(key) => { known.current = true; if (key) open(key); else setScreen(null); }} /></Page>}
-      {screen === 'settings' && <Page open><AppSettings openWelcome={() => setScreen('welcome')} c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} /></Page>}
-      {screen === 'progress' && <Page open><Progress c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} open={open} openSettings={() => setScreen('settings')} /></Page>}
+      {asking && entered && <Page open quiet><Welcome key={screen} nameOnly={screen === 'name'} width={width} height={height} bottom={insets.bottom} again={known.current} onClose={known.current ? () => setScreen(null) : null} onDone={(key) => { known.current = true; if (key) open(key); else setScreen(null); }} /></Page>}
+      {screen === 'settings' && <Page open><AppSettings openWelcome={() => setScreen('welcome')} openName={() => setScreen('name')} c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} /></Page>}
+      {screen === 'progress' && <Page open><Progress c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} open={open} openSettings={() => setScreen('settings')} openCertificate={(id) => { setCertificate(id); setScreen('certificate'); }} /></Page>}
+      {screen === 'certificate' && <Page open><Certificate id={certificate} c={c} width={width} bottom={insets.bottom} onBack={() => setScreen('progress')} openName={() => setScreen('name')} /></Page>}
       {screen === 'mix' && <Page open><DailyMix c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} /></Page>}
       <Page open={!lesson && !asking && !screen} from={-1} quiet><Home c={c} width={width} bottom={insets.bottom} open={open} started={started} entered={entered} openWelcome={() => setScreen('welcome')} openSettings={() => setScreen('settings')} openProgress={() => setScreen('progress')} openMix={() => setScreen('mix')} /></Page>
       {started.filter((id) => gradeOf(id) === way.grade).map((id) => {

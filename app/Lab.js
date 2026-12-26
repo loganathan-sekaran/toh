@@ -14,6 +14,7 @@ import { Mascot } from './Mascot';
 import { Prop } from './Prop';
 import { useStored } from './store';
 import { useJourney } from './useJourney';
+import { useName } from './useName';
 import { POINTS } from './core/journey';
 import { Button, Chances, Choices, Field, Heading, Slider, percent, styles } from './ui';
 
@@ -221,12 +222,14 @@ function Train({ p, run, marks, playing, setPlaying, restart, c, width }) {
 }
 
 function Result({ p, run, go, c, width }) {
+  const { called } = useName();
   const [text, setText] = useState(''), [drawn, setDrawn] = useState(null);
   if (run.steps === 0) return <Say c={c}>It has not been trained yet. Go back one step and press Start.</Say>;
   const verdict = diagnose(p, run), wrong = p.kind === 'maze' ? [] : run.mistakes(), s = run.scores();
   const show = (input) => <Chances c={c} rows={run.chances(input).map((share, k) => [p.labels[k], share, GROUPS[k]])} />;
   return (
     <>
+      {!!called && <Text style={{ color: c.accent, fontSize: 16, fontWeight: '800', marginBottom: 4 }}>{called}, this is your result</Text>}
       <Verdict verdict={verdict} c={c} />
       {verdict.go && <View style={styles.buttons}><Button c={c} main title={`Go back to "${STEPS[p.kind === 'maze' ? 'maze' : 'other'][GO[verdict.go]]}"`} onPress={() => go(GO[verdict.go])} /></View>}
       {p.kind === 'maze' ? <View style={{ marginTop: 14 }}><MazeStage sim={run.inner} size={Math.min(300, width - 32)} c={c} /></View> : (

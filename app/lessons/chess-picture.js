@@ -8,6 +8,7 @@ import { Mascot } from '../Mascot';
 import { Prop } from '../Prop';
 import { Button, Heading, Segments, Slider } from '../ui';
 import { useJourney } from '../useJourney';
+import { useName } from '../useName';
 
 // The board of the last practice game, at its end or wherever the slider below stands.
 export function Stage({ sim, size }) {
@@ -71,7 +72,7 @@ const LEVELS = [
 ];
 
 export function Test({ sim, c, width }) {
-  const { learned } = useJourney();
+  const { learned } = useJourney(), { hi } = useName();
   const [level, setLevel] = useState('1000'), [side, setSide] = useState(WHITE), [, draw] = useState(0);
   const [picked, setPicked] = useState(null), [asking, setAsking] = useState(null), [thinking, setThinking] = useState(false), [choosing, setChoosing] = useState(true);
   const box = useRef(null), alive = useRef(true), timer = useRef(null);
@@ -117,7 +118,7 @@ export function Test({ sim, c, width }) {
   if (choosing) {
     return (
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 16 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Mascot pose="point" size={84} /><Text style={{ flex: 1, color: c.ink, fontSize: 20, lineHeight: 26, fontWeight: '800' }}>Who do you want to play against?</Text></View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Mascot pose="point" size={84} /><Text style={{ flex: 1, color: c.ink, fontSize: 20, lineHeight: 26, fontWeight: '800' }}>{hi('Who do you want to play against?')}</Text></View>
         <View accessibilityRole="radiogroup" style={{ gap: 8, marginTop: 10 }}>
           {levels.map((l) => {
             const on = l.key === level;
@@ -142,7 +143,7 @@ export function Test({ sim, c, width }) {
         {won ? <Prop name="trophy" size={64} /> : <Mascot pose={end ? (end.winner === null ? 'think' : 'oops') : mine ? 'point' : 'think'} size={60} />}
         <View style={{ flex: 1 }}>
           <Text accessibilityLiveRegion="polite" style={{ color: won ? c.best : c.ink, fontSize: 17, lineHeight: 22, fontWeight: '800' }}>
-            {end ? (won ? 'Checkmate. You won!' : end.winner !== null ? 'Checkmate. It won this time.' : `A draw: ${end.how}.`) : asking ? 'What should your pawn become?' : !mine ? 'It is thinking.' : check !== null ? 'Check! Your king is attacked.' : picked === null ? 'Your move. Tap a piece.' : targets.length ? 'Tap where it should go.' : 'This piece cannot move now.'}
+            {end ? (won ? hi('You won!') + ' Checkmate.' : end.winner !== null ? `Checkmate. ${hi('It won this time.')}` : `A draw: ${end.how}.`) : asking ? 'What should your pawn become?' : !mine ? 'It is thinking.' : check !== null ? 'Check! Your king is attacked.' : picked === null ? `${hi('Your move.')} Tap a piece.` : targets.length ? 'Tap where it should go.' : 'This piece cannot move now.'}
           </Text>
           {chance !== null && !end && <Text style={{ color: c.soft, fontSize: 14 }}>It gives itself a chance of {Math.round(100 * chance)}%.</Text>}
         </View>
