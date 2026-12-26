@@ -64,3 +64,13 @@ export function Plot({ size, map, lines = [], dots = [], c, x, y, onPress, label
     </View>
   );
 }
+
+// A small grey picture, 8 by 8 unless told otherwise. Values run from 0 (paper) to 1 (ink).
+export const Pixels = memo(function Pixels({ values, size, side = 8, label }) {
+  const edge = (i) => Math.round(i * size / side), rows = [];
+  for (let i = 0; i < side; i++) for (let j = 0; j < side; j++) {
+    const v = Math.max(0, Math.min(1, values[i * side + j]));
+    if (v > 0.04) rows.push(<View key={i * side + j} style={{ position: 'absolute', top: edge(i), left: edge(j), width: edge(j + 1) - edge(j), height: edge(i + 1) - edge(i), backgroundColor: '#12282c', opacity: Math.round(v * 20) / 20 }} />);
+  }
+  return <View accessible={!!label} accessibilityRole={label ? 'image' : undefined} accessibilityLabel={label} style={{ width: size, height: size, backgroundColor: '#ffffff', borderRadius: 4, overflow: 'hidden' }}>{rows}</View>;
+});

@@ -8,6 +8,7 @@
 //   'number'  any number, judged by the squared error
 //   'yes'     a chance between 0 and 1 for each output, judged on its own
 //   'one of'  chances that add up to 1, for picking one of several classes
+// `glide` is how much of the last corrections' direction is kept in the next one.
 const { seededRandom } = require('./digits');
 
 function gauss(random) {
@@ -21,8 +22,8 @@ const SQUASH = {
 const chance = (v) => 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, v))));
 
 class Net {
-  constructor(sizes, { hidden = 'tanh', output = 'number', adam = true, decay = 0 } = {}, random = Math.random) {
-    this.sizes = sizes; this.hidden = hidden; this.output = output; this.adam = adam; this.decay = decay; this.steps = 0;
+  constructor(sizes, { hidden = 'tanh', output = 'number', adam = true, decay = 0, glide = 0.9 } = {}, random = Math.random) {
+    this.sizes = sizes; this.hidden = hidden; this.output = output; this.adam = adam; this.decay = decay; this.glide = glide; this.steps = 0;
     this.layers = sizes.slice(1).map((n, k) => {
       const from = sizes[k], scale = Math.sqrt((hidden === 'relu' ? 2 : 1) / from);
       return { from, n, w: Float64Array.from({ length: from * n }, () => gauss(random) * scale), b: new Float64Array(n) };
@@ -92,8 +93,8 @@ class Net {
         const slope = d[i] + decay * w[i];
         if (!this.adam) { w[i] -= rate * slope; continue; }
         // Adam: a running average of the slope, and of its size, so each weight finds its own pace
-        m1[i] = 0.9 * m1[i] + 0.1 * slope; m2[i] = 0.999 * m2[i] + 0.001 * slope * slope;
-        w[i] -= rate * (m1[i] / (1 - 0.9 ** this.steps)) / (Math.sqrt(m2[i] / (1 - 0.999 ** this.steps)) + 1e-8);
+        m1[i] = this.glide * m1[i] + (1 - this.glide) * slope; m2[i] = 0.999 * m2[i] + 0.001 * slope * slope;
+        w[i] -= rate * (m1[i] / (1 - this.glide ** this.steps)) / (Math.sqrt(m2[i] / (1 - 0.999 ** this.steps)) + 1e-8);
       }
     };
     this.layers.forEach((l, k) => { const m = this.memory[k]; nudge(l.w, g[k].w, m.w1, m.w2, this.decay); nudge(l.b, g[k].b, m.b1, m.b2, 0); });

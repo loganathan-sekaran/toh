@@ -106,7 +106,7 @@ export function TrainLesson({ lesson, c, width, height, bottom, active, onBack }
     <View style={[styles.buttons, { paddingHorizontal: 16, marginTop: 8 }]}>
       {t.sim.finished
         ? <Button c={c} main grow title="Again, new luck" onPress={() => { t.start(t.settings, t.seed + 1); t.setPlaying(true); }} />
-        : <Button c={c} main grow title={t.playing ? 'Pause' : t.sim.steps === 0 ? lesson.go || 'Train' : t.done ? 'Train more' : 'Go on'} onPress={() => t.setPlaying(!t.playing)} />}
+        : <Button c={c} main grow title={t.playing ? 'Pause' : t.sim.steps === 0 ? lesson.go || 'Train' : t.done && !lesson.go ? 'Train more' : 'Go on'} onPress={() => t.setPlaying(!t.playing)} />}
       <Button c={c} grow title="One step" disabled={!!t.sim.finished} onPress={t.step} />
     </View>
   );

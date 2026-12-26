@@ -30,7 +30,7 @@ const pulse = (clock, at, width = 0.12) => clock.interpolate({
 
 function Flow({ boxes, backwards, clock, c }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
       {boxes.map((label, i) => {
         const order = backwards ? boxes.length - 1 - i : i, at = 0.1 + 0.8 * order / (boxes.length - 1);
         return (

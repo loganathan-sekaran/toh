@@ -427,3 +427,143 @@ A network learns from right answers, and there are none here. K-means needs only
 Its weakness is that it only finds round groups of similar size.
 
 **Decision.** Use the simple method when it fits. Try it on data of your own before reaching for something bigger.
+
+## Squeeze and rebuild
+
+### 1. How many numbers should fit through the gap?
+
+Fewer numbers squeeze harder and lose more. With the digits 0 to 2, the average difference in a pixel of a new picture after 600 corrections, middle of 10 runs. Always drawing the average picture scores 19.3%.
+
+| Setting | Result |
+| --- | --- |
+| 1 number | 14.8%, and in the worst run no better than the average picture |
+| **2 numbers (chosen)** | 11.9% |
+| 4 numbers | 9.3% |
+| 8 numbers | 7.0% |
+| 16 numbers | 6.3% |
+
+**Decision.** 2 numbers. The copies are not the sharpest, but two numbers can be drawn as a map, and seeing the map is the point of this lesson. For real use, take the number where more stops helping, here about 8.
+
+### 2. How many kinds of picture can share two numbers?
+
+More kinds of digit have to share the same small map, and it gets crowded. Always drawing the average scores 19% to 20%. Middle of 5 to 10 runs:
+
+| Setting | Result |
+| --- | --- |
+| **Digits 0 to 2 (chosen)** | 11.9% |
+| Digits 0 to 4 | 14.5% |
+| Digits 0 to 9 | 16.7%, mostly blurs |
+| Digits 0 to 9 with 8 numbers | 9.2% |
+
+**Decision.** Start with three digits. For all ten, open the gap to 8 numbers.
+
+### 3. Why these layers and this learning rate?
+
+The network goes from 64 pixels to 32 units, to the gap, to 32 units and back to 64 pixels. The 32 units on each side let it bend: without them it could only add and subtract fixed patterns.
+
+Difference in a pixel after 600 corrections, middle of 10 runs:
+
+| Setting | Result |
+| --- | --- |
+| 0.001 | 15.0% |
+| 0.003 | 12.8% |
+| **0.01 (chosen)** | 11.9% |
+| 0.03 | 12.5%, but one run never learned |
+
+**Decision.** 0.01. It learns the most in the time given, and every run succeeded.
+
+## Maze
+
+### 1. Why keep a table and not use a network?
+
+There are 64 squares and 4 ways to go, so 256 numbers hold everything there is to know. A table that small fills up quickly and is never confused.
+
+The Tower of Hanoi lesson shows the other case, where the positions are too many for a table and a network has to find the rule.
+
+**Decision.** A table. Use a network when there are too many situations to list.
+
+### 2. How curious should it be?
+
+The usual advice is to explore a little. Here, surprisingly, it learns the two rooms just as well with none. The reason is the small cost of each move: a way it has tried looks slightly bad, so one it has not tried looks better, and it explores anyway.
+
+What does matter is too much curiosity. Share of the last 20 attempts that reached the goal, after 100 attempts, middle of 20 runs:
+
+| Setting | Result |
+| --- | --- |
+| 0% | 100% |
+| **10% (chosen)** | 100% |
+| 60% | 100%, but by long detours |
+| 100% | 25% |
+
+**Decision.** 10%. It costs little, and it protects against settling too early.
+
+### 3. How patient must it be?
+
+On the winding path the goal is 35 moves away. With patience at 50%, the value of the goal halves with every move, and next to nothing of it is left at the start. Runs that found the shortest route after 60 attempts, middle of 20 runs:
+
+| Setting | Result |
+| --- | --- |
+| 50% | no route yet in any run |
+| 80% | found it in most runs |
+| **90% (chosen)** | found it in every run |
+| 99% | found it in every run |
+
+**Decision.** 90%. The further away the reward, the more patience it takes.
+
+### 4. Is the shortest way always the best?
+
+In the maze with pits the shortest route has 7 moves and runs right beside them. On a firm floor it learns that route. Then the floor was made slippery. Length of its favourite route after 400 attempts, middle of 20 runs:
+
+| Setting | Result |
+| --- | --- |
+| Firm floor | 7 moves, the shortest |
+| 10% slippery | 11 moves, a detour away from the pits |
+| 30% slippery | 11 moves, and in some runs no steady route |
+
+**Decision.** Nobody told it to be careful. The falls were in the reward, and the detour follows from them.
+
+### 5. Which learning rate?
+
+Nothing is left to luck in this maze on a firm floor, so one experience can be believed fully. After 100 attempts, 0.03 had no route in any of 20 runs. Every rate from 0.1 to 1 had one.
+
+**Decision.** 0.5. It is quick, and it still averages a little when the floor is slippery.
+
+## Forger and detective
+
+### 1. How do you know that a forger is good?
+
+The error of each network says little, because it depends on how good the other one is. So this lesson compares the two crowds of dots directly, and checks how many of the real places have a fake close by.
+
+**Decision.** Judge a GAN from outside, by what it makes, and not by its own error.
+
+### 2. Which learning rate?
+
+This is where GANs are touchy. Share of the real places covered after 800 rounds with four clouds, middle of 6 runs:
+
+| Setting | Result |
+| --- | --- |
+| 0.0003 | 59%, still on its way |
+| 0.001 | 53%, still on its way |
+| **0.003 (chosen)** | 97%, but 54% in the worst run |
+| 0.01 | 81%, and nothing at all in the worst run |
+| 0.03 | falls apart in every run |
+
+**Decision.** 0.003. The space between too slow and falling apart is much narrower than in the other lessons.
+
+### 3. Should the detective study more often?
+
+A better detective gives better advice, up to a point. Real places covered after 800 rounds, middle of 6 runs, and the worst run:
+
+| Setting | Result |
+| --- | --- |
+| **1 lesson a round (chosen)** | 97%, worst 54% |
+| 3 lessons a round | 97%, worst 91% |
+| 5 lessons a round | 97%, worst 89% |
+
+**Decision.** 3 is steadier. The lesson starts with 1, because it is faster on a phone and shows more of the struggle.
+
+### 4. Why dots and not faces?
+
+The networks that make faces have millions of weights and train for days. With dots, both networks have about 700 weights each, and you can see everything at once: what is real, what is fake, and what the detective thinks everywhere.
+
+**Decision.** Dots. The struggle between the two networks is the same, and it fits on a phone.

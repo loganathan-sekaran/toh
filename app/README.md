@@ -38,8 +38,8 @@ last 60 keep their moves but drop the practice and study details, to save memory
   screen they share and `useSim.js` runs their models. To add a lesson: a model in `core/`,
   these two files, an entry in `lessons/index.js` and `lessons/pictures.js`, and a card
   picture in `Home.js`. The tests then check it.
-- `core/line.js`, `core/boundary.js`, `core/flowers.js`, `core/clusters.js`: the models of
-  level 1. `core/nn.js` is the small dense network they share.
+- `core/line.js`, `core/boundary.js`, `core/flowers.js`, `core/clusters.js`, `core/squeeze.js`,
+  `core/maze.js`, `core/gan.js`: the models of those lessons. `core/nn.js` is the small dense network they share.
 - `scripts/measure-lessons.js`: re-measures the numbers in those lessons' design notes.
 - `Plot.js`: draws dots, lines and coloured regions.
 - `concepts.js`, `Concepts.js`: the ideas each lesson introduces, and the narrated walk

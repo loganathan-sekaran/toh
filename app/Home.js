@@ -13,6 +13,9 @@ const RENDERS = {
   flowers: require('./assets/lessons/flowers.png'),
   clusters: require('./assets/lessons/clusters.png'),
   digits: require('./assets/lessons/digits.png'),
+  squeeze: require('./assets/lessons/squeeze.png'),
+  maze: require('./assets/lessons/maze.png'),
+  gan: require('./assets/lessons/gan.png'),
   river: require('./assets/lessons/river.png'),
   hanoi: require('./assets/lessons/hanoi.png'),
 };
@@ -37,7 +40,7 @@ function Card({ lesson, best, going, next, open, c }) {
 
 export function Home({ c, width, bottom, open, started, openSettings }) {
   const [progress] = useStored('progress');
-  const order = LEVELS.flatMap((_, level) => LESSONS.filter((l) => l.level === level)), next = order.find((l) => !passed(progress[l.key]));
+  const order = LESSONS, next = order.find((l) => !passed(progress[l.key]));
   const done = order.filter((l) => passed(progress[l.key])).length;
   return (
     <ScrollView contentContainerStyle={{ width, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: bottom + 24 }}>
