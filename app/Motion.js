@@ -6,6 +6,7 @@ import { Animated, Easing, Platform, Pressable, Text, View } from 'react-native'
 import { Mascot, OnScreen, useMayMove } from './Mascot';
 import { hush, say } from './narrator';
 import { Prop } from './Prop';
+import { APP } from './core/names';
 import { sound, soundsOn } from './sounds';
 import { useName } from './useName';
 import { useStored } from './store';
@@ -73,7 +74,7 @@ const spring = (v, delay, tension = 70) => Animated.sequence([Animated.delay(del
 export function Opening({ width, height, onShown, onDone, onGone, c }) {
   const may = useMayMove(), [gone, setGone] = useState(false), over = useRef(false);
   const [settings] = useStored('settings'), [met, meet] = useStored('met'), first = useRef(met.times === 0).current, { called } = useName(), hello1 = called ? `Hello, ${called}!` : 'Hello! I am Professor Pico.', hello2 = called ? 'It is me, Professor Pico.' : first ? 'Let us find out how AI learns.' : null;
-  const parts = useRef({ who: new Animated.Value(0), letters: [...'AI Tutor'].map(() => new Animated.Value(0)), line: new Animated.Value(0), bubble: new Animated.Value(0), nodes: NODES.map(() => new Animated.Value(0)), out: new Animated.Value(0) }).current;
+  const parts = useRef({ who: new Animated.Value(0), letters: [...APP].map(() => new Animated.Value(0)), line: new Animated.Value(0), bubble: new Animated.Value(0), nodes: NODES.map(() => new Animated.Value(0)), out: new Animated.Value(0) }).current;
   const leave = () => {
     if (over.current) return;
     over.current = true; onDone(); hush();
@@ -85,7 +86,7 @@ export function Opening({ width, height, onShown, onDone, onGone, c }) {
     else {
       Animated.parallel([
         ...parts.nodes.map((v, i) => spring(v, 60 * i, 50)), spring(parts.who, 150),
-        ...parts.letters.map((v, i) => spring(v, 560 + 65 * i, 110)),
+        ...parts.letters.map((v, i) => spring(v, 560 + 455 / (APP.length - 1) * i, 110)),
         Animated.timing(parts.line, { toValue: 1, duration: 400, delay: 1250, useNativeDriver: NATIVE }), spring(parts.bubble, 700, 90),
       ]).start();
     }
@@ -110,10 +111,10 @@ export function Opening({ width, height, onShown, onDone, onGone, c }) {
     return () => { clearTimeout(timer); clearTimeout(hello); clearTimeout(guard); };
   }, []);
   if (gone) return null;
-  const at = (v, from, to = 0) => v.interpolate({ inputRange: [0, 1], outputRange: [from, to] }), big = Math.min(width * 0.62, height * 0.36, 300), full = { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 };
+  const at = (v, from, to = 0) => v.interpolate({ inputRange: [0, 1], outputRange: [from, to] }), title = Math.min(46, Math.floor((width - 32) / (0.6 * APP.length))), big = Math.min(width * 0.62, height * 0.36, 300), full = { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 };
   return (
     <Animated.View onLayout={onShown} style={[full, { backgroundColor: c.hero, opacity: at(parts.out, 1), transform: [{ scale: at(parts.out, 1, 1.12) }] }]}>
-      <Pressable onPress={leave} accessibilityRole="button" accessibilityLabel={`AI Tutor. ${hello1} Continue`} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+      <Pressable onPress={leave} accessibilityRole="button" accessibilityLabel={`${APP}. ${hello1} Continue`} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <View pointerEvents="none" style={full}>
           {WIRES.map(([a, b], i) => {
             const x1 = NODES[a][0] * width, y1 = NODES[a][1] * height, x2 = NODES[b][0] * width, y2 = NODES[b][1] * height, long = Math.hypot(x2 - x1, y2 - y1);
@@ -132,7 +133,7 @@ export function Opening({ width, height, onShown, onDone, onGone, c }) {
         </Animated.View>
         <Animated.View style={{ opacity: parts.who.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' }), transform: [{ translateY: at(parts.who, 90) }, { scale: at(parts.who, 0.4, 1) }] }}><Mascot pose="wave" size={big} /></Animated.View>
         <View style={{ flexDirection: 'row', marginTop: 14 }}>
-          {[...'AI Tutor'].map((letter, i) => <Animated.View key={i} style={{ opacity: parts.letters[i].interpolate({ inputRange: [0, 0.4], outputRange: [0, 1], extrapolate: 'clamp' }), transform: [{ translateY: at(parts.letters[i], -46) }] }}><Text style={{ color: '#ffffff', fontSize: 46, lineHeight: 54, fontWeight: '800', minWidth: letter === ' ' ? 14 : 0 }}>{letter}</Text></Animated.View>)}
+          {[...APP].map((letter, i) => <Animated.View key={i} style={{ opacity: parts.letters[i].interpolate({ inputRange: [0, 0.4], outputRange: [0, 1], extrapolate: 'clamp' }), transform: [{ translateY: at(parts.letters[i], -46) }] }}><Text style={{ color: '#ffffff', fontSize: title, lineHeight: title * 1.18, fontWeight: '800', minWidth: letter === ' ' ? title * 0.3 : 0 }}>{letter}</Text></Animated.View>)}
         </View>
         <Animated.View style={{ opacity: parts.line }}><Text style={{ color: '#ffffff', fontSize: 18, marginTop: 4 }}>Learn how AI learns</Text></Animated.View>
       </Pressable>

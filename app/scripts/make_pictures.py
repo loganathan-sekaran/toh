@@ -1,4 +1,4 @@
-"""Lesson pictures for AI Tutor, made headless with Blender.
+"""Lesson pictures for Easy Learn AI, made headless with Blender.
 
     /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P make_pictures.py -- OUT_DIR [name ...]
 

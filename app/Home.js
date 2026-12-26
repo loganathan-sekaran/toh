@@ -1,4 +1,5 @@
 // The home screen: a path of levels, each with its lessons.
+import { APP } from './core/names';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { Icon, Mascot, OnScreen } from './Mascot';
@@ -64,9 +65,9 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
     <Scrolled.Provider value={watchers}>
     <ScrollView onScroll={moved} scrollEventThrottle={100} contentContainerStyle={{ width, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: bottom + 24 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 20 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 }}>
           <Mascot pose="point" size={width < 380 ? 60 : 76} />
-          <Text accessibilityRole="header" style={{ color: c.ink, fontSize: width < 380 ? 27 : 34, lineHeight: 38, fontWeight: '800' }}>AI Tutor</Text>
+          <Text accessibilityRole="header" style={{ color: c.ink, flexShrink: 1, fontSize: width < 440 ? 25 : 34, lineHeight: width < 440 ? 29 : 38, fontWeight: '800' }}>{APP}</Text>
         </View>
         <Pressable onPress={openSettings} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: c.panel }}>
           <Icon name="settings" size={22} />

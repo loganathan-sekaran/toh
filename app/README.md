@@ -1,4 +1,4 @@
-# AI Tutor (React Native app)
+# Easy Learn AI (React Native app)
 
 The home screen is a path of levels, from "The basics" to more advanced lessons. A lesson
 fills the screen. It opens on "Ideas", a narrated and animated introduction to the concepts

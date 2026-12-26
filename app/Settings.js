@@ -95,7 +95,7 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
                   <Slider c={c} label="Time of the reminder" text={clock(settings.remindAt)} count={35} value={(settings.remindAt - 360) / 30} onChange={(k) => change({ remindAt: 360 + 30 * k })} />
                 </>
               )}
-              <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>{refused ? 'Your phone does not allow this app to show notifications. You can allow them in the settings of your phone, under Apps, AI Tutor.' : 'A short message on days when you have not learned yet. If you stay away for two weeks, it stops by itself.'}</Text>
+              <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>{refused ? 'Your phone does not allow this app to show notifications. You can allow them in the settings of your phone, under Apps, Easy Learn AI.' : 'A short message on days when you have not learned yet. If you stay away for two weeks, it stops by itself.'}</Text>
             </View>
           </>
         )}
