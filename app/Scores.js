@@ -6,7 +6,7 @@ import { Heading, percent, styles } from './ui';
 const ORANGE = '#ef8a2b';
 
 // One measure: a name, a big number, a bar, and a sentence on what it means.
-function Measure({ name, value, share, colour, c, children }) {
+export function Measure({ name, value, share, colour, c, children }) {
   return (
     <View style={{ marginTop: 14 }}>
       <View style={styles.between}>
@@ -22,7 +22,7 @@ function Measure({ name, value, share, colour, c, children }) {
 }
 
 // Values over the course of training, one thin bar per mark.
-function Trend({ values, colour, at, c, top = Math.max(...values, 1e-6) }) {
+export function Trend({ values, colour, at, c, top = Math.max(...values, 1e-6) }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 48, gap: values.length > 100 ? 0 : 1, marginTop: 6, backgroundColor: c.panel, borderRadius: 4, overflow: 'hidden' }}>
       {values.map((v, i) => <View key={i} style={{ flex: 1, maxWidth: 10, height: Math.max(2, Math.min(1, v / top) * 48), backgroundColor: colour, opacity: i === at ? 1 : 0.5 }} />)}
@@ -30,8 +30,8 @@ function Trend({ values, colour, at, c, top = Math.max(...values, 1e-6) }) {
   );
 }
 
-function Verdict({ verdict, c }) {
-  const good = ['Healthy', 'Finished', 'Learning', 'Just starting'].includes(verdict.name);
+export function Verdict({ verdict, c }) {
+  const good = verdict.good === undefined ? ['Healthy', 'Finished', 'Learning', 'Just starting'].includes(verdict.name) : verdict.good;
   return (
     <View style={{ borderLeftWidth: 4, borderColor: good ? c.best : ORANGE, paddingLeft: 10, marginTop: 10 }}>
       <Text style={{ color: c.ink, fontSize: 17, fontWeight: '800' }}>{verdict.name}</Text>
@@ -41,8 +41,9 @@ function Verdict({ verdict, c }) {
 }
 
 // Which digits get taken for which. Rows are the true digit, columns the answer given.
-function Confusion({ table, c, width }) {
-  const cell = Math.floor((width - 32 - 22) / 10);
+// `names` are the classes, digits unless told otherwise.
+export function Confusion({ table, c, width, names }) {
+  const side = names ? 84 : 22, cell = Math.floor((width - 32 - side) / table.length), called = (i) => (names ? names[i] : i);
   // right answers and mistakes are shaded on their own scales, or a few mistakes would vanish
   const mostRight = Math.max(1, ...table.map((row, digit) => row[digit]));
   const mostWrong = Math.max(1, ...table.flatMap((row, truth) => row.filter((_, answer) => answer !== truth)));
@@ -51,12 +52,12 @@ function Confusion({ table, c, width }) {
   slips.sort((a, b) => b.count - a.count);
   return (
     <View style={{ marginTop: 8 }}>
-      <View style={{ flexDirection: 'row', marginLeft: 22 }}>
-        {table.map((_, answer) => <Text key={answer} style={{ width: cell, textAlign: 'center', color: c.soft, fontSize: 13 }}>{answer}</Text>)}
+      <View style={{ flexDirection: 'row', marginLeft: side }}>
+        {table.map((_, answer) => <Text key={answer} style={{ width: cell, textAlign: 'center', color: c.soft, fontSize: 13 }}>{called(answer)}</Text>)}
       </View>
       {table.map((row, truth) => (
         <View key={truth} style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Text style={{ width: 22, color: c.soft, fontSize: 13 }}>{truth}</Text>
+          <Text style={{ width: side, color: c.soft, fontSize: 13 }}>{called(truth)}</Text>
           {row.map((count, answer) => (
             <View key={answer} style={{ width: cell, height: Math.min(cell, 26), padding: 1 }}>
               <View style={{ flex: 1, borderRadius: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: c.panel, overflow: 'hidden' }}>
@@ -69,8 +70,8 @@ function Confusion({ table, c, width }) {
         </View>
       ))}
       <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 6 }}>
-        Rows are the true digit, columns are its answer. Green on the diagonal is right. Orange is a mistake, with how many times.
-        {slips.length === 0 ? ' No mistakes at all on these pictures.' : ` Most common: ${slips.slice(0, 3).map((s) => `a ${s.truth} read as ${s.answer} (${s.count})`).join(', ')}.`}
+        Rows are the true {names ? 'kind' : 'digit'}, columns are its answer. Green on the diagonal is right. Orange is a mistake, with how many times.
+        {slips.length === 0 ? ' No mistakes at all.' : ` Most common: ${slips.slice(0, 3).map((s) => `${names ? '' : 'a '}${called(s.truth)} read as ${called(s.answer)} (${s.count})`).join(', ')}.`}
       </Text>
     </View>
   );

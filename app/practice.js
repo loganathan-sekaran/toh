@@ -5,11 +5,8 @@
 // takes a random-number source, so the numbers differ from one round to the next.
 // `idea` names the idea in concepts.js to go back to if the question is missed.
 
-const pick = (random, list) => list[Math.floor(random() * list.length)];
-const between = (random, low, high) => low + Math.floor(random() * (high - low + 1));
-const q = (idea, ask, right, rightWhy, ...wrong) => ({
-  idea, ask, options: [{ text: right, right: true, why: rightWhy }, ...wrong.map(([text, why]) => ({ text, why }))],
-});
+const { between, pick, q } = require('./quiz-tools');
+const { TRAINED } = require('./lessons');
 
 const HANOI = [
   q('Reinforcement learning', 'What does the learner get told after each move?',
@@ -316,6 +313,7 @@ const NETWORKS = [
 ];
 
 const PRACTICE = { basics: BASICS, networks: NETWORKS, hanoi: HANOI, river: RIVER, digits: DIGITS };
+for (const lesson of TRAINED) PRACTICE[lesson.key] = lesson.quiz;
 
 function shuffled(list, random) {
   const out = list.slice();

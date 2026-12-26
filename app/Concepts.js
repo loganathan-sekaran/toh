@@ -7,6 +7,8 @@ import { canSpeak, hush, say } from './narrator';
 import { RATES } from './core/voices';
 import { useStored } from './store';
 import { Button } from './ui';
+import { GROUPS } from './Plot';
+import { Mascot } from './Mascot';
 
 const ORANGE = '#ef8a2b';
 
@@ -98,7 +100,43 @@ function Cards({ count, clock, c }) {
   );
 }
 
-const PICTURES = { flow: Flow, bars: Bars, grid: Grid, cards: Cards };
+// Dots on a square. `dots`: [x, y, group]. `line`: [slope, height] at the start and at the
+// end. `movers`: [from, to, group], bigger marks that travel.
+function Dots({ dots = [], line, movers = [], clock, c }) {
+  const S = 132, px = (v) => (v + 1) / 2 * S, turn = (from, to) => clock.interpolate({ inputRange: [0, 0.15, 0.65, 1], outputRange: [from, from, to, to] });
+  return (
+    <View style={{ width: S * 1.5, height: S, borderRadius: 8, backgroundColor: c.panel, overflow: 'hidden' }}>
+      {line && (
+        <Animated.View style={{ position: 'absolute', left: -S * 0.75, width: S * 3, height: 3, top: S / 2 - 1.5, backgroundColor: c.ink,
+          transform: [{ translateY: turn(-line[0][1] * S / 2, -line[1][1] * S / 2) }, { rotate: turn(`${-Math.atan(line[0][0] / 1.5)}rad`, `${-Math.atan(line[1][0] / 1.5)}rad`) }] }} />
+      )}
+      {dots.map(([x, y, group = 0], i) => <View key={i} style={{ position: 'absolute', left: px(x) * 1.5 - 5, top: S - px(y) - 5, width: 10, height: 10, borderRadius: 5, backgroundColor: GROUPS[group] }} />)}
+      {movers.map(([from, to, group = 1], i) => (
+        <Animated.View key={`m${i}`} style={{ position: 'absolute', width: 18, height: 18, borderRadius: 9, borderWidth: 3, borderColor: c.ink, backgroundColor: GROUPS[group],
+          left: turn(px(from[0]) * 1.5 - 9, px(to[0]) * 1.5 - 9), top: turn(S - px(from[1]) - 9, S - px(to[1]) - 9) }} />
+      ))}
+    </View>
+  );
+}
+
+// Words in a row, each glowing by its weight from 0 to 1. `tags` go below them.
+function Words({ words, weights, tags, clock, c }) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 }}>
+      {words.map((word, i) => (
+        <View key={i} style={{ alignItems: 'center' }}>
+          <View style={{ borderRadius: 8, backgroundColor: c.panel, overflow: 'hidden', paddingHorizontal: 9, paddingVertical: 7 }}>
+            <Animated.View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: ORANGE, opacity: clock.interpolate({ inputRange: [0, 0.2, 0.5, 1], outputRange: [0, 0, weights[i] * 0.8, weights[i] * 0.8] }) }} />
+            <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>{word}</Text>
+          </View>
+          {tags && <Text style={{ color: c.soft, fontSize: 13, marginTop: 2 }}>{tags[i]}</Text>}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const PICTURES = { flow: Flow, bars: Bars, grid: Grid, cards: Cards, dots: Dots, words: Words };
 
 // `mode` is how the walkthrough is running: 'tour' reads each idea and moves on by itself,
 // 'step' reads the idea on screen and waits, 'paused' is silent.
@@ -147,7 +185,10 @@ export function Concepts({ concepts, c, active, onFinish, finish = 'Start' }) {
     <View style={{ flex: 1 }}>
       <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={{ color: c.soft, fontSize: 14, fontWeight: '700' }}>Idea {at + 1} of {concepts.length}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Mascot pose={at === 0 ? 'tutor' : last ? 'graduate' : at % 2 ? 'idea' : 'book'} size={48} />
+            <Text style={{ color: c.soft, fontSize: 14, fontWeight: '700' }}>Idea {at + 1} of {concepts.length}</Text>
+          </View>
           <Pressable onPress={() => change({ sound: !sound })} disabled={!canSpeak} role="switch" aria-checked={sound && canSpeak} accessibilityLabel="Voice"
             style={{ minHeight: 44, paddingHorizontal: 12, borderRadius: 22, justifyContent: 'center', backgroundColor: c.panel }}>
             <Text style={{ color: c.ink, fontSize: 14, fontWeight: '700' }}>{!canSpeak ? 'No voice on this device' : sound ? 'Voice on' : 'Voice off'}</Text>

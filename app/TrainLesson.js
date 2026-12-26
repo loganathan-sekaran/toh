@@ -1,0 +1,142 @@
+// The screen for every lesson in lessons/: a picture of the model at work, play and step
+// controls, and tabs for the ideas, scores, quiz and design. A lesson only brings its words,
+// its settings and its picture.
+import { useEffect, useState } from 'react';
+import { Text, View } from 'react-native';
+import { Button, Choices, Heading, Segments, Slider, styles } from './ui';
+import { Concepts } from './Concepts';
+import { DesignNotes } from './DesignNotes';
+import { LessonShell } from './Shell';
+import { Measure, Trend, Verdict } from './Scores';
+import { PICTURES } from './lessons/pictures';
+import { Practice } from './Practice';
+import { SPEEDS, SPEED_NAMES, useSim } from './useSim';
+
+const said = (setting, value) => (setting.options ? setting.options[value].name : setting.show ? setting.show(value) : String(value));
+
+function LessonSettings({ lesson, t, c, onStart }) {
+  const [draft, setDraft] = useState(t.settings);
+  useEffect(() => { setDraft(t.settings); }, [t.runId]);
+  const main = lesson.measures.find((m) => m.main), now = t.marks[t.marks.length - 1];
+  const runs = [...t.runs, ...(t.sim.steps > 0 ? [{ settings: t.settings, step: t.sim.steps, scores: now, current: true }] : [])];
+  return (
+    <View style={styles.block}>
+      {lesson.settings.map((s) => (
+        <View key={s.key} style={{ marginBottom: 14 }}>
+          {s.options ? (
+            <>
+              <Heading c={c}>{s.name}</Heading>
+              {s.help && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20 }}>{s.help}</Text>}
+              <View style={{ marginBottom: -20 }}><Choices options={s.options} value={draft[s.key]} onChange={(v) => setDraft((d) => ({ ...d, [s.key]: v }))} c={c} /></View>
+            </>
+          ) : (
+            <>
+              <View style={styles.between}>
+                <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>{s.name}</Text>
+                <Text style={{ color: c.ink, fontSize: 16 }}>{said(s, draft[s.key])}</Text>
+              </View>
+              <Slider c={c} label={s.name} text={said(s, draft[s.key])} count={s.values.length} value={s.values.indexOf(draft[s.key])} onChange={(i) => setDraft((d) => ({ ...d, [s.key]: s.values[i] }))} />
+              <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20 }}>{s.help}</Text>
+            </>
+          )}
+        </View>
+      ))}
+      <View style={[styles.buttons, { flexWrap: 'wrap' }]}>
+        <Button c={c} main title="Start with these" onPress={() => onStart(draft)} />
+        <Button c={c} title="Same, new luck" onPress={() => onStart(draft, t.seed + 1)} />
+      </View>
+      <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 6 }}>"New luck" draws different random numbers: new starting weights{lesson.freshData ? ' and new examples' : ''}. A good setting works whatever the luck.</Text>
+      {runs.length > 0 && (
+        <View style={{ marginTop: 22 }}>
+          <Heading c={c}>Your runs</Heading>
+          <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20 }}>{main.name}. {main.better === 'low' ? 'Lower' : 'Higher'} is better.</Text>
+          {runs.map((r, i) => (
+            <View key={i} style={{ marginTop: 10 }}>
+              <Text style={{ color: c.ink, fontSize: 15, lineHeight: 20 }}>
+                <Text style={{ fontWeight: '800' }}>{main.format(r.scores[main.key])}</Text> {r.current ? 'this run so far' : `run ${i + 1}`}, after {r.step} {r.step === 1 ? lesson.stepName : `${lesson.stepName}s`}
+              </Text>
+              <View style={{ height: 10, borderRadius: 5, backgroundColor: c.panel, marginVertical: 4 }}>
+                <View style={{ height: 10, borderRadius: 5, backgroundColor: r.current ? c.best : c.accent, width: `${Math.max(1, 100 * Math.min(1, main.share(r.scores[main.key])))}%` }} />
+              </View>
+              <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>{lesson.settings.map((s) => `${s.short || s.name}: ${said(s, r.settings[s.key])}`).join('. ')}.</Text>
+            </View>
+          ))}
+        </View>
+      )}
+      {lesson.credit && <Text style={{ color: c.soft, fontSize: 13, lineHeight: 18, marginTop: 24 }}>{lesson.credit}</Text>}
+    </View>
+  );
+}
+
+function LessonScores({ lesson, t, c, width }) {
+  const now = t.marks[t.marks.length - 1], More = PICTURES[lesson.key].Scores;
+  return (
+    <View style={styles.block}>
+      <Heading c={c}>How is it doing?</Heading>
+      <Text style={[styles.body, { color: c.soft }]}>After {t.sim.steps} {t.sim.steps === 1 ? lesson.stepName : `${lesson.stepName}s`}.</Text>
+      <Verdict verdict={lesson.diagnose(now, t.settings, t.sim)} c={c} />
+      {lesson.measures.map((m) => (
+        <View key={m.key}>
+          <Measure name={m.name} value={m.format(now[m.key])} share={m.share(now[m.key])} colour={m.main ? c.best : c.accent} c={c}>{m.about}</Measure>
+          {t.marks.length > 2 && <Trend values={t.marks.map((mark) => m.share(mark[m.key]))} top={Math.max(0.05, ...t.marks.map((mark) => Math.min(1, m.share(mark[m.key]))))} colour={m.main ? c.best : c.accent} at={t.marks.length - 1} c={c} />}
+        </View>
+      ))}
+      {More && <More sim={t.sim} settings={t.settings} c={c} width={width} />}
+    </View>
+  );
+}
+
+export function TrainLesson({ lesson, c, width, height, bottom, active, onBack }) {
+  const t = useSim(lesson, active);
+  const [tab, setTab] = useState('ideas');
+  const [design, setDesign] = useState('settings');
+  useEffect(() => { if (tab === 'quiz') t.setPlaying(false); }, [tab]); // nothing runs behind the quiz
+  const { Stage, Watch, Test } = PICTURES[lesson.key];
+  const size = Math.round(Math.max(150, Math.min(300, width - 32, height * (tab === 'ideas' ? 0.22 : 0.33))));
+  const begin = (settings, seed) => { t.start(settings, seed); setTab('watch'); };
+  const shared = { sim: t.sim, settings: t.settings, marks: t.marks, c, width, show: t.show };
+
+  const stage = <View style={{ paddingHorizontal: 16, paddingTop: 4 }}><Stage {...shared} size={size} /></View>;
+  const status = (
+    <View style={{ paddingHorizontal: 16, paddingTop: 6 }}>
+      <Text accessibilityLiveRegion="polite" numberOfLines={3} style={{ color: c.ink, fontSize: 15, lineHeight: 20, height: 60 }}>{lesson.status(t.sim, t.settings)}</Text>
+    </View>
+  );
+  const transport = (
+    <View style={[styles.buttons, { paddingHorizontal: 16, marginTop: 8 }]}>
+      {t.sim.finished
+        ? <Button c={c} main grow title="Again, new luck" onPress={() => { t.start(t.settings, t.seed + 1); t.setPlaying(true); }} />
+        : <Button c={c} main grow title={t.playing ? 'Pause' : t.sim.steps === 0 ? lesson.go || 'Train' : t.done ? 'Train more' : 'Go on'} onPress={() => t.setPlaying(!t.playing)} />}
+      <Button c={c} grow title="One step" disabled={!!t.sim.finished} onPress={t.step} />
+    </View>
+  );
+  const tabs = [
+    { key: 'ideas', label: 'Ideas', quiet: true, fill: true, render: () => (
+      <Concepts concepts={lesson.ideas} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(true); }} />
+    ) },
+    { key: 'watch', label: 'Watch', render: () => (
+      <View style={[styles.block, { paddingTop: 10 }]}>
+        <Text style={{ color: c.ink, fontSize: 15, lineHeight: 21 }}>{lesson.watch}</Text>
+        <View style={[styles.between, { marginTop: 12 }]}>
+          <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>Speed</Text>
+          <Text style={{ color: c.ink, fontSize: 16 }}>{SPEED_NAMES[t.speed]}</Text>
+        </View>
+        <Slider c={c} label="Speed" text={SPEED_NAMES[t.speed]} value={t.speed} count={SPEEDS.length} onChange={t.setSpeed} />
+        {Watch && <Watch {...shared} />}
+      </View>
+    ) },
+    { key: 'scores', label: 'Scores', render: () => <LessonScores lesson={lesson} t={t} c={c} width={width} /> },
+    ...(Test ? [{ key: 'test', label: 'Test', render: () => <Test key={t.runId} {...shared} /> }] : []),
+    { key: 'quiz', label: 'Quiz', quiet: true, fill: true, render: () => <Practice lesson={lesson.key} c={c} toIdeas={() => setTab('ideas')} /> },
+    { key: 'design', label: 'Design', render: () => (
+      <>
+        <Segments options={{ settings: 'Settings', why: 'Why this design' }} value={design} onChange={setDesign} c={c} />
+        <View style={{ display: design === 'settings' ? 'flex' : 'none' }}><LessonSettings lesson={lesson} t={t} c={c} onStart={begin} /></View>
+        <View style={{ display: design === 'why' ? 'flex' : 'none' }}>
+          <DesignNotes notes={lesson.notes} c={c} subject={`"${lesson.name}"`} onTry={(change) => { begin({ ...lesson.defaults, ...change }); t.setPlaying(true); }} />
+        </View>
+      </>
+    ) },
+  ];
+  return <LessonShell c={c} width={width} height={height} bottom={bottom} title={lesson.name} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
+}

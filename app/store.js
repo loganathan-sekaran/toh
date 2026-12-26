@@ -7,6 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 const PREFIX = 'ai-tutor:';
 const DEFAULTS = {
   settings: { theme: 'auto', voice: null, rate: 'normal', sound: true },
+  progress: {}, // the best quiz score of each lesson: { lesson: { right, of } }
 };
 const values = { ...DEFAULTS }, listeners = new Set();
 

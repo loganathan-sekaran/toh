@@ -1,10 +1,9 @@
 # AI Tutor (React Native app)
 
-A home screen lists the lessons: Tower of Hanoi and the farmer's river crossing
-(reinforcement learning), and handwritten digits (supervised learning). A lesson fills the
-screen. It opens on "Ideas", a narrated and animated introduction to the concepts it uses,
-and has tabs for watching it train, looking inside the model, testing it, the reasoning
-behind its design, and its settings. One codebase for Android, iOS and the web, built with Expo.
+The home screen is a path of levels, from "The basics" to more advanced lessons. A lesson
+fills the screen. It opens on "Ideas", a narrated and animated introduction to the concepts
+it uses, and has tabs for watching a small model train, its scores, a quiz, and the reasoning
+behind its design with its settings. One codebase for Android, iOS and the web, built with Expo.
 
 ## Run it
 
@@ -17,8 +16,7 @@ npm test              # checks the rules, the maths and that learning works
 npm run page          # builds a self-contained web page in dist/page/
 ```
 
-Only the web build has been run and tested so far. The Android bundle compiles
-(`npx expo export --platform android`), but the app has not been run on a device yet.
+Automated checks run on the web build. Android builds have been installed by hand.
 
 A run that has not finished after 300 attempts is stopped, and attempts older than the
 last 60 keep their moves but drop the practice and study details, to save memory.
@@ -33,7 +31,17 @@ last 60 keep their moves but drop the practice and study details, to save memory
 - `scripts/measure-hanoi.js`, `measure-river.js`, `measure-digits.js`: re-measure the
   numbers quoted in the reasoning.
 - `setting-values.js`: the values each slider offers.
-- `Shell.js`: the home screen and the full-screen frame with tabs that every lesson uses.
+- `path.js`, `Home.js`: the levels, which lesson is on which, and the home screen.
+- `Shell.js`: the full-screen frame with tabs that every lesson uses.
+- `lessons/`: one file per lesson with everything it says and every setting (ideas, quiz,
+  measures, design notes), and one `*-picture.js` with its picture. `TrainLesson.js` is the
+  screen they share and `useSim.js` runs their models. To add a lesson: a model in `core/`,
+  these two files, an entry in `lessons/index.js` and `lessons/pictures.js`, and a card
+  picture in `Home.js`. The tests then check it.
+- `core/line.js`, `core/boundary.js`, `core/flowers.js`, `core/clusters.js`: the models of
+  level 1. `core/nn.js` is the small dense network they share.
+- `scripts/measure-lessons.js`: re-measures the numbers in those lessons' design notes.
+- `Plot.js`: draws dots, lines and coloured regions.
 - `concepts.js`, `Concepts.js`: the ideas each lesson introduces, and the narrated walk
   through them (voice by `expo-speech`, with the same words as captions).
 - `practice.js`, `Practice.js`: the Quiz tab. Questions with an explanation for every

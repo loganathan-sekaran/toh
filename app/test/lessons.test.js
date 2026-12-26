@@ -1,0 +1,77 @@
+// Every lesson in lessons/: complete, consistent, and its model really learns.
+const test = require('node:test');
+const assert = require('node:assert');
+const { TRAINED } = require('../lessons');
+const { LEVELS, LESSONS, passed } = require('../path');
+const { Net, seededRandom } = require('../core/nn');
+const { Line } = require('../core/line');
+const { Boundary, PATTERNS } = require('../core/boundary');
+const { Flowers } = require('../core/flowers');
+const { Clusters } = require('../core/clusters');
+
+const run = (sim, steps) => { for (let i = 0; i < steps && !sim.finished; i++) sim.step(); return sim; };
+
+test('the path lists every lesson once, on a level that exists', () => {
+  assert.equal(new Set(LESSONS.map((l) => l.key)).size, LESSONS.length);
+  for (const l of LESSONS) assert.ok(LEVELS[l.level] && l.name && l.kind && l.about.length > 20, l.key);
+  assert.ok(passed({ right: 5, of: 6 }) && !passed({ right: 4, of: 6 }) && !passed(undefined));
+});
+
+test('every setting of every lesson can be used, and the words for it never break', () => {
+  for (const lesson of TRAINED) {
+    assert.equal(lesson.measures.filter((m) => m.main).length, 1, lesson.key);
+    const changes = [{}, ...lesson.settings.flatMap((s) => (s.values || Object.keys(s.options)).map((v) => ({ [s.key]: v })))];
+    for (const s of lesson.settings) assert.ok((s.values || Object.keys(s.options)).includes(lesson.defaults[s.key]), `${lesson.key}: default ${s.key} is on offer`);
+    for (const change of changes) {
+      const settings = { ...lesson.defaults, ...change }, sim = lesson.create(settings, 3), where = `${lesson.key} ${JSON.stringify(change)}`;
+      for (const steps of [0, 1, 2, 30]) {
+        run(sim, steps);
+        const scores = sim.scores();
+        for (const m of lesson.measures) {
+          const v = scores[m.key], share = m.share(v);
+          assert.ok(Number.isFinite(v) && share >= 0 && share <= 1, `${where}: ${m.key} = ${v}`);
+          assert.ok(!/NaN|undefined|Infinity/.test(m.format(v)), where);
+        }
+        const words = [lesson.status(sim, settings), lesson.diagnose(scores, settings, sim).name, lesson.diagnose(scores, settings, sim).text];
+        for (const text of words) assert.ok(text && !/NaN|undefined|null|Infinity/.test(text), `${where}: ${text}`);
+        assert.ok(words[0].length < 146, `${where}: the status fits its three lines: ${words[0].length}`);
+      }
+    }
+  }
+});
+
+test('the same seed gives the same run', () => {
+  for (const lesson of TRAINED) assert.deepEqual(run(lesson.create(lesson.defaults, 5), 12).scores(), run(lesson.create(lesson.defaults, 5), 12).scores(), lesson.key);
+});
+
+test('the dense network: every slope matches a numerical check', () => {
+  for (const output of ['number', 'yes', 'one of']) for (const hidden of ['tanh', 'relu']) {
+    const random = seededRandom(4), net = new Net([3, 5, 4, 3], { output, hidden }, random);
+    const batch = [0, 1, 2].map((k) => ({ x: [random() - 0.5, random(), random() - 0.3], y: [k === 0, k === 1, k === 2].map(Number) }));
+    const total = () => batch.reduce((s, e) => s + net.loss(net.forward(e.x), e.y), 0) / batch.length;
+    const g = net.slopes(batch);
+    net.layers.forEach((l, k) => { for (const part of ['w', 'b']) for (let i = 0; i < l[part].length; i++) {
+      const keep = l[part][i], h = 1e-5;
+      l[part][i] = keep + h; const up = total(); l[part][i] = keep - h; const down = total(); l[part][i] = keep;
+      assert.ok(Math.abs((up - down) / (2 * h) - g[k][part][i]) < 1e-6, `${output} ${hidden} layer ${k} ${part}${i}`);
+    } });
+  }
+});
+
+test('level 1: each model learns what its lesson says it learns', () => {
+  const line = run(new Line({ model: 'neuron', rate: 0.1, houses: 100, luck: 'none' }, 2), 600);
+  assert.ok(Math.abs(line.w - 1.2) < 0.01 && Math.abs(line.b - 0.8) < 0.02, 'finds the true rule when there is no luck');
+  assert.ok(run(new Line({ model: 'neuron', rate: 0.7, houses: 30, luck: 'some' }, 2), 100).scores().unseen > 100, 'blows up when the rate is too big');
+
+  const accuracy = (settings, steps = 600) => run(new Boundary({ rate: 0.03, layers: 1, ...settings }, 1), steps).scores().unseen;
+  assert.ok(accuracy({ pattern: 'sides', units: 0 }) > 0.97);
+  assert.ok(accuracy({ pattern: 'corners', units: 0 }) < 0.8 && accuracy({ pattern: 'corners', units: 8 }) > 0.95);
+  assert.equal(Object.keys(PATTERNS).length, 4);
+
+  const flowers = (settings) => run(new Flowers({ model: 'line', rate: 0.03, ...settings }, 1), 200).scores().unseen;
+  assert.ok(flowers({ inputs: 'petals' }) > 0.9 && flowers({ inputs: 'sepals' }) < 0.9);
+
+  let found = 0;
+  for (let seed = 1; seed <= 20; seed++) { const sim = run(new Clusters({ k: 4, groups: 4, start: 'spread', spread: 'tight' }, seed), 200); assert.ok(sim.finished); found += sim.matches(); }
+  assert.equal(found, 20);
+});

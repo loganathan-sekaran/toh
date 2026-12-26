@@ -1,7 +1,7 @@
 # Why each example is built the way it is
 
-Written from `app/design-notes.js` by `npm run notes`. Edit that file, not this one. The same text is shown in the app under "Why it is built this way".
-The numbers in the tables come from `app/scripts/measure-hanoi.js`, `measure-river.js` and `measure-digits.js`.
+Written from `app/design-notes.js` and `app/lessons/` by `npm run notes`. Edit those files, not this one. The same text is shown in the app under "Why it is built this way".
+The numbers in the tables come from `app/scripts/measure-hanoi.js`, `measure-river.js`, `measure-digits.js` and `measure-lessons.js`.
 
 ## Tower of Hanoi
 
@@ -241,3 +241,189 @@ The third model keeps every picture it is shown and answers with the label of th
 The price is size and speed. It keeps 76,800 numbers for the 1,200 pictures where the convolutional network keeps 610, and it has to compare against all of them for every answer. With moved copies it fills its limit of 2,000 pictures (128,000 numbers) and then learns nothing more.
 
 **Decision.** Memory is a fair choice here: the data is small and new pictures look like stored ones. A network earns its place when there is too much to store, or answers must be quick, or new cases differ from old ones.
+
+## One neuron: house prices
+
+### 1. What is the simplest model that could work?
+
+Always start with something that cannot be beaten for simplicity, so you know what a real model has to beat. Here that is saying the average price for every house.
+
+Then try the smallest thing that uses the input: one neuron, with two numbers. Then something that can remember every sale.
+
+The average miss on new houses, middle of 10 runs:
+
+| Setting | Result |
+| --- | --- |
+| Always the average | misses by 65 thousand |
+| **One neuron (chosen)** | misses by 19 thousand |
+| Nearest house | misses by 29 thousand, though it misses by nothing on its own houses |
+
+**Decision.** One neuron. It beats the average by a wide margin, and it beats a perfect memory because it ignores the luck.
+
+### 2. How big should each correction be?
+
+The only way to know is to try sizes three times apart and look. Miss on new houses after 100 corrections, middle of 10 runs:
+
+| Setting | Result |
+| --- | --- |
+| 0.003 | misses by 88 thousand: not there yet |
+| 0.01 | misses by 21 thousand |
+| 0.03 | misses by 19 thousand |
+| **0.1 (chosen)** | misses by 19 thousand |
+| 0.3 | misses by 19 thousand |
+| 0.7 | blows up in every run |
+
+**Decision.** 0.1. Anything from 0.03 to 0.3 ends in the same place, and 0.1 sits in the middle: quick, and well below the size where it blows up. The limit depends on the numbers going in, which is why inputs are kept near 1.
+
+### 3. How many examples are enough?
+
+A line has two numbers to find, so two houses are enough to draw one. But with few houses, their luck bends the line. Miss on new houses, middle of 10 runs:
+
+| Setting | Result |
+| --- | --- |
+| 3 houses | misses by 25 thousand (10 on its own) |
+| 10 houses | misses by 23 thousand (17 on its own) |
+| **30 houses (chosen)** | misses by 19 thousand (20 on its own) |
+| 100 houses | misses by 21 thousand (19 on its own) |
+
+**Decision.** 30 houses. The difference between 30 and 100 is only luck from run to run. A model this simple has little more to learn, and what remains is luck in the prices. Extra examples help most when the model has many numbers to find.
+
+## Decision boundaries
+
+### 1. Does it need hidden units at all?
+
+Try the simplest network first. If a straight line does the job, anything more is waste.
+
+On the two sides pattern, one neuron with no hidden units gets every new dot right. On the opposite corners pattern, the same neuron does no better than a coin toss, however long it trains. Accuracy on new dots, middle of 10 runs of 600 corrections, opposite corners:
+
+| Setting | Result |
+| --- | --- |
+| 0 units | 50%, a coin toss |
+| 2 units | 96%, but as low as 64% in one run |
+| 3 units | 98%, but as low as 72% in one run |
+| **4 units (chosen)** | 99%, never below 98% |
+| 8 units | 99%, never below 98% |
+
+**Decision.** 4 units. Two are enough on paper, because two lines can fence off the corners. But then every unit must land in the right place, and an unlucky start gets stuck. A little slack makes it reliable.
+
+### 2. Wider, or deeper?
+
+The two spirals need a much more winding border. You can add units to the one layer, or add a second layer. Accuracy on new dots, middle of 10 runs of 600 corrections:
+
+| Setting | Result |
+| --- | --- |
+| 4 units, 1 layer | 80% |
+| 8 units, 1 layer | 83% |
+| 16 units, 1 layer | 94% |
+| 8 units, 2 layers | 97%, but one run got stuck at 46% |
+| **16 units, 2 layers (chosen)** | 99%, never below 89% |
+
+**Decision.** For the spirals, 16 units in 2 layers. Depth helps more than width here, and width makes depth dependable.
+
+### 3. Which learning rate?
+
+Measured with 8 units on the opposite corners pattern, middle of 10 runs of 600 corrections. The accuracy is nearly the same from 0.003 up, so the error is the better guide:
+
+| Setting | Result |
+| --- | --- |
+| 0.001 | error 0.66, still nearly guessing |
+| 0.003 | error 0.23 |
+| 0.01 | error 0.03 |
+| **0.03 (chosen)** | error 0.02 |
+| 0.1 | error 0.02 |
+| 0.3 | error 0.02, but 0.12 in the worst run |
+
+**Decision.** 0.03. It is the smallest that reaches the lowest error in the time given.
+
+## Three kinds of flower
+
+### 1. Which measurements should it see?
+
+Look at the data before choosing a model. Plotted by petals, the three kinds stand nearly apart. Plotted by sepals, two of them overlap. Accuracy on new flowers with the simplest model, average of 20 different splits of the flowers:
+
+| Setting | Result |
+| --- | --- |
+| **Petals only (chosen)** | 96% |
+| Sepals only | 79% |
+| All four | 95% |
+
+**Decision.** The two petal measurements. Adding the sepals brings nothing for this model, and two numbers can be drawn, so you can see what it does.
+
+### 2. Does it need hidden units?
+
+If straight borders are enough, hidden units are waste. Accuracy on new flowers from the petals, average of 20 splits:
+
+| Setting | Result |
+| --- | --- |
+| **No hidden units (chosen)** | 96% |
+| 8 hidden units | 97% |
+| Nearest flower | 98% |
+
+**Decision.** No hidden units. The others look one or two points better, but that is less than one flower in 50. When two models score the same, take the simpler one.
+
+### 3. What does a memory do with bad measurements?
+
+With good measurements the nearest flower model is excellent. Give every model only the sepals, and it falls the furthest. Accuracy on new flowers, average of 20 splits:
+
+| Setting | Result |
+| --- | --- |
+| No hidden units, sepals | 79% on new, 79% on its own |
+| 8 hidden units, sepals | 79% on new, 81% on its own |
+| Nearest flower, sepals | 73% on new, 94% on its own |
+
+**Decision.** Where kinds overlap, copying the single closest flower copies its luck too. The gap between 94% and 73% is what overfitting looks like.
+
+### 4. Which learning rate?
+
+Accuracy on new flowers after 200 corrections, average of 20 splits:
+
+| Setting | Result |
+| --- | --- |
+| 0.001 | 42%, barely started |
+| 0.003 | 68% |
+| 0.01 | 90% |
+| **0.03 (chosen)** | 96% |
+| 0.1 | 97% |
+| 0.3 | 97% |
+
+**Decision.** 0.03. Larger rates get there sooner and end in the same place, but at 0.03 you can follow the borders as they move.
+
+## Finding groups
+
+### 1. How should the centres start?
+
+The plainest way is to start on random dots. Over 200 runs with four tight groups, that found the real groups only 58% of the time. Starting far apart found them every time.
+
+Share of 200 runs that found the real groups:
+
+| Setting | Result |
+| --- | --- |
+| Random, 3 groups | 84% |
+| Random, 4 groups | 58% |
+| Random, 5 groups | 39% |
+| Far apart, 4 groups | 100% |
+| Far apart, 5 groups | 100% |
+
+**Decision.** In real work, start far apart, or start many times and keep the best. This lesson starts at random on purpose, so that you see it get stuck.
+
+### 2. How do you choose the number of groups?
+
+The average distance always falls as centres are added, so the lowest distance is not the best answer. Look for where it stops falling fast. With four tight groups, middle of 10 runs:
+
+| Setting | Result |
+| --- | --- |
+| 2 centres | 0.55 |
+| 3 centres | 0.33 |
+| **4 centres (chosen)** | 0.12 |
+| 5 centres | 0.12 |
+| 6 centres | 0.11 |
+
+**Decision.** Four. Going from 3 to 4 cuts the distance to about a third. Going from 4 to 5 changes almost nothing. That bend is the elbow.
+
+### 3. Why not use a neural network?
+
+A network learns from right answers, and there are none here. K-means needs only distances, has no learning rate, settles in a handful of steps, and its result, a few centres, is easy to explain.
+
+Its weakness is that it only finds round groups of similar size.
+
+**Decision.** Use the simple method when it fits. Try it on data of your own before reaching for something bigger.

@@ -1,0 +1,68 @@
+const { Line, MODELS } = require('../core/line');
+const { between, q } = require('../quiz-tools');
+
+const money = (v) => (v > 1e4 ? 'enormous' : `${Math.round(v * 100)} thousand`);
+module.exports = {
+  key: 'line', name: 'One neuron: house prices', level: 1, kind: 'Predicting a number',
+  about: 'The smallest network there is. Watch a line find its place, one correction at a time.',
+  steps: 100, stepName: 'correction', speed: 1, freshData: true,
+  create: (settings, seed) => new Line(settings, seed),
+  defaults: { model: 'neuron', rate: 0.1, houses: 30, luck: 'some' },
+  settings: [
+    { key: 'model', name: 'Choose the model', short: 'Model', options: MODELS },
+    { key: 'rate', name: 'Learning rate', values: [0.003, 0.01, 0.03, 0.1, 0.3, 0.7], help: 'How far each correction moves the line. Try the largest to see it overshoot further every time.' },
+    { key: 'houses', name: 'Houses to learn from', short: 'Houses', values: [3, 10, 30, 100], help: 'With very few, the line follows their luck and not the rule.' },
+    { key: 'luck', name: 'Luck in the prices', short: 'Luck', values: ['none', 'some', 'lots'], help: 'Real prices depend on more than size. Everything the model is not told looks like luck to it.' },
+  ],
+  measures: [
+    { key: 'unseen', name: 'Average miss on new houses', main: true, better: 'low', format: money, share: (v) => Math.min(1, v / 2.5), about: 'How far off the price is, on average, for 60 houses it did not learn from. Lower is better. It never reaches zero while there is luck in the prices.' },
+    { key: 'training', name: 'Average miss on its own houses', better: 'low', format: money, share: (v) => Math.min(1, v / 2.5), about: 'The same, for the houses it learns from. If this is far lower than the one above, it has memorised them.' },
+  ],
+  status(sim, s) {
+    if (s.model === 'average') return sim.steps ? `It says ${money(sim.average)} for every house, big or small.` : 'Press Train. This model only works out the average price.';
+    if (s.model === 'nearest') return sim.steps ? 'It copies the price of the closest house it remembers, so its line jumps from one sale to the next.' : 'Press Train. This model only stores the sales.';
+    if (sim.broken) return 'The corrections overshot, each further than the last, and the numbers blew up. The learning rate is too big.';
+    if (!sim.steps) return 'Before training it says every house costs nothing. The red lines are its misses.';
+    const { slope } = sim.last;
+    if (Math.abs(slope.w) + Math.abs(slope.b) < 0.01) return `Price = ${sim.w.toFixed(2)} x size + ${sim.b.toFixed(2)}. The corrections are now tiny: it has settled.`;
+    return `Price = ${sim.w.toFixed(2)} x size + ${sim.b.toFixed(2)}. On average its last answers were too ${slope.b > 0 ? 'high' : 'low'}, so it moved the line ${slope.b > 0 ? 'down' : 'up'}.`;
+  },
+  watch: 'Each dot is a house that was sold: bigger ones to the right, dearer ones higher up. The line is what the neuron would charge. Each correction looks at all the misses and turns two numbers a little. The sales are made up, so we know the true rule: price = 1.2 x size + 0.8.',
+  diagnose(now, s, sim) {
+    if (sim.broken || now.unseen > 5) return { name: 'Blown up', good: false, text: 'Every correction overshot by more than the last. Choose a smaller learning rate in Design.' };
+    if (!sim.steps) return { name: 'Not trained yet', good: true, text: 'Press Train, then come back.' };
+    if (s.model === 'average') return { name: 'The score to beat', good: true, text: 'This model ignores the size. A model that does no better than this has learned nothing about size.' };
+    if (now.unseen - now.training > 0.12) return { name: 'Memorising', good: false, text: 'It does clearly better on its own houses than on new ones. It has learned their luck. Give it more houses, or a simpler model.' };
+    if (sim.last && Math.abs(sim.last.slope.w) + Math.abs(sim.last.slope.b) > 0.05) return { name: 'Still moving', good: true, text: 'The corrections are still large. Train for longer, or raise the learning rate a little.' };
+    return { name: 'Settled', good: true, text: s.luck === 'none' ? 'The line has found its place, and there is no luck to miss by.' : 'The line has found its place. The miss that is left is luck in the prices, which the size alone cannot explain.' };
+  },
+  ideas: [
+    { term: 'Predicting a number', say: 'Some questions have a number for an answer. What will this house cost? How hot will tomorrow be? Learning to answer with a number is called regression.', picture: { kind: 'flow', boxes: ['house size', 'model', 'price'], note: 'a number in, a number out' }, see: 'Watch: every dot is a house with its size and price.' },
+    { term: 'One neuron', say: 'A single neuron does very little. It multiplies its input by a weight and adds a base amount. For a house, that means a price for each square metre, plus a starting price.', picture: { kind: 'flow', boxes: ['size', 'times weight', 'plus base', 'price'], note: 'one weight, one base' }, see: 'Watch: the two numbers are written under the picture.' },
+    { term: 'A neuron draws a line', say: 'Because it only multiplies and adds, all its answers lie on one straight line. Learning means tilting and sliding that line until it passes close to the dots.', picture: { kind: 'dots', dots: [[-0.8, -0.6], [-0.5, -0.2], [-0.2, -0.25], [0.1, 0.1], [0.4, 0.2], [0.7, 0.65]], line: [[-0.3, -0.8], [0.8, 0.05]], note: 'the line finds its place' }, see: 'Watch: play it slowly and follow the line.' },
+    { term: 'The error', say: 'For each house, the miss is the gap between the line and the dot. Square the misses and average them, and you have one number that says how wrong the line is. Squaring makes big misses count most.', picture: { kind: 'bars', labels: ['before', 'after some corrections', 'at the end'], from: [0.95, 0.95, 0.95], to: [0.95, 0.4, 0.12], note: 'the error shrinks' }, see: 'Watch: the red lines are the misses.' },
+    { term: 'Walking downhill', say: 'Ask a simple question for each number. If I turn it up a little, does the error grow or shrink? Then turn it the way that shrinks the error. Do this again and again. It is called gradient descent.', picture: { kind: 'dots', dots: [[-0.9, 0.8], [-0.6, 0.2], [-0.3, -0.2], [0, -0.4], [0.3, -0.2], [0.6, 0.2], [0.9, 0.8]], movers: [[[-0.9, 0.8], [0, -0.4], 1]], note: 'always the way that goes down' }, see: 'Watch: One step makes exactly one such move.' },
+    { term: 'The learning rate', say: 'How far should each step go? Too small, and it takes ages. Too big, and it leaps over the lowest point and lands higher up than before, further each time, until the numbers explode.', picture: { kind: 'bars', labels: ['too small', 'about right', 'too big'], from: [0.9, 0.9, 0.5], to: [0.7, 0.08, 1], note: 'the error that is left' }, see: 'Design: set the learning rate to its largest value.' },
+    { term: 'Luck cannot be learned', say: 'Two houses of the same size can sell for different prices. The size alone cannot explain that, so even a perfect line will miss a little. A model that has no misses at all has probably memorised.', picture: { kind: 'dots', dots: [[-0.8, -0.2], [-0.5, -0.6], [-0.2, 0.2], [0.1, -0.3], [0.4, 0.5], [0.7, 0.1]], line: [[0.4, -0.05], [0.4, -0.05]], note: 'the best line still misses' }, see: 'Design: choose the nearest house, then compare the two scores.' },
+  ],
+  notes: [
+    { question: 'What is the simplest model that could work?', text: ['Always start with something that cannot be beaten for simplicity, so you know what a real model has to beat. Here that is saying the average price for every house.', 'Then try the smallest thing that uses the input: one neuron, with two numbers. Then something that can remember every sale.', 'The average miss on new houses, middle of 10 runs:'],
+      bar: 'miss on new houses, shorter is better', rows: [['Always the average', 'misses by 65 thousand', 0.65, false], ['One neuron', 'misses by 19 thousand', 0.19, true], ['Nearest house', 'misses by 29 thousand, though it misses by nothing on its own houses', 0.29, false]],
+      decision: 'One neuron. It beats the average by a wide margin, and it beats a perfect memory because it ignores the luck.', tryIt: [['Try the average', { model: 'average' }], ['Try the nearest house', { model: 'nearest' }]] },
+    { question: 'How big should each correction be?', text: ['The only way to know is to try sizes three times apart and look. Miss on new houses after 100 corrections, middle of 10 runs:'],
+      bar: 'miss on new houses, shorter is better', rows: [['0.003', 'misses by 88 thousand: not there yet', 0.88, false], ['0.01', 'misses by 21 thousand', 0.21, false], ['0.03', 'misses by 19 thousand', 0.19, false], ['0.1', 'misses by 19 thousand', 0.19, true], ['0.3', 'misses by 19 thousand', 0.19, false], ['0.7', 'blows up in every run', 'failed', false]], decision: '0.1. Anything from 0.03 to 0.3 ends in the same place, and 0.1 sits in the middle: quick, and well below the size where it blows up. The limit depends on the numbers going in, which is why inputs are kept near 1.', tryIt: [['Try 0.7', { rate: 0.7 }], ['Try 0.003', { rate: 0.003 }]] },
+    { question: 'How many examples are enough?', text: ['A line has two numbers to find, so two houses are enough to draw one. But with few houses, their luck bends the line. Miss on new houses, middle of 10 runs:'],
+      bar: 'miss on new houses, shorter is better', rows: [['3 houses', 'misses by 25 thousand (10 on its own)', 0.25, false], ['10 houses', 'misses by 23 thousand (17 on its own)', 0.23, false], ['30 houses', 'misses by 19 thousand (20 on its own)', 0.19, true], ['100 houses', 'misses by 21 thousand (19 on its own)', 0.21, false]], decision: '30 houses. The difference between 30 and 100 is only luck from run to run. A model this simple has little more to learn, and what remains is luck in the prices. Extra examples help most when the model has many numbers to find.', tryIt: [['Try 3 houses', { houses: 3 }]] },
+  ],
+  quiz: [
+    q('One neuron', 'What does a single neuron do with its input?', 'Multiplies it by a weight and adds a base amount', 'That is the whole of it. Big networks are many of these joined together.', ['Looks it up in a table', 'That is what a memory does. A neuron keeps no examples.'], ['Compares it with every example', 'That is the nearest example model. A neuron only has its weight and its base.']),
+    (r) => { const w = between(r, 2, 6), b = between(r, 1, 9), x = between(r, 3, 9), right = w * x + b; return q('One neuron', `A neuron has weight ${w} and base ${b}. The input is ${x}. What is its answer?`, String(right), `${w} times ${x} is ${w * x}, plus ${b} makes ${right}.`, [String(w * (x + b)), 'That adds the base before multiplying. Multiply first, then add the base.'], [String(w + x + b), 'That adds the weight. The weight multiplies the input.']); },
+    q('A neuron draws a line', 'Prices rise slowly for small houses and very steeply for big ones. How well can one neuron follow that?', 'Not well, because its answers always lie on a straight line', 'A curve needs more than one neuron, with a bend between them. The next lesson shows that.', ['Perfectly, after enough training', 'Training only tilts and slides the line. It cannot bend it.'], ['Perfectly, with a larger learning rate', 'The learning rate changes how fast it learns, not what it can draw.']),
+    q('The error', 'Why are the misses squared before they are averaged?', 'So that big misses count much more than small ones', 'A miss twice as large counts four times as much. It also stops misses above and below from cancelling out.', ['To make the numbers smaller', 'Squaring makes any miss above 1 larger, not smaller.'], ['Because prices are measured in square metres', 'The size is. The squaring has nothing to do with that.']),
+    q('Walking downhill', 'Turning a weight up a little makes the error grow. What does gradient descent do?', 'It turns that weight down a little', 'It always moves each number the way that makes the error shrink.', ['It turns that weight up a lot', 'That would make the error grow faster.'], ['It leaves that weight alone', 'The slope tells it that there is something to gain by moving the other way.']),
+    q('The learning rate', 'The error gets larger with every correction. What is the likely cause?', 'The learning rate is too big', 'Each step leaps over the lowest point and lands higher up on the other side.', ['The learning rate is too small', 'Then the error would fall, only slowly.'], ['There are too many examples', 'More examples make the slope more reliable. They do not make it overshoot.']),
+    q('Luck cannot be learned', 'A model misses by nothing on its own houses, and by a lot on new ones. What happened?', 'It memorised its houses, luck included', 'The luck in one sale says nothing about the next one.', ['It found the perfect rule', 'A perfect rule would do equally well on new houses.'], ['It has not been trained enough', 'It cannot do better on its own houses. More training would not help.']),
+    (r) => { const avg = between(r, 60, 70), mine = avg + between(r, -1, 2); return q('Predicting a number', `Always guessing the average misses by ${avg} thousand. Your model misses by ${mine} thousand. What have you got?`, 'A model that has learned next to nothing', 'It does about as well as ignoring the input. Compare with a simple guess before you celebrate.', ['A good model', `Missing by ${mine} thousand means little until you compare it with the simplest guess.`], ['A model that memorised', 'Memorising shows as a gap between its own houses and new ones. This is a different problem.']); },
+  ],
+};
+
