@@ -32,6 +32,7 @@ import { EasyStatus, EasyWatch } from './EasyWatch';
 import { Themes } from './Themes';
 import { Welcome } from './Welcome';
 import { Certificate } from './Certificate';
+import { canSpeak } from './narrator';
 import { useWay } from './useWay';
 import { baseOf, gradeOf } from './classes';
 import VALUES from './setting-values';
@@ -633,7 +634,7 @@ function Lessons() {
   const [jump, setJump] = useState(null); // an idea to go to: { lesson, idea }
   // Lessons are kept by class, as `maze@7`, because another class has other words.
   const way = useWay();
-  const asking = screen === 'welcome' || screen === 'name', known = useRef(learner.level !== null && learner.asked);
+  const asking = screen === 'welcome' || screen === 'name', known = useRef(learner.level !== null && learner.asked && (learner.voiced || !canSpeak));
   const [certificate, setCertificate] = useState(null);
   useEffect(() => { if (!known.current) setScreen('welcome'); }, []); // the first start
   const open = (key, idea) => { setStarted((list) => (list.includes(way.key(key)) ? list : [...list, way.key(key)])); setJump(idea === undefined ? null : { lesson: way.key(key), idea }); setScreen(null); setLesson(key); };
