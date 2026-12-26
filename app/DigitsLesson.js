@@ -9,6 +9,7 @@ import { DesignNotes } from './DesignNotes';
 import { LessonShell } from './Shell';
 import { Mascot } from './Mascot';
 import { useJourney } from './useJourney';
+import { useTrainingSounds } from './useTrainingSounds';
 import { useWay } from './useWay';
 import { EasyStatus, EasyWatch } from './EasyWatch';
 import { POINTS } from './core/journey';
@@ -253,6 +254,7 @@ export function DigitsLesson({ c, width, height, bottom, active, onBack, jump })
   const [tab, setTab] = useState('ideas');
   useEffect(() => { if (jump) setTab('ideas'); }, [jump]);
   useEffect(() => { if (finished) learned(POINTS.training, 'digits'); }, [finished]);
+  useTrainingSounds(t.playing, finished);
   const [design, setDesign] = useState('settings');
   useEffect(() => { if (tab === 'quiz') t.setPlaying(false); }, [tab]); // no training behind the quiz
   if (!view) return <View style={{ flex: 1 }} />;

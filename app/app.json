@@ -2,7 +2,7 @@
   "expo": {
     "name": "AI Tutor",
     "slug": "ai-tutor",
-    "version": "1.11.0",
+    "version": "1.12.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -18,7 +18,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "package": "io.github.loganathansekaran.aitutor",
-      "versionCode": 17,
+      "versionCode": 18,
       "permissions": [],
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
@@ -41,7 +41,8 @@
         "com.oppo.launcher.permission.WRITE_SETTINGS",
         "me.everything.badger.permission.BADGE_COUNT_READ",
         "me.everything.badger.permission.BADGE_COUNT_WRITE",
-        "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE"
+        "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
+        "android.permission.RECORD_AUDIO"
       ]
     },
     "plugins": [
@@ -57,6 +58,14 @@
           "backgroundColor": "#3a2596",
           "image": "./assets/splash-icon.png",
           "imageWidth": 200
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
         }
       ]
     ],

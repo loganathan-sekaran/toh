@@ -12,6 +12,7 @@ import { GROUPS, Pixels } from './Plot';
 import { Measure, Trend, Verdict } from './Scores';
 import { Mascot } from './Mascot';
 import { Prop } from './Prop';
+import { sound } from './sounds';
 import { useStored } from './store';
 import { useJourney } from './useJourney';
 import { useName } from './useName';
@@ -277,7 +278,7 @@ function Project({ p, set, close, remove, c, width, bottom, active }) {
     const timer = setInterval(() => {
       for (let i = 0; i < each && run.steps < until; i++) run.step();
       box.marks.push(run.scores()); if (box.marks.length > 120) box.marks = box.marks.filter((_, i) => i % 2 === 0);
-      if (run.steps >= until) { setPlaying(false); const works = diagnose(p, run).good; trip.learned(works ? POINTS.made : POINTS.training, `lab-${p.id}`); if (works) trip.made(); }
+      if (run.steps >= until) { setPlaying(false); const works = diagnose(p, run).good; sound(works ? 'pass' : 'again'); trip.learned(works ? POINTS.made : POINTS.training, `lab-${p.id}`); if (works) trip.made(); }
       redraw((n) => n + 1);
     }, 110);
     return () => clearInterval(timer);

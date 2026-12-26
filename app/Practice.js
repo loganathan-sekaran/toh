@@ -12,6 +12,7 @@ import { useName } from './useName';
 import { useWay } from './useWay';
 import { Prop } from './Prop';
 import { passed } from './path';
+import { sound, soundsOn } from './sounds';
 import { useStored } from './store';
 import { useJourney } from './useJourney';
 
@@ -26,9 +27,11 @@ export function Question({ question, picked, choose, c, grade }) {
   };
   useEffect(() => {
     if (!aloud || !settings.sound || !here) return undefined;
-    read();
-    return hush;
+    // the sound for the answer first, then his words
+    const timer = setTimeout(read, answered && soundsOn() ? 650 : 0);
+    return () => { clearTimeout(timer); hush(); };
   }, [question, answered, here, settings.sound]);
+  useEffect(() => { if (answered) sound(question.options[picked].right ? 'right' : 'wrong'); }, [answered]);
   const big = isSmall(grade);
   return (
     <>
@@ -80,6 +83,7 @@ export function Practice({ lesson: name, c, toIdeas }) {
   useEffect(() => {
     if (at < round.length) return;
     const right = round.filter((question, i) => question.options[answers[i]].right).length, best = progress[lesson];
+    sound(right === round.length ? 'perfect' : passed({ right, of: round.length }) ? 'pass' : 'again');
     perfectPaid.current = right === round.length && !isPaid(journey, `perfect-${lesson}`, dayName(new Date()));
     learned(right === round.length ? POINTS.perfect : 0, `perfect-${lesson}`);
     if (mix) return;

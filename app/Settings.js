@@ -7,6 +7,7 @@ import { Mascot } from './Mascot';
 import { Prop } from './Prop';
 import { clock } from './core/journey';
 import { allowReminders, canRemind } from './reminders';
+import { sound } from './sounds';
 import { useStored } from './store';
 import { useName } from './useName';
 import { find } from './core/themes';
@@ -86,6 +87,12 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
             </View>
           </>
         )}
+
+        <View style={[styles.block, { marginTop: 10 }]}>
+          <Heading c={c}>Music and sounds</Heading>
+          <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>For screens, answers and rewards. They are softer while Pico speaks. His voice has a setting of its own below.</Text>
+        </View>
+        <Segments options={{ off: 'Off', soft: 'Soft', full: 'Louder' }} value={settings.effects} onChange={(effects) => { change({ effects }); setTimeout(() => sound('right'), 150); }} c={c} />
 
         <View style={[styles.block, { marginTop: 10 }]}>
           <Heading c={c}>Movement</Heading>

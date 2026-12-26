@@ -11,6 +11,7 @@ import { standing } from './core/certificates';
 import { certifiable } from './path';
 import { useWay } from './useWay';
 import { planReminders } from './reminders';
+import { sound } from './sounds';
 import { useStored } from './store';
 import { useJourney } from './useJourney';
 
@@ -32,7 +33,7 @@ export function Celebrate({ c, top, width, onPress }) {
     if (got.length === 0) return;
     change((j) => ({ ...j, certified: { ...j.certified, ...Object.fromEntries(got.map((x) => [certificateKey(x.id, way), today])) } }));
     const best = got[got.length - 1];
-    say({ medal: best.medal, title: `${best.name} certificate`, text: 'Tap to see it under your progress.' });
+    say({ tune: 'perfect', medal: best.medal, title: `${best.name} certificate`, text: 'Tap to see it under your progress.' });
   }, [journey, progress, way]);
   // The goal for today, and a new rank.
   const reached = points > 0 && today_ >= settings.goal;
@@ -64,6 +65,7 @@ export function Celebrate({ c, top, width, onPress }) {
   const now = queue[0];
   useEffect(() => {
     if (!now) return undefined;
+    sound(now.tune || 'reward');
     AccessibilityInfo.announceForAccessibility(`${now.title}. ${now.text}`);
     const timer = setTimeout(() => setQueue((q) => q.slice(1)), 5000);
     return () => clearTimeout(timer);

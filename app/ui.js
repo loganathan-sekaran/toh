@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, Platform, Pressable, StyleSheet, Text, TextInput, View, useColorScheme } from 'react-native';
 import { find, sides } from './core/themes';
+import { sound } from './sounds';
 import { useStored } from './store';
 
 // The colours in use, from core/themes.js. `light` is the light side of the theme, whatever is on.
@@ -70,7 +71,7 @@ export function Segments({ options, value, onChange, c }) {
   return (
     <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 6, marginHorizontal: 16, marginTop: 12 }}>
       {Object.entries(options).map(([key, label]) => (
-        <Pressable key={key} onPress={() => onChange(key)} role="tab" aria-selected={value === key}
+        <Pressable key={key} onPress={() => { sound('pick'); onChange(key); }} role="tab" aria-selected={value === key}
           style={{ flex: 1, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: value === key ? c.accent : c.panel }}>
           <Text style={{ color: value === key ? c.onAccent : c.ink, fontSize: 15, fontWeight: '700' }}>{label}</Text>
         </Pressable>

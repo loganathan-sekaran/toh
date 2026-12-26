@@ -18,6 +18,8 @@ import { BY_KEY } from './lessons';
 import { Settings as AppSettings } from './Settings';
 import { loadStore, useStored } from './store';
 import { useJourney } from './useJourney';
+import { useTrainingSounds } from './useTrainingSounds';
+import { sound } from './sounds';
 import { POINTS } from './core/journey';
 import { Progress } from './Progress';
 import { Celebrate } from './Celebrate';
@@ -464,6 +466,7 @@ function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack, jump }
   const [tab, setTab] = useState('ideas');
   useEffect(() => { if (jump) setTab('ideas'); }, [jump]);
   useEffect(() => { if (finished) learned(POINTS.training, lesson); }, [finished]);
+  useTrainingSounds(t.playing, finished);
   const [design, setDesign] = useState('settings');
   // Nothing runs while it cannot be seen: on another lesson, or behind the quiz.
   useEffect(() => { if (!active || tab === 'quiz') t.setPlaying(false); }, [active, tab]);
@@ -644,6 +647,12 @@ function Lessons() {
     const press = BackHandler.addEventListener('hardwareBackPress', () => { if (!lesson && !screen) return false; setLesson(null); setScreen(null); return true; });
     return () => press.remove();
   }, [lesson, screen]);
+  // A screen opens or closes. How deep each one lies tells which.
+  const depth = lesson || ['settings', 'progress', 'mix'].includes(screen) ? 1 : screen ? 2 : 0, was = useRef({ depth, place: null }), at = `${lesson}-${screen}`;
+  useEffect(() => {
+    if (entered && was.current.place !== null && was.current.place !== at) sound(depth < was.current.depth ? 'back' : 'open');
+    was.current = { depth, place: at };
+  }, [at, entered]);
   const shared = { c, width, height, bottom: insets.bottom, onBack: () => setLesson(null) };
   return (
     <View style={{ flex: 1, backgroundColor: c.page, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }}>

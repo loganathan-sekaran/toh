@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Easing, Pressable, ScrollView, Text, View } from 'react-native';
 import { canSpeak, hush, say } from './narrator';
 import { RATES, spotAt, wordAt } from './core/voices';
+import { sound as playSound } from './sounds';
 import { useStored } from './store';
 import { useJourney } from './useJourney';
 import { Button } from './ui';
@@ -247,6 +248,10 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
       over = true; clearTimeout(timer); clearInterval(ticker); hush();
     };
   }, [at, running, sound, mode, voice, rate]);
+
+  // a page turns, except for the first idea on opening the lesson
+  const turned = useRef(at);
+  useEffect(() => { if (turned.current !== at) { turned.current = at; if (running) playSound('next'); } }, [at]);
 
   const go = (step) => { setMode('step'); setAt((i) => Math.max(0, Math.min(concepts.length - 1, i + step))); };
   return (

@@ -47,3 +47,20 @@ test('the word and the sentence being read are found', () => {
     assert.ok(sentence && sentence[0] <= word[0] && sentence[1] >= word[1], say);
   }
 });
+
+test('sounds: off is off, small ones stay small, and his voice comes first', () => {
+  const { loudness, SMALL } = require('../core/loudness');
+  const fs = require('fs'), path = require('path');
+  const files = fs.readdirSync(path.join(__dirname, '../assets/sounds')).map((f) => f.replace('.mp3', ''));
+  for (const name of files) {
+    assert.equal(loudness('off', name, false), 0);
+    assert.ok(loudness('soft', name, false) < loudness('full', name, false) && loudness('full', name, false) <= 1);
+    assert.ok(loudness('soft', name, true) < loudness('soft', name, false) / 2);
+  }
+  assert.ok(SMALL.every((n) => files.includes(n)) && loudness('soft', 'tab', false) < loudness('soft', 'pass', false));
+  assert.equal(loudness(undefined, 'right', false), loudness('soft', 'right', false), 'settings from before there were sounds');
+  // every sound that is asked for exists, and every file is used
+  const root = path.join(__dirname, '..'), code = [...fs.readdirSync(root), ...fs.readdirSync(path.join(root, 'lessons')).map((f) => `lessons/${f}`)].filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
+  const asked = new Set([...code.matchAll(/[sS]ound\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g)].flatMap((m) => [...m[1].matchAll(/'([a-z]+)'/g)].map((x) => x[1])));
+  for (const name of files) assert.ok(asked.has(name), `${name} is never played`);
+});

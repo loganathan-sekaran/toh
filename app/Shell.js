@@ -7,6 +7,7 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Icon, OnScreen } from './Mascot';
 import { Rise } from './Motion';
+import { sound } from './sounds';
 import { useWay } from './useWay';
 
 // The younger classes get three tabs.
@@ -45,7 +46,7 @@ export function LessonShell({ c, width, height, bottom, title, onBack, stage, st
       {tabs.map((t) => {
         const on = t.key === current.key;
         return (
-          <Pressable key={t.key} onPress={() => setTab(t.key)} role="tab" aria-selected={on}
+          <Pressable key={t.key} onPress={() => { if (!on) sound('tab'); setTab(t.key); }} role="tab" aria-selected={on}
             style={{ flex: 1, height: 58, alignItems: 'center', justifyContent: 'center', gap: 2, borderTopWidth: 3, borderColor: on ? c.accent : 'transparent' }}>
             <Icon name={t.key} size={24} style={{ opacity: on ? 1 : 0.6 }} />
             <Text numberOfLines={1} style={{ color: on ? c.accent : c.soft, fontSize: tabs.length > 5 ? 13 : 14, fontWeight: on ? '800' : '600' }}>{t.label}</Text>
