@@ -118,28 +118,38 @@ function Lights({ step, idea, unit, still }) {
 // `words` is the text of the idea, `scenes` the scene of each of its sentences. `listen` is given a
 // function that takes how far the reading is, as a place in `words`: below 0 while the title is read.
 // It fills the room it is given, to the edges. The scene itself keeps its shape and is as large as
-// fits, leaving `top` and `foot` free for what lies over it.
-export function Stage({ words, scenes, c, listen, label, idea = 0, top = 0, foot = 0 }) {
+// fits into `free`, the room without what is taken at each side: { left, right, top, foot }. While
+// something lies over it, `now` is what is left, and the scene moves and shrinks into that.
+export function Stage({ words, scenes, c, listen, label, idea = 0, free, now: left = free }) {
   const cuts = useMemo(() => sentencesOf(words), [words]), may = useMayMove();
   const [place, setPlace] = useState({ words, at: -1 }), [room, setRoom] = useState({ width: 0, height: 0 });
   useEffect(() => { listen.current = (at) => setPlace({ words, at }); return () => { listen.current = null; }; }, [words]);
   const at = place.words === words ? place.at : -1;
   let n = 0;
   while (n < cuts.length - 1 && at >= cuts[n + 1][0]) n++;
-  const sentence = words.slice(...cuts[n]), unit = Math.max(0, Math.min(room.width / 100, (room.height - top - foot) / 60, 12)), back = Math.max(room.width / 100, room.height / 60);
+  const sentence = words.slice(...cuts[n]), fit = (r) => { const w = room.width - r.left - r.right, h = room.height - r.top - r.foot; return { unit: Math.max(0, Math.min(w / 100, h / 60, 12)), x: r.left + w / 2, y: r.top + h / 2 }; };
+  const whole = fit(free), goal = fit(left), unit = whole.unit, back = Math.max(room.width / 100, room.height / 60);
   // without movement, the finished picture of the sentence
-  const now = actorsAt(scenes[n], sentence, may ? at - cuts[n][0] : sentence.length);
+  const scene = actorsAt(scenes[n], sentence, may ? at - cuts[n][0] : sentence.length);
+  const move = useRef({ x: new Animated.Value(0), y: new Animated.Value(0), s: new Animated.Value(1) }).current;
+  const to = unit > 0 ? { x: goal.x - whole.x, y: goal.y - whole.y, s: Math.max(0.2, goal.unit / unit) } : { x: 0, y: 0, s: 1 };
+  useEffect(() => {
+    if (!may) { for (const k of Object.keys(to)) move[k].setValue(to[k]); return undefined; }
+    const run = Animated.parallel(Object.keys(to).map((k) => Animated.timing(move[k], { toValue: to[k], duration: 260, easing: PLAIN, useNativeDriver: NATIVE })));
+    run.start();
+    return () => run.stop();
+  }, [to.x, to.y, to.s, may]);
   // the scene before this one, as it was when it ended
   const last = useRef({ id: null, before: [], seen: null }), id = `${words}-${n}`;
   if (last.current.id !== id) last.current = { id, before: last.current.seen ? last.current.seen.filter((a) => a.here) : [] };
-  const seen = between(last.current.before, now);
+  const seen = between(last.current.before, scene);
   last.current.seen = seen;
   return (
     <View onLayout={(e) => { const { width, height } = e.nativeEvent.layout; setRoom((r) => (r.width === width && r.height === height ? r : { width, height })); }} accessible accessibilityRole="image" accessibilityLabel={label} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: c.panel, overflow: 'hidden' }}>
       {unit > 0 && <Lights step={n} idea={idea} unit={back} still={!may} />}
-      <View style={{ position: 'absolute', left: (room.width - 100 * unit) / 2, top: top + (room.height - top - foot - 60 * unit) / 2, width: 100 * unit, height: 60 * unit }}>
+      <Animated.View style={{ position: 'absolute', left: whole.x - 50 * unit, top: whole.y - 30 * unit, width: 100 * unit, height: 60 * unit, transform: [{ translateX: move.x }, { translateY: move.y }, { scale: move.s }] }}>
         {unit > 0 && seen.map(({ key, ...rest }) => <Actor key={key} {...rest} unit={unit} c={c} still={!may} moving={may} />)}
-      </View>
+      </Animated.View>
     </View>
   );
 }

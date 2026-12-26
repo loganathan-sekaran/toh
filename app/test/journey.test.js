@@ -90,7 +90,7 @@ test('points add up by day, and what pays once a day pays once a day', () => {
   j = award(j, POINTS.right, '2026-12-25', 'maze-3');
   assert.deepEqual(j.points, { '2026-12-25': 10 });
   j = award(award(j, POINTS.right, '2026-12-26', 'maze-3'), POINTS.idea, '2026-12-26');
-  assert.ok(isPaid(j, 'maze-3', '2026-12-26') && total(j.points) === 25 && bestDay(j.points) === 15);
+  assert.ok(isPaid(j, 'maze-3', '2026-12-26') && total(j.points) === 20 && bestDay(j.points) === 10);
   assert.equal(award(j, 0, '2026-12-26'), j);
   assert.deepEqual(EMPTY.points, {}, 'the empty journey is never changed');
   assert.equal(bestDay({}), 0);
@@ -135,4 +135,26 @@ test('the name goes where someone is spoken to, and nothing breaks without one',
   const plan = reminders({}, NOW, 18 * 60, 'Asha');
   assert.ok(plan.length > 0 && plan.every((r) => r.title.startsWith('Asha: ') && r.body));
   assert.ok(reminders({}, NOW, 18 * 60).every((r) => !r.title.includes(': ')));
+});
+
+test('going over something again pays half, once a day', () => {
+  const { award, half, total, worth, EMPTY: none, POINTS: P } = require('../core/journey');
+  let j = award(none, P.right, '2026-01-01', 'maze-1');
+  assert.equal(total(j.points), P.right);
+  assert.equal(award(j, P.right, '2026-01-01', 'maze-1'), j, 'not twice on one day');
+  assert.equal(worth(j, P.right, '2026-01-02', 'maze-1'), half(P.right));
+  j = award(j, P.right, '2026-01-02', 'maze-1');
+  assert.equal(total(j.points), P.right + half(P.right));
+  assert.equal(worth(j, P.right, '2026-01-02', 'maze-2'), P.right, 'something new pays in full');
+  const { ever, ...old } = none; // saved before this was counted
+  assert.equal(total(award(old, 10, '2026-01-01', 'x').points), 10);
+});
+
+test('after a quiz the way goes on with the next lesson that is not passed', () => {
+  const { nextAfter, wayFor } = require('../path');
+  const way = wayFor({ grade: 'none', part: 0 }), keys = way.lessons.map((l) => l.key), full = { right: 6, of: 6 };
+  assert.equal(nextAfter(way, keys[0], {}).key, keys[1]);
+  assert.equal(nextAfter(way, keys[0], { [way.key(keys[1])]: full }).key, keys[2], 'a passed one is left out');
+  assert.equal(nextAfter(way, keys[keys.length - 1], { [way.key(keys[0])]: full }).key, keys[1], 'after the last, one that was left out');
+  assert.equal(nextAfter(way, keys[0], Object.fromEntries(keys.map((k) => [way.key(k), full]))), null);
 });

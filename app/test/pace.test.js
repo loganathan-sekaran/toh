@@ -80,3 +80,36 @@ test('said sentence by sentence, the place never leaves the sentence being said'
     });
   }
 });
+
+test('without usable calls, the marked word stays within a word or two of the voice', () => {
+  for (const kind of ['none', 'rush']) {
+    forget();
+    const idea = CONCEPTS.basics[0], stops = stopsOf(text, idea.say);
+    let looked = 0, near = 0;
+    for (let round = 0; round < 2; round++) {
+      const f = followAll({ text, from: 0, stops, letter: LETTER, voice: 'v' });
+      let now = 0;
+      f.says.forEach((piece, k) => {
+        const words = [...piece.matchAll(/\S+/g)], ms = LETTER * 1.3;
+        f.start(k, now);
+        if (kind === 'rush') words.forEach((w, i) => f.call(k, w.index, now + 10 * i));
+        const begun = now;
+        for (; now < begun + piece.length * ms; now += 50) {
+          const said = words.filter((w) => w.index * ms <= now - begun).length, start = text.indexOf(piece), shown = words.filter((w) => start + w.index <= f.at(now).index).length;
+          if (round) { looked++; if (Math.abs(said - shown) <= 1) near++; }
+        }
+        now += 200; f.done(k, now);
+      });
+    }
+    assert.ok(near / looked > 0.9, `${kind}: ${near / looked}`);
+  }
+});
+
+test('a call that points at a space or into a word marks a whole word', () => {
+  forget();
+  const f = follow({ text: 'One two three', from: 0, letter: LETTER, voice: 'v' });
+  f.start(0); f.call(0, 0);
+  f.call(3, 400); assert.equal(f.at(400).index, 4);
+  f.call(5, 450); assert.equal(f.at(450).index, 4);
+  f.call(8, 900); assert.equal(f.at(900).index, 8);
+});

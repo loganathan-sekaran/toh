@@ -33,7 +33,14 @@ function wayFor({ grade, part }) {
   return { grade: grade || NONE, lessons, later: all.filter((l) => !onPath(l.key, grade)), start, easy, levels: easy ? EASY_LEVELS.map((name) => ({ name, about: null })) : LEVELS, key: (lesson) => keyFor(lesson, grade), title: (lesson, usual) => titleFor(lesson, grade, usual) };
 }
 
+// The lesson to go on with after `key`: the next one on the way that is not passed yet, or else one
+// that was left out before. Null when all of them are passed.
+function nextAfter(way, key, progress) {
+  const at = way.lessons.findIndex((l) => l.key === key), open = (l) => l.key !== key && !passed(progress[way.key(l.key)]);
+  return way.lessons.slice(at + 1).find(open) || way.lessons.slice(way.start).find(open) || way.lessons.find(open) || null;
+}
+
 // What core/certificates.js needs to know of a way.
 const certifiable = (way) => [way.lessons.map((l) => ({ key: way.key(l.key), level: l.level })), way.grade !== NONE];
 
-module.exports = { LEVELS, LESSONS, certifiable, passed, wayFor };
+module.exports = { LEVELS, LESSONS, certifiable, nextAfter, passed, wayFor };
