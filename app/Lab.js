@@ -15,6 +15,9 @@ import { Prop } from './Prop';
 import { useStored } from './store';
 import { useJourney } from './useJourney';
 import { useName } from './useName';
+import { TURNS } from './core/turns';
+import { useTurns } from './useTurns';
+import { useWay } from './useWay';
 import { POINTS } from './core/journey';
 import { Button, Chances, Choices, Field, Heading, Slider, percent, styles } from './ui';
 
@@ -323,7 +326,8 @@ function Project({ p, set, close, remove, c, width, bottom, active }) {
 }
 
 export function Lab({ c, width, bottom, active, onBack }) {
-  const [lab, change] = useStored('lab'), [open, setOpen] = useState(null);
+  const [lab, change] = useStored('lab'), [open, setOpen] = useState(null), turns = useTurns(), way = useWay();
+  const later = TURNS.filter((t) => !turns.includes(t) && way.lessons.some((l) => l.level === t.level));
   const p = lab.projects.find((x) => x.id === open);
   const set = (fields) => change((old) => ({ ...old, projects: old.projects.map((x) => (x.id === open ? { ...x, ...fields } : x)) }));
   const start = (kind) => { const id = Date.now(); change((old) => ({ ...old, projects: [...old.projects, create(kind, id)] })); setOpen(id); };
@@ -347,7 +351,7 @@ export function Lab({ c, width, bottom, active, onBack }) {
           </Pressable>
         ))}
         <View style={{ marginTop: 22 }}><Heading c={c}>Start a new one</Heading></View>
-        {Object.entries(KINDS).map(([kind, k]) => (
+        {turns.map((t) => [t.kind, KINDS[t.kind]]).map(([kind, k]) => (
           <Pressable key={kind} onPress={() => start(kind)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 14, borderWidth: 2, borderColor: c.accent, padding: 12, marginTop: 10 }}>
             <Prop name={{ pictures: 'digits', sentences: 'mood', maze: 'maze' }[kind]} size={76} />
             <View style={{ flex: 1 }}>
@@ -356,6 +360,7 @@ export function Lab({ c, width, bottom, active, onBack }) {
             </View>
           </Pressable>
         ))}
+        {later.map((t) => <Text key={t.kind} style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 10 }}>{KINDS[t.kind].name}: opens when you finish {way.levels[t.level].name}.</Text>)}
         <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 16 }}>What you make stays on this device.</Text>
       </ScrollView>
     </View>

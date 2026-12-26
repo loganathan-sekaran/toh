@@ -4,8 +4,9 @@ import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-na
 import { Icon, Mascot, OnScreen } from './Mascot';
 import { Prop, hasProp } from './Prop';
 import { passed } from './path';
-import { baseOf, gradeOf, choiceName, number } from './classes';
+import { baseOf, gradeOf, choiceName } from './classes';
 import { useName } from './useName';
+import { useTurns } from './useTurns';
 import { useWay } from './useWay';
 import { useStored } from './store';
 import { CONCEPTS } from './concepts';
@@ -25,8 +26,6 @@ function useInView() {
   }, [height, here]);
   return [ref, seen];
 }
-
-const LAB = { key: 'lab', name: 'The Lab: make your own', kind: 'Your turn', about: 'Draw, type or build your own examples, and be led to a working model in seven steps.' };
 
 function Card({ lesson, best, going, far = 0, next, skipped, open, c }) {
   const done = passed(best), [ref, seen] = useInView();
@@ -57,6 +56,7 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
   const order = way.lessons, open_ = (l) => !passed(progress[way.key(l.key)]), next = order.slice(way.start).find(open_) || order.find(open_);
   const missed = journey.missed.filter((m) => gradeOf(m.lesson) === way.grade).length;
   const card = (lesson) => <Card key={lesson.key} lesson={lesson} best={progress[way.key(lesson.key)]} going={started.includes(way.key(lesson.key))} far={lessonShare(way.key(lesson.key), journey, progress)} next={lesson === next} skipped={order.indexOf(lesson) >= 0 && order.indexOf(lesson) < way.start} open={open} c={c} />;
+  const turns = useTurns();
   const done = order.filter((l) => passed(progress[way.key(l.key)])).length;
   return (
     <Scrolled.Provider value={watchers}>
@@ -124,7 +124,6 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
           {journey.marks.length > 3 && <Pressable onPress={openProgress} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: c.accent, fontSize: 15, fontWeight: '700' }}>All {journey.marks.length} bookmarks ›</Text></Pressable>}
         </View>
       )}
-      {(number(way.grade) < 0 || number(way.grade) >= 5) && <Rise when={entered} delay={140}><Card lesson={LAB} open={open} c={c} /></Rise>}
       {way.levels.map((level, i) => {
         const lessons = order.filter((l) => l.level === i);
         if (lessons.length === 0) return null;
@@ -133,6 +132,7 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
             <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 21, lineHeight: 26, fontWeight: '800' }}>{level.name}</Text>
             {!!level.about && <Text style={{ color: c.soft, fontSize: 15, lineHeight: 20 }}>{level.about}</Text>}
             {lessons.map(card)}
+            {turns.filter((t) => t.level === i).map((t) => <Card key={t.kind} lesson={{ key: 'lab', name: t.name, kind: 'Your turn', about: t.about }} open={open} c={c} />)}
           </Rise>
         );
       })}
