@@ -737,3 +737,156 @@ A better detective gives better advice, up to a point. Real places covered after
 The networks that make faces have millions of weights and train for days. With dots, both networks have about 700 weights each, and you can see everything at once: what is real, what is fake, and what the detective thinks everywhere.
 
 **Decision.** Dots. The struggle between the two networks is the same, and it fits on a phone.
+
+## Cutting text into pieces
+
+### 1. How many joins are worth it?
+
+Pieces for each word in two English sentences it had not seen:
+
+| Setting | Result |
+| --- | --- |
+| No joins, only letters | 4.77 pieces, 26 on the list |
+| 20 joins | 3.23 pieces, 46 on the list |
+| 50 joins | 2.59 pieces, 76 on the list |
+| **100 joins (chosen)** | 1.77 pieces, 126 on the list |
+
+**Decision.** 100. After 120 joins no pair in this short text turns up twice, so there is nothing left to join. With a large text it goes on for tens of thousands.
+
+### 2. What does another language cost?
+
+After 100 joins on English, an English word takes 1.77 pieces and a Spanish one 3.80. Learned from Spanish it is the other way round: 2.05 for Spanish and 3.86 for English.
+
+**Decision.** Neither language is harder. The pieces simply fit what they were made from. Whoever chooses the texts decides who pays.
+
+### 3. Where is the learning?
+
+There is no network and no error here, only counting and joining. It is done once, before the model itself is trained, and then never changed.
+
+**Decision.** Not everything in a chatbot is a neural network. Simple steps like this one decide what the network gets to see.
+
+## The next word
+
+### 1. How far back must it look?
+
+Eight capitals were in the training sentences. How many it knows after 300 corrections, middle of 10 runs:
+
+| Setting | Result |
+| --- | --- |
+| 1 word back | none |
+| 2 words back | 8 of 8 |
+| **3 words back (chosen)** | 8 of 8 |
+| 5 words back | 8 of 8 |
+
+**Decision.** 3. With one word it sees only "is", and that says nothing about the country. Two are enough for this fact, three make its sentences smoother.
+
+### 2. How much room do the facts need?
+
+Capitals it knows after 300 corrections, middle of 10 runs:
+
+| Setting | Result |
+| --- | --- |
+| 4 units | none |
+| 8 units | 5 of 8 |
+| **24 units (chosen)** | 8 of 8 |
+| 48 units | 8 of 8 |
+
+**Decision.** 24. With 8 units the sentences already sound right, while some facts are wrong. How it sounds tells you nothing about what it knows.
+
+### 3. What does the heat do?
+
+The same trained model was asked four times to go on from "the".
+
+At 0 it wrote the same sentence four times. At 1 it wrote sensible sentences such as "the capital of peru is lima". At 2 it wrote things like "the capital of peru is purrs".
+
+**Decision.** About 0.5 to 1. For facts keep it low, for stories turn it up. The knowledge is the same at any heat. Only the daring changes.
+
+### 4. Can more training stop it from inventing?
+
+After 300 and after 600 corrections it knows all eight real capitals. In both cases its first choice for Atlantis is a real city, with a chance around 16%. That is less sure than for real countries, where it is around 80%.
+
+**Decision.** No. More reading cannot supply a fact that does not exist. A low chance is a hint, but the sentence it writes does not show it. That is why the next lesson lets it look things up.
+
+## Looking things up
+
+### 1. Same words, or same meaning?
+
+Twelve questions, two notes fetched, and answering "I do not know" allowed:
+
+| Setting | Result |
+| --- | --- |
+| Same words | 8 of 12 |
+| **Same meaning (chosen)** | 12 of 12 |
+
+**Decision.** Same meaning. People seldom ask in the very words of the note.
+
+### 2. What if the library has no answer?
+
+Two of the twelve questions, about a cinema and a lake, are not covered by any note:
+
+| Setting | Result |
+| --- | --- |
+| Answer anyway | 10 of 12, and 2 confident mistakes |
+| **Say "I do not know" (chosen)** | 12 of 12, no mistakes |
+
+**Decision.** Let it say that it does not know. The lesson starts with the other choice, so that you see the damage first.
+
+### 3. How many notes should it fetch?
+
+Searching by the same words, with "I do not know" allowed. The number of words is what has to be read for each question:
+
+| Setting | Result |
+| --- | --- |
+| 1 note | 6 of 12, 10 words to read |
+| **2 notes (chosen)** | 8 of 12, 19 words |
+| 3 notes | 8 of 12, 29 words |
+| 5 notes | 8 of 12, 47 words |
+
+**Decision.** 2. When the search is good, one note is enough. When it is weaker, a second one saves the day. After that you only read more.
+
+### 4. What is simplified here?
+
+There is no real language model in this lesson. Once the right note has been fetched, the answer counts as right, and the note itself is shown. A real model can still misread a note.
+
+The groups of words with the same meaning were written by hand. Real systems learn them from text.
+
+**Decision.** The search is real and works on your own notes too. The writing of the answer is left out, because the search decides most of the success.
+
+## An agent with tools
+
+### 1. How much must it keep in mind?
+
+The 8 goals need up to three prices at once. With both tools and up to 6 turns for each goal:
+
+| Setting | Result |
+| --- | --- |
+| 1 result | 3 of 8, the rest in circles |
+| 2 results | 6 of 8 |
+| **3 results (chosen)** | 8 of 8 |
+
+**Decision.** 3 would be right. The lesson starts with 2, so that the first goals go well and you see it stumble over breakfast.
+
+### 2. What is each tool worth?
+
+With memory for 3 results. Where luck plays a part, the average of 20 runs:
+
+| Setting | Result |
+| --- | --- |
+| **Both tools (chosen)** | 100% |
+| Price list only | 25% |
+| Calculator only | 6% |
+| No tools | 0% |
+
+**Decision.** Both. Without the price list the calculator only makes wrong answers look exact.
+
+### 3. Do more turns help?
+
+With memory for 2 results. With 3 turns it reaches 3 goals, with 6 turns 6 goals, and with 10 turns still 6. The two it misses need three prices, and it goes in circles however long you let it.
+
+**Decision.** A limit of 6. More turns help only if it is making progress. If it is stuck, they only cost more.
+
+### 4. What is simplified here?
+
+The thinking is a handful of rules, and the price list never fails. A real agent has a language model for its thinking. It can pick the wrong tool, misread a result, or believe it has finished when it has not.
+
+**Decision.** Simple rules, so that every failure has one clear cause. Tools, memory, limits and the loop are the same in real agents.

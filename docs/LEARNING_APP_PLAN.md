@@ -34,7 +34,7 @@ The path runs from simple to complex. `app/path.js` holds the levels.
 | 3 Language | Next letter (recurrent network, built), Word meanings (embeddings, built), Happy or sad? (text classification, built), Where to look (attention, built) |
 | 4 Learning by doing | Maze (Q-learning, built), River crossing (built), Tower of Hanoi (built) |
 | 5 Making new things | Forger and detective (GAN, built) |
-| 6 How chatbots work | Tokens, the next word and temperature, looking things up (RAG), agents |
+| 6 How chatbots work | Tokens, the next word and temperature, looking things up (RAG), agents (all built) |
 
 Beside the path there will be a Lab, where a learner makes a use case of their own (their own
 drawings, sentences or maze) and is led step by step to a working model.

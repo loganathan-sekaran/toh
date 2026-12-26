@@ -14,5 +14,9 @@ import * as letters from './letters-picture';
 import * as meanings from './meanings-picture';
 import * as mood from './mood-picture';
 import * as attention from './attention-picture';
+import * as tokens from './tokens-picture';
+import * as nextword from './nextword-picture';
+import * as rag from './rag-picture';
+import * as agent from './agent-picture';
 
-export const PICTURES = { line, boundary, flowers, clusters, squeeze, letters, meanings, mood, attention, maze, gan };
+export const PICTURES = { line, boundary, flowers, clusters, squeeze, letters, meanings, mood, attention, maze, gan, tokens, nextword, rag, agent };
