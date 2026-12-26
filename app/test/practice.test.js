@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { PRACTICE, buildRound } = require('../practice');
 const { CONCEPTS } = require('../concepts');
-const { CLASSES, TEST, gradeOf, isEasy, keyFor, placement, questionsIn, startAt, testLessons } = require('../classes');
+const { CLASSES, LEVELS, TEST, carry, choiceName, gradeOf, isEasy, keyFor, placement, questionsIn, startAt, testLessons } = require('../classes');
 const { buildTest } = require('../practice');
 const { wayFor } = require('../path');
 
@@ -54,12 +54,12 @@ test('the starting test and what follows from it', () => {
   assert.equal(placement(9, 5, 5), 2);
   assert.equal(placement(9, 3, 5), 1);
   assert.equal(placement(10, 1, 5), 0, 'a high rating alone is not enough');
-  for (const grade of [...CLASSES, 'none']) {
+  for (const grade of [...CLASSES, 'none', 'depth']) {
     const { lessons } = wayFor({ grade, part: 0 });
     let before = -1;
     for (const part of [0, 1, 2]) { const at = startAt(part, lessons); assert.ok(at > before && lessons[at], grade); before = at; }
     for (let rating = 0; rating <= 10; rating++) {
-      const own = grade === 'none' ? null : keyFor('school', grade);
+      const own = ['none', 'depth'].includes(grade) ? null : keyFor('school', grade);
       const test = buildTest(testLessons(rating, lessons).map((l) => keyFor(l.key, grade)), TEST(grade), own, stream(rating + 1));
       assert.equal(test.length, TEST(grade), `${grade}, ${rating}`);
       assert.equal(new Set(test.map((x) => `${x.from.lesson}-${x.from.index}`)).size, test.length, 'nothing asked twice');
@@ -79,4 +79,20 @@ test('the way grows from class to class', () => {
   }
   assert.equal(before.length, 22);
   assert.equal(isEasy('5'), true); assert.equal(isEasy('6'), false);
+});
+
+test('five levels of knowledge, for learners of any age', () => {
+  assert.equal(LEVELS.length, 5);
+  const ratings = LEVELS.map((l) => l.rating);
+  assert.deepEqual(ratings, [...ratings].sort((a, b) => a - b));
+  // nobody is asked about school: all lessons are on the way, in the full text
+  for (const l of LEVELS) { const way = wayFor({ grade: l.set, part: 0 }); assert.equal(way.lessons.length, 21); assert.equal(way.later.length, 0); assert.ok(!way.easy && way.lessons.every((x) => x.key !== 'school' && CONCEPTS[way.key(x.key)] && PRACTICE[way.key(x.key)])); }
+  assert.equal(CONCEPTS['maze@depth'].length, CONCEPTS.maze.length + 2);
+  assert.equal(choiceName({ grade: 'none', level: 'some' }), 'I have some experience');
+  assert.equal(choiceName({ grade: '7', level: 'child' }), 'Class 7');
+  // going deeper keeps what was done, and a class keeps to itself
+  const kept = { maze: 1, line: 2, 'line@depth': 3, 'maze@7': 4 };
+  assert.deepEqual(carry(kept, 'none', 'depth'), { 'maze@depth': 1 });
+  assert.deepEqual(carry(kept, 'depth', 'none'), {});
+  assert.deepEqual(carry(kept, '7', 'none'), {});
 });

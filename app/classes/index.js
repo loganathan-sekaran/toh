@@ -1,4 +1,5 @@
-// What each class gets, from KG to 12: its own way through the lessons, the words that fit it,
+// What each learner gets. Most say how much they know, in one of five levels, and read the full
+// text. LEVELS are below. For a child there is a class instead, from KG to 12, with its own way through the lessons, the words that fit it,
 // a lesson with the maths of that class, and the length of its quizzes.
 //
 //   classes   words                          tabs in a lesson
@@ -9,13 +10,33 @@
 //   11, 12    the full text and one more     all
 //
 // Everything a class reads or answers is stored under `lesson@class`, such as `maze@7`, so each
-// class has its own progress. Without a class (a grown-up) it is just `maze`.
+// class has its own progress. The first three levels share the plain keys, such as `maze`. The last
+// two get both deeper ideas in every lesson, under `maze@depth`.
 const { EASY } = require('./easy');
 const { SCHOOL } = require('./school');
 const { DEEPER } = require('./deeper');
 
 const CLASSES = ['kg', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
-const NONE = 'none'; // "I am not at school"
+const NONE = 'none', DEPTH = 'depth';
+// `rating` pitches the starting test and the first lesson, from 0 to 10. A beginner needs no test.
+const LEVELS = [
+  { key: 'new', name: 'I am new', about: 'Start from the very beginning.', set: NONE, rating: 0 },
+  { key: 'learning', name: 'I am just learning', about: 'I have heard of a few things.', set: NONE, rating: 3 },
+  { key: 'some', name: 'I have some experience', about: 'I know the basics and have tried things out.', set: NONE, rating: 5 },
+  { key: 'depth', name: 'I want to learn in depth', about: 'With the maths behind every lesson.', set: DEPTH, rating: 7 },
+  { key: 'expert', name: 'I have expertise', about: 'Test me, and start at a high level.', set: DEPTH, rating: 10 },
+];
+const CHILD = 'child'; // chose a class
+// How the choice is called on the home screen and in the settings.
+const choiceName = ({ grade, level }) => (number(grade) >= 0 ? nameOf(grade) : (LEVELS.find((l) => l.key === level) || LEVELS[0]).name);
+// Someone who changes between the plain and the deep text keeps the quizzes they passed and the
+// ideas they heard. Returns what to add to `kept`, a list of values by lesson.
+function carry(kept, from, to) {
+  if (from === to || number(from) >= 0 || number(to) >= 0) return {};
+  const out = {};
+  for (const [key, value] of Object.entries(kept)) if (gradeOf(key) === from) { const other = keyFor(baseOf(key), to); if (kept[other] === undefined) out[other] = value; }
+  return out;
+}
 const nameOf = (grade) => (grade === 'kg' ? 'KG' : `Class ${grade}`);
 const number = (grade) => CLASSES.indexOf(grade); // KG is 0, or -1 without a class
 const isEasy = (grade) => number(grade) >= 0 && number(grade) <= 5;
@@ -28,7 +49,7 @@ const FROM = {
 };
 const onPath = (lesson, grade) => number(grade) < 0 || lesson === 'school' || number(grade) >= FROM[lesson];
 
-const keyFor = (lesson, grade) => (number(grade) < 0 ? lesson : `${lesson}@${grade}`);
+const keyFor = (lesson, grade) => (number(grade) < 0 && grade !== DEPTH ? lesson : `${lesson}@${grade}`);
 const baseOf = (key) => key.split('@')[0];
 const gradeOf = (key) => key.split('@')[1] || NONE;
 const questionsIn = (grade) => (grade === 'kg' ? 3 : isSmall(grade) ? 4 : isEasy(grade) ? 5 : 6);
@@ -46,6 +67,7 @@ function addIdeas(concepts) {
       concepts[keyFor(lesson, grade)] = isEasy(grade) ? easyText(lesson, grade).ideas : [...concepts[lesson], ...more];
     }
   }
+  for (const lesson of plain) concepts[keyFor(lesson, DEPTH)] = [...concepts[lesson], DEEPER[lesson].ten.idea, DEEPER[lesson].twelve.idea];
 }
 function addQuestions(bank) {
   const plain = Object.keys(bank);
@@ -59,6 +81,7 @@ function addQuestions(bank) {
       bank[keyFor(lesson, grade)] = [...(isEasy(grade) ? easyText(lesson, grade).quiz : [...bank[lesson], ...more]), count];
     }
   }
+  for (const lesson of plain) bank[keyFor(lesson, DEPTH)] = [...bank[lesson], DEEPER[lesson].ten.quiz, DEEPER[lesson].twelve.quiz];
 }
 
 // How a lesson is called on the home screen.
@@ -94,4 +117,4 @@ const titleFor = (lesson, grade, usual) => (lesson === 'school' ? SCHOOL[grade].
 // What a voice can read: without the little pictures.
 const spoken = (text) => text.replace(/\d\uFE0F?\u20E3/g, '').replace(/[\u2190-\u2BFF\uD800-\uDFFF\uFE0F\u200D\u20E3]/g, '').replace(/\s+/g, ' ').trim();
 
-module.exports = { CLASSES, NONE, EASY_LEVELS, TEST, addIdeas, addQuestions, band, baseOf, describe, gradeOf, isEasy, isSmall, keyFor, nameOf, number, onPath, placement, questionsIn, schoolLesson, spoken, startAt, testLessons, titleFor, watchFor };
+module.exports = { CHILD, CLASSES, DEPTH, LEVELS, NONE, carry, choiceName, EASY_LEVELS, TEST, addIdeas, addQuestions, band, baseOf, describe, gradeOf, isEasy, isSmall, keyFor, nameOf, number, onPath, placement, questionsIn, schoolLesson, spoken, startAt, testLessons, titleFor, watchFor };

@@ -57,10 +57,11 @@ last 60 keep their moves but drop the practice and study details, to save memory
 - `core/chess.js`: the rules of chess, checked against known counts of positions. `core/chess-learner.js`:
   the player that learns from its own games. `scripts/train_chess.js` trains the stronger players of the
   Play tab (`core/chess-trained.json`) with the same code. `ChessBoard.js` draws the board.
-- `classes/`: what each school class gets, from KG to 12. `index.js` holds the way through the
+- `classes/`: the five levels of knowledge that the welcome asks for, and, for children, what each
+  school class gets, from KG to 12. `index.js` holds the way through the
   lessons, the starting test and the keys (`maze@7` is the maze for class 7). `easy.js` has the
   simple words for KG to 5, `school.js` a lesson with the maths of each class, and `deeper.js`
-  one more idea per lesson for classes 9 to 12. `Welcome.js` asks for the class on the first start.
+  one more idea per lesson for classes 9 to 12. `Welcome.js` asks for the level on the first start.
 - `scripts/make_pictures.py`: the props (one for each lesson, and rewards such as the chest and
   the trophy), the badges and the tab icons, rendered in Blender. With `--moving` every prop is
   rendered as a loop of 24 pictures. `scripts/trim_pictures.py` (needs Pillow) turns them into the
