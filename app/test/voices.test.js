@@ -21,6 +21,9 @@ test('phone voice codes become readable names, English only, without repeats', (
   assert.deepEqual(Object.keys(SPEEDS), Object.keys(RATES), 'every speed has a sign');
   for (const [name, sign] of Object.entries(SPEEDS)) assert.ok(Math.abs(RATES[name] / RATES.normal - parseFloat(sign)) < 0.03, sign);
   assert.equal(nextSpeed('normal'), 'faster'); assert.equal(nextSpeed('fastest'), 'slower'); assert.equal(nextSpeed('gone'), 'slower');
+  const { speedOf } = require('../classes');
+  assert.deepEqual(['kg', '2', '3', '5', '6', 'none', null].map((g) => speedOf(null, g)), ['slower', 'slower', 'gentle', 'gentle', 'normal', 'normal', 'normal'], 'young children are spoken to more slowly');
+  assert.equal(speedOf('faster', 'kg'), 'faster', 'unless they chose a speed');
 });
 
 test('after a pause the reading goes on at the start of the word it was in', () => {

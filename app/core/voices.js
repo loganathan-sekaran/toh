@@ -22,9 +22,9 @@ function listVoices(found) {
 }
 
 // How fast the tutor speaks, as a multiple of the device's normal speed.
-const RATES = { slower: 0.75, normal: 0.95, faster: 1.2, quick: 1.43, fastest: 1.9 };
+const RATES = { slower: 0.75, gentle: 0.86, normal: 0.95, faster: 1.2, quick: 1.43, fastest: 1.9 };
 // The same as they are written on the speed button, from slow to fast.
-const SPEEDS = { slower: '0.8×', normal: '1×', faster: '1.25×', quick: '1.5×', fastest: '2×' };
+const SPEEDS = { slower: '0.8×', gentle: '0.9×', normal: '1×', faster: '1.25×', quick: '1.5×', fastest: '2×' };
 const nextSpeed = (rate) => { const all = Object.keys(SPEEDS); return all[(all.indexOf(rate) + 1) % all.length]; };
 
 // Where to go on after a pause: the start of the word at `index`, so that no word is cut. At the

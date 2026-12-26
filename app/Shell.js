@@ -3,8 +3,9 @@
 // A lesson fills the screen and does not scroll as a page: the picture, the status and the
 // controls stay put, and one panel at a time is shown below them, chosen with the tabs at
 // the bottom. A panel scrolls inside itself only if its content is longer than the space.
-import { useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, OnScreen } from './Mascot';
 import { Rise } from './Motion';
 import { sound } from './sounds';
@@ -24,16 +25,25 @@ function Keep({ visible, fill, render }) {
   );
 }
 
+// Whether the lesson is shown wide. Then the ideas fill the whole screen, and what is around them
+// otherwise comes from here: { rail, bottom, edge }, the tabs at the side and what the screen itself
+// takes at its edges. Null when upright.
+export const WideFrame = createContext(null);
+const RAIL = 78;
+// The room of one column when the window is wide: `width` and `height` for a lesson, or null.
+export const wideRoom = (width, height) => (width > height && height < 700 ? { width: Math.floor((width - RAIL) / 2), height: Math.round(height * 1.7) } : null);
+
 // A tab can be `quiet` (hides the status and controls, for the introduction) and `fill`
 // (lays out its own space and does its own scrolling). `alone` leaves out the picture too.
-export function LessonShell({ c, width, height, bottom, title, onBack, stage, status, transport, tabs: all, tab, setTab }) {
+export function LessonShell({ c, width, height, bottom, room, title, onBack, stage, status, transport, tabs: all, tab, setTab }) {
   const way = useWay(), tabs = way.easy ? all.filter((t) => EASY_TABS[t.key] || t.easy).map((t) => ({ ...t, label: EASY_TABS[t.key] || t.label })) : all;
   const current = tabs.find((t) => t.key === tab) || tabs[0];
   const [visited, setVisited] = useState([current.key]);
   useEffect(() => { setVisited((list) => (list.includes(current.key) ? list : [...list, current.key])); }, [current.key]);
-  // On a very short window nothing fits, so the lesson scrolls as a whole there. On a short
-  // one the introduction is given the stage's room.
-  const cramped = height < 560, showStage = !current.alone && !(current.quiet && height < 780);
+  // `room` is the real window when it is wide: the tabs go to the side, and the picture and the panel
+  // stand next to each other. It is the same tree both ways, so nothing starts again when the phone is turned.
+  const edge = useSafeAreaInsets(), wide = !!room, full = wide && current.key === 'ideas';
+  const showStage = !current.alone && (wide ? !current.quiet : !(current.quiet && height < 780)), beside = !current.quiet || showStage;
   const fixed = (
     <>
       {showStage && stage}
@@ -42,50 +52,43 @@ export function LessonShell({ c, width, height, bottom, title, onBack, stage, st
     </>
   );
   const bar = (
-    <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: c.line, paddingBottom: bottom, backgroundColor: c.page }}>
+    <View accessibilityRole="tablist" style={wide ? { flex: 1, justifyContent: 'space-evenly' } : { flexDirection: 'row', borderTopWidth: 1, borderColor: c.line, paddingBottom: bottom, backgroundColor: c.page }}>
       {tabs.map((t) => {
         const on = t.key === current.key;
         return (
           <Pressable key={t.key} onPress={() => { if (!on) sound('tab'); setTab(t.key); }} role="tab" aria-selected={on}
-            style={{ flex: 1, height: 58, alignItems: 'center', justifyContent: 'center', gap: 2, borderTopWidth: 3, borderColor: on ? c.accent : 'transparent' }}>
+            style={{ alignItems: 'center', justifyContent: 'center', borderColor: on ? c.accent : 'transparent', ...(wide ? { minHeight: 44, flexShrink: 1, borderLeftWidth: 3 } : { flex: 1, height: 58, gap: 2, borderTopWidth: 3 }) }}>
             <Icon name={t.key} size={24} style={{ opacity: on ? 1 : 0.6 }} />
-            <Text numberOfLines={1} style={{ color: on ? c.accent : c.soft, fontSize: tabs.length > 5 ? 13 : 14, fontWeight: on ? '800' : '600' }}>{t.label}</Text>
+            <Text numberOfLines={1} style={{ color: on ? c.accent : c.soft, fontSize: wide || tabs.length > 5 ? 13 : 14, fontWeight: on ? '800' : '600' }}>{t.label}</Text>
           </Pressable>
         );
       })}
     </View>
   );
-  const top = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', height: 48, paddingHorizontal: 8 }}>
-      <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Back to lessons"
-        style={{ minWidth: 48, height: 44, paddingHorizontal: 8, justifyContent: 'center' }}>
-        <Text style={{ color: c.accent, fontSize: 17, fontWeight: '700' }}>‹ Lessons</Text>
-      </Pressable>
-      <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, color: c.ink, fontSize: 18, fontWeight: '800', textAlign: 'right', paddingRight: 8 }}>{title}</Text>
-    </View>
+  const back = (
+    <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Back to lessons" style={{ minWidth: 48, height: 44, paddingHorizontal: 8, justifyContent: 'center' }}>
+      <Text numberOfLines={1} style={{ color: c.accent, fontSize: 17, fontWeight: '700' }}>{wide ? '‹ Back' : '‹ Lessons'}</Text>
+    </Pressable>
   );
-  if (cramped) {
-    return (
-      <View style={{ flex: 1, width, alignSelf: 'center' }}>
-        {top}
-        <ScrollView style={{ flex: 1 }}>
-          {fixed}
-          <View style={{ minHeight: current.fill ? 380 : 0, borderTopWidth: 1, borderColor: c.line, marginTop: 8 }}>{current.render()}</View>
-        </ScrollView>
-        {bar}
-      </View>
-    );
-  }
+  const heading = <Text accessibilityRole="header" numberOfLines={1} style={{ flex: wide ? undefined : 1, color: c.ink, fontSize: 18, fontWeight: '800', textAlign: wide ? 'left' : 'right', paddingRight: 8, ...(wide ? { paddingLeft: 16, paddingTop: 8 } : {}) }}>{title}</Text>;
+  const rail = wide && <View key="top" style={{ width: RAIL, borderRightWidth: 1, borderColor: c.line, paddingBottom: bottom, backgroundColor: c.page }}>{back}{bar}</View>;
   return (
-    <View style={{ flex: 1, width, alignSelf: 'center' }}>
-      {top}
-      {fixed}
-      <View style={{ flex: 1, borderTopWidth: 1, borderColor: c.line, marginTop: stage ? 8 : 0 }}>
-        {tabs.filter((t) => visited.includes(t.key) || t.key === current.key).map((t) => (
-          <Keep key={t.key} visible={t.key === current.key} fill={t.fill} render={t.render} />
-        ))}
+    <WideFrame.Provider value={wide ? { rail, bottom, edge } : null}>
+      <View style={wide ? { flex: 1, flexDirection: 'row' } : { flex: 1, width, alignSelf: 'center' }}>
+        {wide
+          ? !full && rail
+          : <View key="top" style={{ flexDirection: 'row', alignItems: 'center', height: 48, paddingHorizontal: 8 }}>{back}{heading}</View>}
+        {wide ? !full && beside && <View key="fixed" style={{ width, paddingBottom: bottom + 8 }}>
+          <ScrollView style={{ flex: 1 }}>{heading}{showStage && stage}{!current.quiet && status}</ScrollView>
+          {!current.quiet && transport}
+        </View> : <View key="fixed">{fixed}</View>}
+        <View key="panel" style={{ flex: 1, borderColor: c.line, ...(wide ? { borderLeftWidth: full || !beside ? 0 : 1 } : { borderTopWidth: 1, marginTop: stage && !current.alone ? 8 : 0 }), ...(full ? { marginLeft: -edge.left, marginRight: -edge.right } : {}) }}>
+          {tabs.filter((t) => visited.includes(t.key) || t.key === current.key).map((t) => (
+            <Keep key={t.key} visible={t.key === current.key} fill={t.fill} render={t.render} />
+          ))}
+        </View>
+        {!wide && <View key="bar">{bar}</View>}
       </View>
-      {bar}
-    </View>
+    </WideFrame.Provider>
   );
 }

@@ -52,6 +52,8 @@ const onPath = (lesson, grade) => number(grade) < 0 || lesson === 'school' || nu
 const keyFor = (lesson, grade) => (number(grade) < 0 && grade !== DEPTH ? lesson : `${lesson}@${grade}`);
 const baseOf = (key) => key.split('@')[0];
 const gradeOf = (key) => key.split('@')[1] || NONE;
+// How fast Pico speaks: as chosen, and before that more slowly to the younger classes.
+const speedOf = (rate, grade) => rate || (isSmall(grade) ? 'slower' : isEasy(grade) ? 'gentle' : 'normal');
 const questionsIn = (grade) => (grade === 'kg' ? 3 : isSmall(grade) ? 4 : isEasy(grade) ? 5 : 6);
 
 // The words for the youngest, or those of the next step where a lesson has none for them.
@@ -117,4 +119,4 @@ const titleFor = (lesson, grade, usual) => (lesson === 'school' ? SCHOOL[grade].
 // What a voice can read: without the little pictures.
 const spoken = (text) => text.replace(/\d\uFE0F?\u20E3/g, '').replace(/[\u2190-\u2BFF\uD800-\uDFFF\uFE0F\u200D\u20E3]/g, '').replace(/\s+/g, ' ').trim();
 
-module.exports = { CHILD, CLASSES, DEPTH, LEVELS, NONE, carry, choiceName, EASY_LEVELS, TEST, addIdeas, addQuestions, band, baseOf, describe, gradeOf, isEasy, isSmall, keyFor, nameOf, number, onPath, placement, questionsIn, schoolLesson, spoken, startAt, testLessons, titleFor, watchFor };
+module.exports = { CHILD, CLASSES, DEPTH, LEVELS, NONE, carry, choiceName, EASY_LEVELS, TEST, addIdeas, addQuestions, band, baseOf, describe, gradeOf, isEasy, isSmall, keyFor, nameOf, number, onPath, placement, questionsIn, schoolLesson, speedOf, spoken, startAt, testLessons, titleFor, watchFor };

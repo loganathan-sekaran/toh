@@ -13,7 +13,7 @@ from PIL import Image
 
 from films import film
 
-SRC, LONGEST = sys.argv[1].rstrip("/"), 224
+SRC, LONGEST = sys.argv[1].rstrip("/"), 448
 os.makedirs("assets/models", exist_ok=True)
 os.makedirs("assets/films", exist_ok=True)
 for path in sorted(glob.glob(f"{SRC}/*.png")):

@@ -2,8 +2,8 @@
   "expo": {
     "name": "AI Tutor",
     "slug": "ai-tutor",
-    "version": "1.15.1",
-    "orientation": "portrait",
+    "version": "1.16.0",
+    "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
@@ -18,7 +18,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "package": "io.github.loganathansekaran.aitutor",
-      "versionCode": 23,
+      "versionCode": 24,
       "permissions": [],
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
@@ -47,6 +47,7 @@
       ]
     },
     "plugins": [
+      "expo-screen-orientation",
       [
         "expo-notifications",
         {
