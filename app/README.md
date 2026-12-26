@@ -98,7 +98,8 @@ See `../docs/LEARNING_APP_PLAN.md` for where this is going.
 ## The stage: a scene for every sentence
 
 While Pico reads an idea, `Stage.js` shows the scene of the sentence he is saying. Things come in and
-change at the word that names them, also after a pause. Scenes are in `scenes/`, one file per lesson,
+change at the word that names them, also after a pause. The last scene stays until the first thing of the
+next one comes in, then leaves to the left, and whatever is in both scenes moves over to its new place. Scenes are in `scenes/`, one file per lesson,
 each named by its sentence, and written with the short forms in `scenes/kit.js`. An idea keeps its old
 picture until all its sentences have a scene. `test/stage.test.js` checks that every cue is a word of
 its sentence, that the models exist, and that finished lessons have no gaps.

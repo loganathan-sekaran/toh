@@ -29,11 +29,13 @@ names = lambda folder: sorted(os.path.basename(p)[:-4] for p in glob.glob(f"asse
 with open("models.js", "w") as out:
     out.write("// Written by scripts/trim_models.py: every model of the stage with its shape (width / height), and the loops.\n")
     out.write("export const MODELS = {\n")
-    for name in names("models"):
-        w, h = Image.open(f"assets/models/{name}.png").size
-        out.write(f"  {name}: [require('./assets/models/{name}.png'), {w / h:.3f}],\n")
+    for folder in ("models", "chess"):       # the pieces of the chess lesson are used too
+        for name in names(folder):
+            w, h = Image.open(f"assets/{folder}/{name}.png").size
+            out.write(f"  {name}: [require('./assets/{folder}/{name}.png'), {w / h:.3f}],\n")
     out.write("};\nexport const LOOPS = {\n")
-    for name in names("films"):
-        out.write(f"  {name}: require('./assets/films/{name}.png'),\n")
+    for folder in ("films", "props"):        # and the props
+        for name in names(folder):
+            out.write(f"  {name}: require('./assets/{folder}/{name}.png'),\n")
     out.write("};\n")
 print(len(names("models")), "models,", len(names("films")), "loops")

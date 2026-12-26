@@ -36,6 +36,15 @@ function actorsAt(scene, sentence, index) {
   });
 }
 
+// What to draw when one scene follows another. `before` is what was to be seen in the last one. It
+// stays until the first thing of the new scene comes in, so the stage is never empty, and then leaves.
+// Something in both scenes is the same thing, and moves over.
+function between(before, now) {
+  const later = new Set(now.map((a) => a.key)), old = new Set(before.map((a) => a.key));
+  if (!now.some((a) => a.here)) return [...before, ...now.filter((a) => !old.has(a.key))];
+  return [...before.filter((a) => !later.has(a.key)).map((a) => ({ ...a, here: false, gone: true })), ...now];
+}
+
 // What is wrong with a scene for this sentence, as a list of texts. Used by the tests.
 function faults(scene, sentence, known) {
   const out = [];
@@ -51,4 +60,4 @@ function faults(scene, sentence, known) {
   return out;
 }
 
-module.exports = { actorsAt, cueAt, faults, sentencesOf };
+module.exports = { actorsAt, between, cueAt, faults, sentencesOf };

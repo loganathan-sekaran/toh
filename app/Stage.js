@@ -3,7 +3,7 @@
 // where, and scenes/ holds the scenes.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Image, Platform, Text, View } from 'react-native';
-import { actorsAt, sentencesOf } from './core/stage';
+import { actorsAt, between, sentencesOf } from './core/stage';
 import { Film, Mascot, useMayMove } from './Mascot';
 import { LOOPS, MODELS } from './models';
 
@@ -12,7 +12,9 @@ const INK = { yellow: '#12282c', orange: '#12282c' }; // dark letters on the lig
 const NATIVE = Platform.OS !== 'web';
 const SOFT = Easing.out(Easing.cubic), PLAIN = Easing.inOut(Easing.cubic);
 // Where something comes from, in parts of the stage, and how big it is before it is there.
-const ENTER = { pop: { s: 0.3 }, left: { x: -30 }, right: { x: 30 }, up: { y: 22 }, down: { y: -22 }, fade: {} };
+// What the scene opens with glides in from the right, as if the view moved on. The rest comes in at its word.
+const AWAY = 26;
+const ENTER = { on: { x: AWAY }, pop: { s: 0.3 }, left: { x: -30 }, right: { x: 30 }, up: { y: 22 }, down: { y: -22 }, fade: {} };
 
 function Shape({ actor, state, unit, c, fill, moving }) {
   const { kind, name, size, tone, w, h } = actor, colour = TONES[tone] || c.accent;
@@ -40,6 +42,7 @@ function Shape({ actor, state, unit, c, fill, moving }) {
   }
   if (kind === 'dot') return <View style={{ width: size * unit, height: size * unit, borderRadius: size * unit, backgroundColor: colour }} />;
   if (kind === 'panel') return <View style={{ width: w * unit, height: h * unit, borderRadius: (actor.hollow ? 1 : 2.5) * unit, borderWidth: actor.hollow ? 3 : 2, borderColor: tone ? colour : c.line, backgroundColor: actor.hollow ? 'transparent' : c.page }} />;
+  if (kind === 'line') return <View style={{ width: actor.length * unit, height: (actor.thick || 1.1) * unit, borderRadius: unit, backgroundColor: colour, transform: [{ rotate: `${actor.turn || 0}deg` }] }} />;
   if (kind === 'arrow') {
     const head = 2.2 * unit;
     return (
@@ -69,21 +72,21 @@ function Shape({ actor, state, unit, c, fill, moving }) {
 }
 
 // One thing on the stage. It goes smoothly to wherever `state` says.
-function Actor({ actor, state, here, unit, c, still, moving }) {
-  const enter = ENTER[actor.how || 'pop'], start = here ? 1 : 0;
+function Actor({ actor, state, here, gone, unit, c, still, moving }) {
+  const enter = ENTER[actor.how || (actor.on === undefined ? 'on' : 'pop')], start = here ? 1 : 0;
   // px and py are the way still to go when it comes in
   const at = useRef(null);
   if (!at.current) at.current = Object.fromEntries(Object.entries({ x: state.x, y: state.y, s: state.s, r: state.r, o: still ? start * state.o : 0, v: still ? state.v : actor.from && actor.from.v !== undefined ? actor.from.v : 0, there: still ? start : 0 }).map(([k, v]) => [k, new Animated.Value(v)]));
   const a = at.current;
   useEffect(() => {
-    const goal = { x: state.x, y: state.y, s: state.s, r: state.r, o: here ? state.o : 0, there: here ? 1 : 0, v: here ? state.v : 0 };
+    const goal = { x: state.x - (gone ? AWAY : 0), y: state.y, s: state.s * (gone ? 0.92 : 1), r: state.r, o: here ? state.o : 0, there: here || gone ? 1 : 0, v: here || gone ? state.v : 0 };
     if (still) { for (const k of Object.keys(goal)) a[k].setValue(goal[k]); return undefined; }
     const run = Animated.parallel(Object.keys(goal).map((k) => Animated.timing(a[k], {
-      toValue: goal[k], duration: k === 'o' ? 260 : k === 'v' ? 800 : 520, easing: k === 'there' && here ? SOFT : PLAIN, useNativeDriver: NATIVE && k !== 'v',
+      toValue: goal[k], duration: k === 'o' ? (gone ? 380 : 260) : k === 'v' ? 800 : 520, easing: k === 'there' && here ? SOFT : PLAIN, useNativeDriver: NATIVE && k !== 'v',
     })));
     run.start();
     return () => run.stop();
-  }, [state.x, state.y, state.s, state.r, state.o, state.v, here, still]);
+  }, [state.x, state.y, state.s, state.r, state.o, state.v, here, gone, still]);
   const from = (k) => a.there.interpolate({ inputRange: [0, 1], outputRange: [(enter[k] || 0) * unit, 0] });
   const grow = a.there.interpolate({ inputRange: [0, 1], outputRange: [enter.s || 1, 1] });
   // a box as big as the stage around the middle, so that things of any size stand on their point
@@ -96,9 +99,25 @@ function Actor({ actor, state, here, unit, c, still, moving }) {
   );
 }
 
+// Two soft lights behind the scene. They drift on with every sentence, so the view never stops dead
+// between two scenes, and change their colour with the idea.
+const LIGHTS = ['teal', 'orange', 'purple', 'blue', 'pink', 'yellow'];
+function Lights({ step, idea, unit, still }) {
+  const at = useRef(new Animated.Value(step)).current;
+  useEffect(() => {
+    if (still) { at.setValue(step); return undefined; }
+    const run = Animated.timing(at, { toValue: step, duration: 1100, easing: PLAIN, useNativeDriver: NATIVE });
+    run.start();
+    return () => run.stop();
+  }, [step, still]);
+  const wave = (low, high) => at.interpolate({ inputRange: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], outputRange: Array.from({ length: 13 }, (_, k) => (k % 2 ? high : low) * unit), extrapolate: 'clamp' });
+  const light = (tone, size, place, x, y) => <Animated.View style={{ position: 'absolute', width: size * unit, height: size * unit, borderRadius: size * unit, backgroundColor: TONES[tone], opacity: 0.06, ...place, transform: [{ translateX: x }, { translateY: y }] }} />;
+  return <>{light(LIGHTS[idea % 6], 62, { left: -18 * unit, top: -22 * unit }, wave(0, 26), wave(0, 8))}{light(LIGHTS[(idea + 2) % 6], 50, { right: -14 * unit, bottom: -20 * unit }, wave(0, -30), wave(0, -10))}</>;
+}
+
 // `words` is the text of the idea, `scenes` the scene of each of its sentences. `listen` is given a
 // function that takes how far the reading is, as a place in `words`: below 0 while the title is read.
-export function Stage({ words, scenes, c, listen, label }) {
+export function Stage({ words, scenes, c, listen, label, idea = 0 }) {
   const cuts = useMemo(() => sentencesOf(words), [words]), may = useMayMove();
   const [place, setPlace] = useState({ words, at: -1 }), [wide, setWide] = useState(0);
   useEffect(() => { listen.current = (at) => setPlace({ words, at }); return () => { listen.current = null; }; }, [words]);
@@ -108,14 +127,16 @@ export function Stage({ words, scenes, c, listen, label }) {
   const sentence = words.slice(...cuts[n]), unit = Math.min(wide, 460) / 100;
   // without movement, the finished picture of the sentence
   const now = actorsAt(scenes[n], sentence, may ? at - cuts[n][0] : sentence.length);
-  // What was on the stage a sentence ago fades out behind the new things.
-  const last = useRef({ id: null, now: [], leaving: [] }), id = `${words}-${n}`;
-  if (last.current.id !== id) last.current = { id, leaving: last.current.now.filter((a) => a.here && !now.some((b) => b.key === a.key)).map((a) => ({ ...a, here: false })), now };
-  else last.current.now = now;
+  // the scene before this one, as it was when it ended
+  const last = useRef({ id: null, before: [], seen: null }), id = `${words}-${n}`;
+  if (last.current.id !== id) last.current = { id, before: last.current.seen ? last.current.seen.filter((a) => a.here) : [] };
+  const seen = between(last.current.before, now);
+  last.current.seen = seen;
   return (
     <View onLayout={(e) => setWide(e.nativeEvent.layout.width)} accessible accessibilityRole="image" accessibilityLabel={label} style={{ alignSelf: 'stretch', alignItems: 'center' }}>
       <View style={{ width: 100 * unit, height: 60 * unit, borderRadius: 16, backgroundColor: c.panel, overflow: 'hidden' }}>
-        {unit > 0 && [...last.current.leaving, ...now].map(({ key, ...rest }) => <Actor key={key} {...rest} unit={unit} c={c} still={!may} moving={may} />)}
+        {unit > 0 && <Lights step={n} idea={idea} unit={unit} still={!may} />}
+        {unit > 0 && seen.map(({ key, ...rest }) => <Actor key={key} {...rest} unit={unit} c={c} still={!may} moving={may} />)}
       </View>
     </View>
   );

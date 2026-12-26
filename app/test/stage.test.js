@@ -4,12 +4,12 @@ const fs = require('fs');
 const path = require('path');
 const { CONCEPTS } = require('../concepts');
 const { spotAt } = require('../core/voices');
-const { actorsAt, cueAt, faults, sentencesOf } = require('../core/stage');
+const { actorsAt, between, cueAt, faults, sentencesOf } = require('../core/stage');
 const { SCENES, scenesFor } = require('../scenes');
 
 const files = (folder) => fs.readdirSync(path.join(__dirname, '../assets', folder)).map((f) => f.replace('.png', ''));
-const KNOWN = { model: files('models'), loop: files('films'), pico: files('mascot') };
-const DONE = ['basics']; // the lessons that have a scene for every sentence
+const KNOWN = { model: [...files('models'), ...files('chess')], loop: [...files('films'), ...files('props')], pico: files('mascot') };
+const DONE = Object.keys(CONCEPTS).filter((key) => !key.includes('@')); // the lessons that have a scene for every sentence: all in the full text
 const said = Object.values(CONCEPTS).flat().map((idea) => idea.say);
 
 test('every sentence of a finished lesson has a scene, and every scene has its sentence', () => {
@@ -39,4 +39,15 @@ test('things come in, change and go at their word', () => {
   assert.deepEqual(at(30).map((a) => a.here), [false, true]);
   assert.deepEqual([at(0)[1].state.x, at(3)[1].state.x, at(30)[1].state.text], [5, 9, 'two']);
   assert.equal(new Set(at(0).map((a) => a.key)).size, 2);
+});
+
+test('one scene flows into the next, and the stage is never empty', () => {
+  const cat = { key: 'cat', here: true }, dog = { key: 'dog', here: true }, soon = { key: 'bird', here: false }, bird = { key: 'bird', here: true };
+  // nothing new has come yet: everything stays
+  assert.deepEqual(between([cat, dog], [soon]).filter((a) => a.here).map((a) => a.key), ['cat', 'dog']);
+  assert.deepEqual(between([cat, dog], [{ ...cat, here: false }]).filter((a) => a.here).map((a) => a.key), ['cat', 'dog']);
+  // the bird comes in, the dog leaves, and the cat, which is in both, stays
+  assert.deepEqual(between([cat, dog], [cat, bird]).map((a) => [a.key, a.here, !!a.gone]), [['dog', false, true], ['cat', true, false], ['bird', true, false]]);
+  // no two things with one name, or one would take the place of the other
+  for (const [sentence, scene] of Object.entries(SCENES)) { const keys = actorsAt(scene, sentence, 0).map((a) => a.key); assert.equal(new Set(keys).size, keys.length, sentence); }
 });

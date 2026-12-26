@@ -2,7 +2,7 @@
 // Lessons are added one by one. Until all sentences of an idea have a scene, it keeps its old picture.
 const { sentencesOf } = require('../core/stage');
 
-const SCENES = { ...require('./basics') };
+const SCENES = { ...require('./basics'), ...require('./networks'), ...require('./puzzles'), ...require('./numbers'), ...require('./language'), ...require('./play'), ...require('./chatbots') };
 const cache = {};
 // The scenes of a text, one for each sentence, or null when one is missing.
 function scenesFor(words) {

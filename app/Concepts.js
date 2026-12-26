@@ -285,7 +285,7 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
             </Pressable>
           </View>
         </View>
-        {scenes ? <View style={{ marginTop: 8 }}><Stage words={concept.say} scenes={scenes} c={c} listen={stage} label={concept.picture.note} /></View> : <View style={{ minHeight: 118, alignItems: 'center', justifyContent: 'center', marginTop: 4 }} accessible accessibilityRole="image" accessibilityLabel={concept.picture.note}>
+        {scenes ? <View style={{ marginTop: 8 }}><Stage words={concept.say} scenes={scenes} c={c} idea={at} listen={stage} label={concept.picture.note} /></View> : <View style={{ minHeight: 118, alignItems: 'center', justifyContent: 'center', marginTop: 4 }} accessible accessibilityRole="image" accessibilityLabel={concept.picture.note}>
           <Picture {...concept.picture} clock={clock} c={c} />
           <Text style={{ color: c.soft, fontSize: 13, marginTop: 6 }}>{concept.picture.note}</Text>
         </View>}
