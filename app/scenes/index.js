@@ -12,4 +12,6 @@ function scenesFor(words) {
   }
   return cache[words];
 }
-module.exports = { SCENES, scenesFor };
+// Whether a lesson has scenes. Then they get the room of the training picture while Pico explains.
+const illustrated = (ideas) => !!ideas && !!scenesFor(ideas[0].say);
+module.exports = { SCENES, illustrated, scenesFor };

@@ -14,6 +14,8 @@ import { useWay } from './useWay';
 import { EasyStatus, EasyWatch } from './EasyWatch';
 import { POINTS } from './core/journey';
 import { Concepts } from './Concepts';
+import { CONCEPTS } from './concepts';
+import { illustrated } from './scenes';
 import { Practice } from './Practice';
 import { DESIGN_NOTES } from './design-notes';
 import VALUES from './setting-values';
@@ -300,7 +302,7 @@ export function DigitsLesson({ c, width, height, bottom, active, onBack, jump })
   );
 
   const tabs = [
-    { key: 'ideas', label: 'Ideas', quiet: true, fill: true, render: () => (
+    { key: 'ideas', label: 'Ideas', quiet: true, alone: illustrated(CONCEPTS[way.key('digits')]), fill: true, render: () => (
       <Concepts lesson="digits" jump={jump} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(true); }} />
     ) },
     { key: 'watch', label: 'Watch', render: () => way.easy ? <EasyWatch t={{ speed: t.speed, setSpeed: t.setSpeed, names: SPEED_NAMES, count: SPEEDS.length }} c={c} state={t.playing ? 'learning' : view.step === 0 ? 'new' : view.done ? 'good' : 'paused'} /> : (

@@ -24,6 +24,8 @@ import { POINTS } from './core/journey';
 import { Progress } from './Progress';
 import { Celebrate } from './Celebrate';
 import { Concepts } from './Concepts';
+import { CONCEPTS } from './concepts';
+import { illustrated } from './scenes';
 import { Mascot, askCalm } from './Mascot';
 import { Opening, Page } from './Motion';
 import { DailyMix } from './DailyMix';
@@ -537,7 +539,7 @@ function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack, jump }
   const counts = view.kind === 'attempt' ? `${view.moves} ${view.moves === 1 ? 'move' : 'moves'} so far. The fewest possible is ${view.fewest}.`
     : view.kind === 'practice' ? `Practice move ${view.step} of ${view.steps}.` : `Study step ${view.step} of ${view.steps}.`;
   const tabs = [
-    { key: 'ideas', label: 'Ideas', quiet: true, fill: true, render: () => (
+    { key: 'ideas', label: 'Ideas', quiet: true, alone: illustrated(CONCEPTS[way.key(view.game)]), fill: true, render: () => (
       <Concepts lesson={view.game} jump={jump} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(true); }} />
     ) },
     { key: 'watch', label: 'Watch', render: () => way.easy ? <EasyWatch t={{ speed: t.speed, setSpeed: t.setSpeed, names: SPEED_NAMES, count: SPEEDS.length }} c={c} state={view.done ? 'good' : view.gaveUp ? 'bad' : t.playing ? 'learning' : view.atStart ? 'new' : 'paused'} /> : (
