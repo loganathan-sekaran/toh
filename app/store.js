@@ -2,12 +2,14 @@
 // you have made. Each is a named value kept on the device. If the device refuses to store
 // anything, the values still work until the app is closed.
 import { useCallback, useSyncExternalStore } from 'react';
+import { EMPTY } from './core/journey';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const PREFIX = 'ai-tutor:';
 const DEFAULTS = {
-  settings: { theme: 'auto', voice: null, rate: 'normal', sound: true, calm: false },
+  settings: { theme: 'auto', voice: null, rate: 'normal', sound: true, calm: false, remind: false, remindAt: 18 * 60 }, // remindAt in minutes after midnight
   lab: { projects: [] }, // the use cases a learner has made
+  journey: { ...EMPTY }, // days, badges, bookmarks: see core/journey.js
   progress: {}, // the best quiz score of each lesson: { lesson: { right, of } }
 };
 const values = { ...DEFAULTS }, listeners = new Set();

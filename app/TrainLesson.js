@@ -12,6 +12,7 @@ import { Measure, Trend, Verdict } from './Scores';
 import { PICTURES } from './lessons/pictures';
 import { Practice } from './Practice';
 import { SPEEDS, SPEED_NAMES, useSim } from './useSim';
+import { useJourney } from './useJourney';
 
 const said = (setting, value) => (setting.options ? setting.options[value].name : setting.show ? setting.show(value) : String(value));
 
@@ -87,9 +88,11 @@ function LessonScores({ lesson, t, c, width }) {
   );
 }
 
-export function TrainLesson({ lesson, c, width, height, bottom, active, onBack }) {
-  const t = useSim(lesson, active);
+export function TrainLesson({ lesson, c, width, height, bottom, active, onBack, jump }) {
+  const t = useSim(lesson, active), { learned } = useJourney();
   const [tab, setTab] = useState('ideas');
+  useEffect(() => { if (jump) setTab('ideas'); }, [jump]);
+  useEffect(() => { if (t.done) learned(); }, [t.done, t.runId]);
   const [design, setDesign] = useState('settings');
   useEffect(() => { if (tab === 'quiz') t.setPlaying(false); }, [tab]); // nothing runs behind the quiz
   const { Stage, Watch, Test } = PICTURES[lesson.key];
@@ -118,7 +121,7 @@ export function TrainLesson({ lesson, c, width, height, bottom, active, onBack }
   );
   const tabs = [
     { key: 'ideas', label: 'Ideas', quiet: true, fill: true, render: () => (
-      <Concepts concepts={lesson.ideas} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(true); }} />
+      <Concepts lesson={lesson.key} jump={jump} concepts={lesson.ideas} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(true); }} />
     ) },
     { key: 'watch', label: 'Watch', render: () => (
       <View style={[styles.block, { paddingTop: 10 }]}>

@@ -561,10 +561,128 @@ def icon_settings():
         box(m, (0.34, 0.42, 0.34), (0.95 * math.cos(a), 0, 1 + 0.95 * math.sin(a)), bevel=0.06).rotation_euler = (0, -a, 0)
 
 
-ICONS = [icon_ideas, icon_watch, icon_inside, icon_scores, icon_test, icon_tries, icon_quiz, icon_design, icon_settings]
+def slab(mat, at, shape, depth=0.2, bevel=0.05):
+    """A flat shape with some thickness. `shape` is its outline, clockwise, as (x, z) points."""
+    n, (x, y, z) = len(shape), at
+    data = bpy.data.meshes.new("slab")
+    data.from_pydata([(x + a, y + d, z + b) for d in (-depth / 2, depth / 2) for a, b in shape], [], [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))] + [(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)])
+    data.validate()
+    obj = bpy.data.objects.new("slab", data)
+    bpy.context.collection.objects.link(obj)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.normals_make_consistent(inside=False)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    return finish(obj, mat, bevel, smooth=False)
+
+
+def rounded(points, steps=6):
+    """A smooth closed line through the points."""
+    out, n = [], len(points)
+    for i in range(n):
+        p0, p1, p2, p3 = (points[(i + k) % n] for k in (-1, 0, 1, 2))
+        for s in range(steps):
+            t = s / steps
+            out.append(tuple(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3) for a, b, c, d in zip(p0, p1, p2, p3)))
+    return out
+
+
+FIRE = [(0, 0), (-0.5, 0.09), (-0.8, 0.45), (-0.74, 0.88), (-0.5, 1.22), (-0.4, 0.98), (-0.26, 1.4), (0.06, 2.0), (0.2, 1.55), (0.56, 1.15), (0.8, 0.72), (0.74, 0.33), (0.45, 0.07)]
+
+
+def flame(at=(0, 0, 0), size=1.0):
+    x, y, z = at
+    for shade, k, near in (("#ff6a1a", 1.0, 0.0), ("#ffd23f", 0.55, -0.14)):
+        slab(material("fire", shade, 0.35), (x, y + near * size - (0 if k == 1 else 0.04), z + (0 if k == 1 else 0.07 * size)), rounded([(a * size * k, b * size * k) for a, b in FIRE]), 0.3 * size, 0.05 * size)
+
+
+def star(mat, at, size, depth=0.2):
+    points = [((size if k % 2 == 0 else size * 0.46) * math.sin(k * math.pi / 5), (size if k % 2 == 0 else size * 0.46) * math.cos(k * math.pi / 5)) for k in range(10)]
+    data = bpy.data.meshes.new("star")
+    data.from_pydata([(at[0] + x, at[1] + y, at[2] + z) for y in (-depth / 2, depth / 2) for x, z in points], [], [tuple(range(10)), tuple(range(19, 9, -1))] + [(k, 10 + k, 10 + (k + 1) % 10, (k + 1) % 10) for k in range(10)])
+    obj = bpy.data.objects.new("star", data)
+    bpy.context.collection.objects.link(obj)
+    return finish(obj, mat, 0.05, smooth=False)
+
+
+def ribbon_mark(mat, at, wide, tall):
+    """A bookmark: a strip with a notch cut out of its lower end."""
+    return slab(mat, at, [(-wide / 2, tall / 2), (wide / 2, tall / 2), (wide / 2, -tall / 2), (0, -tall / 2 + wide * 0.42), (-wide / 2, -tall / 2)], 0.26)
+
+
+def icon_streak():
+    flame((0, 0, 0), 1.0)
+
+
+def icon_bookmark():
+    ribbon_mark(material("mark", "#e0457b", 0.35), (0, 0, 1), 1.25, 1.95)
+
+
+def icon_badges():
+    for side in (-1, 1):
+        box(material("ribbon", BLUE, 0.45), (0.42, 0.1, 1.1), (side * 0.35, 0.05, 1.75), bevel=0.03).rotation_euler = (0, side * 0.35, 0)
+    cylinder(material("gold", "#ffc93c", 0.25), 0.78, 0.24, (0, 0, 0.8), rotation=(math.pi / 2, 0, 0), bevel=0.07)
+    star(material("star", "#fff6dc", 0.3), (0, -0.16, 0.8), 0.48)
+
+
+def icon_reminder():
+    m = material("bell", "#ffc93c", 0.25)
+    ball(m, 0.72, (0, 0, 1.25), squash=(1, 0.9, 1.05))
+    bpy.ops.mesh.primitive_cone_add(vertices=64, radius1=1.0, radius2=0.7, depth=0.75, location=(0, 0, 0.85))
+    finish(bpy.context.object, m, 0.08)
+    ball(material("clapper", ORANGE, 0.3), 0.24, (0, -0.05, 0.38))
+    ball(m, 0.17, (0, 0, 2.05))
+
+
+# The badges: a medal with a coloured face and one sign on it.
+def medal(shade, sign, metal="#ffc93c"):
+    def build():
+        gold = material("metal", metal, 0.2)
+        cylinder(gold, 1.15, 0.26, (0, 0, 1), rotation=(math.pi / 2, 0, 0), bevel=0.09)
+        cylinder(material("face", shade, 0.35), 0.92, 0.32, (0, 0, 1), rotation=(math.pi / 2, 0, 0), bevel=0.04)
+        sign()
+    return build
+
+
+def digit(text, size=1.15, z=1.0):
+    return lambda: words(material("sign", "#ffffff", 0.4), text, (0, -0.2, z), size)
+
+
+def fire_with(text):
+    def sign():
+        flame((0, -0.2, 0.24), 0.78)
+        words(material("sign", "#7a2300", 0.5), text, (0.01, -0.55, 0.62), 0.66 if len(text) == 1 else 0.52)
+    return sign
+
+
+def cap_sign():
+    m = material("cap", "#ffffff", 0.5)
+    slab(m, (0, -0.2, 0.86), [(-0.4, 0.16), (0.4, 0.16), (0.4, -0.22), (0, -0.36), (-0.4, -0.22)], 0.16)
+    slab(m, (0, -0.32, 1.18), [(0, 0.36), (0.8, 0.02), (0, -0.32), (-0.8, 0.02)], 0.12, 0.03)
+    tube(material("tassel", "#ffc93c", 0.3), [(0, -0.42, 1.2), (0.62, -0.42, 1.16), (0.64, -0.42, 0.66)], 0.045)
+
+
+def bulb_sign():
+    ball(material("bulb", "#ffe27a", 0.2), 0.42, (0, -0.2, 1.15), squash=(1, 0.5, 1.08))
+    box(material("neck", "#ffffff", 0.4), (0.3, 0.2, 0.26), (0, -0.24, 0.64), bevel=0.05)
+
+
+BADGES = {
+    "first": medal("#2f7de1", bulb_sign), "perfect": medal("#e0457b", lambda: star(material("sign", "#ffffff", 0.35), (0, -0.2, 1.0), 0.66)),
+    "streak3": medal("#24356b", fire_with("3"), "#d7dee4"), "streak7": medal("#24356b", fire_with("7")), "streak30": medal("#5b2bb0", fire_with("30")),
+    "level0": medal("#12a594", lambda: tube(material("sign", "#ffffff", 0.4), [(-0.42, -0.22, 1.02), (-0.1, -0.22, 0.68), (0.46, -0.22, 1.36)], 0.11)),
+    **{f"level{n}": medal(shade, digit(str(n))) for n, shade in zip(range(1, 7), ("#2f7de1", "#ef8a2b", "#7a4fd0", "#1f8a5b", "#e0518d", "#0e5a5e"))},
+    "maker": medal("#7a4fd0", lambda: (tube(material("sign", "#ffffff", 0.35), [(-0.28, -0.24, 0.62), (0.2, -0.24, 1.26)], 0.1), tube(material("sign", "#ffffff", 0.35), [(0.32 + 0.2 * math.cos(a), -0.24, 1.42 + 0.2 * math.sin(a)) for a in (math.radians(d) for d in range(75, 380, 15))], 0.085))),
+    "reader": medal("#c0392b", lambda: ribbon_mark(material("sign", "#ffffff", 0.35), (0, -0.2, 1.0), 0.6, 1.0)),
+    "all": medal("#24356b", cap_sign),
+}
+
+ICONS = [icon_streak, icon_bookmark, icon_badges, icon_reminder, icon_ideas, icon_watch, icon_inside, icon_scores, icon_test, icon_tries, icon_quiz, icon_design, icon_settings]
 LATER = [networks, line, boundary, flowers, clusters, squeeze, letters, meanings, mood, attention, maze, gan, tokens, nextword, rag, agent, lab]
 MAKERS = {"basics": basics, "hanoi": hanoi, "river": river, "digits": digits, "icon": icon, **{make.__name__: make for make in LATER},
-          **{build.__name__: small(build.__name__, build) for build in ICONS}}
+          **{build.__name__: small(build.__name__, build) for build in ICONS},
+          **{f"badge_{name}": small(f"badge_{name}", build) for name, build in BADGES.items()}}
 for name in WANTED or MAKERS:
     MAKERS[name]()
 print("DONE")

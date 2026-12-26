@@ -14,14 +14,14 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 SRC = sys.argv[1]
 S = 1024
 OPTIONS = {  # pose, top colour, bottom colour, share of the icon the mascot fills, shift down
-    "pointer": ("point", "#ffd75e", "#ff8a3d", 0.84, 0.03),
+    "pointer": ("point", "#5b3fd6", "#1d1160", 0.86, 0.03),
     "cap": ("cap", "#9a86ff", "#4a2fc4", 0.90, 0.03),
     "idea": ("idea", "#3f78ff", "#142c86", 0.84, 0.03),
     "closeup": ("close", "#ff9a8b", "#e0457b", 0.98, 0.10),
     "storyteller": ("read", "#3f8cff", "#1c3f9e", 0.82, 0.03),
 }
 POSES = ("point", "wave", "read", "close", "look", "think", "idea", "oops", "build", "cap")
-ACROSS, DOWN, SIDE = 4, 3, 200  # a film: 12 pictures in rows of 4, each SIDE pixels
+ACROSS, DOWN, SIDE = 6, 4, 200  # a film: 24 pictures in rows of 6, each SIDE pixels
 WHITE, BLACK, CLEAR = (255, 255, 255, 255), (0, 0, 0, 255), (0, 0, 0, 0)
 
 

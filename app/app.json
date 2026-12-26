@@ -2,7 +2,7 @@
   "expo": {
     "name": "AI Tutor",
     "slug": "ai-tutor",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -12,13 +12,13 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#ffa94b",
+        "backgroundColor": "#3a2596",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "package": "io.github.loganathansekaran.aitutor",
-      "versionCode": 3,
+      "versionCode": 4,
       "permissions": [],
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
@@ -27,6 +27,7 @@
         "android.permission.VIBRATE"
       ]
     },
+    "plugins": [["expo-notifications", { "color": "#5b3fd6" }]],
     "web": {
       "favicon": "./assets/favicon.png",
       "bundler": "metro"

@@ -22,7 +22,7 @@ args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 MOVING = "--moving" in args
 args = [a for a in args if a != "--moving"]
 OUT = os.path.abspath(args[0]) if args else os.path.abspath("professor")
-FRAMES = 12
+FRAMES = 24
 TAU = 2 * math.pi
 
 
@@ -66,17 +66,17 @@ def sheet(mat, rows, thick=0.0):
 
 
 # ------------------------------------------------------------------ things he holds
-def pencil(at, lean=20, long=1.05, thick=0.17):
+def pencil(at, lean=20, long=1.0, thick=0.25):
     """A chunky pencil standing on `at`, point up, leaning to the right by `lean` degrees."""
     with Group() as whole:
         def ring(mat, r1, r2, tall, z, sides=48):
             bpy.ops.mesh.primitive_cone_add(vertices=sides, radius1=r1, radius2=r2, depth=tall, location=(0, 0, z + tall / 2))
             bpy.context.object.data.materials.append(mat)
-        ring(material("rubber", "#ff7d92", 0.4), thick, thick, 0.2, -0.32)
+        ring(material("rubber", "#ff7d92", 0.4), thick, thick, 0.24, -0.36)
         ring(material("band", "#c9d3da", 0.15), thick * 1.06, thick * 1.06, 0.12, -0.12)
-        ring(material("paint", "#7a5cff", 0.2), thick, thick, long, 0.0, sides=6)
-        ring(material("wood", "#f6d9ae", 0.5), thick * 0.98, 0.055, 0.32, long)
-        ring(material("lead", "#24356b", 0.3), 0.055, 0.0, 0.12, long + 0.32)
+        ring(material("paint", "#ff9a1f", 0.2), thick, thick, long, 0.0, sides=6)
+        ring(material("wood", "#f6d9ae", 0.5), thick * 0.98, 0.075, 0.38, long)
+        ring(material("lead", "#24356b", 0.3), 0.075, 0.0, 0.15, long + 0.38)
     whole.move(Matrix.Translation(at) @ rot(lean, "Y"))
 
 
@@ -202,7 +202,7 @@ def pose(name, t):
             lean = 4 * s
         elif name == "read":
             turning = (t - 0.5) / 0.42 if 0.5 < t < 0.92 else None
-            head(0, gaze=(0.07 * math.cos(TAU * 2 * t), -0.05), mouth="half" if int(t * FRAMES) % 3 else "smile")
+            head(0, gaze=(0.07 * math.cos(TAU * 2 * t), -0.05), mouth="half" if int(t * 12) % 3 else "smile")
             nod = 3
         elif name == "close":
             head(blink)
@@ -259,7 +259,7 @@ def pose(name, t):
         swing = 9 * s
         hand = (1.34 + 0.05 * s, -0.36, 1.1 + 0.06 * c)
         arm(1, hand)
-        pencil((hand[0], hand[1] - 0.12, hand[2] + 0.06), lean=20 + swing)
+        pencil((hand[0] + 0.06, hand[1] - 0.14, hand[2] + 0.06), lean=20 + swing)
         arm(-1, REST)
     elif name == "wave":
         arm(1, (1.42 + 0.2 * s, -0.3, 1.42 - 0.05 * abs(s)), elbow=(1.12, -0.1, 0.5))
@@ -343,7 +343,7 @@ if __name__ == "__main__":
     for wanted in args[1:] or POSES:
         if MOVING:
             for k in range(FRAMES):
-                shoot(wanted, k / FRAMES, os.path.join(OUT, f"{wanted}-{k:02d}.png"), 320, 24)
+                shoot(wanted, k / FRAMES, os.path.join(OUT, f"{wanted}-{k:02d}.png"), 400, 16)
         else:
             shoot(wanted, POSES[wanted][0], os.path.join(OUT, f"{wanted}.png"), 1400, 64)
         print("WROTE", wanted, flush=True)

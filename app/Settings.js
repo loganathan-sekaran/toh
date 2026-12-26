@@ -2,9 +2,11 @@
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { canSpeak, findVoices, hush, say } from './narrator';
-import { Mascot } from './Mascot';
+import { Icon, Mascot } from './Mascot';
+import { clock } from './core/journey';
+import { allowReminders, canRemind } from './reminders';
 import { useStored } from './store';
-import { Heading, Segments, styles } from './ui';
+import { Heading, Segments, Slider, styles } from './ui';
 
 const SAMPLE = 'Hello. I am your tutor. Let us find out how a machine learns.';
 
@@ -12,6 +14,12 @@ export function Settings({ c, width, bottom, onBack }) {
   const [settings, change] = useStored('settings');
   const [voices, setVoices] = useState(null); // null while looking
   useEffect(() => { let here = true; findVoices().then((list) => { if (here) setVoices(list); }); return () => { here = false; hush(); }; }, []);
+  const [refused, setRefused] = useState(false);
+  const remind = async (on) => {
+    if (!on) { setRefused(false); change({ remind: false }); return; }
+    const ok = await allowReminders();
+    setRefused(!ok); change({ remind: ok });
+  };
   const play = (next) => { hush(); say(SAMPLE, { ...settings, ...next }); };
   const all = [{ id: null, name: "The device's own choice", about: 'whatever your device normally uses' }, ...(voices || [])];
   const gone = settings.voice && voices && !voices.some((v) => v.id === settings.voice);
@@ -28,6 +36,25 @@ export function Settings({ c, width, bottom, onBack }) {
           <Heading c={c}>Theme</Heading>
         </View>
         <Segments options={{ auto: 'Automatic', light: 'Light', dark: 'Dark' }} value={settings.theme} onChange={(theme) => change({ theme })} c={c} />
+        <View style={[styles.block, { marginTop: 10 }]}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Icon name="reminder" size={28} /><Heading c={c}>Daily reminder</Heading></View>
+          {!canRemind && <Text style={[styles.body, { color: c.soft }]}>A web page cannot remind you while it is closed. The app on your phone can.</Text>}
+        </View>
+        {canRemind && (
+          <>
+            <Segments options={{ on: 'Remind me', off: 'No reminder' }} value={settings.remind ? 'on' : 'off'} onChange={(v) => remind(v === 'on')} c={c} />
+            <View style={styles.block}>
+              {settings.remind && (
+                <>
+                  <View style={styles.between}><Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>Time</Text><Text style={{ color: c.ink, fontSize: 16 }}>{clock(settings.remindAt)}</Text></View>
+                  <Slider c={c} label="Time of the reminder" text={clock(settings.remindAt)} count={35} value={(settings.remindAt - 360) / 30} onChange={(k) => change({ remindAt: 360 + 30 * k })} />
+                </>
+              )}
+              <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>{refused ? 'Your phone does not allow this app to show notifications. You can allow them in the settings of your phone, under Apps, AI Tutor.' : 'A short message on days when you have not learned yet. If you stay away for two weeks, it stops by itself.'}</Text>
+            </View>
+          </>
+        )}
+
         <View style={[styles.block, { marginTop: 10 }]}>
           <Heading c={c}>Movement</Heading>
         </View>

@@ -1,4 +1,4 @@
-// The Professor. Every pose is a short film of twelve pictures made by scripts/make_professor.py,
+// The Professor. Every pose is a short film of 24 pictures made by scripts/make_professor.py,
 // and has one meaning throughout the app:
 //   point   shows the way: the home screen, the start of something, "look here"
 //   wave    says hello: the first idea of a lesson
@@ -28,8 +28,8 @@ const FILMS = {
 };
 // The picture to rest on, and whether he goes on for as long as he is shown. The others play
 // three times and then stand still, so that nothing fidgets beside a text you are reading.
-const REST = { idea: 6, wave: 3, oops: 3 }, GOES_ON = ['look'];
-const ACROSS = 4, DOWN = 3, FRAMES = ACROSS * DOWN, PACE = 110, ROUNDS = 3;
+const REST = { idea: 12, wave: 6, oops: 6 }, GOES_ON = ['look'];
+const ACROSS = 6, DOWN = 4, FRAMES = ACROSS * DOWN, PACE = 65, ROUNDS = 3;
 
 // False inside anything that is hidden, so that nothing plays where nobody can see it.
 export const OnScreen = createContext(true);
@@ -79,6 +79,10 @@ const ICONS = {
   quiz: require('./assets/icons/quiz.png'),
   design: require('./assets/icons/design.png'),
   settings: require('./assets/icons/settings.png'),
+  streak: require('./assets/icons/streak.png'),
+  bookmark: require('./assets/icons/bookmark.png'),
+  badges: require('./assets/icons/badges.png'),
+  reminder: require('./assets/icons/reminder.png'),
 };
 export const Icon = ({ name, size, style }) => (
   <Image source={ICONS[name]} style={[{ width: size, height: size }, style]} resizeMode="contain" accessible={false} aria-hidden accessibilityIgnoresInvertColors />
