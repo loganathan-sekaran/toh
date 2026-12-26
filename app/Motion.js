@@ -6,6 +6,7 @@ import { Animated, Easing, Platform, Pressable, Text, View } from 'react-native'
 import { Mascot, OnScreen, useMayMove } from './Mascot';
 import { hush, say } from './narrator';
 import { Prop } from './Prop';
+import { useName } from './useName';
 import { useStored } from './store';
 
 const NATIVE = Platform.OS !== 'web', OUT = Easing.out(Easing.cubic);
@@ -70,7 +71,7 @@ const spring = (v, delay, tension = 70) => Animated.sequence([Animated.delay(del
 
 export function Opening({ width, height, onShown, onDone }) {
   const may = useMayMove(), [gone, setGone] = useState(false), over = useRef(false);
-  const [settings] = useStored('settings'), [met, meet] = useStored('met'), first = useRef(met.times === 0).current;
+  const [settings] = useStored('settings'), [met, meet] = useStored('met'), first = useRef(met.times === 0).current, { called } = useName(), hello1 = called ? `Hello, ${called}!` : 'Hello! I am Professor Pico.', hello2 = called ? 'It is me, Professor Pico.' : first ? 'Let us find out how AI learns.' : null;
   const parts = useRef({ who: new Animated.Value(0), letters: [...'AI Tutor'].map(() => new Animated.Value(0)), line: new Animated.Value(0), bubble: new Animated.Value(0), nodes: NODES.map(() => new Animated.Value(0)), out: new Animated.Value(0) }).current;
   const leave = () => {
     if (over.current) return;
@@ -89,7 +90,7 @@ export function Opening({ width, height, onShown, onDone }) {
     }
     meet({ times: met.times + 1 });
     // A browser speaks only after the first tap, so there the bubble has to do.
-    const hello = setTimeout(() => { if (settings.sound && Platform.OS !== 'web') say(first ? 'Hello! I am Professor Pico. Let us find out how AI learns.' : 'Hello! I am Professor Pico.', settings); }, 700);
+    const hello = setTimeout(() => { if (settings.sound && Platform.OS !== 'web') say([hello1, hello2].filter(Boolean).join(' '), settings); }, 700);
     const timer = setTimeout(leave, first ? 5200 : may ? 3200 : 1800);
     return () => { clearTimeout(timer); clearTimeout(hello); };
   }, []);
@@ -97,7 +98,7 @@ export function Opening({ width, height, onShown, onDone }) {
   const at = (v, from, to = 0) => v.interpolate({ inputRange: [0, 1], outputRange: [from, to] }), big = Math.min(width * 0.62, height * 0.36, 300), full = { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 };
   return (
     <Animated.View onLayout={onShown} style={[full, { backgroundColor: '#3a2596', opacity: at(parts.out, 1), transform: [{ scale: at(parts.out, 1, 1.12) }] }]}>
-      <Pressable onPress={leave} accessibilityRole="button" accessibilityLabel="AI Tutor. Hello! I am Professor Pico. Continue" style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+      <Pressable onPress={leave} accessibilityRole="button" accessibilityLabel={`AI Tutor. ${hello1} Continue`} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <View pointerEvents="none" style={full}>
           {WIRES.map(([a, b], i) => {
             const x1 = NODES[a][0] * width, y1 = NODES[a][1] * height, x2 = NODES[b][0] * width, y2 = NODES[b][1] * height, long = Math.hypot(x2 - x1, y2 - y1);
@@ -109,8 +110,8 @@ export function Opening({ width, height, onShown, onDone }) {
         </View>
         <Animated.View style={{ opacity: parts.bubble.interpolate({ inputRange: [0, 0.4], outputRange: [0, 1], extrapolate: 'clamp' }), transform: [{ scale: at(parts.bubble, 0.5, 1) }], alignItems: 'center', marginBottom: 6 }}>
           <View style={{ backgroundColor: '#ffffff', borderRadius: 22, paddingHorizontal: 20, paddingVertical: 12, maxWidth: Math.min(width - 48, 340) }}>
-            <Text style={{ color: '#1d1160', fontSize: 21, lineHeight: 27, fontWeight: '800', textAlign: 'center' }}>Hello! I am Professor Pico.</Text>
-            {first && <Text style={{ color: '#4a3f7a', fontSize: 16, lineHeight: 22, textAlign: 'center' }}>Let us find out how AI learns.</Text>}
+            <Text style={{ color: '#1d1160', fontSize: 21, lineHeight: 27, fontWeight: '800', textAlign: 'center' }}>{hello1}</Text>
+            {!!hello2 && <Text style={{ color: '#4a3f7a', fontSize: 16, lineHeight: 22, textAlign: 'center' }}>{hello2}</Text>}
           </View>
           <View style={{ width: 20, height: 20, backgroundColor: '#ffffff', transform: [{ rotate: '45deg' }], marginTop: -11, borderRadius: 3 }} />
         </Animated.View>

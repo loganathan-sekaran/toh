@@ -2,6 +2,7 @@
 // the speed. The lessons use it in place of their own texts and tables.
 import { Text, View } from 'react-native';
 import { Mascot } from './Mascot';
+import { useName } from './useName';
 import { watchFor } from './classes';
 import { SPEEDS, SPEED_NAMES } from './useSim';
 import { Slider, styles } from './ui';
@@ -19,12 +20,12 @@ export function EasyStatus({ lesson, pose, c }) {
 const WORDS = {
   new: ['Ready?', 'Press the big button and watch it learn.'],
   learning: ['It is learning!', 'It guesses, it makes mistakes, and it gets a little better every time.'],
-  paused: ['A little break', 'Press the big button to go on.'],
+  paused: ['A little break.', 'Press the big button to go on.'],
   good: ['It did it!', 'It was not easy, but it kept trying. Now try the quiz!'],
-  bad: ['Not yet', 'It still makes mistakes. Let it try some more.'],
+  bad: ['Not yet.', 'It still makes mistakes. Let it try some more.'],
 };
 export function EasyWatch({ state, t, c }) {
-  const [title, text] = WORDS[state];
+  const { hi } = useName(), [plain, text] = WORDS[state], title = state === 'learning' ? plain : hi(plain);
   return (
     <View style={[styles.block, { paddingTop: 14 }]}>
       <Text accessibilityLiveRegion="polite" style={{ color: state === 'good' ? c.best : c.ink, fontSize: 24, lineHeight: 30, fontWeight: '800' }}>{title}</Text>

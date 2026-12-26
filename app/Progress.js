@@ -6,6 +6,8 @@ import { Icon, Mascot } from './Mascot';
 import { Medal } from './Medal';
 import { Prop } from './Prop';
 import { baseOf, gradeOf } from './classes';
+import { useName } from './useName';
+import { Certificates } from './Certificate';
 import { useWay } from './useWay';
 import { useStored } from './store';
 import { useJourney } from './useJourney';
@@ -70,7 +72,8 @@ export function Bookmarks({ c, open, most = Infinity }) {
   ));
 }
 
-export function Progress({ c, width, bottom, onBack, open, openSettings }) {
+export function Progress({ c, width, bottom, onBack, open, openSettings, openCertificate }) {
+  const { called, hi } = useName();
   const { journey, streak, points, today: pointsToday, rank } = useJourney(), [progress] = useStored('progress'), [settings] = useStored('settings');
   const way = useWay(), all = overall(way, journey, progress), done = way.lessons.filter((l) => passed(progress[way.key(l.key)])).length, best = longest(journey.days), days = Object.keys(journey.days).length;
   const got = BADGES.filter((b) => journey.earned[b.id]).length, today = lastDays(journey.days, new Date(), 1)[0].done;
@@ -85,6 +88,7 @@ export function Progress({ c, width, bottom, onBack, open, openSettings }) {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, marginTop: 6 }}>
           <Mascot pose={all >= 0.999 ? 'cap' : all > 0 ? 'idea' : 'wave'} size={104} />
           <View style={{ flex: 1 }}>
+            {!!called && <Text numberOfLines={1} style={{ color: c.ink, fontSize: 18, lineHeight: 23, fontWeight: '800' }}>{called}</Text>}
             <Text style={{ color: c.ink, fontSize: 40, lineHeight: 46, fontWeight: '800' }}>{Math.floor(all * 100)}%</Text>
             <Text style={{ color: c.soft, fontSize: 15, marginBottom: 6 }}>{done} of {way.lessons.length} lessons done</Text>
             <Bar value={all} c={c} height={14} />
@@ -96,7 +100,7 @@ export function Progress({ c, width, bottom, onBack, open, openSettings }) {
             <Prop name="fire" size={64} rounds={streak ? 12 : 0} style={{ opacity: streak ? 1 : 0.35 }} />
             <View style={{ flex: 1 }}>
               <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 22, fontWeight: '800' }}>{streak === 0 ? 'No streak yet' : `${streak} ${streak === 1 ? 'day' : 'days'} in a row`}</Text>
-              <Text style={{ color: c.soft, fontSize: 15, lineHeight: 20 }}>{today ? 'Today counts already. Well done.' : streak ? 'Finish an idea walk, a quiz or a training today to keep it.' : 'Finish an idea walk, a quiz or a training to start one.'}</Text>
+              <Text style={{ color: c.soft, fontSize: 15, lineHeight: 20 }}>{today ? `Today counts already. ${hi('Well done.')}` : streak ? 'Finish an idea walk, a quiz or a training today to keep it.' : 'Finish an idea walk, a quiz or a training to start one.'}</Text>
             </View>
           </View>
           <Week days={journey.days} c={c} size={38} />
@@ -150,7 +154,9 @@ export function Progress({ c, width, bottom, onBack, open, openSettings }) {
           </View>
         </View>
 
-        <View style={[block, { marginTop: 12 }]}>
+        <View style={[block, { marginTop: 12 }]}><Certificates c={c} show={openCertificate} /></View>
+
+        <View style={block}>
           <Heading c={c}>Levels</Heading>
           {way.levels.map((level, i) => {
             const lessons = way.lessons.filter((l) => l.level === i), v = lessons.reduce((s, l) => s + lessonShare(way.key(l.key), journey, progress), 0) / lessons.length;

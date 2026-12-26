@@ -13,6 +13,7 @@ import { Icon, Mascot } from './Mascot';
 import { Prop, hasProp } from './Prop';
 import { isSmall, spoken } from './classes';
 import { CONCEPTS } from './concepts';
+import { useName } from './useName';
 import { useWay } from './useWay';
 
 const ORANGE = '#ef8a2b';
@@ -159,7 +160,7 @@ const PICTURES = { flow: Flow, bars: Bars, grid: Grid, cards: Cards, dots: Dots,
 // `mode` is how the walkthrough is running: 'tour' reads each idea and moves on by itself,
 // 'step' reads the idea on screen and waits, 'paused' is silent.
 export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', jump }) {
-  const way = useWay(), lesson = way.key(name), concepts = CONCEPTS[lesson], small = isSmall(way.grade);
+  const { called, hi } = useName(), way = useWay(), lesson = way.key(name), concepts = CONCEPTS[lesson], small = isSmall(way.grade);
   const [at, setAt] = useState(jump ? Math.min(jump.idea, concepts.length - 1) : 0), trip = useJourney();
   const [{ sound, voice, rate }, change] = useStored('settings');
   const [mode, setMode] = useState('tour');
@@ -192,7 +193,7 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
       if (mode === 'tour' && !last) timer = setTimeout(() => setAt((i) => i + 1), 700);
     };
     // a title that ends in a question mark needs no full stop after it
-    const text = spoken(`${concept.term}${/[?!.]$/.test(concept.term) ? '' : '.'} ${concept.say}`), readingTime = 75 * text.length * RATES.normal / (sound ? RATES[rate] || RATES.normal : RATES.normal);
+    const text = spoken(`${called && at === 0 ? `${hi('Let us begin.')} ` : called && last ? `${hi('The last idea.')} ` : ''}${concept.term}${/[?!.]$/.test(concept.term) ? '' : '.'} ${concept.say}`), readingTime = 75 * text.length * RATES.normal / (sound ? RATES[rate] || RATES.normal : RATES.normal);
     if (sound && canSpeak) {
       // Some devices have a speech engine but no voice installed, and never say they are
       // done. So a timer stands by, and waits much longer once speech is heard to start.
@@ -229,6 +230,7 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
           <Picture {...concept.picture} clock={clock} c={c} />
           <Text style={{ color: c.soft, fontSize: 13, marginTop: 6 }}>{concept.picture.note}</Text>
         </View>
+        {!!called && (at === 0 || last) && <Text style={{ color: c.accent, fontSize: 15, fontWeight: '700', marginTop: 8 }}>{hi(at === 0 ? 'Let us begin.' : 'The last idea.')}</Text>}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 }}>
           {(at === 0 || last) && concept.picture.kind !== 'prop' && hasProp(name) && <Prop name={name} size={92} />}
           <Text accessibilityRole="header" style={{ flex: 1, color: c.ink, fontSize: small ? 25 : 20, lineHeight: small ? 31 : 25, fontWeight: '800' }}>{concept.term}</Text>

@@ -1,8 +1,9 @@
-// The welcome. Professor Pico asks how much the learner knows, in five levels, and then a few
+// The welcome. Professor Pico asks for a name, how much the learner knows, in five levels, and then a few
 // questions, and writes the answers on his pad. Together they choose the first lesson. For a
 // child there is a class to choose instead. It can be opened again from the settings.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { LONGEST, TITLES, calledOf, tidy, withName } from './core/names';
 import { CHILD, CLASSES, LEVELS, TEST, carry, isEasy, isSmall, keyFor, nameOf, number, placement, spoken, startAt, testLessons } from './classes';
 import { hush, say } from './narrator';
 import { Mascot } from './Mascot';
@@ -35,21 +36,23 @@ function Notes({ lines }) {
   );
 }
 
-export function Welcome({ width, height, bottom, onDone, onClose, again }) {
+export function Welcome({ width, height, bottom, onDone, onClose, again, nameOnly }) {
   const [learner, change] = useStored('learner'), [settings] = useStored('settings');
-  const [step, setStep] = useState('level'), [level, setLevel] = useState(null), [, addProgress] = useStored('progress'), [, addJourney] = useStored('journey'), [grade, setGrade] = useState(null), [rating, setRating] = useState(null);
+  const [step, setStep] = useState(nameOnly || !again ? 'name' : 'level'), [name, setName] = useState(learner.name), [title, setTitle] = useState(learner.title), [level, setLevel] = useState(null), [, addProgress] = useStored('progress'), [, addJourney] = useStored('journey'), [grade, setGrade] = useState(null), [rating, setRating] = useState(null);
   const [at, setAt] = useState(0), [answers, setAnswers] = useState([]), scroller = useRef(null);
   const child = isEasy(grade), way = useMemo(() => wayFor({ grade, part: 0 }), [grade]);
   const round = useMemo(() => (step !== 'test' ? [] : buildTest(testLessons(rating, way.lessons).map((l) => way.key(l.key)), TEST(grade), number(grade) >= 0 ? keyFor('school', grade) : null)), [step === 'test', grade, rating]);
   const [result, setResult] = useState(null);
 
+  const called = step === 'name' ? '' : calledOf({ name, title }), hi = (text) => withName(text, called);
   const ask = {
-    level: again ? 'How much do you know now?' : 'Hello! How much do you know about AI already?',
+    name: nameOnly ? 'What should I call you?' : 'Hello! I am Professor Pico. What should I call you?',
+    level: again ? hi('How much do you know now?') : called ? `Nice to meet you, ${called}! How much do you know about AI already?` : 'Nice to meet you! How much do you know about AI already?',
     class: 'Which class is the child in?',
-    ready: 'Shall I ask you a few questions? Then I know where you can begin.',
+    ready: hi('Shall I ask you a few questions?') + ' Then I know where you can begin.',
     rate: child ? 'How much do you know about robots that learn?' : `How much do you know already, about AI and the maths of ${nameOf(grade || 'kg').toLowerCase()}?`,
-    test: at === 0 ? 'Now a small test, just to see. It is fine not to know!' : 'And the next one.',
-    done: 'I have noted it all. Here is where you begin.',
+    test: at === 0 ? `${hi('Now a small test, just to see.')} It is fine not to know!` : hi('And the next one.'),
+    done: `${hi('I have noted it all.')} Here is where you begin.`,
   }[step];
   // He asks aloud too. During the test the question itself is read to the younger ones.
   useEffect(() => {
@@ -59,18 +62,24 @@ export function Welcome({ width, height, bottom, onDone, onClose, again }) {
   useEffect(() => { if (scroller.current) scroller.current.scrollTo({ y: 0, animated: false }); }, [step, at]);
 
   const chosen = LEVELS.find((l) => l.key === level);
-  const lines = [chosen ? chosen.name : grade && nameOf(grade), !chosen && rating !== null && `Knows ${rating} out of 10`, result && `Test: ${result.right} of ${result.of} right`].filter(Boolean);
+  const lines = [step !== 'name' && called, chosen ? chosen.name : grade && nameOf(grade), !chosen && rating !== null && `Knows ${rating} out of 10`, result && `Test: ${result.right} of ${result.of} right`].filter(Boolean);
   const save = (next) => {
     addProgress((p) => ({ ...p, ...carry(p, learner.grade || 'none', next.grade) }));
     addJourney((j) => ({ ...j, heard: { ...j.heard, ...carry(j.heard, learner.grade || 'none', next.grade) } }));
     change(next);
+  };
+  const giveName = (given) => {
+    const next = given ? { name: tidy(name), title: tidy(name) ? title : '', asked: true } : { name: '', title: '', asked: true };
+    setName(next.name); setTitle(next.title); change(next);
+    // someone who already chose a level is asked for nothing else
+    if (nameOnly || learner.level !== null) onDone(null); else setStep('level');
   };
   const choose = (l) => {
     setLevel(l.key); setGrade(l.set); setRating(l.rating);
     if (l.rating > 0) { setStep('ready'); return; }
     save({ grade: l.set, level: l.key, rating: 0, part: 0, test: null }); setStep('done');
   };
-  const back = () => { if (step === 'level') onClose(); else if (step === 'rate') { setRating(null); setGrade(null); setStep('class'); } else { setLevel(null); setRating(null); setGrade(null); setStep('level'); } };
+  const back = () => { if (step === 'name' || (step === 'level' && again)) onClose(); else if (step === 'level') setStep('name'); else if (step === 'rate') { setRating(null); setGrade(null); setStep('class'); } else { setLevel(null); setRating(null); setGrade(null); setStep('level'); } };
   const finish = (part, test) => { setResult(test ? { ...test, part } : null); save({ grade, level: chosen ? chosen.key : CHILD, rating: rating === null ? 0 : rating, part, test }); };
   const next = () => {
     if (at < round.length - 1) { setAt(at + 1); return; }
@@ -83,17 +92,35 @@ export function Welcome({ width, height, bottom, onDone, onClose, again }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: VIOLET }}>
-      <ScrollView ref={scroller} contentContainerStyle={{ width: Math.min(width, 520), alignSelf: 'center', paddingHorizontal: 16, paddingTop: 12, paddingBottom: bottom + 24 }}>
+      <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" contentContainerStyle={{ width: Math.min(width, 520), alignSelf: 'center', paddingHorizontal: 16, paddingTop: 12, paddingBottom: bottom + 24 }}>
         <View style={{ minHeight: 44, flexDirection: 'row', justifyContent: 'space-between' }}>
-          {step === 'rate' || step === 'ready' || step === 'class' || (step === 'level' && onClose) ? <Pressable onPress={back} accessibilityRole="button" style={{ minHeight: 44, minWidth: 60, justifyContent: 'center' }}><Text style={{ color: '#ffffff', fontSize: 17, fontWeight: '700' }}>‹ Back</Text></Pressable> : <View />}
+          {step === 'rate' || step === 'ready' || step === 'class' || (step === 'name' && onClose) || step === 'level' ? <Pressable onPress={back} accessibilityRole="button" style={{ minHeight: 44, minWidth: 60, justifyContent: 'center' }}><Text style={{ color: '#ffffff', fontSize: 17, fontWeight: '700' }}>‹ Back</Text></Pressable> : <View />}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Mascot key={step} pose={step === 'level' ? 'wave' : step === 'class' ? 'point' : step === 'done' ? 'cap' : 'note'} size={step === 'test' ? 96 : Math.min(150, height * 0.2)} />
+          <Mascot key={step} pose={step === 'name' ? 'wave' : step === 'level' ? 'point' : step === 'class' ? 'point' : step === 'done' ? 'cap' : 'note'} size={step === 'test' ? 96 : Math.min(150, height * 0.2)} />
           <View style={{ flex: 1, gap: 8 }}>
             <View style={{ backgroundColor: '#ffffff', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 11 }}><Text accessibilityRole="header" accessibilityLiveRegion="polite" style={{ color: NIGHT, fontSize: 18, lineHeight: 24, fontWeight: '800' }}>{ask}</Text></View>
             {step !== 'test' && <Notes lines={lines} />}
           </View>
         </View>
+
+        {step === 'name' && (
+          <Rise when style={{ marginTop: 18 }}>
+            <TextInput value={name} onChangeText={setName} accessibilityLabel="Your name" placeholder="Your name" placeholderTextColor="#6b6390" maxLength={LONGEST} autoCapitalize="words" autoCorrect={false} autoComplete="off" returnKeyType="done"
+              onSubmitEditing={() => { if (tidy(name)) giveName(true); }} style={{ minHeight: 58, borderRadius: 16, backgroundColor: '#ffffff', color: NIGHT, fontSize: 21, fontWeight: '700', paddingHorizontal: 16 }} />
+            <Text style={{ color: '#ffffff', fontSize: 15, marginTop: 14 }}>Title, if you like</Text>
+            <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+              {['', ...TITLES].map((t) => (
+                <Pressable key={t} onPress={() => setTitle(t)} role="radio" aria-checked={title === t} style={{ minWidth: 58, minHeight: 46, borderRadius: 23, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: title === t ? YELLOW : '#ffffff' }}>
+                  <Text style={{ color: NIGHT, fontSize: 16, fontWeight: '800' }}>{t || 'None'}</Text>
+                </Pressable>
+              ))}
+            </View>
+            {!!tidy(name) && <Big title={nameOnly ? `Call me ${calledOf({ name, title })}` : `I am ${calledOf({ name, title })}`} onPress={() => giveName(true)} />}
+            <Pressable onPress={() => giveName(false)} accessibilityRole="button" style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center', marginTop: 6 }}><Text style={{ color: '#ffffff', fontSize: 15, fontWeight: '700', textDecorationLine: 'underline' }}>Go on without a name</Text></Pressable>
+            <Text style={{ color: '#ffffff', fontSize: 14, lineHeight: 20, textAlign: 'center' }}>Your name stays on this device.</Text>
+          </Rise>
+        )}
 
         {step === 'level' && (
           <Rise when style={{ marginTop: 18, gap: 9 }}>
@@ -159,6 +186,7 @@ export function Welcome({ width, height, bottom, onDone, onClose, again }) {
 
         {step === 'done' && (
           <Rise when style={{ marginTop: 18, backgroundColor: LIGHT.page, borderRadius: 20, padding: 16 }}>
+            {result && <Text style={{ color: LIGHT.ink, fontSize: 18, lineHeight: 24, fontWeight: '800', marginBottom: 4 }}>{called ? `${called}, you got` : 'You got'} {result.right} of {result.of} right.</Text>}
             <Text style={{ color: LIGHT.soft, fontSize: 15, lineHeight: 21 }}>{part === 0 ? 'You begin with the first lesson:' : part === 1 ? 'You know something already, so you begin a bit further on:' : 'You know a lot already, so you begin at a high level:'}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 6 }}>
               <Prop name={{ basics: 'medal', school: 'mix' }[first.key] || first.key} size={96} />

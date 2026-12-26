@@ -34,7 +34,7 @@ const choiceName = ({ grade, level }) => (number(grade) >= 0 ? nameOf(grade) : (
 function carry(kept, from, to) {
   if (from === to || number(from) >= 0 || number(to) >= 0) return {};
   const out = {};
-  for (const [key, value] of Object.entries(kept)) if (gradeOf(key) === from) { const other = keyFor(baseOf(key), to); if (kept[other] === undefined) out[other] = value; }
+  for (const [key, value] of Object.entries(kept)) if (gradeOf(key) === from) { const other = keyFor(baseOf(key), to); if (kept[other] === undefined) out[other] = typeof value === 'object' ? { ...value, carried: true } : value; }
   return out;
 }
 const nameOf = (grade) => (grade === 'kg' ? 'KG' : `Class ${grade}`);

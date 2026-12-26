@@ -5,6 +5,7 @@ import { Icon, Mascot, OnScreen } from './Mascot';
 import { Prop, hasProp } from './Prop';
 import { passed } from './path';
 import { baseOf, gradeOf, choiceName, number } from './classes';
+import { useName } from './useName';
 import { useWay } from './useWay';
 import { useStored } from './store';
 import { CONCEPTS } from './concepts';
@@ -47,7 +48,7 @@ function Card({ lesson, best, going, far = 0, next, skipped, open, c }) {
 }
 
 export function Home({ c, width, bottom, open, started, openSettings, openProgress, openMix, openWelcome, entered }) {
-  const way = useWay(), [learner] = useStored('learner'), [more, setMore] = useState(false);
+  const way = useWay(), [learner] = useStored('learner'), { called, hi } = useName(), [more, setMore] = useState(false);
   const [progress] = useStored('progress'), watchers = useRef(new Set()).current, wait = useRef(null);
   const moved = () => { clearTimeout(wait.current); wait.current = setTimeout(() => watchers.forEach((look) => look()), 90); };
   const { journey, streak, points, today, rank } = useJourney(), [{ goal }] = useStored('settings'), all = overall(way, journey, progress), badges = Object.keys(journey.earned).length;
@@ -70,6 +71,7 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
           <Text style={{ color: c.ink, fontSize: 15, fontWeight: '700' }}>Settings</Text>
         </Pressable>
       </View>
+      {!!called && <Text style={{ color: c.ink, fontSize: 20, lineHeight: 26, fontWeight: '800', marginTop: 8 }}>{Object.keys(journey.days).length ? 'Welcome back' : 'Hello'}, {called}!</Text>}
       <Text style={{ color: c.soft, fontSize: 16, lineHeight: 23, marginTop: 6 }}>
         {way.easy ? 'Find out how machines learn!' : 'Learn how AI learns. Small models train on this device while you watch every step. Follow the path, or open any lesson you like.'}
       </Text>
@@ -96,7 +98,7 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
         </View>
         <Week days={journey.days} c={{ ...c, panel: c.page }} size={30} />
         <View>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}><Text style={{ color: c.ink, fontSize: 14, fontWeight: '700' }}>{today >= goal ? 'Goal for today reached' : 'Goal for today'}</Text><Text style={{ color: c.soft, fontSize: 14 }}>{today} of {goal} points</Text></View>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}><Text style={{ color: c.ink, fontSize: 14, fontWeight: '700' }}>{today >= goal ? `Goal for today reached${called ? `, ${called}` : ''}` : 'Goal for today'}</Text><Text style={{ color: c.soft, fontSize: 14 }}>{today} of {goal} points</Text></View>
           <Bar value={Math.min(1, today / goal)} c={c} colour="#7a5cff" back={c.line} />
         </View>
       </Pressable></Rise>
@@ -111,7 +113,7 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
       )}
       {last && (
         <Pressable onPress={() => open(baseOf(last.lesson), last.idea)} accessibilityRole="button" style={{ borderRadius: 16, backgroundColor: c.accent, paddingHorizontal: 16, paddingVertical: 11, marginTop: 12 }}>
-          <Text style={{ color: c.onAccent, fontSize: 13, fontWeight: '700' }}>Continue where you left off</Text>
+          <Text style={{ color: c.onAccent, fontSize: 13, fontWeight: '700' }}>Continue where you left off{called ? `, ${called}` : ''}</Text>
           <Text style={{ color: c.onAccent, fontSize: 18, lineHeight: 23, fontWeight: '800' }}>{[...order, ...way.later].find((l) => l.key === baseOf(last.lesson)).name}, idea {last.idea + 1}</Text>
         </Pressable>
       )}

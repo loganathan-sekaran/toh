@@ -33,4 +33,7 @@ function wayFor({ grade, part }) {
   return { grade: grade || NONE, lessons, later: all.filter((l) => !onPath(l.key, grade)), start, easy, levels: easy ? EASY_LEVELS.map((name) => ({ name, about: null })) : LEVELS, key: (lesson) => keyFor(lesson, grade), title: (lesson, usual) => titleFor(lesson, grade, usual) };
 }
 
-module.exports = { LEVELS, LESSONS, passed, wayFor };
+// What core/certificates.js needs to know of a way.
+const certifiable = (way) => [way.lessons.map((l) => ({ key: way.key(l.key), level: l.level })), way.grade !== NONE];
+
+module.exports = { LEVELS, LESSONS, certifiable, passed, wayFor };

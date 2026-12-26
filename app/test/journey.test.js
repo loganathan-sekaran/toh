@@ -117,3 +117,19 @@ test('the daily mix brings back what was missed, until it is right', () => {
   assert.equal(buildMix([], ['basics']).length, 6);
   assert.deepEqual(answered(missed, from, true).length, 3);
 });
+
+test('the name goes where someone is spoken to, and nothing breaks without one', () => {
+  const { calledOf, tidy, withName } = require('../core/names');
+  assert.equal(calledOf({ name: '  Asha   Rao ', title: 'Dr' }), 'Dr Asha Rao');
+  assert.equal(calledOf({ name: 'Asha', title: '' }), 'Asha');
+  assert.equal(calledOf({ name: ' ', title: 'Dr' }), '', 'a title alone is no name');
+  assert.equal(calledOf({}), '');
+  assert.equal(tidy('x'.repeat(50)).length, 30);
+  assert.equal(withName('Correct. Well done.', 'Asha'), 'Correct, Asha. Well done.');
+  assert.equal(withName('Who do you want to play against?', 'Prof. Rao'), 'Who do you want to play against, Prof. Rao?');
+  assert.equal(withName('It did it!', "$& O'Neil"), "It did it, $& O'Neil!");
+  assert.equal(withName('Correct.', ''), 'Correct.');
+  const plan = reminders({}, NOW, 18 * 60, 'Asha');
+  assert.ok(plan.length > 0 && plan.every((r) => r.title.startsWith('Asha: ') && r.body));
+  assert.ok(reminders({}, NOW, 18 * 60).every((r) => !r.title.includes(': ')));
+});

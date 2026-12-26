@@ -5,15 +5,19 @@ import { BADGES, dayName, deserved } from './core/journey';
 import { Mascot } from './Mascot';
 import { Prop } from './Prop';
 import { Medal } from './Medal';
+import { useName } from './useName';
+import { certificateKey } from './Certificate';
+import { standing } from './core/certificates';
+import { certifiable } from './path';
 import { useWay } from './useWay';
 import { planReminders } from './reminders';
 import { useStored } from './store';
 import { useJourney } from './useJourney';
 
 export function Celebrate({ c, top, width, onPress }) {
-  const { journey, change, streak, points, today: today_, rank } = useJourney(), [progress] = useStored('progress'), [settings] = useStored('settings'), way = useWay();
+  const { journey, change, streak, points, today: today_, rank } = useJourney(), [progress] = useStored('progress'), [settings] = useStored('settings'), way = useWay(), { called, hi } = useName();
   const [queue, setQueue] = useState([]), today = dayName(new Date()), learnedToday = !!journey.days[today];
-  const say = (m) => setQueue((q) => [...q, m]);
+  const say = (m) => setQueue((q) => [...q, { ...m, text: called ? `${hi('Well done.')} ${m.text}` : m.text }]);
 
   useEffect(() => {
     const fresh = deserved(journey, progress, way.lessons.map((l) => ({ key: way.key(l.key), level: l.level }))).filter((id) => !journey.earned[id]);
@@ -21,6 +25,14 @@ export function Celebrate({ c, top, width, onPress }) {
     change((j) => ({ ...j, earned: { ...j.earned, ...Object.fromEntries(fresh.map((id) => [id, today])) } }));
     if (fresh.length > 2) say({ medal: fresh[fresh.length - 1], title: `${fresh.length} new badges`, text: 'Tap to see them all.' });
     else fresh.forEach((id) => { const b = BADGES.find((x) => x.id === id); say({ medal: id, title: `New badge: ${b.name}`, text: b.how }); });
+  }, [journey, progress, way]);
+  // Certificates: the day is noted once, and stays.
+  useEffect(() => {
+    const got = standing(certifiable(way)[0], progress, certifiable(way)[1]).filter((x) => x.reached && !journey.certified[certificateKey(x.id, way)]);
+    if (got.length === 0) return;
+    change((j) => ({ ...j, certified: { ...j.certified, ...Object.fromEntries(got.map((x) => [certificateKey(x.id, way), today])) } }));
+    const best = got[got.length - 1];
+    say({ medal: best.medal, title: `${best.name} certificate`, text: 'Tap to see it under your progress.' });
   }, [journey, progress, way]);
   // The goal for today, and a new rank.
   const reached = points > 0 && today_ >= settings.goal;
@@ -43,11 +55,11 @@ export function Celebrate({ c, top, width, onPress }) {
   // Reminders are planned again whenever something changes that matters to them, and each
   // time the app is opened, so that the two weeks start anew.
   useEffect(() => {
-    const plan = () => planReminders(settings.remind, settings.remindAt, journey.days);
+    const plan = () => planReminders(settings.remind, settings.remindAt, journey.days, called);
     plan();
     const watch = AppState.addEventListener('change', (s) => { if (s === 'active') plan(); });
     return () => watch.remove();
-  }, [settings.remind, settings.remindAt, learnedToday]);
+  }, [settings.remind, settings.remindAt, learnedToday, called]);
 
   const now = queue[0];
   useEffect(() => {

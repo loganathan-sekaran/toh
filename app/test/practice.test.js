@@ -93,6 +93,26 @@ test('five levels of knowledge, for learners of any age', () => {
   // going deeper keeps what was done, and a class keeps to itself
   const kept = { maze: 1, line: 2, 'line@depth': 3, 'maze@7': 4 };
   assert.deepEqual(carry(kept, 'none', 'depth'), { 'maze@depth': 1 });
+  assert.deepEqual(carry({ maze: { right: 6, of: 6 } }, 'none', 'depth'), { 'maze@depth': { right: 6, of: 6, carried: true } });
   assert.deepEqual(carry(kept, 'depth', 'none'), {});
   assert.deepEqual(carry(kept, '7', 'none'), {});
+});
+
+test('four certificates, each for more lessons than the one before', () => {
+  const { CERTIFICATES, standing } = require('../core/certificates');
+  const { certifiable } = require('../path');
+  assert.deepEqual(CERTIFICATES.map((x) => x.name), ['Beginner completion', 'Intermediate completion', 'Advanced completion', 'Expert completion']);
+  const at = (grade, results) => { const way = wayFor({ grade, part: 0 }), [lessons, deep] = certifiable(way); return standing(lessons, Object.fromEntries(lessons.map((l) => [l.key, results(l)]).filter(([, r]) => r)), deep); };
+  const reached = (list) => list.filter((x) => x.reached).map((x) => x.id), pass = { right: 5, of: 6 }, full = { right: 6, of: 6 };
+  assert.deepEqual(reached(at('none', () => null)), []);
+  assert.deepEqual(reached(at('none', (l) => (l.level === 0 ? pass : null))), [], 'the first two lessons are not enough');
+  assert.deepEqual(reached(at('none', (l) => (l.level <= 1 ? pass : null))), ['beginner']);
+  assert.deepEqual(reached(at('none', (l) => (l.level === 3 ? pass : null))), [], 'the earlier lessons count as well');
+  assert.deepEqual(reached(at('none', () => full)), ['beginner', 'intermediate', 'advanced'], 'the plain lessons do not make an expert');
+  assert.deepEqual(reached(at('depth', () => pass)).length, 3);
+  assert.deepEqual(reached(at('depth', () => ({ ...full, carried: true }))).length, 3);
+  assert.deepEqual(reached(at('depth', () => full)).length, 4);
+  const needs = at('none', () => null).map((x) => x.need);
+  assert.deepEqual(needs, [6, 12, 21, 21]);
+  for (const grade of CLASSES) { const list = at(grade, () => ({ right: 3, of: 3 })); assert.ok(list.length >= 2 && list.every((x) => x.reached && x.need > 0), grade); }
 });

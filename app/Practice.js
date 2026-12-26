@@ -8,6 +8,7 @@ import { Button, Heading, styles } from './ui';
 import { Mascot, OnScreen } from './Mascot';
 import { gradeOf, isEasy, isSmall, questionsIn, spoken } from './classes';
 import { canSpeak, hush, say } from './narrator';
+import { useName } from './useName';
 import { useWay } from './useWay';
 import { Prop } from './Prop';
 import { passed } from './path';
@@ -16,11 +17,12 @@ import { useJourney } from './useJourney';
 
 // One question with its choices. The younger classes hear it as well.
 export function Question({ question, picked, choose, c, grade }) {
+  const { hi } = useName();
   const [settings] = useStored('settings'), here = useContext(OnScreen), answered = picked !== undefined, aloud = isEasy(grade) && canSpeak;
   const read = () => {
     hush();
     const choices = question.options.map((o) => spoken(o.text)).filter(Boolean);
-    say(answered ? spoken(question.options[picked].why) : `${spoken(question.ask)} ${choices.length === question.options.length ? `${choices.slice(0, -1).join(', ')}, or ${choices[choices.length - 1]}?` : ''}`, settings);
+    say(answered ? `${hi(question.options[picked].right ? 'Correct.' : 'Not quite.')} ${spoken(question.options[picked].why)}` : `${spoken(question.ask)} ${choices.length === question.options.length ? `${choices.slice(0, -1).join(', ')}, or ${choices[choices.length - 1]}?` : ''}`, settings);
   };
   useEffect(() => {
     if (!aloud || !settings.sound || !here) return undefined;
@@ -55,7 +57,7 @@ export function Question({ question, picked, choose, c, grade }) {
 
 // `lesson` is a lesson's key, or 'mix' for the daily mix from all lessons practised so far.
 export function Practice({ lesson: name, c, toIdeas }) {
-  const way = useWay(), mix = name === 'mix', lesson = mix ? name : way.key(name);
+  const { called, hi } = useName(), way = useWay(), mix = name === 'mix', lesson = mix ? name : way.key(name);
   const { journey, learned, answer } = useJourney(), [progress, change] = useStored('progress');
   const make = () => (mix ? buildMix(journey.missed.filter((m) => gradeOf(m.lesson) === way.grade), Object.keys(progress).filter((l) => gradeOf(l) === way.grade), Math.random, questionsIn(way.grade)) : buildRound(lesson));
   const [round, setRound] = useState(make);
@@ -81,7 +83,7 @@ export function Practice({ lesson: name, c, toIdeas }) {
     perfectPaid.current = right === round.length && !isPaid(journey, `perfect-${lesson}`, dayName(new Date()));
     learned(right === round.length ? POINTS.perfect : 0, `perfect-${lesson}`);
     if (mix) return;
-    if (!best || right / round.length > best.right / best.of) change({ [lesson]: { right, of: round.length } });
+    if (!best || right / round.length > best.right / best.of || (best.carried && right / round.length >= best.right / best.of)) change({ [lesson]: { right, of: round.length } });
   }, [at]);
 
   let body;
@@ -95,7 +97,7 @@ export function Practice({ lesson: name, c, toIdeas }) {
           <Mascot pose={passed({ right, of: round.length }) ? 'cap' : 'note'} size={150} />
           {passed({ right, of: round.length }) && <Prop name={right === round.length ? 'trophy' : 'chest'} size={110} />}
         </View>
-        <Heading c={c}>{right === round.length ? 'All correct' : `${right} of ${round.length} correct`}</Heading>
+        <Heading c={c}>{right === round.length ? 'All correct' : `${right} of ${round.length} correct`}{called ? `, ${called}` : ''}</Heading>
         {sum > 0 && <Text style={{ color: c.best, fontSize: 18, fontWeight: '800', marginTop: 4 }}>+{sum} points</Text>}
         {sum === 0 && right > 0 && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>Each question pays once a day. Tomorrow it counts again.</Text>}
         <Text style={[styles.body, { color: c.ink }]}>
@@ -115,7 +117,7 @@ export function Practice({ lesson: name, c, toIdeas }) {
     // Only the first choice counts, however fast the taps come.
     const choose = (i) => setAnswers((list) => {
       if (list[at] !== undefined) return list;
-      const said = question.options[i].right ? 'Correct.' : 'Not quite.';
+      const said = question.options[i].right ? hi('Correct.') : hi('Not quite.');
       AccessibilityInfo.announceForAccessibility(`${said} ${question.options[i].why}`);
       const next = list.slice();
       next[at] = i;
@@ -133,7 +135,7 @@ export function Practice({ lesson: name, c, toIdeas }) {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Mascot pose={correct ? 'idea' : 'oops'} size={80} />
             <Text style={{ flex: 1, color: c.ink, fontSize: 16, fontWeight: '800' }}>
-              {correct ? `✓ Correct.${earned[at] ? ` +${earned[at]} points` : ''}` : '✕ Not quite. The right answer is marked, with the reason.'}
+              {correct ? `✓ ${hi('Correct.')}${earned[at] ? ` +${earned[at]} points` : ''}` : `✕ ${hi('Not quite.')} The right answer is marked, with the reason.`}
             </Text>
             </View>
             <View style={styles.buttons}>

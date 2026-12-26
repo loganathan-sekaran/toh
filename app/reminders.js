@@ -20,12 +20,12 @@ export async function allowReminders() {
 
 // Plans the coming days afresh. The latest call wins, however quickly they follow each other.
 let turn = 0;
-export async function planReminders(on, minutes, days) {
+export async function planReminders(on, minutes, days, called) {
   const mine = ++turn;
   try {
     await Notifications.cancelAllScheduledNotificationsAsync();
     if (!on || !(await Notifications.getPermissionsAsync()).granted) return;
-    for (const { at, title, body } of reminders(days, new Date(), minutes)) {
+    for (const { at, title, body } of reminders(days, new Date(), minutes, called)) {
       if (mine !== turn) return;
       await Notifications.scheduleNotificationAsync({ content: { title, body }, trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: CHANNEL } });
     }
