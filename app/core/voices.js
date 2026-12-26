@@ -24,4 +24,12 @@ function listVoices(found) {
 // How fast the tutor speaks, as a multiple of the device's normal speed.
 const RATES = { slower: 0.75, normal: 0.95, faster: 1.2 };
 
-module.exports = { listVoices, RATES };
+// Where to go on after a pause: the start of the word at `index`, so that no word is cut. At the
+// very end there is nothing left to say, and it begins again.
+function wordAt(text, index) {
+  let i = Math.max(0, Math.min(text.length, Math.floor(index)));
+  while (i > 0 && !/\s/.test(text[i - 1])) i--;
+  return text.slice(i).trim() ? i : 0;
+}
+
+module.exports = { wordAt, listVoices, RATES };

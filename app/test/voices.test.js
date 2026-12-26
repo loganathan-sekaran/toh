@@ -18,3 +18,15 @@ test('phone voice codes become readable names, English only, without repeats', (
   assert.deepEqual(listVoices([]), []);
   assert.ok(RATES.slower < RATES.normal && RATES.normal < RATES.faster);
 });
+
+test('after a pause the reading goes on at the start of the word it was in', () => {
+  const { wordAt } = require('../core/voices');
+  const text = 'A model learns from examples.';
+  assert.equal(wordAt(text, 0), 0);
+  assert.equal(text.slice(wordAt(text, 10)), 'learns from examples.', 'inside a word');
+  assert.equal(text.slice(wordAt(text, 8)), 'learns from examples.', 'at its first letter');
+  assert.equal(text.slice(wordAt(text, 7.9)), 'model learns from examples.');
+  assert.equal(text.slice(wordAt(text, 27)), 'examples.', 'the last word is still said');
+  assert.equal(wordAt(`${text} `, 999), 0, 'nothing left: from the beginning');
+  assert.equal(wordAt(text, -5), 0);
+});
