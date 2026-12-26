@@ -153,7 +153,7 @@ function Progress({ view, c, look, width }) {
 }
 
 // An 8x8 pad to draw a digit with a finger.
-function Pad({ c, paint, size }) {
+export function Pad({ c, paint, size }) {
   const cells = useRef(new Float32Array(64)), latest = useRef(paint);
   latest.current = paint;
   const [, redraw] = useState(0);

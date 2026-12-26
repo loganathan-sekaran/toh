@@ -20,7 +20,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "page": "expo export --platform web && node scripts/web-page.js",
-    "test": "node --test test/learner.test.js test/digits.test.js test/design-notes.test.js test/concepts.test.js test/practice.test.js test/voices.test.js test/lessons.test.js",
+    "test": "node --test test/learner.test.js test/digits.test.js test/design-notes.test.js test/concepts.test.js test/practice.test.js test/voices.test.js test/lessons.test.js test/lab.test.js",
     "notes": "node scripts/write-design-notes.js"
   },
   "private": true

@@ -1,7 +1,7 @@
 // The home screen: a path of levels, each with its lessons.
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { Mascot } from './Mascot';
-import { COMING, LESSONS, LEVELS, passed } from './path';
+import { LESSONS, LEVELS, passed } from './path';
 import { useStored } from './store';
 
 // Rendered in Blender by scripts/make_pictures.py.
@@ -24,9 +24,12 @@ const RENDERS = {
   nextword: require('./assets/lessons/nextword.png'),
   rag: require('./assets/lessons/rag.png'),
   agent: require('./assets/lessons/agent.png'),
+  lab: require('./assets/lessons/lab.png'),
   river: require('./assets/lessons/river.png'),
   hanoi: require('./assets/lessons/hanoi.png'),
 };
+
+const LAB = { key: 'lab', name: 'The Lab: make your own', kind: 'Your turn', about: 'Draw, type or build your own examples, and be led to a working model in seven steps.' };
 
 function Card({ lesson, best, going, next, open, c }) {
   const done = passed(best);
@@ -68,6 +71,7 @@ export function Home({ c, width, bottom, open, started, openSettings }) {
         <View style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: c.panel }}><View style={{ height: 10, borderRadius: 5, backgroundColor: c.best, width: `${100 * done / order.length}%` }} /></View>
         <Text style={{ color: c.ink, fontSize: 14, fontWeight: '700' }}>{done} of {order.length} done</Text>
       </View>
+      <Card lesson={LAB} open={open} c={c} />
       {LEVELS.map((level, i) => {
         const lessons = order.filter((l) => l.level === i);
         if (lessons.length === 0) return null;
@@ -80,12 +84,6 @@ export function Home({ c, width, bottom, open, started, openSettings }) {
         );
       })}
       <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 14 }}>A lesson is done when you get at least 5 of 6 right in its quiz.</Text>
-      {COMING.length > 0 && (
-        <>
-          <Text style={{ color: c.ink, fontSize: 16, fontWeight: '800', marginTop: 20 }}>Planned next</Text>
-          <Text style={{ color: c.soft, fontSize: 15, lineHeight: 22, marginTop: 4 }}>{COMING.join(' · ')}</Text>
-        </>
-      )}
     </ScrollView>
   );
 }

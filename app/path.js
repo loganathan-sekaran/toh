@@ -22,10 +22,9 @@ const OWN = [
 // In the order they are taught. `place` puts a lesson before (0) or after (2) those of lessons/ on its level.
 const place = (l) => 10 * l.level + (l.place === undefined ? 1 : l.place);
 const LESSONS = [...OWN, ...TRAINED].sort((a, b) => place(a) - place(b));
-const COMING = ['Make your own'];
 
 // A lesson counts as done when its quiz has been passed with at least this share right.
 const PASS = 5 / 6;
 const passed = (best) => !!best && best.right / best.of >= PASS - 1e-9;
 
-module.exports = { LEVELS, LESSONS, COMING, passed };
+module.exports = { LEVELS, LESSONS, passed };
