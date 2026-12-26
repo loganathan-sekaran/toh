@@ -13,6 +13,10 @@ const TRAINED = [
   require('./attention'),
   require('./maze'),
   require('./gan'),
+  require('./tokens'),
+  require('./nextword'),
+  require('./rag'),
+  require('./agent'),
 ];
 
 module.exports = { TRAINED, BY_KEY: Object.fromEntries(TRAINED.map((lesson) => [lesson.key, lesson])) };

@@ -298,8 +298,8 @@ def sprout():
 
 
 def professor(pose="point"):
-    """The patient teacher: round glasses, white hair and a bow tie, in the teal of the first
-    robot. Poses: point (with a pointer), cap (graduation cap), idea (a bulb lights up), book, and face
+    """The patient teacher: round glasses and a bow tie, with the teal and the yellow ears of
+    the first robot. Poses: point (with a pointer), cap (graduation cap), idea (a bulb lights up), book, and face
     (no arms, for a close-up)."""
     body, face = material("body", "#35c7bd"), material("face", "#fffaf2", 0.12)
     navy, gold = material("navy", "#24356b", 0.3), material("gold", "#ffc93c")
@@ -311,9 +311,8 @@ def professor(pose="point"):
     tube(navy, [(-0.07, -0.97, 1.84), (0.07, -0.97, 1.84)], 0.035)
     smile(navy, -0.87, 1.42, wide=0.22, deep=0.1)
     cheeks(-0.86, 1.45, apart=0.58)
-    for side in (-1, 1):   # a tuft of hair on each side, as on an old teacher
-        for k, z in enumerate((2.2, 1.98, 1.76)):
-            ball(material("hair", "#ffffff", 0.5), 0.2 - 0.02 * k, (side * (1.02 + 0.04 * k), 0.05, z))
+    for side in (-1, 1):   # the yellow ears of the first robot, and the bow tie
+        cylinder(gold, 0.24, 0.22, (side * 1.1, 0, 1.7), rotation=(0, math.pi / 2, 0), bevel=0.06)
         bpy.ops.mesh.primitive_cone_add(vertices=48, radius1=0.24, depth=0.42, location=(side * 0.2, -0.6, 0.76), rotation=(0, side * -math.pi / 2, 0))
         smooth(bpy.context.object, navy)
     ball(gold, 0.1, (0, -0.64, 0.76))

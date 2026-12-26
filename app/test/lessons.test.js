@@ -15,6 +15,10 @@ const { Letters } = require('../core/letters');
 const { Meanings } = require('../core/meanings');
 const { Mood } = require('../core/mood');
 const { Attention } = require('../core/attention');
+const { Tokens } = require('../core/tokens');
+const { NextWord } = require('../core/nextword');
+const { Rag } = require('../core/rag');
+const { Agent, TASKS } = require('../core/agent');
 
 const run = (sim, steps) => { for (let i = 0; i < steps && !sim.finished; i++) sim.step(); return sim; };
 
@@ -135,4 +139,37 @@ test('happy or sad: single words cannot learn "not", pairs can, and only if they
 test('attention: it learns where to look, and one number is not enough', () => {
   const score = (change) => run(new Attention({ task: 'lookup', model: 'learned', length: 5, size: 4, rate: 0.01, ...change }, 1), 300).scores();
   assert.ok(score({}).sure > 0.9 && score({ task: 'reverse' }).sure > 0.9 && score({ size: 1 }).right < 0.7 && score({ model: 'even' }).right < 0.6);
+});
+
+test('tokens: joining shortens the text, never loses a letter, and favours the language it learned from', () => {
+  const sim = run(new Tokens({ text: 'english', pieces: 100 }), 200), { same, other } = sim.scores();
+  assert.ok(sim.finished && same < 2 && other > 3);
+  for (const text of ['strawberry', 'the farmer was walking', 'zzz qqq', 'Hello, world!']) assert.equal(sim.cut(text).map((p) => p.join('')).join('').replace(/_/g, ''), text.toLowerCase().replace(/\s/g, ''));
+  assert.deepEqual(sim.cut(''), []);
+});
+
+test('next word: it learns the capitals only if it can look back, and heat changes the daring', () => {
+  const sim = run(new NextWord({ context: 3, units: 24, rate: 0.01 }, 1), 300);
+  assert.ok(sim.scores().facts >= 0.85 && run(new NextWord({ context: 1, units: 24, rate: 0.01 }, 1), 300).scores().facts < 0.3);
+  const list = ['the'], top = (heat) => Math.max(...sim.next(list, heat));
+  assert.ok(top(0) === 1 && top(0.5) > top(1) && top(1) > top(2));
+  for (const heat of [0, 0.5, 1, 2]) assert.ok(Math.abs(sim.next(list, heat).reduce((a, b) => a + b) - 1) < 1e-9);
+  assert.equal(sim.write(['the'], 0).join(' '), sim.write(['the'], 0).join(' '));
+});
+
+test('looking things up: meaning beats words, honesty beats bluffing, and a new note is known at once', () => {
+  const score = (change) => run(new Rag({ match: 'meaning', fetch: 2, honest: 'yes', library: 'all', ...change }), 50).scores();
+  assert.equal(score({}).right, 1);
+  assert.ok(score({ match: 'words' }).right < 0.8 && score({ honest: 'no' }).invented > 0.1);
+  const sim = new Rag({ match: 'meaning', fetch: 2, honest: 'yes', library: 'all' });
+  assert.equal(sim.ask('What is my cat called Pixel?').answer === null || !/Pixel/.test(sim.ask('What is my cat called?').answer), true);
+  sim.add('My cat is named Pixel');
+  assert.match(sim.ask('What is my cat named?').answer, /Pixel/);
+});
+
+test('agent: with tools and memory it reaches every goal, and each lack fails in its own way', () => {
+  const score = (change) => { const sim = run(new Agent({ tools: 'both', memory: 3, limit: 6, ...change }, 1), 500); assert.ok(sim.finished && sim.done.length === TASKS.length); return sim.scores(); };
+  assert.equal(score({}).right, 1);
+  assert.ok(score({ memory: 1 }).right < 0.5 && score({ memory: 1 }).wrong === 0); // stopped, not wrong
+  assert.ok(score({ tools: 'calculator' }).wrong > 0.5);
 });

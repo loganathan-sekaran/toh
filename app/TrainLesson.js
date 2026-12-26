@@ -43,9 +43,9 @@ function LessonSettings({ lesson, t, c, onStart }) {
       ))}
       <View style={[styles.buttons, { flexWrap: 'wrap' }]}>
         <Button c={c} main title="Start with these" onPress={() => onStart(draft)} />
-        <Button c={c} title="Same, new luck" onPress={() => onStart(draft, t.seed + 1)} />
+        {!lesson.noLuck && <Button c={c} title="Same, new luck" onPress={() => onStart(draft, t.seed + 1)} />}
       </View>
-      <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 6 }}>"New luck" draws different random numbers: new starting weights{lesson.freshData ? ' and new examples' : ''}. A good setting works whatever the luck.</Text>
+      {!lesson.noLuck && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 6 }}>"New luck" draws different random numbers: new starting weights{lesson.freshData ? ' and new examples' : ''}. A good setting works whatever the luck.</Text>}
       {runs.length > 0 && (
         <View style={{ marginTop: 22 }}>
           <Heading c={c}>Your runs</Heading>
@@ -105,7 +105,7 @@ export function TrainLesson({ lesson, c, width, height, bottom, active, onBack }
   const transport = (
     <View style={[styles.buttons, { paddingHorizontal: 16, marginTop: 8 }]}>
       {t.sim.finished
-        ? <Button c={c} main grow title="Again, new luck" onPress={() => { t.start(t.settings, t.seed + 1); t.setPlaying(true); }} />
+        ? <Button c={c} main grow title={lesson.noLuck ? 'Again' : 'Again, new luck'} onPress={() => { t.start(t.settings, t.seed + 1); t.setPlaying(true); }} />
         : <Button c={c} main grow title={t.playing ? 'Pause' : t.sim.steps === 0 ? lesson.go || 'Train' : t.done && !lesson.go ? 'Train more' : 'Go on'} onPress={() => t.setPlaying(!t.playing)} />}
       <Button c={c} grow title="One step" disabled={!!t.sim.finished} onPress={t.step} />
     </View>

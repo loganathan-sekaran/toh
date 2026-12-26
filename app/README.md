@@ -40,7 +40,8 @@ last 60 keep their moves but drop the practice and study details, to save memory
   picture in `Home.js`. The tests then check it.
 - `core/line.js`, `core/boundary.js`, `core/flowers.js`, `core/clusters.js`, `core/squeeze.js`,
   `core/maze.js`, `core/gan.js`, `core/letters.js`, `core/meanings.js`, `core/mood.js`,
-  `core/attention.js`: the models of those lessons. `core/nn.js` is the small dense network they share.
+  `core/attention.js`, `core/tokens.js`, `core/nextword.js`, `core/rag.js`, `core/agent.js`: the
+  models of those lessons. `core/nn.js` is the small dense network they share.
 - `scripts/measure-lessons.js`: re-measures the numbers in those lessons' design notes.
 - `Plot.js`: draws dots, lines and coloured regions.
 - `concepts.js`, `Concepts.js`: the ideas each lesson introduces, and the narrated walk

@@ -20,6 +20,10 @@ const RENDERS = {
   attention: require('./assets/lessons/attention.png'),
   maze: require('./assets/lessons/maze.png'),
   gan: require('./assets/lessons/gan.png'),
+  tokens: require('./assets/lessons/tokens.png'),
+  nextword: require('./assets/lessons/nextword.png'),
+  rag: require('./assets/lessons/rag.png'),
+  agent: require('./assets/lessons/agent.png'),
   river: require('./assets/lessons/river.png'),
   hanoi: require('./assets/lessons/hanoi.png'),
 };
