@@ -7,11 +7,13 @@ import { Prop } from './Prop';
 import { clock } from './core/journey';
 import { allowReminders, canRemind } from './reminders';
 import { useStored } from './store';
+import { nameOf, number } from './classes';
 import { Heading, Segments, Slider, styles } from './ui';
 
 const SAMPLE = 'Hello. I am Professor Pico. Let us find out how a machine learns.';
 
-export function Settings({ c, width, bottom, onBack }) {
+export function Settings({ c, width, bottom, onBack, openWelcome }) {
+  const [learner] = useStored('learner');
   const [settings, change] = useStored('settings');
   const [voices, setVoices] = useState(null); // null while looking
   useEffect(() => { let here = true; findVoices().then((list) => { if (here) setVoices(list); }); return () => { here = false; hush(); }; }, []);
@@ -34,12 +36,23 @@ export function Settings({ c, width, bottom, onBack }) {
       </View>
       <ScrollView contentContainerStyle={{ paddingBottom: bottom + 24 }}>
         <View style={styles.block}>
+          <Heading c={c}>Your class</Heading>
+          <Pressable onPress={openWelcome} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60, borderRadius: 14, backgroundColor: c.panel, paddingHorizontal: 12, marginTop: 6 }}>
+            <Mascot pose="note" size={56} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: c.ink, fontSize: 17, fontWeight: '800' }}>{number(learner.grade) >= 0 ? nameOf(learner.grade) : 'Not at school'}</Text>
+              <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>{learner.test ? `Test: ${learner.test.right} of ${learner.test.of} right. ` : ''}Change it, or take the test again</Text>
+            </View>
+            <Text style={{ color: c.soft, fontSize: 20 }}>›</Text>
+          </Pressable>
+        </View>
+        <View style={[styles.block, { marginTop: 10 }]}>
           <Heading c={c}>Theme</Heading>
         </View>
         <Segments options={{ auto: 'Automatic', light: 'Light', dark: 'Dark' }} value={settings.theme} onChange={(theme) => change({ theme })} c={c} />
         <View style={[styles.block, { marginTop: 10 }]}>
           <Heading c={c}>Daily goal</Heading>
-          <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>Points a day. A quiz with 5 of 6 right brings 50.</Text>
+          <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>Points a day. Each right answer brings 10.</Text>
         </View>
         <Segments options={{ 30: 'Easy: 30', 50: 'Usual: 50', 100: 'Keen: 100' }} value={String(settings.goal)} onChange={(v) => change({ goal: Number(v) })} c={c} />
 
@@ -65,7 +78,7 @@ export function Settings({ c, width, bottom, onBack }) {
         <View style={[styles.block, { marginTop: 10 }]}>
           <Heading c={c}>Movement</Heading>
         </View>
-        <Segments options={{ on: 'Pico and things move', off: 'All keep still' }} value={settings.calm ? 'off' : 'on'} onChange={(v) => change({ calm: v === 'off' })} c={c} />
+        <Segments options={{ on: 'Things move', off: 'All keep still' }} value={settings.calm ? 'off' : 'on'} onChange={(v) => change({ calm: v === 'off' })} c={c} />
 
         <View style={[styles.block, { marginTop: 10 }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Mascot pose="read" size={76} /><Heading c={c}>Professor Pico's voice</Heading></View>

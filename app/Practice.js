@@ -1,20 +1,63 @@
 // The Quiz tab: a round of questions in a fresh order, with an explanation after each
 // answer, a score at the end, and as many rounds as you like.
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Pressable, ScrollView, Text, View } from 'react-native';
 import { buildMix, buildRound, hasMore } from './practice';
 import { POINTS, askKey, dayName, isPaid } from './core/journey';
 import { Button, Heading, styles } from './ui';
-import { Mascot } from './Mascot';
+import { Mascot, OnScreen } from './Mascot';
+import { gradeOf, isEasy, isSmall, questionsIn, spoken } from './classes';
+import { canSpeak, hush, say } from './narrator';
+import { useWay } from './useWay';
 import { Prop } from './Prop';
 import { passed } from './path';
 import { useStored } from './store';
 import { useJourney } from './useJourney';
 
+// One question with its choices. The younger classes hear it as well.
+export function Question({ question, picked, choose, c, grade }) {
+  const [settings] = useStored('settings'), here = useContext(OnScreen), answered = picked !== undefined, aloud = isEasy(grade) && canSpeak;
+  const read = () => {
+    hush();
+    const choices = question.options.map((o) => spoken(o.text)).filter(Boolean);
+    say(answered ? spoken(question.options[picked].why) : `${spoken(question.ask)} ${choices.length === question.options.length ? `${choices.slice(0, -1).join(', ')}, or ${choices[choices.length - 1]}?` : ''}`, settings);
+  };
+  useEffect(() => {
+    if (!aloud || !settings.sound || !here) return undefined;
+    read();
+    return hush;
+  }, [question, answered, here, settings.sound]);
+  const big = isSmall(grade);
+  return (
+    <>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
+        <Text accessibilityRole="header" style={{ flex: 1, color: c.ink, fontSize: big ? 23 : 18, lineHeight: big ? 31 : 25, fontWeight: '800' }}>{question.ask}</Text>
+        {aloud && <Pressable onPress={read} accessibilityRole="button" accessibilityLabel="Read it to me" style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: c.panel }}><Text style={{ fontSize: 22 }}>🔊</Text></Pressable>}
+      </View>
+      <View accessibilityRole="radiogroup" style={{ gap: 8, marginTop: 12 }}>
+        {question.options.map((option, i) => {
+          const mine = picked === i, show = answered && (mine || option.right);
+          const edge = !answered ? c.soft : option.right ? c.best : mine ? c.circles : c.line;
+          return (
+            <Pressable key={option.text} onPress={() => choose(i)} role="radio" aria-checked={mine} aria-disabled={answered}
+              style={{ borderRadius: 12, borderWidth: 2, borderColor: edge, padding: 12, minHeight: big ? 60 : 48, justifyContent: 'center', backgroundColor: show ? c.panel : 'transparent' }}>
+              <Text style={{ color: c.ink, fontSize: big ? 21 : 16, lineHeight: big ? 29 : 22, fontWeight: mine ? '800' : '400' }}>
+                {answered && option.right ? '✓ ' : answered && mine ? '✕ ' : ''}{option.text}
+              </Text>
+              {show && <Text style={{ color: c.soft, fontSize: big ? 17 : 15, lineHeight: big ? 24 : 21, marginTop: 4 }}>{option.why}</Text>}
+            </Pressable>
+          );
+        })}
+      </View>
+    </>
+  );
+}
+
 // `lesson` is a lesson's key, or 'mix' for the daily mix from all lessons practised so far.
-export function Practice({ lesson, c, toIdeas }) {
-  const { journey, learned, answer } = useJourney(), [progress, change] = useStored('progress'), mix = lesson === 'mix';
-  const make = () => (mix ? buildMix(journey.missed, Object.keys(progress)) : buildRound(lesson));
+export function Practice({ lesson: name, c, toIdeas }) {
+  const way = useWay(), mix = name === 'mix', lesson = mix ? name : way.key(name);
+  const { journey, learned, answer } = useJourney(), [progress, change] = useStored('progress');
+  const make = () => (mix ? buildMix(journey.missed.filter((m) => gradeOf(m.lesson) === way.grade), Object.keys(progress).filter((l) => gradeOf(l) === way.grade), Math.random, questionsIn(way.grade)) : buildRound(lesson));
   const [round, setRound] = useState(make);
   const [at, setAt] = useState(0);
   const [answers, setAnswers] = useState([]); // the choice made on each question so far
@@ -44,7 +87,7 @@ export function Practice({ lesson, c, toIdeas }) {
   let body;
   if (at >= round.length) {
     const missed = round.filter((question, i) => !question.options[answers[i]].right);
-    const right = round.length - missed.length, ideas = [...new Set(missed.map((question) => question.idea))];
+    const right = round.length - missed.length, ideas = [...new Set(missed.map((question) => question.idea).filter(Boolean))];
     const sum = earned.reduce((a, b) => a + b, 0) + (perfectPaid.current ? POINTS.perfect : 0);
     body = (
       <>
@@ -56,13 +99,14 @@ export function Practice({ lesson, c, toIdeas }) {
         {sum > 0 && <Text style={{ color: c.best, fontSize: 18, fontWeight: '800', marginTop: 4 }}>+{sum} points</Text>}
         {sum === 0 && right > 0 && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>Each question pays once a day. Tomorrow it counts again.</Text>}
         <Text style={[styles.body, { color: c.ink }]}>
-          {mix ? (ideas.length > 0 ? 'What you missed comes back in another mix.' : 'Every answer was right. The questions you missed before are off the list.') : ideas.length > 0 ? `Worth another look in Ideas: ${ideas.join(', ')}. I have noted what you missed for your Daily mix.`
+          {way.easy ? (missed.length === 0 ? 'Every answer was right. You are a star!' : passed({ right, of: round.length }) ? 'Well done! Only one was wrong.' : 'Good try! Look at the story again, and then play once more.')
+            : mix ? (missed.length > 0 ? 'What you missed comes back in another mix.' : 'Every answer was right. The questions you missed before are off the list.') : missed.length > 0 ? `${ideas.length ? `Worth another look in Ideas: ${ideas.join(', ')}. ` : ''}I have noted what you missed for your Daily mix.`
             : hasMore(lesson) ? 'Every answer was right. A new round brings different questions, and some come with new numbers.'
               : 'Every answer was right. A new round asks these again in a different order.'}
         </Text>
         <View style={[styles.buttons, { flexWrap: 'wrap' }]}>
-          <Button c={c} main title="Practise again" onPress={again} />
-          {ideas.length > 0 && !mix && <Button c={c} title="Go to Ideas" onPress={toIdeas} />}
+          <Button c={c} main title={way.easy ? 'Play again' : 'Practise again'} onPress={again} />
+          {missed.length > 0 && !mix && <Button c={c} title={way.easy ? 'Back to the story' : 'Go to Ideas'} onPress={toIdeas} />}
         </View>
       </>
     );
@@ -83,22 +127,7 @@ export function Practice({ lesson, c, toIdeas }) {
           {!answered && <Mascot key={at} pose="think" size={60} />}
           <Text style={{ color: c.soft, fontSize: 14, fontWeight: '700' }}>Question {at + 1} of {round.length}{question.again ? '. You missed this one before' : ''}</Text>
         </View>
-        <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 18, lineHeight: 25, fontWeight: '800', marginTop: 4 }}>{question.ask}</Text>
-        <View accessibilityRole="radiogroup" style={{ gap: 8, marginTop: 12 }}>
-          {question.options.map((option, i) => {
-            const mine = picked === i, show = answered && (mine || option.right);
-            const edge = !answered ? c.soft : option.right ? c.best : mine ? c.circles : c.line;
-            return (
-              <Pressable key={option.text} onPress={() => choose(i)} role="radio" aria-checked={mine} aria-disabled={answered}
-                style={{ borderRadius: 12, borderWidth: 2, borderColor: edge, padding: 12, minHeight: 48, justifyContent: 'center', backgroundColor: show ? c.panel : 'transparent' }}>
-                <Text style={{ color: c.ink, fontSize: 16, lineHeight: 22, fontWeight: mine ? '800' : '400' }}>
-                  {answered && option.right ? '✓ ' : answered && mine ? '✕ ' : ''}{option.text}
-                </Text>
-                {show && <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21, marginTop: 4 }}>{option.why}</Text>}
-              </Pressable>
-            );
-          })}
-        </View>
+        <Question grade={way.grade} question={question} picked={picked} choose={choose} c={c} />
         {answered && (
           <View style={{ marginTop: 12 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

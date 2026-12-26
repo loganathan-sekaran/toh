@@ -7,6 +7,10 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Icon, OnScreen } from './Mascot';
 import { Rise } from './Motion';
+import { useWay } from './useWay';
+
+// The younger classes get three tabs.
+const EASY_TABS = { ideas: 'Story', watch: 'Watch', quiz: 'Quiz' };
 
 // Keeps a panel alive while it is hidden, so that what you did in it is still there when
 // you come back, without redrawing it while it cannot be seen.
@@ -21,7 +25,8 @@ function Keep({ visible, fill, render }) {
 
 // A tab can be `quiet` (hides the status and controls, for the introduction) and `fill`
 // (lays out its own space and does its own scrolling). `alone` leaves out the picture too.
-export function LessonShell({ c, width, height, bottom, title, onBack, stage, status, transport, tabs, tab, setTab }) {
+export function LessonShell({ c, width, height, bottom, title, onBack, stage, status, transport, tabs: all, tab, setTab }) {
+  const way = useWay(), tabs = way.easy ? all.filter((t) => EASY_TABS[t.key]).map((t) => ({ ...t, label: EASY_TABS[t.key] })) : all;
   const current = tabs.find((t) => t.key === tab) || tabs[0];
   const [visited, setVisited] = useState([current.key]);
   useEffect(() => { setVisited((list) => (list.includes(current.key) ? list : [...list, current.key])); }, [current.key]);

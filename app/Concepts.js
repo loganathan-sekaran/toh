@@ -11,6 +11,9 @@ import { Button } from './ui';
 import { GROUPS } from './Plot';
 import { Icon, Mascot } from './Mascot';
 import { Prop, hasProp } from './Prop';
+import { isSmall, spoken } from './classes';
+import { CONCEPTS } from './concepts';
+import { useWay } from './useWay';
 
 const ORANGE = '#ef8a2b';
 
@@ -138,12 +141,26 @@ function Words({ words, weights, tags, clock, c }) {
   );
 }
 
-const PICTURES = { flow: Flow, bars: Bars, grid: Grid, cards: Cards, dots: Dots, words: Words };
+// Big little pictures, each hopping in its turn.
+function Row({ items, clock }) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 14 }}>
+      {items.map((item, i) => {
+        const up = pulse(clock, 0.1 + 0.8 * i / Math.max(1, items.length - 1), 0.1);
+        return <Animated.Text key={i} style={{ color: '#ef8a2b', fontWeight: '800', fontSize: item.length > 6 ? 27 : 46, lineHeight: item.length > 6 ? 40 : 60, transform: [{ translateY: up.interpolate({ inputRange: [0, 1], outputRange: [0, -10] }) }, { scale: up.interpolate({ inputRange: [0, 1], outputRange: [1, 1.18] }) }] }}>{item}</Animated.Text>;
+      })}
+    </View>
+  );
+}
+const Big = ({ name }) => <Prop name={name} size={170} rounds={6} />;
+
+const PICTURES = { flow: Flow, bars: Bars, grid: Grid, cards: Cards, dots: Dots, words: Words, row: Row, prop: Big };
 
 // `mode` is how the walkthrough is running: 'tour' reads each idea and moves on by itself,
 // 'step' reads the idea on screen and waits, 'paused' is silent.
-export function Concepts({ lesson, concepts, c, active, onFinish, finish = 'Start', jump }) {
-  const [at, setAt] = useState(jump ? jump.idea : 0), trip = useJourney();
+export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', jump }) {
+  const way = useWay(), lesson = way.key(name), concepts = CONCEPTS[lesson], small = isSmall(way.grade);
+  const [at, setAt] = useState(jump ? Math.min(jump.idea, concepts.length - 1) : 0), trip = useJourney();
   const [{ sound, voice, rate }, change] = useStored('settings');
   const [mode, setMode] = useState('tour');
   const [foreground, setForeground] = useState(true);
@@ -175,7 +192,7 @@ export function Concepts({ lesson, concepts, c, active, onFinish, finish = 'Star
       if (mode === 'tour' && !last) timer = setTimeout(() => setAt((i) => i + 1), 700);
     };
     // a title that ends in a question mark needs no full stop after it
-    const text = `${concept.term}${/[?!.]$/.test(concept.term) ? '' : '.'} ${concept.say}`, readingTime = 75 * text.length * RATES.normal / (sound ? RATES[rate] || RATES.normal : RATES.normal);
+    const text = spoken(`${concept.term}${/[?!.]$/.test(concept.term) ? '' : '.'} ${concept.say}`), readingTime = 75 * text.length * RATES.normal / (sound ? RATES[rate] || RATES.normal : RATES.normal);
     if (sound && canSpeak) {
       // Some devices have a speech engine but no voice installed, and never say they are
       // done. So a timer stands by, and waits much longer once speech is heard to start.
@@ -213,11 +230,11 @@ export function Concepts({ lesson, concepts, c, active, onFinish, finish = 'Star
           <Text style={{ color: c.soft, fontSize: 13, marginTop: 6 }}>{concept.picture.note}</Text>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 }}>
-          {(at === 0 || last) && hasProp(lesson) && <Prop name={lesson} size={92} />}
-          <Text accessibilityRole="header" style={{ flex: 1, color: c.ink, fontSize: 20, lineHeight: 25, fontWeight: '800' }}>{concept.term}</Text>
+          {(at === 0 || last) && concept.picture.kind !== 'prop' && hasProp(name) && <Prop name={name} size={92} />}
+          <Text accessibilityRole="header" style={{ flex: 1, color: c.ink, fontSize: small ? 25 : 20, lineHeight: small ? 31 : 25, fontWeight: '800' }}>{concept.term}</Text>
         </View>
-        <Text style={{ color: c.ink, fontSize: 16, lineHeight: 23, marginTop: 4 }}>{concept.say}</Text>
-        <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 6 }}>Where to see it: {concept.see}</Text>
+        <Text style={{ color: c.ink, fontSize: small ? 22 : way.easy ? 18 : 16, lineHeight: small ? 31 : way.easy ? 26 : 23, marginTop: 4 }}>{concept.say}</Text>
+        {!!concept.see && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 6 }}>Where to see it: {concept.see}</Text>}
       </ScrollView>
       <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingVertical: 8 }}>
         <Button c={c} grow title="‹ Previous" disabled={at === 0} onPress={() => go(-1)} />

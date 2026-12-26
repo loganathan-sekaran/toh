@@ -5,7 +5,8 @@ import { CONCEPTS } from './concepts';
 import { Icon, Mascot } from './Mascot';
 import { Medal } from './Medal';
 import { Prop } from './Prop';
-import { LESSONS, LEVELS } from './path';
+import { baseOf, gradeOf } from './classes';
+import { useWay } from './useWay';
 import { useStored } from './store';
 import { useJourney } from './useJourney';
 import { Heading } from './ui';
@@ -13,7 +14,7 @@ import { Bar } from './Motion';
 
 const LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 export const lessonShare = (key, journey, progress) => share(key, CONCEPTS[key].length, journey, progress);
-export const overall = (journey, progress) => LESSONS.reduce((s, l) => s + lessonShare(l.key, journey, progress), 0) / LESSONS.length;
+export const overall = (way, journey, progress) => way.lessons.reduce((s, l) => s + lessonShare(way.key(l.key), journey, progress), 0) / way.lessons.length;
 
 // The last seven days as a row of circles, today at the end.
 export function Week({ days, c, size = 34 }) {
@@ -55,14 +56,14 @@ function PointDays({ points, goal, c }) {
 }
 
 export function Bookmarks({ c, open, most = Infinity }) {
-  const { journey, mark } = useJourney();
-  const shown = journey.marks.filter((m) => CONCEPTS[m.lesson] && CONCEPTS[m.lesson][m.idea]).slice(0, most);
-  if (shown.length === 0) return <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21, marginTop: 4 }}>Nothing here yet. Tap "Bookmark" beside an idea you want to come back to.</Text>;
+  const { journey, mark } = useJourney(), way = useWay();
+  const shown = journey.marks.filter((m) => gradeOf(m.lesson) === way.grade && CONCEPTS[m.lesson] && CONCEPTS[m.lesson][m.idea]).slice(0, most);
+  if (shown.length === 0) return <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21, marginTop: 4 }}>Nothing here yet. Tap "Save" beside an idea you want to come back to.</Text>;
   return shown.map((m) => (
     <View key={`${m.lesson}-${m.idea}`} style={{ flexDirection: 'row', alignItems: 'center', borderRadius: 14, backgroundColor: c.panel, marginTop: 8 }}>
-      <Pressable onPress={() => open(m.lesson, m.idea)} accessibilityRole="button" style={{ flex: 1, paddingVertical: 10, paddingLeft: 14, minHeight: 52, justifyContent: 'center' }}>
+      <Pressable onPress={() => open(baseOf(m.lesson), m.idea)} accessibilityRole="button" style={{ flex: 1, paddingVertical: 10, paddingLeft: 14, minHeight: 52, justifyContent: 'center' }}>
         <Text style={{ color: c.ink, fontSize: 16, fontWeight: '800' }}>{CONCEPTS[m.lesson][m.idea].term}</Text>
-        <Text style={{ color: c.soft, fontSize: 14 }}>{LESSONS.find((l) => l.key === m.lesson).name}</Text>
+        <Text style={{ color: c.soft, fontSize: 14 }}>{[...way.lessons, ...way.later].find((l) => l.key === baseOf(m.lesson)).name}</Text>
       </Pressable>
       <Pressable onPress={() => mark(m.lesson, m.idea)} accessibilityRole="button" accessibilityLabel={`Remove the bookmark ${CONCEPTS[m.lesson][m.idea].term}`} style={{ width: 52, height: 52, alignItems: 'center', justifyContent: 'center' }}><Icon name="bookmark" size={24} /></Pressable>
     </View>
@@ -71,7 +72,7 @@ export function Bookmarks({ c, open, most = Infinity }) {
 
 export function Progress({ c, width, bottom, onBack, open, openSettings }) {
   const { journey, streak, points, today: pointsToday, rank } = useJourney(), [progress] = useStored('progress'), [settings] = useStored('settings');
-  const all = overall(journey, progress), done = LESSONS.filter((l) => passed(progress[l.key])).length, best = longest(journey.days), days = Object.keys(journey.days).length;
+  const way = useWay(), all = overall(way, journey, progress), done = way.lessons.filter((l) => passed(progress[way.key(l.key)])).length, best = longest(journey.days), days = Object.keys(journey.days).length;
   const got = BADGES.filter((b) => journey.earned[b.id]).length, today = lastDays(journey.days, new Date(), 1)[0].done;
   const block = { paddingHorizontal: 16, marginTop: 28 };
   return (
@@ -85,7 +86,7 @@ export function Progress({ c, width, bottom, onBack, open, openSettings }) {
           <Mascot pose={all >= 0.999 ? 'cap' : all > 0 ? 'idea' : 'wave'} size={104} />
           <View style={{ flex: 1 }}>
             <Text style={{ color: c.ink, fontSize: 40, lineHeight: 46, fontWeight: '800' }}>{Math.floor(all * 100)}%</Text>
-            <Text style={{ color: c.soft, fontSize: 15, marginBottom: 6 }}>{done} of {LESSONS.length} lessons done</Text>
+            <Text style={{ color: c.soft, fontSize: 15, marginBottom: 6 }}>{done} of {way.lessons.length} lessons done</Text>
             <Bar value={all} c={c} height={14} />
           </View>
         </View>
@@ -122,7 +123,7 @@ export function Progress({ c, width, bottom, onBack, open, openSettings }) {
         <View style={block}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Prop name="trophy" size={64} rounds={4} /><Heading c={c}>Your records</Heading></View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-            {[['Best day', bestDay(journey.points), 'points'], ['Today', pointsToday, 'points'], ['Longest streak', best, best === 1 ? 'day' : 'days'], ['Perfect quizzes', Object.values(progress).filter((b) => b.right === b.of).length, `of ${LESSONS.length} lessons`]].map(([name, n, unit]) => (
+            {[['Best day', bestDay(journey.points), 'points'], ['Today', pointsToday, 'points'], ['Longest streak', best, best === 1 ? 'day' : 'days'], ['Perfect quizzes', way.lessons.filter((l) => { const b = progress[way.key(l.key)]; return b && b.right === b.of; }).length, `of ${way.lessons.length} lessons`]].map(([name, n, unit]) => (
               <View key={name} style={{ flexGrow: 1, flexBasis: '45%', borderRadius: 14, backgroundColor: c.panel, padding: 12 }}>
                 <Text style={{ color: c.soft, fontSize: 14, fontWeight: '700' }}>{name}</Text>
                 <Text style={{ color: c.ink, fontSize: 24, lineHeight: 29, fontWeight: '800' }}>{n}</Text>
@@ -151,16 +152,17 @@ export function Progress({ c, width, bottom, onBack, open, openSettings }) {
 
         <View style={[block, { marginTop: 12 }]}>
           <Heading c={c}>Levels</Heading>
-          {LEVELS.map((level, i) => {
-            const lessons = LESSONS.filter((l) => l.level === i), v = lessons.reduce((s, l) => s + lessonShare(l.key, journey, progress), 0) / lessons.length;
+          {way.levels.map((level, i) => {
+            const lessons = way.lessons.filter((l) => l.level === i), v = lessons.reduce((s, l) => s + lessonShare(way.key(l.key), journey, progress), 0) / lessons.length;
+            if (lessons.length === 0) return null;
             return (
               <View key={level.name} style={{ marginTop: 10 }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}><Text style={{ flex: 1, color: c.ink, fontSize: 15, fontWeight: '700' }}>{level.name}</Text><Text style={{ color: c.soft, fontSize: 15 }}>{lessons.filter((l) => passed(progress[l.key])).length} of {lessons.length}</Text></View>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}><Text style={{ flex: 1, color: c.ink, fontSize: 15, fontWeight: '700' }}>{level.name}</Text><Text style={{ color: c.soft, fontSize: 15 }}>{lessons.filter((l) => passed(progress[way.key(l.key)])).length} of {lessons.length}</Text></View>
                 <View style={{ marginTop: 4 }}><Bar value={v} c={c} /></View>
               </View>
             );
           })}
-          <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 10 }}>Hearing all ideas of a lesson is one half of it. Getting 5 of 6 right in its quiz is the other.</Text>
+          <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 10 }}>Hearing all ideas of a lesson is one half of it. Passing its quiz, with at most one mistake, is the other.</Text>
         </View>
 
         <View style={block}>

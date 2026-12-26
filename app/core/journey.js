@@ -64,8 +64,8 @@ const answered = (missed, from, right) => { const rest = missed.filter((m) => !s
 // The last `count` days, oldest first.
 const lastDays = (days, now, count) => Array.from({ length: count }, (_, i) => { const at = dayBefore(now, count - 1 - i); return { name: dayName(at), date: at, done: !!days[dayName(at)], today: i === count - 1 }; });
 
-const PASS = 5 / 6;
-const passed = (best) => !!best && best.right / best.of >= PASS - 1e-9;
+// A quiz is passed with at most one mistake, however long it is.
+const passed = (best) => !!best && best.right >= best.of - 1;
 // How far one lesson is, from 0 to 1: half for hearing its ideas, half for its quiz.
 function share(lesson, ideas, journey, progress) {
   const heard = Math.min(1, (journey.heard[lesson] || 0) / ideas), best = progress[lesson];
@@ -78,7 +78,7 @@ const BADGES = [
   { id: 'streak3', name: 'Three in a row', how: 'Learn on 3 days in a row.' },
   { id: 'streak7', name: 'A whole week', how: 'Learn on 7 days in a row.' },
   { id: 'streak30', name: 'A whole month', how: 'Learn on 30 days in a row.' },
-  { id: 'level0', name: 'Ready to go', how: 'Finish both classes under "Start here".' },
+  { id: 'level0', name: 'Ready to go', how: 'Finish everything under "Start here".' },
   { id: 'level1', name: 'First models', how: 'Finish level 1.' },
   { id: 'level2', name: 'Picture reader', how: 'Finish level 2.' },
   { id: 'level3', name: 'Word wizard', how: 'Finish level 3.' },

@@ -13,6 +13,8 @@ import { PICTURES } from './lessons/pictures';
 import { Practice } from './Practice';
 import { SPEEDS, SPEED_NAMES, useSim } from './useSim';
 import { useJourney } from './useJourney';
+import { useWay } from './useWay';
+import { EasyStatus, EasyWatch } from './EasyWatch';
 import { POINTS } from './core/journey';
 
 const said = (setting, value) => (setting.options ? setting.options[value].name : setting.show ? setting.show(value) : String(value));
@@ -90,7 +92,7 @@ function LessonScores({ lesson, t, c, width }) {
 }
 
 export function TrainLesson({ lesson, c, width, height, bottom, active, onBack, jump }) {
-  const t = useSim(lesson, active), { learned } = useJourney();
+  const t = useSim(lesson, active), { learned } = useJourney(), way = useWay();
   const [tab, setTab] = useState('ideas');
   useEffect(() => { if (jump) setTab('ideas'); }, [jump]);
   useEffect(() => { if (t.done) learned(POINTS.training, lesson.key); }, [t.done, t.runId]);
@@ -106,7 +108,8 @@ export function TrainLesson({ lesson, c, width, height, bottom, active, onBack, 
   const pose = t.playing ? 'look' : t.sim.steps === 0 ? 'point' : !t.done ? 'close' : lesson.diagnose(now, t.settings, t.sim).good ? 'cap' : 'think';
 
   const stage = <View style={{ paddingHorizontal: 16, paddingTop: 4 }}><Stage {...shared} size={size} /></View>;
-  const status = (
+  const good = lesson.diagnose(now, t.settings, t.sim).good;
+  const status = way.easy ? <EasyStatus lesson={lesson.key} pose={pose} c={c} /> : (
     <View style={{ paddingHorizontal: 16, paddingTop: 6, flexDirection: 'row', gap: 10 }}>
       <Mascot pose={pose} size={76} />
       <Text accessibilityLiveRegion="polite" numberOfLines={4} style={{ flex: 1, color: c.ink, fontSize: 15, lineHeight: 20, height: 80 }}>{lesson.status(t.sim, t.settings)}</Text>
@@ -116,15 +119,15 @@ export function TrainLesson({ lesson, c, width, height, bottom, active, onBack, 
     <View style={[styles.buttons, { paddingHorizontal: 16, marginTop: 8 }]}>
       {t.sim.finished
         ? <Button c={c} main grow title={lesson.noLuck ? 'Again' : 'Again, new luck'} onPress={() => { t.start(t.settings, t.seed + 1); t.setPlaying(true); }} />
-        : <Button c={c} main grow title={t.playing ? 'Pause' : t.sim.steps === 0 ? lesson.go || 'Train' : t.done && !lesson.go ? 'Train more' : 'Go on'} onPress={() => t.setPlaying(!t.playing)} />}
+        : <Button c={c} main grow title={t.playing ? 'Pause' : t.sim.steps === 0 ? (way.easy ? 'Go!' : lesson.go || 'Train') : t.done && !lesson.go ? 'Train more' : 'Go on'} onPress={() => t.setPlaying(!t.playing)} />}
       <Button c={c} grow title="One step" disabled={!!t.sim.finished} onPress={t.step} />
     </View>
   );
   const tabs = [
     { key: 'ideas', label: 'Ideas', quiet: true, fill: true, render: () => (
-      <Concepts lesson={lesson.key} jump={jump} concepts={lesson.ideas} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(true); }} />
+      <Concepts lesson={lesson.key} jump={jump} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(true); }} />
     ) },
-    { key: 'watch', label: 'Watch', render: () => (
+    { key: 'watch', label: 'Watch', render: () => way.easy ? <EasyWatch t={t} c={c} state={t.playing ? 'learning' : t.sim.steps === 0 ? 'new' : !t.done ? 'paused' : good ? 'good' : 'bad'} /> : (
       <View style={[styles.block, { paddingTop: 10 }]}>
         <Text style={{ color: c.ink, fontSize: 15, lineHeight: 21 }}>{lesson.watch}</Text>
         <View style={[styles.between, { marginTop: 12 }]}>
@@ -148,5 +151,5 @@ export function TrainLesson({ lesson, c, width, height, bottom, active, onBack, 
       </>
     ) },
   ];
-  return <LessonShell c={c} width={width} height={height} bottom={bottom} title={lesson.name} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
+  return <LessonShell c={c} width={width} height={height} bottom={bottom} title={way.title(lesson.key, lesson.name)} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
 }

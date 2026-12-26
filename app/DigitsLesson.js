@@ -9,10 +9,11 @@ import { DesignNotes } from './DesignNotes';
 import { LessonShell } from './Shell';
 import { Mascot } from './Mascot';
 import { useJourney } from './useJourney';
+import { useWay } from './useWay';
+import { EasyStatus, EasyWatch } from './EasyWatch';
 import { POINTS } from './core/journey';
 import { Concepts } from './Concepts';
 import { Practice } from './Practice';
-import { CONCEPTS } from './concepts';
 import { DESIGN_NOTES } from './design-notes';
 import VALUES from './setting-values';
 
@@ -248,7 +249,7 @@ function verdict({ example, taught, settings, notice }) {
 }
 
 export function DigitsLesson({ c, width, height, bottom, active, onBack, jump }) {
-  const t = useDigits(active), { view } = t, { learned } = useJourney(), finished = !!view && view.done;
+  const t = useDigits(active), { view } = t, { learned } = useJourney(), way = useWay(), finished = !!view && view.done;
   const [tab, setTab] = useState('ideas');
   useEffect(() => { if (jump) setTab('ideas'); }, [jump]);
   useEffect(() => { if (finished) learned(POINTS.training, 'digits'); }, [finished]);
@@ -272,7 +273,7 @@ export function DigitsLesson({ c, width, height, bottom, active, onBack, jump })
     </View>
   );
 
-  const status = (
+  const status = way.easy ? <EasyStatus lesson="digits" pose={t.playing ? 'look' : view.step === 0 ? 'point' : right ? 'idea' : 'oops'} c={c} /> : (
     <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
       <View style={styles.between}>
         <Text style={{ color: c.ink, fontSize: 17, fontWeight: '800' }}>{MODELS[view.settings.model].name}</Text>
@@ -298,9 +299,9 @@ export function DigitsLesson({ c, width, height, bottom, active, onBack, jump })
 
   const tabs = [
     { key: 'ideas', label: 'Ideas', quiet: true, fill: true, render: () => (
-      <Concepts lesson="digits" jump={jump} concepts={CONCEPTS.digits} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(true); }} />
+      <Concepts lesson="digits" jump={jump} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(true); }} />
     ) },
-    { key: 'watch', label: 'Watch', render: () => (
+    { key: 'watch', label: 'Watch', render: () => way.easy ? <EasyWatch t={{ speed: t.speed, setSpeed: t.setSpeed, names: SPEED_NAMES, count: SPEEDS.length }} c={c} state={t.playing ? 'learning' : view.step === 0 ? 'new' : view.done ? 'good' : 'paused'} /> : (
       <>
         <View style={[styles.block, { paddingTop: 10 }]}>
           <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20 }}>
@@ -362,5 +363,5 @@ export function DigitsLesson({ c, width, height, bottom, active, onBack, jump })
       </>
     ) },
   ];
-  return <LessonShell c={c} width={width} height={height} bottom={bottom} title="Handwritten digits" onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
+  return <LessonShell c={c} width={width} height={height} bottom={bottom} title={way.title('digits', 'Handwritten digits')} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
 }
