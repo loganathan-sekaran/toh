@@ -37,6 +37,7 @@ import { Themes } from './Themes';
 import { Welcome } from './Welcome';
 import { Certificate } from './Certificate';
 import { canSpeak } from './narrator';
+import { useAwake } from './useAwake';
 import { useWay } from './useWay';
 import { baseOf, gradeOf } from './classes';
 import VALUES from './setting-values';
@@ -635,6 +636,8 @@ function Lessons() {
   const [started, setStarted] = useState([]); // lessons opened so far stay alive, so a run is not lost
   const [screen, setScreen] = useState(null); // 'settings', 'progress' or 'mix', opened from the home screen
   const [learner] = useStored('learner');
+  const [{ awake }] = useStored('settings');
+  useAwake(awake);
   const [entered, setEntered] = useState(false); // the opening has made way for the home screen
   const [jump, setJump] = useState(null); // an idea to go to: { lesson, idea }
   // Lessons are kept by class, as `maze@7`, because another class has other words.

@@ -100,6 +100,12 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
         <Segments options={{ on: 'Things move', off: 'All keep still' }} value={settings.calm ? 'off' : 'on'} onChange={(v) => change({ calm: v === 'off' })} c={c} />
 
         <View style={[styles.block, { marginTop: 10 }]}>
+          <Heading c={c}>Screen</Heading>
+          <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>Keep it on while the app is open, so that it does not go dark in the middle of a lesson. This uses more battery.</Text>
+        </View>
+        <Segments options={{ on: 'Stay on', off: 'Let it sleep' }} value={settings.awake ? 'on' : 'off'} onChange={(v) => change({ awake: v === 'on' })} c={c} />
+
+        <View style={[styles.block, { marginTop: 10 }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Mascot pose="read" size={76} /><Heading c={c}>Professor Pico's voice</Heading></View>
           {!canSpeak && <Text style={[styles.body, { color: c.soft }]}>This browser cannot speak. The captions carry every word.</Text>}
         </View>
