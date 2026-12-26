@@ -122,6 +122,9 @@ test('the name goes where someone is spoken to, and nothing breaks without one',
   const { calledOf, tidy, withName } = require('../core/names');
   assert.equal(calledOf({ name: '  Asha   Rao ', title: 'Dr' }), 'Dr Asha Rao');
   assert.equal(calledOf({ name: 'Asha', title: '' }), 'Asha');
+  const { TITLES } = require('../core/names');
+  assert.deepEqual(TITLES['For kids'], ['Master', 'Miss', 'Junior']);
+  for (const title of Object.values(TITLES).flat()) assert.equal(calledOf({ name: 'Asha', title }), `${title} Asha`);
   assert.equal(calledOf({ name: ' ', title: 'Dr' }), '', 'a title alone is no name');
   assert.equal(calledOf({}), '');
   assert.equal(tidy('x'.repeat(50)).length, 30);

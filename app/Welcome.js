@@ -115,14 +115,22 @@ export function Welcome({ width, height, bottom, onDone, onClose, again, nameOnl
           <Rise when style={{ marginTop: 18 }}>
             <TextInput value={name} onChangeText={setName} accessibilityLabel="Your name" placeholder="Your name" placeholderTextColor="#66666f" maxLength={LONGEST} autoCapitalize="words" autoCorrect={false} autoComplete="off" returnKeyType="done"
               onSubmitEditing={() => { if (tidy(name)) giveName(true); }} style={{ minHeight: 58, borderRadius: 16, backgroundColor: '#ffffff', color: NIGHT, fontSize: 21, fontWeight: '700', paddingHorizontal: 16 }} />
-            <Text style={{ color: '#ffffff', fontSize: 15, marginTop: 14 }}>Title, if you like</Text>
-            <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-              {['', ...TITLES].map((t) => (
-                <Pressable key={t} onPress={() => setTitle(t)} role="radio" aria-checked={title === t} style={{ minWidth: 58, minHeight: 46, borderRadius: 23, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: title === t ? c.pop : '#ffffff' }}>
-                  <Text style={{ color: NIGHT, fontSize: 16, fontWeight: '800' }}>{t || 'None'}</Text>
-                </Pressable>
-              ))}
-            </View>
+            <Text style={{ color: '#ffffff', fontSize: 15, lineHeight: 21, marginTop: 14 }}>A title, if you like. Tap it again to go without.</Text>
+            {Object.entries(TITLES).map(([who, titles]) => (
+              <View key={who} style={{ marginTop: 10 }}>
+                <Text style={{ color: '#ffffff', fontSize: 15, fontWeight: '800' }}>{who}</Text>
+                <View accessibilityRole="radiogroup" accessibilityLabel={`Titles ${who.toLowerCase()}`} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 }}>
+                  {titles.map((t) => {
+                    const on = title === t;
+                    return (
+                      <Pressable key={t} onPress={() => { sound('pick'); setTitle(on ? '' : t); }} role="radio" aria-checked={on} style={{ minWidth: 56, minHeight: 46, borderRadius: 23, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.pop : '#ffffff' }}>
+                        <Text style={{ color: on ? c.onPop : NIGHT, fontSize: 16, fontWeight: '800' }}>{t}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            ))}
             {!!tidy(name) && <Big title={nameOnly ? `Call me ${calledOf({ name, title })}` : `I am ${calledOf({ name, title })}`} onPress={() => giveName(true)} />}
             <Pressable onPress={() => giveName(false)} accessibilityRole="button" style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center', marginTop: 6 }}><Text style={{ color: '#ffffff', fontSize: 15, fontWeight: '700', textDecorationLine: 'underline' }}>Go on without a name</Text></Pressable>
             <Text style={{ color: '#ffffff', fontSize: 14, lineHeight: 20, textAlign: 'center' }}>Your name stays on this device.</Text>
