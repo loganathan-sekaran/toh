@@ -6,6 +6,7 @@ import { Animated, Easing, Platform, Pressable, Text, View } from 'react-native'
 import { Mascot, OnScreen, useMayMove } from './Mascot';
 import { hush, say } from './narrator';
 import { Prop } from './Prop';
+import { sound, soundsOn } from './sounds';
 import { useName } from './useName';
 import { useStored } from './store';
 
@@ -89,9 +90,12 @@ export function Opening({ width, height, onShown, onDone, c }) {
       ]).start();
     }
     meet({ times: met.times + 1 });
+    // The tune is written for the letters as they land. His words wait for its last chord.
+    const tune = may && soundsOn() ? 900 : 0;
+    if (tune) sound('start');
     // A browser speaks only after the first tap, so there the bubble has to do.
-    const hello = setTimeout(() => { if (settings.sound && Platform.OS !== 'web') say([hello1, hello2].filter(Boolean).join(' '), settings); }, 700);
-    const timer = setTimeout(leave, first ? 5200 : may ? 3200 : 1800);
+    const hello = setTimeout(() => { if (settings.sound && Platform.OS !== 'web') say([hello1, hello2].filter(Boolean).join(' '), settings); }, 700 + tune);
+    const timer = setTimeout(leave, (first ? 5200 : may ? 3200 : 1800) + tune);
     return () => { clearTimeout(timer); clearTimeout(hello); };
   }, []);
   if (gone) return null;

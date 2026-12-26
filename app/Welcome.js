@@ -13,6 +13,7 @@ import { Prop } from './Prop';
 import { Question } from './Practice';
 import { buildTest } from './practice';
 import { wayFor } from './path';
+import { sound } from './sounds';
 import { useStored } from './store';
 import { useTheme } from './ui';
 
@@ -62,6 +63,8 @@ export function Welcome({ width, height, bottom, onDone, onClose, again, nameOnl
     if (settings.sound && step !== 'test') say(spoken(ask), settings);
     return hush;
   }, [step]);
+  const turned = useRef(step);
+  useEffect(() => { if (turned.current !== step) { turned.current = step; sound(step === 'done' ? 'reward' : 'next'); } }, [step]);
   useEffect(() => { if (scroller.current) scroller.current.scrollTo({ y: 0, animated: false }); }, [step, at]);
 
   const chosen = LEVELS.find((l) => l.key === level);

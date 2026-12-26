@@ -13,6 +13,7 @@ import { PICTURES } from './lessons/pictures';
 import { Practice } from './Practice';
 import { SPEEDS, SPEED_NAMES, useSim } from './useSim';
 import { useJourney } from './useJourney';
+import { useTrainingSounds } from './useTrainingSounds';
 import { useWay } from './useWay';
 import { EasyStatus, EasyWatch } from './EasyWatch';
 import { POINTS } from './core/journey';
@@ -98,6 +99,7 @@ export function TrainLesson({ lesson, c, width, height, bottom, active, onBack, 
   useEffect(() => { if (t.done) learned(POINTS.training, lesson.key); }, [t.done, t.runId]);
   const [design, setDesign] = useState('settings');
   useEffect(() => { if (tab === 'quiz' || (tab === 'test' && lesson.testName)) t.setPlaying(false); }, [tab]); // nothing runs behind the quiz or a game
+  useTrainingSounds(t.playing, t.done && t.sim.steps > 0);
   const { Stage, Watch, Test } = PICTURES[lesson.key];
   const size = Math.round(Math.max(150, Math.min(300, width - 32, height * (tab === 'ideas' ? 0.22 : 0.33))));
   const begin = (settings, seed) => { t.start(settings, seed); setTab('watch'); };

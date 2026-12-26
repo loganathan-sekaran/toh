@@ -9,6 +9,7 @@ import { Prop } from '../Prop';
 import { Button, Heading, Segments, Slider } from '../ui';
 import { useJourney } from '../useJourney';
 import { useName } from '../useName';
+import { sound } from '../sounds';
 
 // The board of the last practice game, at its end or wherever the slider below stands.
 export function Stage({ sim, size }) {
@@ -98,6 +99,14 @@ export function Test({ sim, c, width }) {
     return () => { clearTimeout(timer.current); setThinking(false); };
   }, [game, game.past.length, choosing, side]);
   const won = end && end.winner === side;
+  // a piece set down or taken, and the end of the game
+  const count = useRef(game.past.length);
+  useEffect(() => {
+    const more = game.past.length > count.current;
+    count.current = game.past.length;
+    if (!more) return;
+    if (end) sound(won ? 'perfect' : 'again'); else sound(game.past[game.past.length - 1][1] ? 'take' : 'move');
+  }, [game, game.past.length]);
   useEffect(() => { if (won && !box.current.paid) { box.current.paid = true; learned(POINTS.training, 'chess-won'); } }, [won]);
 
   const begin = (as) => { clearTimeout(timer.current); box.current = { game: new Chess(), paid: false }; setSide(as); setPicked(null); setAsking(null); setChoosing(false); redraw(); };
