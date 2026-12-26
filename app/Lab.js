@@ -18,6 +18,8 @@ const STEPS = {
   other: ['What should it learn?', 'Give it examples', 'Keep some back', 'Choose a model', 'Choose the settings', 'Train it', 'How good is it?'],
   maze: ['What should it learn?', 'Build the maze', 'What counts as success?', 'Choose a model', 'Choose the settings', 'Let it try', 'How good is it?'],
 };
+// What the Professor is doing at each step but the last.
+const POSES = ['wave', 'point', 'read', 'think', 'build', 'look'];
 // Which step a diagnosis sends you back to.
 const GO = { examples: 1, model: 3, settings: 4 };
 const TOOLS = [['#', 'Wall'], ['P', 'Pit'], ['.', 'Rub out'], ['S', 'Start'], ['G', 'Goal']];
@@ -284,8 +286,13 @@ function Project({ p, set, close, remove, c, width, bottom, active }) {
         {names.map((n, i) => <Pressable key={n} onPress={() => (i <= step || !(gap && i > 1)) && !(early && i > 0) && go(i)} accessibilityRole="button" accessibilityLabel={`Step ${i + 1}: ${n}`} style={{ flex: 1, height: 28, justifyContent: 'center' }}><View style={{ height: 8, borderRadius: 4, backgroundColor: i < step ? c.best : i === step ? c.accent : c.panel }} /></Pressable>)}
       </View>
       <ScrollView ref={scroller} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}>
-        <Text style={{ color: c.soft, fontSize: 14, fontWeight: '700', marginTop: 4 }}>Step {step + 1} of {names.length}</Text>
-        <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 23, lineHeight: 29, fontWeight: '800' }}>{names[step]}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 }}>
+          <Mascot pose={step === 6 ? (box && box.run.steps > 0 && diagnose(p, box.run).good ? 'cap' : 'oops') : POSES[step]} size={76} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: c.soft, fontSize: 14, fontWeight: '700' }}>Step {step + 1} of {names.length}</Text>
+            <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 23, lineHeight: 29, fontWeight: '800' }}>{names[step]}</Text>
+          </View>
+        </View>
         {step === 0 && <Name {...shared} />}
         {step === 1 && (p.kind === 'maze' ? <Build {...shared} /> : <Examples {...shared} />)}
         {step === 2 && <HoldBack {...shared} />}
@@ -323,7 +330,7 @@ export function Lab({ c, width, bottom, active, onBack }) {
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottom + 24 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Mascot pose="idea" size={92} />
+          <Mascot pose="build" size={110} />
           <Text style={{ flex: 1, color: c.ink, fontSize: 16, lineHeight: 23 }}>Now it is your turn. Think of something a machine could learn, and I will lead you to a working model in seven steps.</Text>
         </View>
         {lab.projects.length > 0 && <View style={{ marginTop: 18 }}><Heading c={c}>Your use cases</Heading></View>}

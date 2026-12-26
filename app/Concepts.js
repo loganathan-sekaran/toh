@@ -186,7 +186,8 @@ export function Concepts({ concepts, c, active, onFinish, finish = 'Start' }) {
       <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Mascot pose={at === 0 ? 'tutor' : last ? 'graduate' : at % 2 ? 'idea' : 'book'} size={48} />
+            {/* He says hello, reads it out, comes closer for the details, and ends on the key thought. */}
+            <Mascot pose={at === 0 ? 'wave' : last ? 'idea' : at % 2 ? 'read' : 'close'} size={72} />
             <Text style={{ color: c.soft, fontSize: 14, fontWeight: '700' }}>Idea {at + 1} of {concepts.length}</Text>
           </View>
           <Pressable onPress={() => change({ sound: !sound })} disabled={!canSpeak} role="switch" aria-checked={sound && canSpeak} accessibilityLabel="Voice"

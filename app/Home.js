@@ -1,6 +1,6 @@
 // The home screen: a path of levels, each with its lessons.
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
-import { Mascot } from './Mascot';
+import { Icon, Mascot } from './Mascot';
 import { LESSONS, LEVELS, passed } from './path';
 import { useStored } from './store';
 
@@ -57,10 +57,11 @@ export function Home({ c, width, bottom, open, started, openSettings }) {
     <ScrollView contentContainerStyle={{ width, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: bottom + 24 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 20 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Mascot pose="graduate" size={56} />
+          <Mascot pose="point" size={76} />
           <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 34, lineHeight: 38, fontWeight: '800' }}>AI Tutor</Text>
         </View>
-        <Pressable onPress={openSettings} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 22, justifyContent: 'center', backgroundColor: c.panel }}>
+        <Pressable onPress={openSettings} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: c.panel }}>
+          <Icon name="settings" size={22} />
           <Text style={{ color: c.ink, fontSize: 15, fontWeight: '700' }}>Settings</Text>
         </Pressable>
       </View>

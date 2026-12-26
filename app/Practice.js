@@ -5,6 +5,7 @@ import { AccessibilityInfo, Pressable, ScrollView, Text, View } from 'react-nati
 import { buildRound, hasMore } from './practice';
 import { Button, Heading, styles } from './ui';
 import { Mascot } from './Mascot';
+import { passed } from './path';
 import { useStored } from './store';
 
 export function Practice({ lesson, c, toIdeas }) {
@@ -29,7 +30,7 @@ export function Practice({ lesson, c, toIdeas }) {
     const right = round.length - missed.length, ideas = [...new Set(missed.map((question) => question.idea))];
     body = (
       <>
-        <Mascot pose={right === round.length ? 'graduate' : 'book'} size={120} style={{ alignSelf: 'center', marginBottom: 8 }} />
+        <Mascot pose={passed({ right, of: round.length }) ? 'cap' : 'read'} size={150} style={{ alignSelf: 'center', marginBottom: 8 }} />
         <Heading c={c}>{right === round.length ? 'All correct' : `${right} of ${round.length} correct`}</Heading>
         <Text style={[styles.body, { color: c.ink }]}>
           {ideas.length > 0 ? `Worth another look in Ideas: ${ideas.join(', ')}.`
@@ -55,7 +56,10 @@ export function Practice({ lesson, c, toIdeas }) {
     });
     body = (
       <>
-        <Text style={{ color: c.soft, fontSize: 14, fontWeight: '700' }}>Question {at + 1} of {round.length}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          {!answered && <Mascot key={at} pose="think" size={60} />}
+          <Text style={{ color: c.soft, fontSize: 14, fontWeight: '700' }}>Question {at + 1} of {round.length}</Text>
+        </View>
         <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 18, lineHeight: 25, fontWeight: '800', marginTop: 4 }}>{question.ask}</Text>
         <View accessibilityRole="radiogroup" style={{ gap: 8, marginTop: 12 }}>
           {question.options.map((option, i) => {
@@ -74,9 +78,12 @@ export function Practice({ lesson, c, toIdeas }) {
         </View>
         {answered && (
           <View style={{ marginTop: 12 }}>
-            <Text style={{ color: c.ink, fontSize: 16, fontWeight: '800' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Mascot pose={correct ? 'idea' : 'oops'} size={80} />
+            <Text style={{ flex: 1, color: c.ink, fontSize: 16, fontWeight: '800' }}>
               {correct ? '✓ Correct.' : '✕ Not quite. The right answer is marked, with the reason.'}
             </Text>
+            </View>
             <View style={styles.buttons}>
               <Button c={c} main grow title={at === round.length - 1 ? 'See my score' : 'Next question'} onPress={() => setAt(at + 1)} />
             </View>

@@ -7,6 +7,7 @@ import { Button, Choices, Heading, Segments, Slider, percent, styles } from './u
 import { DigitScores } from './Scores';
 import { DesignNotes } from './DesignNotes';
 import { LessonShell } from './Shell';
+import { Mascot } from './Mascot';
 import { Concepts } from './Concepts';
 import { Practice } from './Practice';
 import { CONCEPTS } from './concepts';
@@ -275,9 +276,12 @@ export function DigitsLesson({ c, width, height, bottom, active, onBack }) {
           {view.lookingBack ? `Looking back: after ${view.step} of ${view.frontier}` : `${view.step} corrections so far`}
         </Text>
       </View>
-      <Text accessibilityLiveRegion="polite" numberOfLines={3} style={{ color: right ? c.ink : c.circles, fontSize: 15, lineHeight: 20, height: 60, marginTop: 4, fontWeight: right ? '400' : '700' }}>
-        {verdict(view)}
-      </Text>
+      <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
+        <Mascot pose={t.playing ? 'look' : view.step === 0 ? 'point' : right ? 'idea' : 'oops'} size={68} />
+        <Text accessibilityLiveRegion="polite" numberOfLines={3} style={{ flex: 1, color: right ? c.ink : c.circles, fontSize: 15, lineHeight: 20, height: 68, fontWeight: right ? '400' : '700' }}>
+          {verdict(view)}
+        </Text>
+      </View>
     </View>
   );
 
@@ -338,7 +342,7 @@ export function DigitsLesson({ c, width, height, bottom, active, onBack }) {
         </Text>
       </View>
     ) },
-    { key: 'quiz', label: 'Quiz', quiet: true, fill: true, render: () => <Practice lesson="digits" c={c} toIdeas={() => setTab('ideas')} /> },
+    { key: 'quiz', label: 'Quiz', quiet: true, alone: true, fill: true, render: () => <Practice lesson="digits" c={c} toIdeas={() => setTab('ideas')} /> },
     { key: 'design', label: 'Design', render: () => (
       <>
         <Segments options={{ settings: 'Settings', why: 'Why this design' }} value={design} onChange={setDesign} c={c} />
