@@ -5,6 +5,8 @@ import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, AppState, Easing, Image, PanResponder, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { canSpeak, hush, say } from './narrator';
 import { RATES, spotAt, stopBeside, stopsOf, wordAt } from './core/voices';
+import { captionLook } from './core/captions';
+import { CaptionBox, edgeOf } from './CaptionLook';
 import { followAll } from './core/pace';
 import { sound as playSound } from './sounds';
 import { useStored } from './store';
@@ -169,7 +171,7 @@ const PICTURES = { flow: Flow, bars: Bars, grid: Grid, cards: Cards, dots: Dots,
 // read them in peace. Only this piece is drawn again for each word. `listen` is given a function that
 // takes the place in the spoken text, and whether the voice named the word itself.
 function Caption({ concept, greeting, c, small, easy, listen, whole, wide, foot, side, right, hidden }) {
-  const [spot, setSpot] = useState(null), { term, say: words, see } = concept;
+  const [spot, setSpot] = useState(null), { term, say: words, see } = concept, [{ caption }] = useStored('settings'), look = captionLook(caption, c.pop);
   // when he has finished, the last sentence stays
   useEffect(() => { setSpot(null); listen.current = (next) => { if (next) setSpot(next); if (listen.also) listen.also(next); }; return () => { listen.current = null; }; }, [concept]);
   // the spoken text ends with these words, and the title comes right before them
@@ -178,8 +180,8 @@ function Caption({ concept, greeting, c, small, easy, listen, whole, wide, foot,
   const pieces = (from, to, shade) => {
     const cuts = [...new Set([from, to, ...(sentence || []), ...(said || [])])].filter((i) => i >= from && i <= to).sort((x, y) => x - y);
     return cuts.slice(0, -1).map((i, k) => {
-      const loud = said && i === said[0], near = shade && sentence && i >= sentence[0] && i < sentence[1];
-      return <Text key={i} style={loud ? { backgroundColor: c.pop, color: c.onPop } : near ? { backgroundColor: c.line } : null}>{words.slice(i, cuts[k + 1])}</Text>;
+      const loud = said && look.word && i === said[0], near = sentence && i >= sentence[0] && i < sentence[1] && (look.sentence || (shade && { backgroundColor: c.line }));
+      return <Text key={i} style={loud ? look.word : near || (shade ? null : edgeOf(look))}>{words.slice(i, cuts[k + 1])}</Text>;
     });
   };
   if (whole) {
@@ -196,11 +198,11 @@ function Caption({ concept, greeting, c, small, easy, listen, whole, wide, foot,
   const size = small ? 25 : wide ? 21 : 20;
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 12 + side, right: 12 + right, bottom: foot, opacity: hidden ? 0 : 1, alignItems: 'center' }}>
-      <View style={{ maxWidth: 780, borderRadius: 12, backgroundColor: 'rgba(9, 22, 26, 0.84)', paddingHorizontal: 14, paddingVertical: 7 }}>
-        {!sentence && !!greeting && <Text style={{ color: '#ffe08a', fontSize: 16, lineHeight: 22, fontWeight: '700', textAlign: 'center' }}>{greeting}</Text>}
-        {sentence ? <Text style={{ color: '#ffffff', fontSize: size, lineHeight: size * 1.36, fontWeight: '600', textAlign: 'center' }}>{pieces(...sentence)}</Text>
-          : <Text accessibilityRole="header" style={{ color: '#ffffff', fontSize: size + 5, lineHeight: size * 1.6, fontWeight: '800', textAlign: 'center' }}>{term}</Text>}
-      </View>
+      <CaptionBox look={look} size={size}>{(text) => (<>
+        {!sentence && !!greeting && <Text style={[text, edgeOf(look), { fontSize: 16, lineHeight: 22 }]}>{greeting}</Text>}
+        {sentence ? <Text style={text}>{pieces(...sentence)}</Text>
+          : <Text accessibilityRole="header" style={[text, edgeOf(look), { fontSize: size + 5, lineHeight: size * 1.6, fontWeight: '800' }]}>{term}</Text>}
+      </>)}</CaptionBox>
     </View>
   );
 }
