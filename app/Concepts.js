@@ -6,9 +6,10 @@ import { Animated, AppState, Easing, Pressable, ScrollView, Text, View } from 'r
 import { canSpeak, hush, say } from './narrator';
 import { RATES } from './core/voices';
 import { useStored } from './store';
+import { useJourney } from './useJourney';
 import { Button } from './ui';
 import { GROUPS } from './Plot';
-import { Mascot } from './Mascot';
+import { Icon, Mascot } from './Mascot';
 
 const ORANGE = '#ef8a2b';
 
@@ -140,8 +141,8 @@ const PICTURES = { flow: Flow, bars: Bars, grid: Grid, cards: Cards, dots: Dots,
 
 // `mode` is how the walkthrough is running: 'tour' reads each idea and moves on by itself,
 // 'step' reads the idea on screen and waits, 'paused' is silent.
-export function Concepts({ concepts, c, active, onFinish, finish = 'Start' }) {
-  const [at, setAt] = useState(0);
+export function Concepts({ lesson, concepts, c, active, onFinish, finish = 'Start', jump }) {
+  const [at, setAt] = useState(jump ? jump.idea : 0), trip = useJourney();
   const [{ sound, voice, rate }, change] = useStored('settings');
   const [mode, setMode] = useState('tour');
   const [foreground, setForeground] = useState(true);
@@ -155,6 +156,10 @@ export function Concepts({ concepts, c, active, onFinish, finish = 'Start' }) {
     const watch = AppState.addEventListener('change', (state) => setForeground(state === 'active'));
     return () => watch.remove();
   }, []);
+
+  // Sent here from a bookmark or from "continue": go to that idea and wait there.
+  useEffect(() => { if (jump) { setAt(Math.min(jump.idea, concepts.length - 1)); setMode('step'); } }, [jump]);
+  useEffect(() => { if (running) trip.heard(lesson, at); }, [at, running]);
 
   // Read the current idea aloud, then move on if touring. Without a voice, the caption
   // is given time to be read before moving on.
@@ -190,10 +195,17 @@ export function Concepts({ concepts, c, active, onFinish, finish = 'Start' }) {
             <Mascot pose={at === 0 ? 'wave' : last ? 'idea' : at % 2 ? 'read' : 'close'} size={72} />
             <Text style={{ color: c.soft, fontSize: 14, fontWeight: '700' }}>Idea {at + 1} of {concepts.length}</Text>
           </View>
-          <Pressable onPress={() => change({ sound: !sound })} disabled={!canSpeak} role="switch" aria-checked={sound && canSpeak} accessibilityLabel="Voice"
-            style={{ minHeight: 44, paddingHorizontal: 12, borderRadius: 22, justifyContent: 'center', backgroundColor: c.panel }}>
-            <Text style={{ color: c.ink, fontSize: 14, fontWeight: '700' }}>{!canSpeak ? 'No voice on this device' : sound ? 'Voice on' : 'Voice off'}</Text>
-          </Pressable>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            <Pressable onPress={() => trip.mark(lesson, at)} role="switch" aria-checked={trip.isMarked(lesson, at)} accessibilityLabel={`Bookmark this idea: ${concept.term}`}
+              style={{ minHeight: 44, minWidth: 48, paddingHorizontal: 10, borderRadius: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: c.panel }}>
+              <Icon name="bookmark" size={22} style={{ opacity: trip.isMarked(lesson, at) ? 1 : 0.3 }} />
+              <Text style={{ color: c.ink, fontSize: 14, fontWeight: '700' }}>{trip.isMarked(lesson, at) ? 'Saved' : 'Save'}</Text>
+            </Pressable>
+            <Pressable onPress={() => change({ sound: !sound })} disabled={!canSpeak} role="switch" aria-checked={sound && canSpeak} accessibilityLabel="Voice"
+              style={{ minHeight: 44, paddingHorizontal: 12, borderRadius: 22, justifyContent: 'center', backgroundColor: c.panel }}>
+              <Text style={{ color: c.ink, fontSize: 14, fontWeight: '700' }}>{!canSpeak ? 'No voice on this device' : sound ? 'Voice on' : 'Voice off'}</Text>
+            </Pressable>
+          </View>
         </View>
         <View style={{ minHeight: 118, alignItems: 'center', justifyContent: 'center', marginTop: 4 }} accessible accessibilityRole="image" accessibilityLabel={concept.picture.note}>
           <Picture {...concept.picture} clock={clock} c={c} />
@@ -206,7 +218,7 @@ export function Concepts({ concepts, c, active, onFinish, finish = 'Start' }) {
       <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingVertical: 8 }}>
         <Button c={c} grow title="‹ Previous" disabled={at === 0} onPress={() => go(-1)} />
         {last
-          ? <Button c={c} main grow title={finish} onPress={onFinish} />
+          ? <Button c={c} main grow title={finish} onPress={() => { trip.learned(); onFinish(); }} />
           : <Button c={c} main grow title={mode === 'tour' ? 'Pause' : 'Play'} onPress={() => setMode(mode === 'tour' ? 'paused' : 'tour')} />}
         <Button c={c} grow title="Next ›" disabled={last} onPress={() => go(1)} />
       </View>

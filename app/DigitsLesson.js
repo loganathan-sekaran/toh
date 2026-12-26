@@ -8,6 +8,7 @@ import { DigitScores } from './Scores';
 import { DesignNotes } from './DesignNotes';
 import { LessonShell } from './Shell';
 import { Mascot } from './Mascot';
+import { useJourney } from './useJourney';
 import { Concepts } from './Concepts';
 import { Practice } from './Practice';
 import { CONCEPTS } from './concepts';
@@ -245,9 +246,11 @@ function verdict({ example, taught, settings, notice }) {
   return says === label ? `${start} ${says}. Correct.` : `${start} ${says}, but this is a ${label}.`;
 }
 
-export function DigitsLesson({ c, width, height, bottom, active, onBack }) {
-  const t = useDigits(active), { view } = t;
+export function DigitsLesson({ c, width, height, bottom, active, onBack, jump }) {
+  const t = useDigits(active), { view } = t, { learned } = useJourney(), finished = !!view && view.done;
   const [tab, setTab] = useState('ideas');
+  useEffect(() => { if (jump) setTab('ideas'); }, [jump]);
+  useEffect(() => { if (finished) learned(); }, [finished]);
   const [design, setDesign] = useState('settings');
   useEffect(() => { if (tab === 'quiz') t.setPlaying(false); }, [tab]); // no training behind the quiz
   if (!view) return <View style={{ flex: 1 }} />;
@@ -294,7 +297,7 @@ export function DigitsLesson({ c, width, height, bottom, active, onBack }) {
 
   const tabs = [
     { key: 'ideas', label: 'Ideas', quiet: true, fill: true, render: () => (
-      <Concepts concepts={CONCEPTS.digits} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(true); }} />
+      <Concepts lesson="digits" jump={jump} concepts={CONCEPTS.digits} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(true); }} />
     ) },
     { key: 'watch', label: 'Watch', render: () => (
       <>

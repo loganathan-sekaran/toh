@@ -12,6 +12,7 @@ import { GROUPS, Pixels } from './Plot';
 import { Measure, Trend, Verdict } from './Scores';
 import { Mascot } from './Mascot';
 import { useStored } from './store';
+import { useJourney } from './useJourney';
 import { Button, Chances, Choices, Field, Heading, Slider, percent, styles } from './ui';
 
 const STEPS = {
@@ -255,7 +256,7 @@ function Result({ p, run, go, c, width }) {
 // ------------------------------------------------------------------ one use case
 function Project({ p, set, close, remove, c, width, bottom, active }) {
   const [playing, setPlaying] = useState(false), [seed, setSeed] = useState(1), [, redraw] = useState(0), [sure, setSure] = useState(false);
-  const scroller = useRef(null), names = STEPS[p.kind === 'maze' ? 'maze' : 'other'], step = p.step, gap = missing(p);
+  const trip = useJourney(), scroller = useRef(null), names = STEPS[p.kind === 'maze' ? 'maze' : 'other'], step = p.step, gap = missing(p);
   // A new model whenever the examples or the settings change. Nothing to train on: no model.
   const key = JSON.stringify([p.examples, p.map, p.settings, p.labels.length]);
   const box = useMemo(() => { if (gap) return null; const run = new LabRun(p, seed); return { run, marks: [run.scores()] }; }, [key, seed, !gap]);
@@ -268,7 +269,7 @@ function Project({ p, set, close, remove, c, width, bottom, active }) {
     const timer = setInterval(() => {
       for (let i = 0; i < each && run.steps < until; i++) run.step();
       box.marks.push(run.scores()); if (box.marks.length > 120) box.marks = box.marks.filter((_, i) => i % 2 === 0);
-      if (run.steps >= until) setPlaying(false);
+      if (run.steps >= until) { setPlaying(false); trip.learned(); if (diagnose(p, run).good) trip.made(); }
       redraw((n) => n + 1);
     }, 110);
     return () => clearInterval(timer);

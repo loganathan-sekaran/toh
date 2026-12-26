@@ -7,12 +7,13 @@ import { Button, Heading, styles } from './ui';
 import { Mascot } from './Mascot';
 import { passed } from './path';
 import { useStored } from './store';
+import { useJourney } from './useJourney';
 
 export function Practice({ lesson, c, toIdeas }) {
   const [round, setRound] = useState(() => buildRound(lesson));
   const [at, setAt] = useState(0);
   const [answers, setAnswers] = useState([]); // the choice made on each question so far
-  const [progress, change] = useStored('progress');
+  const [progress, change] = useStored('progress'), { learned } = useJourney();
   const scroller = useRef(null);
   const again = () => { setRound(buildRound(lesson)); setAt(0); setAnswers([]); };
   useEffect(() => { if (scroller.current) scroller.current.scrollTo({ y: 0, animated: false }); }, [at, round]);
@@ -20,6 +21,7 @@ export function Practice({ lesson, c, toIdeas }) {
   // A finished round is remembered if it is the best so far.
   useEffect(() => {
     if (at < round.length) return;
+    learned();
     const right = round.filter((question, i) => question.options[answers[i]].right).length, best = progress[lesson];
     if (!best || right / round.length > best.right / best.of) change({ [lesson]: { right, of: round.length } });
   }, [at]);

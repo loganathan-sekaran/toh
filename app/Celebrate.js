@@ -1,0 +1,60 @@
+// Watches the journey for new badges and a growing streak, and shows a small message.
+import { useEffect, useState } from 'react';
+import { AccessibilityInfo, AppState, Pressable, Text, View } from 'react-native';
+import { BADGES, dayName, deserved } from './core/journey';
+import { Icon, Mascot } from './Mascot';
+import { Medal } from './Medal';
+import { LESSONS } from './path';
+import { planReminders } from './reminders';
+import { useStored } from './store';
+import { useJourney } from './useJourney';
+
+export function Celebrate({ c, top, width, onPress }) {
+  const { journey, change, streak } = useJourney(), [progress] = useStored('progress'), [settings] = useStored('settings');
+  const [queue, setQueue] = useState([]), today = dayName(new Date()), learnedToday = !!journey.days[today];
+  const say = (m) => setQueue((q) => [...q, m]);
+
+  useEffect(() => {
+    const fresh = deserved(journey, progress, LESSONS).filter((id) => !journey.earned[id]);
+    if (fresh.length === 0) return;
+    change((j) => ({ ...j, earned: { ...j.earned, ...Object.fromEntries(fresh.map((id) => [id, today])) } }));
+    if (fresh.length > 2) say({ medal: fresh[fresh.length - 1], title: `${fresh.length} new badges`, text: 'Tap to see them all.' });
+    else fresh.forEach((id) => { const b = BADGES.find((x) => x.id === id); say({ medal: id, title: `New badge: ${b.name}`, text: b.how }); });
+  }, [journey, progress]);
+  // The first learning of a day is worth a word, from the second day in a row on.
+  useEffect(() => {
+    if (!learnedToday || journey.cheered === today) return;
+    change((j) => ({ ...j, cheered: today }));
+    if (streak > 1) say({ title: `${streak} days in a row`, text: 'Your streak goes on. See you tomorrow.' });
+  }, [learnedToday, today]);
+  // Reminders are planned again whenever something changes that matters to them, and each
+  // time the app is opened, so that the two weeks start anew.
+  useEffect(() => {
+    const plan = () => planReminders(settings.remind, settings.remindAt, journey.days);
+    plan();
+    const watch = AppState.addEventListener('change', (s) => { if (s === 'active') plan(); });
+    return () => watch.remove();
+  }, [settings.remind, settings.remindAt, learnedToday]);
+
+  const now = queue[0];
+  useEffect(() => {
+    if (!now) return undefined;
+    AccessibilityInfo.announceForAccessibility(`${now.title}. ${now.text}`);
+    const timer = setTimeout(() => setQueue((q) => q.slice(1)), 5000);
+    return () => clearTimeout(timer);
+  }, [now]);
+  if (!now) return null;
+  return (
+    <View pointerEvents="box-none" style={{ position: 'absolute', top: top + 8, left: 0, right: 0, alignItems: 'center' }}>
+      <Pressable onPress={() => { setQueue([]); onPress(); }} accessibilityRole="button" accessibilityLabel={`${now.title}. ${now.text}`}
+        style={{ width: Math.min(width - 24, 460), flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 20, padding: 10, backgroundColor: c.page, borderWidth: 2, borderColor: c.best, elevation: 8, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } }}>
+        <Mascot key={now.title} pose="cap" size={76} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: c.ink, fontSize: 17, lineHeight: 22, fontWeight: '800' }}>{now.title}</Text>
+          <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>{now.text}</Text>
+        </View>
+        {now.medal ? <Medal id={now.medal} size={60} /> : <Icon name="streak" size={52} />}
+      </Pressable>
+    </View>
+  );
+}

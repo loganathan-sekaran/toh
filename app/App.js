@@ -16,6 +16,9 @@ import { TrainLesson } from './TrainLesson';
 import { BY_KEY } from './lessons';
 import { Settings as AppSettings } from './Settings';
 import { loadStore } from './store';
+import { useJourney } from './useJourney';
+import { Progress } from './Progress';
+import { Celebrate } from './Celebrate';
 import { Concepts } from './Concepts';
 import { Mascot, OnScreen } from './Mascot';
 import { Practice } from './Practice';
@@ -442,9 +445,11 @@ function Settings({ t, c }) {
   );
 }
 
-function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack }) {
-  const t = useTrainer(lesson);
+function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack, jump }) {
+  const t = useTrainer(lesson), { learned } = useJourney(), finished = !!t.view && !!t.view.done;
   const [tab, setTab] = useState('ideas');
+  useEffect(() => { if (jump) setTab('ideas'); }, [jump]);
+  useEffect(() => { if (finished) learned(); }, [finished]);
   const [design, setDesign] = useState('settings');
   // Nothing runs while it cannot be seen: on another lesson, or behind the quiz.
   useEffect(() => { if (!active || tab === 'quiz') t.setPlaying(false); }, [active, tab]);
@@ -516,7 +521,7 @@ function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack }) {
     : view.kind === 'practice' ? `Practice move ${view.step} of ${view.steps}.` : `Study step ${view.step} of ${view.steps}.`;
   const tabs = [
     { key: 'ideas', label: 'Ideas', quiet: true, fill: true, render: () => (
-      <Concepts concepts={CONCEPTS[view.game]} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(true); }} />
+      <Concepts lesson={view.game} jump={jump} concepts={CONCEPTS[view.game]} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(true); }} />
     ) },
     { key: 'watch', label: 'Watch', render: () => (
       <>
@@ -591,11 +596,12 @@ function PuzzleLesson({ c, width, height, bottom, active, lesson, onBack }) {
 }
 
 // A class: ideas and a quiz, with nothing to train.
-function ClassLesson({ c, width, height, bottom, active, onBack, lesson, title }) {
+function ClassLesson({ c, width, height, bottom, active, onBack, lesson, title, jump }) {
   const [tab, setTab] = useState('ideas');
+  useEffect(() => { if (jump) setTab('ideas'); }, [jump]);
   const tabs = [
     { key: 'ideas', label: 'Ideas', quiet: true, fill: true, render: () => (
-      <Concepts concepts={CONCEPTS[lesson]} c={c} active={active && tab === 'ideas'} onFinish={() => setTab('quiz')} finish="Take the quiz" />
+      <Concepts lesson={lesson} jump={jump} concepts={CONCEPTS[lesson]} c={c} active={active && tab === 'ideas'} onFinish={() => setTab('quiz')} finish="Take the quiz" />
     ) },
     { key: 'quiz', label: 'Quiz', quiet: true, alone: true, fill: true, render: () => <Practice lesson={lesson} c={c} toIdeas={() => setTab('ideas')} /> },
   ];
@@ -608,30 +614,33 @@ function Lessons() {
   const width = Math.min(window.width, 720), height = window.height - insets.top;
   const [lesson, setLesson] = useState(null); // null = the home screen
   const [started, setStarted] = useState([]); // lessons opened so far stay alive, so a run is not lost
-  const [settings, setSettings] = useState(false); // the Settings screen, opened from the home screen
-  const open = (key) => { setStarted((list) => (list.includes(key) ? list : [...list, key])); setLesson(key); };
+  const [screen, setScreen] = useState(null); // 'settings' or 'progress', opened from the home screen
+  const [jump, setJump] = useState(null); // an idea to go to: { lesson, idea }
+  const open = (key, idea) => { setStarted((list) => (list.includes(key) ? list : [...list, key])); setJump(idea === undefined ? null : { lesson: key, idea }); setScreen(null); setLesson(key); };
   // The Android back button returns to the list of lessons.
   useEffect(() => {
     if (Platform.OS !== 'android') return undefined;
-    const press = BackHandler.addEventListener('hardwareBackPress', () => { if (!lesson && !settings) return false; setLesson(null); setSettings(false); return true; });
+    const press = BackHandler.addEventListener('hardwareBackPress', () => { if (!lesson && !screen) return false; setLesson(null); setScreen(null); return true; });
     return () => press.remove();
-  }, [lesson, settings]);
+  }, [lesson, screen]);
   const shared = { c, width, height, bottom: insets.bottom, onBack: () => setLesson(null) };
   return (
     <View style={{ flex: 1, backgroundColor: c.page, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }}>
       <StatusBar style={dark ? 'light' : 'dark'} />
-      {settings && <AppSettings c={c} width={width} bottom={insets.bottom} onBack={() => setSettings(false)} />}
-      <OnScreen.Provider value={!lesson && !settings}><View style={{ flex: 1, display: lesson || settings ? 'none' : 'flex' }}><Home c={c} width={width} bottom={insets.bottom} open={open} started={started} openSettings={() => setSettings(true)} /></View></OnScreen.Provider>
+      {screen === 'settings' && <AppSettings c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} />}
+      {screen === 'progress' && <Progress c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} open={open} openSettings={() => setScreen('settings')} />}
+      <OnScreen.Provider value={!lesson && !screen}><View style={{ flex: 1, display: lesson || screen ? 'none' : 'flex' }}><Home c={c} width={width} bottom={insets.bottom} open={open} started={started} openSettings={() => setScreen('settings')} openProgress={() => setScreen('progress')} /></View></OnScreen.Provider>
       {started.map((key) => (
         <OnScreen.Provider key={key} value={lesson === key}>
         <View style={{ flex: 1, display: lesson === key ? 'flex' : 'none' }}>
-          {key === 'lab' ? <Lab {...shared} active={lesson === key} /> : key === 'basics' ? <ClassLesson {...shared} lesson="basics" title="The basics" active={lesson === key} />
-            : key === 'networks' ? <ClassLesson {...shared} lesson="networks" title="Which network when?" active={lesson === key} />
-            : BY_KEY[key] ? <TrainLesson {...shared} lesson={BY_KEY[key]} active={lesson === key} />
-            : key === 'digits' ? <DigitsLesson {...shared} active={lesson === key} /> : <PuzzleLesson {...shared} lesson={key} active={lesson === key} />}
+          {key === 'lab' ? <Lab {...shared} active={lesson === key} jump={jump && jump.lesson === key ? jump : null} /> : key === 'basics' ? <ClassLesson {...shared} lesson="basics" title="The basics" active={lesson === key} jump={jump && jump.lesson === key ? jump : null} />
+            : key === 'networks' ? <ClassLesson {...shared} lesson="networks" title="Which network when?" active={lesson === key} jump={jump && jump.lesson === key ? jump : null} />
+            : BY_KEY[key] ? <TrainLesson {...shared} lesson={BY_KEY[key]} active={lesson === key} jump={jump && jump.lesson === key ? jump : null} />
+            : key === 'digits' ? <DigitsLesson {...shared} active={lesson === key} jump={jump && jump.lesson === key ? jump : null} /> : <PuzzleLesson {...shared} lesson={key} active={lesson === key} jump={jump && jump.lesson === key ? jump : null} />}
         </View>
         </OnScreen.Provider>
       ))}
+      <Celebrate c={c} top={insets.top} width={width} onPress={() => { setLesson(null); setScreen('progress'); }} />
     </View>
   );
 }

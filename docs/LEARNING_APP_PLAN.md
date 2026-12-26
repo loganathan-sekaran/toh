@@ -39,6 +39,13 @@ The path runs from simple to complex. `app/path.js` holds the levels.
 Beside the path is the Lab (built), where a learner makes a use case of their own (their own
 drawings, sentences or maze) and is led step by step to a working model.
 
+## Keeping learners going
+
+The home screen shows the overall progress, the days in a row, the badges and the bookmarks.
+A lesson is half its ideas and half its quiz. A day counts when an idea walk, a quiz or a
+training is finished. The daily reminder is off until the learner turns it on, skips days that
+already had some learning, and ends by itself after two weeks away.
+
 ## Seeing inside the model
 
 Lesson one already shows each failed attempt as three stages that can be stepped forwards
