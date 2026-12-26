@@ -845,7 +845,7 @@ if __name__ == "__main__":
         side = 0.0 if name == "knob" else -0.7 if name in FLAT else -1.9
         for k in range(P.FRAMES if P.MOVING else 1):
             P.T = k / P.FRAMES if P.MOVING else None
-            scene = P.new_scene(size=480)
+            scene = P.new_scene(size=480 if P.MOVING else 900)
             source[name]()
             P.light_and_camera(scene, target=(0, 0, 1.15), distance=10.5, height=1.15 if name == "knob" else 2.4, side=side, lens=70)
             P.render(scene, name)

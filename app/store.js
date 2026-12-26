@@ -9,9 +9,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 const DEFAULTS = {
   profiles: ALONE, // who uses the app: see core/profiles.js. The values it calls personal are kept for each of them
   themes: { own: [] }, // the learner's own themes: see core/themes.js
-  settings: { theme: 'auto', look: 'pico', voice: null, rate: 'normal', sound: true, effects: 'soft', calm: false, awake: true, goal: 50, remind: false, remindAt: 18 * 60 }, // `theme` is light, dark or auto, `look` the theme's key, `sound` is Pico's voice and `effects` the sound effects, `awake` keeps the screen on, remindAt in minutes after midnight
+  settings: { theme: 'auto', look: 'pico', voice: null, rate: null, sound: true, effects: 'soft', calm: false, awake: true, screen: null, goal: 50, remind: false, remindAt: 18 * 60 }, // `theme` is light, dark or auto, `look` the theme's key, `rate` how fast he speaks, null until it is chosen (see speedOf in classes), `sound` is Pico's voice and `effects` the sound effects, `awake` keeps the screen on, `screen` is wide (landscape), tall (portrait) or auto (as the phone is held), and null before it was chosen, remindAt in minutes after midnight
   lab: { projects: [] }, // the use cases a learner has made
-  learner: { name: '', title: '', asked: false, voiced: false, grade: null, level: null, rating: null, part: 0, test: null, photo: null }, // the name and title, whether they and the voice were asked for, the set of texts (a class, or 'none' or 'depth'), the level they chose, and where the starting test put them: see classes/index.js. `photo` is { photo } or { pic }, see Avatar.js
+  learner: { name: '', title: '', asked: false, voiced: false, turned: false, grade: null, level: null, rating: null, part: 0, test: null, photo: null }, // the name and title, whether they, the voice and the way of holding the phone were asked for, the set of texts (a class, or 'none' or 'depth'), the level they chose, and where the starting test put them: see classes/index.js. `photo` is { photo } or { pic }, see Avatar.js
   met: { times: 0 }, // how often Professor Pico has said hello
   journey: { ...EMPTY }, // days, badges, bookmarks: see core/journey.js
   progress: {}, // the best quiz score of each lesson: { lesson: { right, of } }
@@ -23,6 +23,8 @@ const people = {}; // the personal values of everybody, by profile
 async function read(name, id) {
   try {
     const saved = JSON.parse(await AsyncStorage.getItem(storageKey(name, id)));
+    // before there was a speed for young children, everybody began with the normal one
+    if (name === 'settings' && saved && saved.rate === 'normal' && saved.screen === undefined) saved.rate = null;
     if (saved && typeof saved === 'object') return { ...DEFAULTS[name], ...saved };
   } catch (e) { /* nothing saved, or storage is not allowed here */ }
   return DEFAULTS[name];

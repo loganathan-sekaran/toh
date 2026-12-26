@@ -2,6 +2,7 @@
 // the settings and in the welcome, where only the first few are shown until you ask for all.
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
+import { speedOf } from './classes';
 import { SPEEDS } from './core/voices';
 import { findVoices, hush, say } from './narrator';
 import { useStored } from './store';
@@ -9,7 +10,7 @@ import { Segments, styles } from './ui';
 import { useName } from './useName';
 
 export function VoiceChoice({ c, few = Infinity }) {
-  const [settings, change] = useStored('settings'), { called } = useName(), [more, setMore] = useState(false);
+  const [settings, change] = useStored('settings'), [learner] = useStored('learner'), { called } = useName(), [more, setMore] = useState(false);
   const [voices, setVoices] = useState(null); // null while looking
   useEffect(() => { let here = true; findVoices().then((list) => { if (here) setVoices(list); }); return () => { here = false; hush(); }; }, []);
   const play = (next) => { hush(); say(`Hello${called ? `, ${called}` : ''}. I am Professor Pico. Let us find out how a machine learns.`, { ...settings, ...next }); };
@@ -21,8 +22,12 @@ export function VoiceChoice({ c, few = Infinity }) {
   return (
     <>
       <Segments options={{ on: 'Voice on', off: 'Voice off' }} value={settings.sound ? 'on' : 'off'} onChange={(v) => { hush(); change({ sound: v === 'on' }); if (v === 'on') play({}); }} c={c} />
-      {settings.sound && <Text style={{ color: c.soft, fontSize: 15, paddingHorizontal: 16, marginTop: 12, marginBottom: -4 }}>How fast he speaks</Text>}
-      {settings.sound && <Segments options={SPEEDS} value={settings.rate} onChange={(rate) => { change({ rate }); play({ rate }); }} c={c} />}
+      <View style={{ paddingHorizontal: 16, marginTop: 14 }}>
+        <Text style={{ color: c.ink, fontSize: 17, fontWeight: '800' }}>{settings.sound ? 'How fast I speak' : 'How fast the lessons go'}</Text>
+        <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>{settings.sound ? 'The scenes move along with my voice, so they go at this speed too.' : 'The words and the scenes go at this speed.'}</Text>
+      </View>
+      <Segments options={SPEEDS} value={speedOf(settings.rate, learner.grade)} onChange={(rate) => { change({ rate }); if (settings.sound) play({ rate }); }} c={c} />
+      {settings.sound && <Text style={{ color: c.ink, fontSize: 17, fontWeight: '800', paddingHorizontal: 16, marginTop: 16, marginBottom: -14 }}>Which voice</Text>}
       {settings.sound && (
         <View style={styles.block}>
           <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>

@@ -94,7 +94,7 @@ function LessonScores({ lesson, t, c, width }) {
   );
 }
 
-export function TrainLesson({ lesson, c, width, height, bottom, active, onBack, jump }) {
+export function TrainLesson({ lesson, c, width, height, room, bottom, active, onBack, jump }) {
   const t = useSim(lesson, active), { learned } = useJourney(), way = useWay();
   const [tab, setTab] = useState('ideas');
   useEffect(() => { if (jump) setTab('ideas'); }, [jump]);
@@ -155,5 +155,5 @@ export function TrainLesson({ lesson, c, width, height, bottom, active, onBack, 
       </>
     ) },
   ];
-  return <LessonShell c={c} width={width} height={height} bottom={bottom} title={way.title(lesson.key, lesson.name)} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
+  return <LessonShell room={room} c={c} width={width} height={height} bottom={bottom} title={way.title(lesson.key, lesson.name)} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
 }

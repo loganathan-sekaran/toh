@@ -1,6 +1,8 @@
 // The voice of Professor Pico: the device's own text-to-speech, with the voice and speed chosen in Settings.
 import { Platform } from 'react-native';
 import * as Speech from 'expo-speech';
+import { speedOf } from './classes';
+import { peek } from './store';
 import { RATES, listVoices } from './core/voices';
 
 export const canSpeak = Platform.OS !== 'web' || (typeof window !== 'undefined' && 'speechSynthesis' in window);
@@ -25,7 +27,8 @@ let speaking = 0; // since when, or 0. It takes him a moment to begin
 export const isSpeaking = () => speaking > 0 && Date.now() - speaking > 300 && Date.now() - speaking < 60000;
 
 // `text` is one text, or a list of pieces to say one after the other. The events are told which piece it is.
-export function say(text, { voice, rate }, events = {}) {
+export function say(text, { voice, rate: chose }, events = {}) {
+  const rate = speedOf(chose, peek('learner').grade);
   if (!canSpeak) return;
   // A voice that is no longer on the device is left out, and the device's own choice is used.
   // (Phones do that themselves. A browser would pick its first voice, in any language.)

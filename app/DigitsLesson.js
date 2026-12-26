@@ -251,7 +251,7 @@ function verdict({ example, taught, settings, notice }) {
   return says === label ? `${start} ${says}. Correct.` : `${start} ${says}, but this is a ${label}.`;
 }
 
-export function DigitsLesson({ c, width, height, bottom, active, onBack, jump }) {
+export function DigitsLesson({ c, width, height, room, bottom, active, onBack, jump }) {
   const t = useDigits(active), { view } = t, { learned } = useJourney(), way = useWay(), finished = !!view && view.done;
   const [tab, setTab] = useState('ideas');
   useEffect(() => { if (jump) setTab('ideas'); }, [jump]);
@@ -367,5 +367,5 @@ export function DigitsLesson({ c, width, height, bottom, active, onBack, jump })
       </>
     ) },
   ];
-  return <LessonShell c={c} width={width} height={height} bottom={bottom} title={way.title('digits', 'Handwritten digits')} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
+  return <LessonShell room={room} c={c} width={width} height={height} bottom={bottom} title={way.title('digits', 'Handwritten digits')} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
 }

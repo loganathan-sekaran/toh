@@ -117,14 +117,16 @@ function Lights({ step, idea, unit, still }) {
 
 // `words` is the text of the idea, `scenes` the scene of each of its sentences. `listen` is given a
 // function that takes how far the reading is, as a place in `words`: below 0 while the title is read.
-export function Stage({ words, scenes, c, listen, label, idea = 0 }) {
+// It fills the room it is given, to the edges. The scene itself keeps its shape and is as large as
+// fits, leaving `top` and `foot` free for what lies over it.
+export function Stage({ words, scenes, c, listen, label, idea = 0, top = 0, foot = 0 }) {
   const cuts = useMemo(() => sentencesOf(words), [words]), may = useMayMove();
-  const [place, setPlace] = useState({ words, at: -1 }), [wide, setWide] = useState(0);
+  const [place, setPlace] = useState({ words, at: -1 }), [room, setRoom] = useState({ width: 0, height: 0 });
   useEffect(() => { listen.current = (at) => setPlace({ words, at }); return () => { listen.current = null; }; }, [words]);
   const at = place.words === words ? place.at : -1;
   let n = 0;
   while (n < cuts.length - 1 && at >= cuts[n + 1][0]) n++;
-  const sentence = words.slice(...cuts[n]), unit = Math.min(wide, 460) / 100;
+  const sentence = words.slice(...cuts[n]), unit = Math.max(0, Math.min(room.width / 100, (room.height - top - foot) / 60, 12)), back = Math.max(room.width / 100, room.height / 60);
   // without movement, the finished picture of the sentence
   const now = actorsAt(scenes[n], sentence, may ? at - cuts[n][0] : sentence.length);
   // the scene before this one, as it was when it ended
@@ -133,9 +135,9 @@ export function Stage({ words, scenes, c, listen, label, idea = 0 }) {
   const seen = between(last.current.before, now);
   last.current.seen = seen;
   return (
-    <View onLayout={(e) => setWide(e.nativeEvent.layout.width)} accessible accessibilityRole="image" accessibilityLabel={label} style={{ alignSelf: 'stretch', alignItems: 'center' }}>
-      <View style={{ width: 100 * unit, height: 60 * unit, borderRadius: 16, backgroundColor: c.panel, overflow: 'hidden' }}>
-        {unit > 0 && <Lights step={n} idea={idea} unit={unit} still={!may} />}
+    <View onLayout={(e) => { const { width, height } = e.nativeEvent.layout; setRoom((r) => (r.width === width && r.height === height ? r : { width, height })); }} accessible accessibilityRole="image" accessibilityLabel={label} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: c.panel, overflow: 'hidden' }}>
+      {unit > 0 && <Lights step={n} idea={idea} unit={back} still={!may} />}
+      <View style={{ position: 'absolute', left: (room.width - 100 * unit) / 2, top: top + (room.height - top - foot - 60 * unit) / 2, width: 100 * unit, height: 60 * unit }}>
         {unit > 0 && seen.map(({ key, ...rest }) => <Actor key={key} {...rest} unit={unit} c={c} still={!may} moving={may} />)}
       </View>
     </View>

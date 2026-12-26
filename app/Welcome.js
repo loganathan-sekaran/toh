@@ -2,7 +2,7 @@
 // questions, and writes the answers on his pad. Together they choose the first lesson. For a
 // child there is a class to choose instead. It can be opened again from the settings.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { LONGEST, TITLES, calledOf, tidy, withName } from './core/names';
 import { CHILD, CLASSES, LEVELS, TEST, carry, isEasy, isSmall, keyFor, nameOf, number, placement, spoken, startAt, testLessons } from './classes';
 import { canSpeak, hush, say } from './narrator';
@@ -17,6 +17,7 @@ import { wayFor } from './path';
 import { sound } from './sounds';
 import { useStored } from './store';
 import { useTheme } from './ui';
+import { canTurn } from './useTurn';
 
 const FACES = ['😶', '🙂', '🙂', '🙂', '😀', '😀', '😀', '😎', '😎', '🤓', '🤓'];
 
@@ -26,6 +27,17 @@ function Big({ title, onPress, quiet }) {
     <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ minHeight: 54, borderRadius: 27, paddingHorizontal: 22, alignItems: 'center', justifyContent: 'center', marginTop: 12, backgroundColor: quiet ? '#ffffff22' : c.pop, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
       <Text style={{ color: quiet ? '#ffffff' : c.onPop, fontSize: 17, lineHeight: 22, fontWeight: '800', textAlign: 'center' }}>{title}</Text>
     </Pressable>
+  );
+}
+
+// A small phone, upright or on its side, with a scene and its words.
+function Phone({ wide, c }) {
+  const long = 96, short = 50;
+  return (
+    <View style={{ width: wide ? long : short, height: wide ? short : long, borderRadius: 9, borderWidth: 4, borderColor: '#24356b', backgroundColor: '#dff1ef', alignItems: 'center', justifyContent: 'center' }}>
+      <Mascot pose="wave" size={wide ? 34 : 24} />
+      <View style={{ position: 'absolute', bottom: 4, width: wide ? 54 : 32, height: 5, borderRadius: 3, backgroundColor: c.pop }} />
+    </View>
   );
 }
 
@@ -41,8 +53,8 @@ function Notes({ lines }) {
 
 export function Welcome({ width, height, bottom, onDone, onClose, again, nameOnly }) {
   const { c, light: LIGHT } = useTheme(), NIGHT = c.heroInk;
-  const [learner, change] = useStored('learner'), [settings] = useStored('settings');
-  const [step, setStep] = useState(nameOnly || (!again && !learner.asked) ? 'name' : !again && canSpeak && !learner.voiced ? 'voice' : 'level'), [name, setName] = useState(learner.name), [title, setTitle] = useState(learner.title), [level, setLevel] = useState(null), [, addProgress] = useStored('progress'), [, addJourney] = useStored('journey'), [grade, setGrade] = useState(null), [rating, setRating] = useState(null);
+  const [learner, change] = useStored('learner'), [settings, setSettings] = useStored('settings');
+  const [step, setStep] = useState(nameOnly || (!again && !learner.asked) ? 'name' : !again && canTurn && !learner.turned ? 'screen' : !again && canSpeak && !learner.voiced ? 'voice' : 'level'), [name, setName] = useState(learner.name), [title, setTitle] = useState(learner.title), [level, setLevel] = useState(null), [, addProgress] = useStored('progress'), [, addJourney] = useStored('journey'), [grade, setGrade] = useState(null), [rating, setRating] = useState(null);
   const [at, setAt] = useState(0), [answers, setAnswers] = useState([]), scroller = useRef(null);
   const child = isEasy(grade), way = useMemo(() => wayFor({ grade, part: 0 }), [grade]);
   const round = useMemo(() => (step !== 'test' ? [] : buildTest(testLessons(rating, way.lessons).map((l) => way.key(l.key)), TEST(grade), number(grade) >= 0 ? keyFor('school', grade) : null)), [step === 'test', grade, rating]);
@@ -51,7 +63,8 @@ export function Welcome({ width, height, bottom, onDone, onClose, again, nameOnl
   const called = step === 'name' ? '' : calledOf({ name, title }), hi = (text) => withName(text, called);
   const ask = {
     name: nameOnly ? 'What should I call you?' : 'Hello! I am Professor Pico. What should I call you?',
-    voice: settings.sound ? `${hi('This is how I sound.')} Which voice do you like? You can change it at any time in the settings.` : 'I will be quiet. You can turn my voice on at any time in the settings.',
+    screen: `${hi('How do you like to hold the phone?')} You can change it at any time in the settings.`,
+    voice: settings.sound ? `${hi('This is how I sound.')} Which voice do you like, and how fast shall I speak? You can change both at any time in the settings.` : 'I will be quiet. How fast shall the lessons go? You can change it, and turn my voice on, at any time in the settings.',
     level: again ? hi('How much do you know now?') : called ? `Nice to meet you, ${called}! How much do you know about AI already?` : 'Nice to meet you! How much do you know about AI already?',
     class: 'Which class is the child in?',
     ready: hi('Shall I ask you a few questions?') + ' Then I know where you can begin.',
@@ -76,18 +89,19 @@ export function Welcome({ width, height, bottom, onDone, onClose, again, nameOnl
     change(next);
   };
   const afterVoice = () => { hush(); if (learner.level !== null) onDone(null); else setStep('level'); };
+  const afterScreen = () => { if (canSpeak && !learner.voiced) setStep('voice'); else afterVoice(); };
   const giveName = (given) => {
     const next = given ? { name: tidy(name), title: tidy(name) ? title : '', asked: true } : { name: '', title: '', asked: true };
     setName(next.name); setTitle(next.title); change(next);
     // someone who already chose a level is asked for nothing else
-    if (nameOnly) onDone(null); else if (canSpeak && !learner.voiced) setStep('voice'); else afterVoice();
+    if (nameOnly) onDone(null); else if (canTurn && !learner.turned) setStep('screen'); else afterScreen();
   };
   const choose = (l) => {
     setLevel(l.key); setGrade(l.set); setRating(l.rating);
     if (l.rating > 0) { setStep('ready'); return; }
     save({ grade: l.set, level: l.key, rating: 0, part: 0, test: null }); setStep('done');
   };
-  const back = () => { if (step === 'name' || (step === 'level' && again)) onClose(); else if (step === 'level') setStep(canSpeak ? 'voice' : 'name'); else if (step === 'voice') setStep('name'); else if (step === 'rate') { setRating(null); setGrade(null); setStep('class'); } else { setLevel(null); setRating(null); setGrade(null); setStep('level'); } };
+  const back = () => { if (step === 'name' || (step === 'level' && again)) onClose(); else if (step === 'level') setStep(canSpeak ? 'voice' : canTurn ? 'screen' : 'name'); else if (step === 'voice') setStep(canTurn ? 'screen' : 'name'); else if (step === 'screen') setStep('name'); else if (step === 'rate') { setRating(null); setGrade(null); setStep('class'); } else { setLevel(null); setRating(null); setGrade(null); setStep('level'); } };
   const finish = (part, test) => { setResult(test ? { ...test, part } : null); save({ grade, level: chosen ? chosen.key : CHILD, rating: rating === null ? 0 : rating, part, test }); };
   const next = () => {
     if (at < round.length - 1) { setAt(at + 1); return; }
@@ -96,22 +110,26 @@ export function Welcome({ width, height, bottom, onDone, onClose, again, nameOnl
     setStep('done');
   };
   const skip = () => { finish(0, null); setStep('done'); };
-  const part = result ? result.part : 0, first = way.lessons[startAt(part, way.lessons)], tile = Math.floor((Math.min(width, 520) - 32 - 3 * 8) / 4);
+  const part = result ? result.part : 0, first = way.lessons[startAt(part, way.lessons)], window = useWindowDimensions(), beside = window.width > window.height && window.height < 700; // on its side, he stands next to his questions
+  const across = beside ? Math.min(window.width - 32, 900) : Math.min(width, 520), column = beside ? Math.floor(across * 0.56) : across, tile = Math.floor((column - 32 - 3 * 8) / 4);
 
   return (
     <View style={{ flex: 1, backgroundColor: c.hero }}>
-      <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" contentContainerStyle={{ width: Math.min(width, 520), alignSelf: 'center', paddingHorizontal: 16, paddingTop: 12, paddingBottom: bottom + 24 }}>
+      <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" contentContainerStyle={{ width: across, alignSelf: 'center', paddingHorizontal: beside ? 0 : 16, paddingTop: beside ? 6 : 12, paddingBottom: bottom + 24, ...(beside ? { flexDirection: 'row', gap: 16 } : {}) }}>
+        <View style={beside ? { flex: 1 } : null}>
         <View style={{ minHeight: 44, flexDirection: 'row', justifyContent: 'space-between' }}>
-          {step === 'rate' || step === 'ready' || step === 'class' || (step === 'name' && onClose) || step === 'level' || step === 'voice' ? <Pressable onPress={back} accessibilityRole="button" style={{ minHeight: 44, minWidth: 60, justifyContent: 'center' }}><Text style={{ color: '#ffffff', fontSize: 17, fontWeight: '700' }}>‹ Back</Text></Pressable> : <View />}
+          {step === 'rate' || step === 'ready' || step === 'class' || (step === 'name' && onClose) || step === 'level' || step === 'voice' || step === 'screen' ? <Pressable onPress={back} accessibilityRole="button" style={{ minHeight: 44, minWidth: 60, justifyContent: 'center' }}><Text style={{ color: '#ffffff', fontSize: 17, fontWeight: '700' }}>‹ Back</Text></Pressable> : <View />}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Mascot key={step} pose={step === 'name' ? 'wave' : step === 'voice' ? 'close' : step === 'level' ? 'point' : step === 'class' ? 'point' : step === 'done' ? 'cap' : 'note'} size={step === 'test' ? 96 : Math.min(150, height * 0.2)} />
+          <Mascot key={step} pose={step === 'name' ? 'wave' : step === 'voice' ? 'close' : step === 'level' ? 'point' : step === 'class' ? 'point' : step === 'done' ? 'cap' : 'note'} size={step === 'test' ? 96 : beside ? 120 : Math.min(150, height * 0.2)} />
           <View style={{ flex: 1, gap: 8 }}>
             <View style={{ backgroundColor: '#ffffff', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 11 }}><Text accessibilityRole="header" accessibilityLiveRegion="polite" style={{ color: NIGHT, fontSize: 18, lineHeight: 24, fontWeight: '800' }}>{ask}</Text></View>
             {step !== 'test' && <Notes lines={lines} />}
           </View>
         </View>
 
+        </View>
+        <View style={beside ? { width: column } : null}>
         {step === 'name' && (
           <Rise when style={{ marginTop: 18 }}>
             <TextInput value={name} onChangeText={setName} accessibilityLabel="Your name" placeholder="Your name" placeholderTextColor="#66666f" maxLength={LONGEST} autoCapitalize="words" autoCorrect={false} autoComplete="off" returnKeyType="done"
@@ -144,10 +162,30 @@ export function Welcome({ width, height, bottom, onDone, onClose, again, nameOnl
           </Rise>
         )}
 
+        {step === 'screen' && (
+          <Rise when style={{ marginTop: 18 }}>
+            <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 10 }}>
+              {[['tall', 'Portrait', 'Upright, easy to hold in one hand'], ['wide', 'Landscape', 'On its side, with the largest scenes']].map(([key, titled, about]) => {
+                const on = (settings.screen || 'tall') === key;
+                return (
+                  <Pressable key={key} onPress={() => { sound('pick'); setSettings({ screen: key }); }} role="radio" aria-checked={on} aria-label={`${titled}. ${about}`}
+                    style={{ flex: 1, borderRadius: 18, padding: 12, alignItems: 'center', backgroundColor: '#ffffff', borderWidth: 5, borderColor: on ? c.pop : '#ffffff' }}>
+                    <View style={{ height: 104, justifyContent: 'center' }}><Phone wide={key === 'wide'} c={c} /></View>
+                    <Text style={{ color: NIGHT, fontSize: 18, lineHeight: 24, fontWeight: '800' }}>{on ? '✓ ' : ''}{titled}</Text>
+                    <Text style={{ color: '#4d4d5c', fontSize: 14, lineHeight: 19, textAlign: 'center' }}>{about}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Big title={`Go on in ${settings.screen === 'wide' ? 'landscape' : 'portrait'}`} onPress={() => { if (!settings.screen) setSettings({ screen: 'tall' }); change({ turned: true }); afterScreen(); }} />
+            <Text style={{ color: '#ffffff', fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 10 }}>To change it later, tap Settings on the home screen and go to "Portrait or landscape".</Text>
+          </Rise>
+        )}
+
         {step === 'voice' && (
           <Rise when style={{ marginTop: 18 }}>
             <View style={{ backgroundColor: LIGHT.page, borderRadius: 20, paddingTop: 4, paddingBottom: 14 }}><VoiceChoice c={LIGHT} few={6} /></View>
-            <Big title={settings.sound ? 'I like this voice' : 'Go on without a voice'} onPress={() => { change({ voiced: true }); afterVoice(); }} />
+            <Big title={settings.sound ? 'I like it this way' : 'Go on without a voice'} onPress={() => { change({ voiced: true }); afterVoice(); }} />
             <Text style={{ color: '#ffffff', fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 10 }}>To change it later, tap Settings on the home screen and go to "Professor Pico's voice".</Text>
           </Rise>
         )}
@@ -230,6 +268,7 @@ export function Welcome({ width, height, bottom, onDone, onClose, again, nameOnl
             <Pressable onPress={() => onDone(null)} accessibilityRole="button" style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center', marginTop: 6 }}><Text style={{ color: LIGHT.accent, fontSize: 16, fontWeight: '700' }}>See all lessons first</Text></Pressable>
           </Rise>
         )}
+        </View>
       </ScrollView>
     </View>
   );

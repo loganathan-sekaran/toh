@@ -9,11 +9,11 @@ const Arrow = ({ size, colour, left }) => <View style={{ width: 0, height: 0, bo
 const Bar = ({ size, colour }) => <View style={{ width: size * 0.28, height: size * 1.16, borderRadius: 1.5, backgroundColor: colour }} />;
 
 // Two arrows for a sentence, an arrow and a bar for a page.
-function Side({ what, left, onPress, disabled, c }) {
+function Side({ what, left, onPress, disabled, c, wide }) {
   const sign = what === 'Page' ? [<Arrow key="a" size={14} colour={c.ink} left={left} />, <Bar key="b" size={14} colour={c.ink} />] : [<Arrow key="a" size={12} colour={c.ink} left={left} />, <Arrow key="b" size={12} colour={c.ink} left={left} />];
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={`${left ? 'Previous' : 'Next'} ${what.toLowerCase()}`}
-      style={({ pressed }) => ({ flex: what === 'Page' ? 1 : 1.45, height: 58, borderRadius: 14, alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: c.panel, opacity: disabled ? 0.4 : pressed ? 0.7 : 1 })}>
+      style={({ pressed }) => ({ flex: what === 'Page' ? 1 : 1.45, height: wide ? 52 : 58, borderRadius: 14, alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: c.panel, opacity: disabled ? 0.4 : pressed ? 0.7 : 1 })}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>{left ? [...sign].reverse() : sign}</View>
       <Text numberOfLines={1} style={{ color: c.soft, fontSize: 13, lineHeight: 16, fontWeight: '700' }}>{what}</Text>
     </Pressable>
@@ -51,26 +51,28 @@ function Scrub({ pages, at, listen, onGo, onStep, c }) {
   );
 }
 
-export function Player({ playing, onPlay, sentence, idea, first, last, rate, onRate, pages, at, listen, onGo, c }) {
-  return (
-    <View>
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 }}>
-      <Scrub pages={pages} at={at} listen={listen} onGo={onGo} onStep={sentence} c={c} />
-      <Pressable onPress={() => onRate(nextSpeed(rate))} accessibilityRole="button" accessibilityLabel={`Speed ${SPEEDS[rate] || SPEEDS.normal}. Change it`} style={({ pressed }) => ({ minWidth: 60, height: 40, borderRadius: 20, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: c.panel, opacity: pressed ? 0.7 : 1 })}>
-        <Text style={{ color: c.ink, fontSize: 15, fontWeight: '800' }}>{SPEEDS[rate] || SPEEDS.normal}</Text>
-      </Pressable>
-    </View>
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-      <Side what="Page" left disabled={first} onPress={() => idea(-1)} c={c} />
-      <Side what="Sentence" left onPress={() => sentence(-1)} c={c} />
+// `wide` puts everything in one row, for a phone on its side.
+export function Player({ playing, onPlay, sentence, idea, first, last, rate, onRate, pages, at, listen, onGo, c, wide }) {
+  const bar = <Scrub key="bar" pages={pages} at={at} listen={listen} onGo={onGo} onStep={sentence} c={c} />;
+  const speed = (
+    <Pressable key="speed" onPress={() => onRate(nextSpeed(rate))} accessibilityRole="button" accessibilityLabel={`Speed ${SPEEDS[rate] || SPEEDS.normal}. Change it`} style={({ pressed }) => ({ minWidth: 60, height: wide ? 44 : 40, borderRadius: 22, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: c.panel, opacity: pressed ? 0.7 : 1 })}>
+      <Text style={{ color: c.ink, fontSize: 15, fontWeight: '800' }}>{SPEEDS[rate] || SPEEDS.normal}</Text>
+    </Pressable>
+  );
+  const big = wide ? 56 : 66;
+  const buttons = (
+    <View key="buttons" style={{ flexDirection: 'row', alignItems: 'center', gap: 7, ...(wide ? { width: 360 } : {}) }}>
+      <Side what="Page" left disabled={first} onPress={() => idea(-1)} c={c} wide={wide} />
+      <Side what="Sentence" left onPress={() => sentence(-1)} c={c} wide={wide} />
       <Pressable onPress={onPlay} accessibilityRole="button" accessibilityLabel={playing ? 'Pause' : 'Play'}
-        style={({ pressed }) => ({ width: 66, height: 66, borderRadius: 33, alignItems: 'center', justifyContent: 'center', backgroundColor: c.accent, transform: [{ scale: pressed ? 0.93 : 1 }] })}>
+        style={({ pressed }) => ({ width: big, height: big, borderRadius: 33, alignItems: 'center', justifyContent: 'center', backgroundColor: c.accent, transform: [{ scale: pressed ? 0.93 : 1 }] })}>
         {playing ? <View style={{ flexDirection: 'row', gap: 7 }}>{[0, 1].map((k) => <View key={k} style={{ width: 8, height: 26, borderRadius: 2.5, backgroundColor: c.onAccent }} />)}</View>
           : <View style={{ marginLeft: 6 }}><Arrow size={24} colour={c.onAccent} /></View>}
       </Pressable>
-      <Side what="Sentence" onPress={() => sentence(1)} c={c} />
-      <Side what="Page" disabled={last} onPress={() => idea(1)} c={c} />
-    </View>
+      <Side what="Sentence" onPress={() => sentence(1)} c={c} wide={wide} />
+      <Side what="Page" disabled={last} onPress={() => idea(1)} c={c} wide={wide} />
     </View>
   );
+  if (wide) return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>{buttons}{bar}{speed}</View>;
+  return <View><View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 }}>{bar}{speed}</View>{buttons}</View>;
 }

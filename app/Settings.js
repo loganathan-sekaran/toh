@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { canSpeak } from './narrator';
+import { canTurn } from './useTurn';
 import { VoiceChoice } from './VoiceChoice';
 import { Mascot } from './Mascot';
 import { Prop } from './Prop';
@@ -108,6 +109,12 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
           <Heading c={c}>Movement</Heading>
         </View>
         <Segments options={{ on: 'Things move', off: 'All keep still' }} value={settings.calm ? 'off' : 'on'} onChange={(v) => change({ calm: v === 'off' })} c={c} />
+
+        <View style={[styles.block, { marginTop: 10 }]}>
+          <Heading c={c}>Portrait or landscape</Heading>
+          <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>{canTurn ? 'For the whole app. In landscape the scenes of a lesson fill the screen.' : 'On this page the app follows the shape of the window. Turn your phone on its side to see the scenes fill the screen.'}</Text>
+        </View>
+        {canTurn && <Segments options={{ tall: 'Portrait', wide: 'Landscape', auto: 'As I hold it' }} value={settings.screen || 'tall'} onChange={(screen) => change({ screen })} c={c} />}
 
         <View style={[styles.block, { marginTop: 10 }]}>
           <Heading c={c}>Screen</Heading>
