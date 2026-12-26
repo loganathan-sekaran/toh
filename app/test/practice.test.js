@@ -116,3 +116,21 @@ test('four certificates, each for more lessons than the one before', () => {
   assert.deepEqual(needs, [6, 12, 21, 21]);
   for (const grade of CLASSES) { const list = at(grade, () => ({ right: 3, of: 3 })); assert.ok(list.length >= 2 && list.every((x) => x.reached && x.need > 0), grade); }
 });
+
+test('"Your turn" opens with its own level, not before', () => {
+  const { TURNS, openTurns } = require('../core/turns');
+  const { KINDS } = require('../core/lab');
+  assert.deepEqual(TURNS.map((x) => x.kind).sort(), Object.keys(KINDS).sort());
+  const at = (part, heard, progress, made, grade = 'none') => { const way = wayFor({ grade, part }); return openTurns({ lessons: way.lessons.map((l) => ({ key: way.key(l.key), level: l.level, ideas: CONCEPTS[way.key(l.key)].length })), start: way.start }, heard, progress, made).map((x) => x.kind); };
+  const pass = { right: 5, of: 6 }, fail = { right: 3, of: 6 };
+  assert.deepEqual(at(0, {}, {}), [], 'nothing for someone who has just begun');
+  assert.deepEqual(at(0, {}, { digits: pass }), [], 'half a level is not enough');
+  assert.deepEqual(at(0, {}, { digits: pass, squeeze: pass }), ['pictures'], 'both tests passed');
+  assert.deepEqual(at(0, {}, { digits: pass, squeeze: fail }), []);
+  assert.deepEqual(at(0, { digits: CONCEPTS.digits.length, squeeze: CONCEPTS.squeeze.length }, {}), ['pictures'], 'all ideas learned');
+  assert.deepEqual(at(0, { digits: CONCEPTS.digits.length - 1, squeeze: 99 }, {}), [], 'one idea is missing');
+  assert.deepEqual(at(0, {}, { basics: pass, networks: pass, line: pass }), [], 'other levels open nothing');
+  assert.deepEqual(at(2, {}, {}), ['pictures', 'sentences'], 'the starting test put them behind these levels');
+  assert.deepEqual(at(0, {}, {}, ['maze']), ['maze'], 'what was made before stays');
+  assert.deepEqual(at(0, {}, { 'digits@5': { right: 4, of: 5 } }, [], '5'), ['pictures']);
+});
