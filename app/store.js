@@ -10,7 +10,7 @@ const DEFAULTS = {
   themes: { own: [] }, // the learner's own themes: see core/themes.js
   settings: { theme: 'auto', look: 'pico', voice: null, rate: 'normal', sound: true, calm: false, goal: 50, remind: false, remindAt: 18 * 60 }, // `theme` is light, dark or auto, `look` the theme's key, remindAt in minutes after midnight
   lab: { projects: [] }, // the use cases a learner has made
-  learner: { name: '', title: '', asked: false, grade: null, level: null, rating: null, part: 0, test: null }, // the name and title, whether they were asked for, the set of texts (a class, or 'none' or 'depth'), the level they chose, and where the starting test put them: see classes/index.js
+  learner: { name: '', title: '', asked: false, voiced: false, grade: null, level: null, rating: null, part: 0, test: null }, // the name and title, whether they and the voice were asked for, the set of texts (a class, or 'none' or 'depth'), the level they chose, and where the starting test put them: see classes/index.js
   met: { times: 0 }, // how often Professor Pico has said hello
   journey: { ...EMPTY }, // days, badges, bookmarks: see core/journey.js
   progress: {}, // the best quiz score of each lesson: { lesson: { right, of } }
