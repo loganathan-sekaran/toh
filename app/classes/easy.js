@@ -146,6 +146,24 @@ const EASY = {
       ],
     },
   },
+  chess: {
+    name: 'Chess', about: 'It plays against itself. Then you play against it!',
+    watch: 'Each step is a whole game. The machine plays both sides, and then it looks at who won.',
+    young: {
+      ideas: [
+        idea('It only knows the rules', 'We tell the machine how the pieces move, and nothing more. At first it plays any move at all. It even gives its queen away!', show('chess', 'the queen catches the king')),
+        idea('It plays against itself', 'It plays the white pieces and the black pieces. So it always has a friend to play with, day and night, hundreds of times.', row(['🤖', '♟️', '🤖'], 'both sides')),
+        idea('Who won?', 'After each game it looks at who won. The side with more strong pieces wins more often. So it learns that strong pieces are worth keeping.', bars(['pawn', 'rook', 'queen'], [0, 0, 0], [0.11, 0.55, 1], 'the queen is worth most')),
+        idea('Think before you take', 'You could take a pawn. But what if you lose your queen on the next move? The machine thinks about that first. You should too!', flow(['look', 'think', 'move'], 'think first')),
+      ],
+      quiz: [
+        q('It only knows the rules', 'How does it play in its very first game?', 'Any move at all', 'It does not know yet what is good.', ['Like a champion', 'It has to learn first.'], ['It does not play', 'It plays, only not very well.']),
+        q('It plays against itself', 'Who does it play against?', 'Against itself', 'It plays white and black.', ['Against a king', 'The king is only a piece on the board.'], ['Against nobody', 'There are always two sides.']),
+        q('Who won?', 'Which piece does it find out is worth the most?', 'The queen', 'The side that keeps its queen wins more often.', ['The pawn', 'A pawn is worth the least.'], ['All are the same', 'At first it thinks so. Then it learns.']),
+        q('Think before you take', 'What should you do before you take a piece?', 'Look what can happen next', 'Your own piece may be taken back.', ['Close your eyes', 'Then you see nothing at all.'], ['Always take', 'Sometimes it is a trap.']),
+      ],
+    },
+  },
   hanoi: {
     name: 'The tower', about: 'Move the rings, one by one.',
     watch: 'It wants to move the whole tower. One ring at a time, and never a big one on a small one.',

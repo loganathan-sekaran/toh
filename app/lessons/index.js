@@ -12,6 +12,7 @@ const TRAINED = [
   require('./mood'),
   require('./attention'),
   require('./maze'),
+  require('./chess'),
   require('./gan'),
   require('./tokens'),
   require('./nextword'),

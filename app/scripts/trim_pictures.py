@@ -36,6 +36,16 @@ for path in sorted(glob.glob(SRC + "*.png")):
         trimmed(name, 96).quantize(96).save(f"assets/icons/{name[5:]}.png", optimize=True)
     elif name.startswith("badge_"):
         trimmed(name, 200).quantize(128).save(f"assets/badges/{name[6:]}.png", optimize=True)
+# The chess pieces keep their sizes against each other, and all stand on the same line.
+pieces = {os.path.basename(p)[6:-4]: Image.open(p).convert("RGBA") for p in glob.glob(SRC + "piece_*.png")}
+if pieces:
+    os.makedirs("assets/chess", exist_ok=True)
+    boxes = [p.getbbox() for p in pieces.values()]
+    left, top, right, bottom = (pick(b[i] for b in boxes) for i, pick in enumerate((min, min, max, max)))
+    half = (bottom - top) / 2 + 2
+    middle, line = (left + right) / 2, (top + bottom) / 2
+    for name, p in pieces.items():
+        p.crop(tuple(round(v) for v in (middle - half, line - half, middle + half, line + half))).resize((112, 112), Image.LANCZOS).quantize(96).save(f"assets/chess/{name}.png", optimize=True)
 for folder in ("assets/props", "assets/stills"):
     os.makedirs(folder, exist_ok=True)
 for path in sorted(glob.glob(SRC + "move/*-00.png")):

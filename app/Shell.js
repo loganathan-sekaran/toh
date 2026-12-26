@@ -26,7 +26,7 @@ function Keep({ visible, fill, render }) {
 // A tab can be `quiet` (hides the status and controls, for the introduction) and `fill`
 // (lays out its own space and does its own scrolling). `alone` leaves out the picture too.
 export function LessonShell({ c, width, height, bottom, title, onBack, stage, status, transport, tabs: all, tab, setTab }) {
-  const way = useWay(), tabs = way.easy ? all.filter((t) => EASY_TABS[t.key]).map((t) => ({ ...t, label: EASY_TABS[t.key] })) : all;
+  const way = useWay(), tabs = way.easy ? all.filter((t) => EASY_TABS[t.key] || t.easy).map((t) => ({ ...t, label: EASY_TABS[t.key] || t.label })) : all;
   const current = tabs.find((t) => t.key === tab) || tabs[0];
   const [visited, setVisited] = useState([current.key]);
   useEffect(() => { setVisited((list) => (list.includes(current.key) ? list : [...list, current.key])); }, [current.key]);

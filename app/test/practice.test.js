@@ -73,10 +73,10 @@ test('the way grows from class to class', () => {
   for (const grade of CLASSES) {
     const { lessons, later, levels } = wayFor({ grade, part: 0 }), keys = lessons.map((l) => l.key);
     assert.ok(before.every((k) => keys.includes(k)), grade);
-    assert.equal(lessons.length + later.length, 21);
+    assert.equal(lessons.length + later.length, 22);
     for (const l of [...lessons, ...later]) assert.ok(l.name && l.about && levels[l.level], `${grade}: ${l.key}`);
     before = keys;
   }
-  assert.equal(before.length, 21);
+  assert.equal(before.length, 22);
   assert.equal(isEasy('5'), true); assert.equal(isEasy('6'), false);
 });

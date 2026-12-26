@@ -582,6 +582,46 @@ def agent():
     render(scene, "agent")
 
 
+def lathe(mat, at, rings):
+    """A turned piece: cones on top of each other. `rings`: (lower radius, upper radius, height)."""
+    x, y, z = at
+    for r1, r2, tall in rings:
+        bpy.ops.mesh.primitive_cone_add(vertices=48, radius1=r1, radius2=r2, depth=tall, location=(x, y, z + tall / 2))
+        finish(bpy.context.object, mat, 0.03)
+        z += tall
+    return z
+
+
+def chess():
+    """The queen comes over, and the king falls."""
+    scene = new_scene()
+    light, dark = material("light square", "#fff4dc", 0.5), material("dark square", TEAL, 0.5)
+    box(material("rim", "#24356b", 0.4), (4.5, 4.5, 0.2), (0, 0, -0.03), bevel=0.06)
+    for i in range(4):
+        for j in range(4):
+            box(light if (i + j) % 2 else dark, (1.0, 1.0, 0.16), (j - 1.5, i - 1.5, 0.06), bevel=0.02)
+    gold, navy = material("queen", YELLOW, 0.2), material("king", "#24356b", 0.25)
+    k = there()
+
+    def queen():
+        top = lathe(gold, (-1.5, -1.5, 0.14), ((0.42, 0.36, 0.16), (0.3, 0.16, 0.75), (0.26, 0.26, 0.08), (0.17, 0.32, 0.32)))
+        for a in range(6):
+            ball(gold, 0.085, (-1.5 + 0.28 * math.cos(a * math.pi / 3), -1.5 + 0.28 * math.sin(a * math.pi / 3), top + 0.03))
+        ball(material("jewel", "#ff5f8f", 0.2), 0.13, (-1.5, -1.5, top + 0.06))
+    move(made_by(queen), Matrix.Translation((2 * k, 2 * k, 0.25 * math.sin(math.pi * k))))
+
+    def king():
+        top = lathe(navy, (1.5, 1.5, 0.14), ((0.44, 0.38, 0.16), (0.32, 0.18, 0.9), (0.28, 0.28, 0.08), (0.2, 0.3, 0.3)))
+        box(navy, (0.1, 0.1, 0.36), (1.5, 1.5, top + 0.14), bevel=0.02)
+        box(navy, (0.28, 0.1, 0.1), (1.5, 1.5, top + 0.18), bevel=0.02)
+    move(made_by(king), turned((1.86, 1.5, 0.14), 80 * max(0, (k - 0.8) / 0.2), "Y"))
+    for n, (x, y) in enumerate(((-0.5, -1.5), (0.5, -1.5))):
+        z = 0.14 + 0.3 * hop(0.05 + 0.12 * n, 0.2)
+        ball(gold, 0.2, (x, y, lathe(gold, (x, y, z), ((0.33, 0.28, 0.13), (0.22, 0.12, 0.36))) + 0.1))
+    light_and_camera(scene, target=(0, 0, 0.55), distance=8.5, height=5.6, side=-3.2)
+    render(scene, "chess")
+
+
 def lab():
     scene = new_scene()
     glass, juice = material("glass", "#dff3f4", 0.1), material("juice", PINK, 0.25)
@@ -894,18 +934,61 @@ def dangling():
     move(made_by(icon_badges), turned((0, 0, 2.1), 13 * swing(), "Y"))
 
 
+# The six pieces for the board of the chess lesson, seen from the front, in both colours.
+KNIGHT = [(-0.5, 0.0), (-0.42, 0.3), (-0.16, 0.72), (-0.3, 0.78), (-0.62, 0.62), (-0.78, 0.74), (-0.72, 0.98), (-0.4, 1.36), (-0.2, 1.58), (-0.12, 1.82), (0.06, 1.6), (0.36, 1.36), (0.52, 0.95), (0.55, 0.45), (0.5, 0.0)]
+
+
+def piece(kind, white):
+    def build():
+        mat, deep = (material("white", "#fff3da", 0.3), material("mark", "#24356b", 0.3)) if white else (material("black", "#2b3f7d", 0.3), material("mark", "#ffc93c", 0.3))
+        foot = ((0.72, 0.66, 0.2), (0.56, 0.5, 0.14))
+        if kind == "pawn":
+            top = lathe(mat, (0, 0, 0), (*foot, (0.42, 0.2, 0.5), (0.36, 0.36, 0.08)))
+            ball(mat, 0.38, (0, 0, top + 0.26))
+        elif kind == "rook":
+            top = lathe(mat, (0, 0, 0), (*foot, (0.46, 0.38, 0.75), (0.5, 0.56, 0.12), (0.56, 0.56, 0.22)))
+            for x in (-0.38, 0.0, 0.38):
+                box(mat, (0.24, 0.9, 0.24), (x, 0, top + 0.1), bevel=0.03)
+        elif kind == "knight":
+            top = lathe(mat, (0, 0, 0), foot)
+            slab(mat, (0.06, 0, top - 0.02), KNIGHT, 0.46, 0.09)
+            ball(deep, 0.075, (-0.16, -0.24, top + 1.18))
+        elif kind == "bishop":
+            top = lathe(mat, (0, 0, 0), (*foot, (0.42, 0.2, 0.72), (0.4, 0.4, 0.09)))
+            ball(mat, 0.37, (0, 0, top + 0.36), squash=(1, 1, 1.32))
+            ball(mat, 0.11, (0, 0, top + 0.92))
+            box(deep, (0.07, 0.1, 0.42), (0.1, -0.33, top + 0.46), bevel=0.02).rotation_euler = (0.1, 0.55, 0)
+        elif kind == "queen":
+            top = lathe(mat, (0, 0, 0), (*foot, (0.44, 0.22, 0.95), (0.42, 0.42, 0.09), (0.26, 0.5, 0.42)))
+            for a in range(8):
+                ball(mat, 0.12, (0.46 * math.cos(a * math.pi / 4), 0.46 * math.sin(a * math.pi / 4), top + 0.05))
+            ball(deep, 0.2, (0, 0, top + 0.14))
+        else:
+            top = lathe(mat, (0, 0, 0), (*foot, (0.46, 0.24, 1.05), (0.44, 0.44, 0.09), (0.3, 0.46, 0.4)))
+            box(deep, (0.14, 0.14, 0.52), (0, 0, top + 0.24), bevel=0.03)
+            box(deep, (0.4, 0.14, 0.14), (0, 0, top + 0.28), bevel=0.03)
+
+    def make():
+        scene = new_scene(size=256)
+        build()
+        light_and_camera(scene, target=(0, 0, 1.05), distance=9.0, height=1.9, side=-0.6, lens=80)
+        render(scene, f"piece_{kind}_{'white' if white else 'black'}")
+    return make
+
+
 PROPS = {
     "chest": prop("chest", chest, target=(0, 0, 1.15), distance=9.5, height=3.6), "trophy": prop("trophy", trophy, target=(0, 0, 1.6), distance=10.0), "rocket": prop("rocket", rocket, target=(0, 0, 1.6), distance=11.0),
     "mix": prop("mix", mix, side=-0.9), "bell": prop("bell", ringing, target=(0, 0, 1.15), side=-1.0), "fire": prop("fire", burning, target=(0, 0, 1.0), side=-0.8), "medal": prop("medal", dangling, target=(0, 0, 1.2), side=-1.0),
 }
 
-LATER = [networks, line, boundary, flowers, clusters, squeeze, letters, meanings, mood, attention, maze, gan, tokens, nextword, rag, agent, lab]
+LATER = [networks, line, boundary, flowers, clusters, squeeze, letters, meanings, mood, attention, maze, gan, tokens, nextword, rag, agent, chess, lab]
 MAKERS = {**PROPS, "basics": basics, "hanoi": hanoi, "river": river, "digits": digits, "icon": icon, **{make.__name__: make for make in LATER},
           **{build.__name__: small(build.__name__, build) for build in ICONS},
+          **{f"piece_{kind}_{'white' if white else 'black'}": piece(kind, white) for kind in ("pawn", "knight", "bishop", "rook", "queen", "king") for white in (True, False)},
           **{f"badge_{name}": small(f"badge_{name}", build) for name, build in BADGES.items()}}
 if __name__ == "__main__":
     # A moving picture is made for the props and the lessons, not for tabs, badges or the icon.
-    MOVES = [n for n in MAKERS if n not in ("basics", "icon") and not n.startswith(("icon_", "badge_"))]
+    MOVES = [n for n in MAKERS if n not in ("basics", "icon") and not n.startswith(("icon_", "badge_", "piece_"))]
     for name in WANTED or (MOVES if MOVING else MAKERS):
         for k in range(FRAMES if MOVING else 1):
             T = k / FRAMES if MOVING else None

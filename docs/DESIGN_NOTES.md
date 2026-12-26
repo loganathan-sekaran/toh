@@ -698,6 +698,75 @@ Nothing is left to luck in this maze on a firm floor, so one experience can be b
 
 **Decision.** 0.5. It is quick, and it still averages a little when the floor is slippery.
 
+## Chess
+
+### 1. How little can it know and still learn?
+
+The simplest useful thing is one number for each kind of piece: five numbers. The other choice here is a number for every kind on every square, 384 of them. That can say that a knight belongs in the middle, but there is far more to find out.
+
+To compare, each played 20 games against a player with the numbers from chess books, 1, 3, 3, 5 and 9, who looks ahead just as far. Half of the points means equally good. After 100 practice games, middle of 7 runs:
+
+| Setting | Result |
+| --- | --- |
+| **Five numbers (chosen)** | 35% of the points |
+| 384 numbers | 13% of the points |
+
+**Decision.** Five numbers for learning in front of your eyes. The players you can choose under Play have 384, because they had 40,000 games to learn them.
+
+### 2. How curious should it be?
+
+Without any random moves, its games against itself look much alike, and it learns little from them. With only random moves, it never sees what good play leads to. Points against the player from the books after 100 games, middle of 7 runs:
+
+| Setting | Result |
+| --- | --- |
+| 0% | 7% |
+| 10% | 15% |
+| **30% (chosen)** | 35% |
+| 60% | 23% |
+| 100% | 7% |
+
+**Decision.** 30%, far more than in the maze. A chess position can go on in so many ways that it pays to look around.
+
+### 3. Why does it look at old games again?
+
+The simplest way is to learn from the last game and forget it. But whatever happened in that one game then pulls all the numbers its way. So it keeps up to 24,000 positions, and after each game it looks at 400 of them, drawn by lot. Points after 100 games, middle of 7 runs:
+
+| Setting | Result |
+| --- | --- |
+| Only the newest 6 positions | 15% |
+| **Positions from all games (chosen)** | 35% |
+
+**Decision.** Keep the old games. It costs some memory and makes every game count many times.
+
+### 4. How big should each correction be?
+
+Points against the player from the books after 100 games, middle of 7 runs. The runs differ a lot from each other, so small differences here mean nothing:
+
+| Setting | Result |
+| --- | --- |
+| 0.0003 | 15% |
+| 0.001 | 35% |
+| **0.003 (chosen)** | 35% |
+| 0.01 | 15% |
+| 0.03 | 28% |
+
+**Decision.** 0.003. Smaller ones have not got far enough after 100 games, and larger ones jump about.
+
+### 5. How far does it get?
+
+With five numbers and 400 games it is about as good as the player from the books. It has found out for itself what people learned over centuries, but it does not get beyond that, because five numbers cannot say more.
+
+The players under Play were trained on a computer before the app was made, by the same method. Points against the player from the books, 60 games each:
+
+| Setting | Result |
+| --- | --- |
+| Five numbers, 400 games | 45% |
+| 384 numbers, 1,000 games | 9% |
+| 384 numbers, 5,000 games | 23% |
+| **384 numbers, 40,000 games (chosen)** | 62% |
+
+**Decision.** The bigger model needs a hundred times as many games, and then goes further. Against a good human player it would still lose, because it hardly looks ahead.
+
 ## Forger and detective
 
 ### 1. How do you know that a forger is good?
