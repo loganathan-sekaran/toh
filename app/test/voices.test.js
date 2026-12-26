@@ -78,7 +78,7 @@ test('a sentence back and a sentence on', () => {
   assert.equal(stopBeside(stops, at('long'), 1), at('Is two'));
   assert.equal(stopBeside(stops, at('two'), -1), at('One'));
   assert.equal(stopBeside(stops, at('One'), -1), 0);
-  assert.equal(stopBeside(stops, 3, -1), 0, 'before the first comes the first again');
+  assert.equal(stopBeside(stops, 3, -1), -1, 'before the first comes the idea before');
   assert.equal(stopBeside(stops, at('Three'), 1), null, 'after the last the idea is over');
   assert.equal(stopBeside(stops, text.length, -1), at('Is two'), 'from the end');
   // going on through any idea meets each sentence once

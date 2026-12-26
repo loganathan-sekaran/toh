@@ -24,14 +24,24 @@ if (canSpeak) findVoices();
 let speaking = 0; // since when, or 0. It takes him a moment to begin
 export const isSpeaking = () => speaking > 0 && Date.now() - speaking > 300 && Date.now() - speaking < 60000;
 
+// `text` is one text, or a list of pieces to say one after the other. The events are told which piece it is.
 export function say(text, { voice, rate }, events = {}) {
   if (!canSpeak) return;
-  const end = (then) => (e) => { speaking = 0; if (then) then(e); };
   // A voice that is no longer on the device is left out, and the device's own choice is used.
   // (Phones do that themselves. A browser would pick its first voice, in any language.)
   const here = known ? known.some((v) => v.id === voice) : Platform.OS !== 'web';
-  const chosen = voice && here ? { voice } : {};
-  try { speaking = Date.now(); Speech.speak(text, { rate: RATES[rate] || RATES.normal, ...chosen, ...events, onDone: end(events.onDone), onError: end(events.onError) }); } catch (e) { /* no voice here */ }
+  const chosen = voice && here ? { voice } : {}, pieces = [].concat(text), tell = (what, k, e) => { if (events[what]) events[what](k, e); };
+  try {
+    speaking = Date.now();
+    pieces.forEach((piece, k) => {
+      const end = (what) => (e) => { if (k === pieces.length - 1) speaking = 0; tell(what, k, e); };
+      Speech.speak(piece, {
+        rate: RATES[rate] || RATES.normal, ...chosen, onDone: end('onDone'), onError: end('onError'),
+        onStart: (e) => { if (k > 0) speaking = Date.now() - 301; tell('onStart', k, e); }, // the pause between two pieces is no silence
+        onBoundary: events.onBoundary ? (e) => tell('onBoundary', k, e) : undefined,
+      });
+    });
+  } catch (e) { /* no voice here */ }
 }
 
 export function hush() {

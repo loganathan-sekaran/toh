@@ -51,11 +51,11 @@ function stopsOf(text, words) {
   return out;
 }
 // The beginning of the sentence before (-1) or after (1) the one at `index`. Before the first
-// comes the first again, and after the last comes null: the idea is over.
+// comes -1, for the idea before, and after the last comes null: the idea is over.
 function stopBeside(stops, index, by) {
   let now = 0;
   while (now + 1 < stops.length && stops[now + 1] <= index) now++;
-  return now + by >= stops.length ? null : stops[Math.max(0, now + by)];
+  return now + by >= stops.length ? null : now + by < 0 ? -1 : stops[now + by];
 }
 
 module.exports = { SPEEDS, nextSpeed, stopBeside, stopsOf, spotAt, wordAt, listVoices, RATES };
