@@ -11,6 +11,7 @@ import { PuzzleScores } from './Scores';
 import { DigitsLesson } from './DigitsLesson';
 import { LessonShell } from './Shell';
 import { Home } from './Home';
+import { Lab } from './Lab';
 import { TrainLesson } from './TrainLesson';
 import { BY_KEY } from './lessons';
 import { Settings as AppSettings } from './Settings';
@@ -619,7 +620,7 @@ function Lessons() {
       <View style={{ flex: 1, display: lesson || settings ? 'none' : 'flex' }}><Home c={c} width={width} bottom={insets.bottom} open={open} started={started} openSettings={() => setSettings(true)} /></View>
       {started.map((key) => (
         <View key={key} style={{ flex: 1, display: lesson === key ? 'flex' : 'none' }}>
-          {key === 'basics' ? <ClassLesson {...shared} lesson="basics" title="The basics" active={lesson === key} />
+          {key === 'lab' ? <Lab {...shared} active={lesson === key} /> : key === 'basics' ? <ClassLesson {...shared} lesson="basics" title="The basics" active={lesson === key} />
             : key === 'networks' ? <ClassLesson {...shared} lesson="networks" title="Which network when?" active={lesson === key} />
             : BY_KEY[key] ? <TrainLesson {...shared} lesson={BY_KEY[key]} active={lesson === key} />
             : key === 'digits' ? <DigitsLesson {...shared} active={lesson === key} /> : <PuzzleLesson {...shared} lesson={key} active={lesson === key} />}

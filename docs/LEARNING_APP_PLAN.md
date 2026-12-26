@@ -36,7 +36,7 @@ The path runs from simple to complex. `app/path.js` holds the levels.
 | 5 Making new things | Forger and detective (GAN, built) |
 | 6 How chatbots work | Tokens, the next word and temperature, looking things up (RAG), agents (all built) |
 
-Beside the path there will be a Lab, where a learner makes a use case of their own (their own
+Beside the path is the Lab (built), where a learner makes a use case of their own (their own
 drawings, sentences or maze) and is led step by step to a working model.
 
 ## Seeing inside the model
