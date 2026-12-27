@@ -1,4 +1,5 @@
 // The Settings screen, in groups: who you are, your goals, how the app looks, the captions, Pico's voice, and the sounds.
+import { needOf } from './core/stars';
 import { useState } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Pager } from './Pager';
@@ -82,6 +83,11 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
           <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>Points a day. Each right answer brings 10.</Text>
         </View>
         <Segments options={{ 30: 'Easy: 30', 50: 'Usual: 50', 100: 'Keen: 100' }} value={String(settings.goal)} onChange={(v) => change({ goal: Number(v) })} c={c} />
+        <View style={styles.block}>
+          <Heading c={c}>Stars to go on</Heading>
+          <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>A quiz gives one star for more than a third right, two for more than two thirds, and three for all. The next lesson opens when a lesson has this many. Lessons you took before stay open.</Text>
+        </View>
+        <View accessibilityLabel="Stars needed to go on"><Segments options={{ 0: 'All open', 1: '★', 2: '★★', 3: '★★★' }} value={String(needOf(settings.stars))} onChange={(v) => change({ stars: Number(v) })} c={c} /></View>
 
         </Part>
         <Part>

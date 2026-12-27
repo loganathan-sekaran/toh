@@ -47,7 +47,9 @@ test('every badge can be earned, is described, and has its picture', () => {
   assert.deepEqual(deserved(EMPTY, { maze: { right: 2, of: 6 } }, LESSONS), ['first']);
   assert.ok(deserved({ ...EMPTY, days: row(10, 11, 12) }, {}, LESSONS).includes('streak3'), 'a broken streak still counts');
   const everything = Object.fromEntries(LESSONS.map((l) => [l.key, { right: 6, of: 6 }]));
-  const all = deserved({ ...EMPTY, days: row(...Array.from({ length: 30 }, (_, i) => i)), made: true, marks: [1, 2, 3, 4, 5].map((idea) => ({ lesson: 'maze', idea })) }, everything, LESSONS);
+  // every challenge quiz passed, on three days in a row, with the stricter rule switched on
+  const challenges = { best: Object.fromEntries(LESSONS.map((l) => [l.key, { right: 5, of: 5 }])), days: row(1, 2, 3) };
+  const all = deserved({ ...EMPTY, days: row(...Array.from({ length: 30 }, (_, i) => i)), made: true, marks: [1, 2, 3, 4, 5].map((idea) => ({ lesson: 'maze', idea })) }, everything, LESSONS.map((l) => ({ ...l, hard: true })), { challenges, need: 2 });
   assert.deepEqual(all, BADGES.map((b) => b.id));
   const one = { ...everything }; delete one.maze;
   assert.ok(!deserved(EMPTY, one, LESSONS).some((id) => id === 'level4' || id === 'all'));
@@ -186,4 +188,36 @@ test('a lesson left in its quiz is remembered, and forgotten when the quiz is le
   const two = quizzing(open, 'maze', true), closed = quizzing(two, 'basics', false);
   assert.deepEqual(closed.quizzing, { maze: true });
   assert.equal(quizzing(closed, 'basics', false), closed);
+});
+
+test('badges for stars, for the stricter rule and for challenge quizzes', () => {
+  const { challenged, deserved, EMPTY } = require('../core/journey');
+  const lessons = ['a', 'b', 'c', 'd', 'e', 'f'].map((key, i) => ({ key, level: 0, hard: i < 5 }));
+  const has = (progress, more) => deserved({ ...EMPTY }, progress, lessons, more);
+  const all = (right) => Object.fromEntries(lessons.map((l) => [l.key, { right, of: 6 }]));
+  // three stars in five lessons
+  assert.ok(!has({ a: { right: 6, of: 6 } }).includes('stars3'));
+  assert.ok(has(all(6)).includes('stars3'));
+  // the stricter rule counts only when it is switched on, and the stars are there
+  assert.ok(!has(all(5), { need: 1 }).includes('strict'));
+  assert.ok(has(all(5), { need: 2 }).includes('strict'));
+  assert.ok(!has(all(5), { need: 3 }).includes('strict'));
+  assert.ok(has(all(6), { need: 3 }).includes('strict'));
+  // challenge quizzes: the first one passed, five of them, all that there are, and three days in a row
+  let c = challenged(undefined, 'a', { right: 3, of: 5 }, '2026-12-01');
+  assert.ok(!has({}, { challenges: c }).includes('challenge1')); // not passed
+  c = challenged(c, 'a', { right: 4, of: 5 }, '2026-12-01');
+  assert.deepEqual(c.best.a, { right: 4, of: 5 });
+  assert.equal(c.days['2026-12-01'], 2);
+  assert.ok(has({}, { challenges: c }).includes('challenge1'));
+  c = challenged(c, 'a', { right: 2, of: 5 }, '2026-12-02');
+  assert.deepEqual(c.best.a, { right: 4, of: 5 }); // a weaker one does not replace the best
+  assert.ok(!has({}, { challenges: c }).includes('challengeDays'));
+  for (const key of ['b', 'c', 'd']) c = challenged(c, key, { right: 5, of: 5 }, '2026-12-03');
+  assert.ok(has({}, { challenges: c }).includes('challengeDays')); // the 1st, 2nd and 3rd
+  assert.ok(!has({}, { challenges: c }).includes('challenge5'));
+  c = challenged(c, 'e', { right: 5, of: 5 }, '2026-12-09');
+  assert.ok(has({}, { challenges: c }).includes('challenge5'));
+  assert.ok(has({}, { challenges: c }).includes('challengeAll')); // "f" has no challenge quiz
+  assert.ok(!has({}, {}).includes('challengeAll'));
 });

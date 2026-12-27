@@ -5,7 +5,9 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { MODELS } from './models';
 import { CONCEPTS } from './concepts';
-import { buildMix, buildRound, hasMore } from './practice';
+import { buildChallenge, buildMix, buildRound, hasChallenge, hasMore } from './practice';
+import { challenged } from './core/journey';
+import { enough, needOf, starsOf, starsText } from './core/stars';
 import { POINTS, askKey, dayName, worth } from './core/journey';
 import { dayText, ideasToRead, kept, missed as missedIn, sound as shown, wasRight } from './core/review';
 import { Button, Heading, styles } from './ui';
@@ -110,7 +112,10 @@ export function Practice({ lesson: name, c, toIdeas, active, onOver }) {
   const { journey, learned, answer } = useJourney(), [progress, change] = useStored('progress');
   // The last quiz of this lesson is kept, to look at again. `looking` is the question shown of it, or null.
   const [quizzes, keepQuiz] = useStored('quizzes'), seen = !mix && shown(quizzes[lesson]) ? quizzes[lesson] : null, [looking, setLooking] = useState(null);
-  const make = () => (mix ? buildMix(journey.missed.filter((m) => gradeOf(m.lesson) === way.grade), Object.keys(progress).filter((l) => gradeOf(l) === way.grade), Math.random, questionsIn(way.grade)) : buildRound(lesson));
+  // `hard`: the challenge quiz of the lesson is being taken, not its own. It pays double, keeps a score
+  // of its own, and changes nothing about the lesson's quiz.
+  const [hard, setHard] = useState(false), [challenges, keepChallenges] = useStored('challenges'), times = hard ? 2 : 1;
+  const make = (tough = hard) => (tough ? buildChallenge(lesson) : mix ? buildMix(journey.missed.filter((m) => gradeOf(m.lesson) === way.grade), Object.keys(progress).filter((l) => gradeOf(l) === way.grade), Math.random, questionsIn(way.grade)) : buildRound(lesson));
   const [round, setRound] = useState(make);
   const [at, setAt] = useState(0);
   const [answers, setAnswers] = useState([]); // the choice made on each question so far
@@ -121,13 +126,13 @@ export function Practice({ lesson: name, c, toIdeas, active, onOver }) {
   const [chosen, setChosen] = useState(null), [second, setSecond] = useState([]), [rat, setRat] = useState(0);
   const missedAt = round.map((question, i) => i).filter((i) => answers[i] !== undefined && !round[i].options[answers[i]].right);
   const over = at >= round.length && rat >= missedAt.length, retrying = at >= round.length && !over;
-  const again = () => { setLooking(null); setRound(make()); setAt(0); setAnswers([]); setEarned([]); setChosen(null); setSecond([]); setRat(0); };
+  const again = (tough = hard) => { setLooking(null); setHard(tough); setRound(make(tough)); setAt(0); setAnswers([]); setEarned([]); setChosen(null); setSecond([]); setRat(0); };
   // Each answer is worth points once, and a wrong one comes back in the daily mix.
   useEffect(() => {
     if (answers.length === 0) return;
     const question = round[answers.length - 1], right = !!question.options[answers[answers.length - 1]].right;
-    setEarned((list) => [...list, right ? worth(journey, POINTS.right, dayName(new Date()), askKey(question.from)) : 0]);
-    answer(question.from, right);
+    setEarned((list) => [...list, right ? worth(journey, times * POINTS.right, dayName(new Date()), askKey(question.from)) : 0]);
+    answer(question.from, right, times);
   }, [answers.length]);
   useEffect(() => { if (scroller.current) scroller.current.scrollTo({ y: 0, animated: false }); }, [at, rat, round, looking]);
   // A quiz that is left in the middle is not kept: it begins again when the lesson is opened once more.
@@ -140,16 +145,21 @@ export function Practice({ lesson: name, c, toIdeas, active, onOver }) {
     if (!over) return;
     const right = round.filter((question, i) => question.options[answers[i]].right).length, best = progress[lesson];
     sound(right === round.length ? 'perfect' : passed({ right, of: round.length }) ? 'pass' : 'again');
-    perfectPaid.current = right === round.length ? worth(journey, POINTS.perfect, dayName(new Date()), `perfect-${lesson}`) : 0;
-    learned(right === round.length ? POINTS.perfect : 0, `perfect-${lesson}`);
+    const bonus = hard ? `perfect-${lesson}!` : `perfect-${lesson}`;
+    perfectPaid.current = right === round.length ? worth(journey, times * POINTS.perfect, dayName(new Date()), bonus) : 0;
+    learned(right === round.length ? times * POINTS.perfect : 0, bonus);
+    if (hard) { keepChallenges(challenged(challenges, lesson, { right, of: round.length }, dayName(new Date()))); return; }
     if (mix) return;
     keepQuiz({ [lesson]: kept(round, answers, dayName(new Date())) });
     if (!best || right / round.length > best.right / best.of || (best.carried && right / round.length >= best.right / best.of)) change({ [lesson]: { right, of: round.length } });
   }, [over]);
 
   // When the quiz is over, the way goes on with the next lesson.
-  const good = over && passed({ right: round.filter((question, i) => question.options[answers[i]].right).length, of: round.length });
-  const following = over && !mix && openLesson ? nextAfter(way, name, progress) : null;
+  // The next lesson opens when this one has the stars that are asked for (see core/stars.js).
+  const score = { right: round.filter((question, i) => answers[i] !== undefined && question.options[answers[i]].right).length, of: round.length }, need = needOf(settings.stars);
+  const good = over && !hard && (mix ? passed(score) : enough(score, need) || enough(progress[lesson], need));
+  const following = good && !mix && openLesson ? nextAfter(way, name, progress) : null;
+  const offered = !mix && hasChallenge(way, lesson) && (starsOf(progress[lesson]) >= 1 || (over && !hard && starsOf(score) >= 1)); // the challenge is open
   useEffect(() => {
     if (!good || !following || !here || !settings.sound || !canSpeak) return undefined;
     const timer = setTimeout(() => say(spoken(`${hi('Well done.')} The next lesson is: ${following.name}`), settings), soundsOn() ? 1600 : 300);
@@ -219,22 +229,32 @@ export function Practice({ lesson: name, c, toIdeas, active, onOver }) {
         <View accessible accessibilityLabel={`Your score: ${right} of ${round.length}`} style={{ alignItems: 'center', marginBottom: 6 }}>
           <Text style={{ color: passed({ right, of: round.length }) ? c.best : c.ink, fontSize: 64, lineHeight: 70, fontWeight: '800' }}>{right}<Text style={{ color: c.soft, fontSize: 34 }}> / {round.length}</Text></Text>
         </View>
+        {!mix && !hard && (
+          <Text accessibilityLabel={starsText(starsOf(score))} style={{ textAlign: 'center', fontSize: 40, lineHeight: 46, marginBottom: 4 }}>
+            {[1, 2, 3].map((n) => <Text key={n} style={{ color: n <= starsOf(score) ? c.pop : c.line }}>★</Text>)}
+          </Text>
+        )}
+        {hard && <Text style={{ textAlign: 'center', color: c.accent, fontSize: 16, fontWeight: '800', marginBottom: 4 }}>Challenge quiz</Text>}
         <View style={{ alignItems: 'center' }}><Heading c={c}>{right === round.length ? 'All correct' : `${right} of ${round.length} correct`}{called ? `, ${called}` : ''}</Heading></View>
         {sum > 0 && <Text style={{ color: c.best, fontSize: 22, fontWeight: '800', marginTop: 4, textAlign: 'center' }}>+{sum} points</Text>}
         {sum === 0 && right > 0 && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>Each question pays once a day. From tomorrow it pays half, because you know it already.</Text>}
         {missed.length > 0 && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 4 }}>On the second try you got {second.filter((pick, k) => round[missedAt[k]].options[pick].right).length} of {missed.length}. The score and the points are from the first try.</Text>}
         <Text style={[styles.body, { color: c.ink }]}>
-          {way.easy ? (missed.length === 0 ? 'Every answer was right. You are a star!' : passed({ right, of: round.length }) ? 'Well done! Only one was wrong.' : 'Good try! Look at the story again, and then play once more.')
+          {hard ? (missed.length === 0 ? 'Every answer was right, on questions that go beyond the lesson. That is real understanding.' : 'These questions go beyond the lesson. The reason under each answer says why, and the lesson gives the ground for it.')
+            : way.easy ? (missed.length === 0 ? 'Every answer was right. You are a star!' : passed({ right, of: round.length }) ? 'Well done! Only one was wrong.' : 'Good try! Look at the story again, and then play once more.')
             : mix ? (missed.length > 0 ? 'What you missed comes back in another mix.' : 'Every answer was right. The questions you missed before are off the list.') : missed.length > 0 ? `${ideas.length ? `Worth another look in Ideas: ${ideas.join(', ')}. ` : ''}I have noted what you missed for your Daily mix.`
             : hasMore(lesson) ? 'Every answer was right. A new round brings different questions, and some come with new numbers.'
               : 'Every answer was right. A new round asks these again in a different order.'}
         </Text>
         {over && !mix && good && !following && <Text style={{ color: c.best, fontSize: 17, lineHeight: 23, fontWeight: '800', marginTop: 12 }}>{hi('You have finished every lesson.')}</Text>}
-        {!mix && !good && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 10 }}>To pass, take the whole quiz again, with one mistake at most.</Text>}
-        {!mix && good && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 10 }}>You can take the quiz again at any time, for a better score and more points.</Text>}
+        {!mix && !hard && !good && <Text style={{ color: c.ink, fontSize: 15, lineHeight: 21, fontWeight: '700', marginTop: 10 }}>The next lesson opens with {need === 1 ? 'one star' : need === 2 ? 'two stars' : 'three stars'}: {need === 3 ? 'every answer right' : need === 2 ? 'more than two thirds right' : 'more than a third right'}. Take the quiz again when you are ready.</Text>}
+        {!mix && !hard && good && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 10 }}>You can take the quiz again at any time, for more stars and more points. Your best score stays.</Text>}
+        {hard && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 10 }}>The challenge quiz pays double and has a score of its own. It changes nothing about the lesson's quiz.</Text>}
         <View style={[styles.buttons, { flexWrap: 'wrap' }]}>
-          <Button c={c} main={!good || !following} title={way.easy ? 'Play again' : mix ? 'Another mix' : 'Take the quiz again'} onPress={again} />
-          {seen && <Button c={c} title={way.easy ? 'See my answers' : 'Review my answers'} onPress={() => setLooking(missedIn(seen)[0] || 0)} />}
+          <Button c={c} main={!good || !following} title={hard ? 'Take the challenge again' : way.easy ? 'Play again' : mix ? 'Another mix' : 'Take the quiz again'} onPress={() => again()} />
+          {hard && <Button c={c} title="Back to the lesson quiz" onPress={() => again(false)} />}
+          {!hard && offered && <Button c={c} title="Take the challenge quiz" onPress={() => again(true)} />}
+          {seen && !hard && <Button c={c} title={way.easy ? 'See my answers' : 'Review my answers'} onPress={() => setLooking(missedIn(seen)[0] || 0)} />}
           {!mix && <Button c={c} title={way.easy ? 'Hear the story again' : 'Take the lesson again'} onPress={() => { restart(lesson); toIdeas(); }} />}
         </View>
       </>
@@ -264,14 +284,25 @@ export function Practice({ lesson: name, c, toIdeas, active, onOver }) {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           {!answered && <Mascot key={`${at}-${rat}`} pose="think" size={60} />}
           <View style={{ flex: 1 }}>
-            <Text style={{ color: c.soft, fontSize: 14, fontWeight: '700' }}>{retrying ? `Second try: question ${rat + 1} of ${missedAt.length}` : `Question ${at + 1} of ${round.length}${question.again ? '. You missed this one before' : ''}`}</Text>
+            <Text style={{ color: c.soft, fontSize: 14, fontWeight: '700' }}>{retrying ? `Second try: question ${rat + 1} of ${missedAt.length}` : `${hard ? 'Challenge question' : 'Question'} ${at + 1} of ${round.length}${question.again ? '. You missed this one before' : ''}`}</Text>
             {retrying && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>{way.easy ? 'Try it once more. It is just for practice.' : 'This is for learning. It adds no points, and your score stays as it is.'}</Text>}
           </View>
         </View>
-        {seen && !retrying && at === 0 && !answered && (
+        {seen && !hard && !retrying && at === 0 && !answered && (
           <Pressable onPress={() => setLooking(missedIn(seen)[0] || 0)} accessibilityRole="button" accessibilityLabel={`Review my last quiz: ${seen.right} of ${seen.of} correct`}
             style={{ alignSelf: 'flex-start', minHeight: 44, borderRadius: 22, paddingHorizontal: 14, marginTop: 8, justifyContent: 'center', backgroundColor: c.panel, borderWidth: 1.5, borderColor: c.line }}>
             <Text style={{ color: c.accent, fontSize: 15, fontWeight: '800' }}>Review my last quiz: {seen.right} of {seen.of} ›</Text>
+          </Pressable>
+        )}
+        {offered && !hard && !retrying && at === 0 && !answered && (
+          <Pressable onPress={() => again(true)} accessibilityRole="button" accessibilityLabel={`Challenge quiz${challenges.best[lesson] ? `: best ${challenges.best[lesson].right} of ${challenges.best[lesson].of}` : ''}. Harder questions, double points`}
+            style={{ alignSelf: 'flex-start', minHeight: 44, borderRadius: 22, paddingHorizontal: 14, marginTop: 8, justifyContent: 'center', backgroundColor: c.pop }}>
+            <Text style={{ color: c.onPop, fontSize: 15, fontWeight: '800' }}>Challenge quiz{challenges.best[lesson] ? `: best ${challenges.best[lesson].right} of ${challenges.best[lesson].of}` : ', double points'} ›</Text>
+          </Pressable>
+        )}
+        {hard && !retrying && at === 0 && !answered && (
+          <Pressable onPress={() => again(false)} accessibilityRole="button" style={{ alignSelf: 'flex-start', minHeight: 44, borderRadius: 22, paddingHorizontal: 14, marginTop: 8, justifyContent: 'center', backgroundColor: c.panel, borderWidth: 1.5, borderColor: c.line }}>
+            <Text style={{ color: c.accent, fontSize: 15, fontWeight: '800' }}>‹ Back to the lesson quiz</Text>
           </Pressable>
         )}
         {/* how far the quiz is: it fills with every answer that is checked */}

@@ -122,3 +122,17 @@ test('the groups are side by side: tabs, the arrows below, and nothing of anothe
   expect(screen.getByText('Music and sounds')).toBeTruthy();
   expect(screen.getByLabelText('The next group').props.accessibilityState.disabled).toBe(true);
 });
+
+test('the stars a lesson needs before the next one opens are chosen under Goals', async () => {
+  await start({ settings: { sound: false, stars: undefined } });
+  await press(screen.getByText('Settings'));
+  await pass(500);
+  await group('Goals');
+  expect(screen.getByText('Stars to go on')).toBeTruthy();
+  await press(screen.getByText('★★'));
+  expect(stored('settings').stars).toBe(2);
+  await press(screen.getByText('All open'));
+  expect(stored('settings').stars).toBe(0);
+  await press(screen.getByText('★'));
+  expect(stored('settings').stars).toBe(1);
+});

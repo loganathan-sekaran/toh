@@ -1,4 +1,5 @@
-// A badge: the medal rendered by scripts/make_pictures.py, pale until it is earned.
+// A badge: the medal rendered by scripts/make_pictures.py, pale until it is earned. The six for stars and
+// challenges are those medals in other colours.
 import { Image, View } from 'react-native';
 
 const MEDALS = {
@@ -7,6 +8,8 @@ const MEDALS = {
   level0: require('./assets/badges/level0.png'), level1: require('./assets/badges/level1.png'), level2: require('./assets/badges/level2.png'), level3: require('./assets/badges/level3.png'),
   level4: require('./assets/badges/level4.png'), level5: require('./assets/badges/level5.png'), level6: require('./assets/badges/level6.png'), level7: require('./assets/badges/level7.png'),
   maker: require('./assets/badges/maker.png'), reader: require('./assets/badges/reader.png'), all: require('./assets/badges/all.png'),
+  stars3: require('./assets/badges/stars3.png'), strict: require('./assets/badges/strict.png'), challenge1: require('./assets/badges/challenge1.png'), challenge5: require('./assets/badges/challenge5.png'),
+  challengeDays: require('./assets/badges/challengeDays.png'), challengeAll: require('./assets/badges/challengeAll.png'),
 };
 export const Medal = ({ id, size, earned = true }) => (
   <View accessible={false} aria-hidden style={{ width: size, height: size, opacity: earned ? 1 : 0.22 }}>

@@ -7,7 +7,8 @@
 
 const { between, pick, q } = require('./quiz-tools');
 const { TRAINED } = require('./lessons');
-const { addQuestions, gradeOf, questionsIn } = require('./classes');
+const { addQuestions, baseOf, gradeOf, questionsIn } = require('./classes');
+const { CHALLENGE } = require('./challenge');
 
 const HANOI = [
   q('Reinforcement learning', 'What does the learner get told after each move?',
@@ -339,6 +340,16 @@ function buildRound(lesson, random = Math.random, count = questionsIn(gradeOf(le
   return shuffled(everyOf(lesson), random).slice(0, count).map((from) => ask(from, random));
 }
 
+// The challenge quiz of a lesson: harder questions, for those who want them (see challenge.js). They
+// are kept apart from the lesson's own: they come `from` "lesson!", which is no lesson of PRACTICE, so
+// that a missed one is not asked again in the daily mix. The youngest classes have none.
+const challengeKey = (lesson) => `${baseOf(lesson)}!`;
+const hasChallenge = (way, lesson) => !way.easy && !!CHALLENGE[baseOf(lesson)];
+function buildChallenge(lesson, random = Math.random) {
+  const bank = CHALLENGE[baseOf(lesson)];
+  return shuffled(bank.map((_, index) => index), random).map((index) => ({ ...bank[index], from: { lesson: challengeKey(lesson), index }, options: shuffled(bank[index].options, random) }));
+}
+
 // The daily mix: up to four questions that were missed before, filled up with others from the
 // lessons that were already practised.
 function buildMix(missed, lessons, random = Math.random, count = 6) {
@@ -360,4 +371,4 @@ function buildTest(lessons, count, own, random = Math.random) {
   return froms.map((from) => ask(from, random));
 }
 
-module.exports = { PRACTICE, buildRound, buildTest, buildMix, shuffled, hasMore };
+module.exports = { PRACTICE, CHALLENGE, buildChallenge, challengeKey, hasChallenge, buildRound, buildTest, buildMix, shuffled, hasMore };
