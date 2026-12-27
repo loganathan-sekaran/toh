@@ -710,4 +710,6 @@ const CHALLENGE = {
   ],
 };
 
+for (const lesson of require('./more').MORE) CHALLENGE[lesson.course.key] = lesson.challenge;
+
 module.exports = { CHALLENGE };

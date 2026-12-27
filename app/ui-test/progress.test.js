@@ -37,7 +37,7 @@ test('the home screen shows where to go on, and the progress screen what was rea
 test('the daily mix asks what was missed', async () => {
   await busy();
   await pass(3000);
-  await press(screen.getByText(/Daily mix/));
+  await press(screen.getByText(/Fine-tuning/));
   await pass(600);
   expect(screen.getByText(/Question 1 of 6/)).toBeTruthy();
   for (let i = 0; i < 6; i++) { await press(screen.getAllByRole('radio')[0]); await press(screen.getByText('Check answer A')); await press(screen.getByText(/Next question|See my score|Try the/)); }

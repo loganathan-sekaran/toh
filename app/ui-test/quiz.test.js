@@ -97,7 +97,7 @@ test('stars: none for a third right, and the next lesson stays shut until there 
   expect(screen.getByLabelText('0 of 3 stars')).toBeTruthy();
   expect(screen.queryByLabelText(/^Next lesson: /)).toBeNull();
   expect(screen.getByText(/^The next lesson opens with one star: more than a third right\./)).toBeTruthy();
-  expect(screen.queryByText('Take the challenge quiz')).toBeNull(); // the challenge needs a star too
+  expect(screen.queryByText('Take the deep dive quiz')).toBeNull(); // the challenge needs a star too
   await press(screen.getByText('Take the quiz again'));
   await quizWith(5);
   expect(screen.getByLabelText('2 of 3 stars')).toBeTruthy();
@@ -228,8 +228,8 @@ test('the challenge quiz: open with one star, harder questions, double points, a
   await tab('Quiz');
   await quizWith(4);
   const before = stored('journey').points, total = (points) => Object.values(points).reduce((a, b) => a + b, 0);
-  await press(screen.getByText('Take the challenge quiz'));
-  expect(screen.getByText('Challenge question 1 of 5')).toBeTruthy();
+  await press(screen.getByText('Take the deep dive quiz'));
+  expect(screen.getByText('Deep dive question 1 of 5')).toBeTruthy();
   // its questions are those of challenge.js, with four answers each
   const asks = CHALLENGE.basics.map((q) => q.ask);
   for (let i = 0; i < 5; i++) {
@@ -242,7 +242,7 @@ test('the challenge quiz: open with one star, harder questions, double points, a
   }
   await press(screen.getAllByRole('radio')[0]); await check(); await press(screen.getByText(/^See my score$/));
   await pass(3000);
-  expect(screen.getByText('Challenge quiz')).toBeTruthy();
+  expect(screen.getByText('Deep dive quiz')).toBeTruthy();
   expect(screen.getByText('4 of 5 correct, Asha')).toBeTruthy();
   // double points: 20 for each of the four right answers
   expect(total(stored('journey').points) - total(before)).toBe(80);
@@ -258,5 +258,5 @@ test('the challenge quiz: open with one star, harder questions, double points, a
   // back to the lesson's quiz, where the challenge is offered with its best score
   await press(screen.getByText('Back to the lesson quiz'));
   expect(screen.getByText('Question 1 of 6')).toBeTruthy();
-  expect(screen.getByLabelText(/^Challenge quiz: best 4 of 5\./)).toBeTruthy();
+  expect(screen.getByLabelText(/^Deep dive quiz: best 4 of 5\./)).toBeTruthy();
 });

@@ -9,19 +9,21 @@ import { canTurn } from './useTurn';
 import { VoiceChoice } from './VoiceChoice';
 import { Mascot } from './Mascot';
 import { Prop } from './Prop';
-import { clock } from './core/journey';
+import { clock, dayName } from './core/journey';
 import { allowReminders, canRemind } from './reminders';
 import { sound } from './sounds';
-import { useStored } from './store';
+import { backupText, restoreFrom, useStored } from './store';
+import { fileName } from './core/backup';
+import { pickFile, saveFile } from './backupFile';
 import { Avatar } from './Avatar';
 import { useName } from './useName';
 import { find } from './core/themes';
 import { Swatches } from './Themes';
 import { isEasy, choiceName } from './classes';
-import { Heading, Segments, Slider, styles } from './ui';
+import { Button, Heading, Segments, Slider, styles } from './ui';
 
 // The groups of settings, side by side (see Pager.js). Each is short enough for most phones to show it whole.
-const GROUPS = [['you', 'You'], ['goals', 'Goals'], ['look', 'Look'], ['captions', 'Captions'], ['colours', 'Colours'], ['voice', 'Voice'], ['sounds', 'Sounds']];
+const GROUPS = [['you', 'You'], ['goals', 'Goals'], ['look', 'Look'], ['captions', 'Captions'], ['colours', 'Colours'], ['voice', 'Voice'], ['sounds', 'Sounds'], ['backup', 'Backup']];
 
 export function Settings({ c, width, bottom, onBack, openWelcome, openName, openThemes, openProfiles }) {
   const many = useStored('profiles')[0].list.length > 1;
@@ -36,6 +38,24 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
     setRefused(!ok); change({ remind: ok });
   };
   const [group, setGroup] = useState('you');
+  // Backup: what was saved or restored is said in a line that stays. Restoring asks once more, since it
+  // replaces everything that is on this phone.
+  const [note, setNote] = useState(''), [sure, setSure] = useState(false);
+  const save = async () => {
+    setSure(false);
+    try { const day = dayName(new Date()), done = await saveFile(fileName(day), backupText(day)); setNote(done ? `The backup ${fileName(day)} was handed over. Choose where to keep it.` : 'This phone offers no way to hand a file on.'); }
+    catch (e) { setNote('The backup could not be saved.'); }
+  };
+  const restore = async () => {
+    if (!sure) { setSure(true); setNote('Restoring puts the backup in the place of every profile and all progress on this phone.'); return; }
+    setSure(false);
+    try {
+      const text = await pickFile();
+      if (text === null) { setNote('No file was chosen. Nothing has changed.'); return; }
+      const back = restoreFrom(text);
+      setNote(back.error ? `${back.error} Nothing has changed.` : `Restored${back.made ? ` the backup of ${back.made}` : ''}: ${back.profiles.list.length === 1 ? 'one profile' : `${back.profiles.list.length} profiles`}, ${back.lessons} quiz ${back.lessons === 1 ? 'score' : 'scores'}.`);
+    } catch (e) { setNote('The file could not be read. Nothing has changed.'); }
+  };
   const { width: across, height: tall } = useWindowDimensions(), two = across > tall && across >= 640;
   // One section of a group. On its side, a phone shows two of them next to each other.
   const Part = ({ children }) => <View style={{ width: two ? '50%' : '100%', paddingBottom: 6 }}>{children}</View>;
@@ -191,6 +211,20 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
         {canSpeak && <Segments options={{ on: 'Read them aloud', off: 'Only when I tap' }} value={settings.readQuiz === false ? 'off' : 'on'} onChange={(v) => change(v === 'on' ? { readQuiz: true, sound: true } : { readQuiz: false })} c={c} />}
         </Part>
       </>
+    ),
+    backup: (
+      <Part>
+        <View style={styles.block}>
+          <Heading c={c}>Backup</Heading>
+          <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>A backup is one small file with every profile: progress, stars, badges, settings and what was made in the lab. Keep it in a drive or send it to yourself. On a new phone, or after installing the app again, restore it here.</Text>
+          <View style={{ gap: 10, marginTop: 12 }}>
+            <Button c={c} main title="Save a backup" onPress={save} />
+            <Button c={c} title={sure ? 'Yes, replace everything on this phone' : 'Restore from a backup'} onPress={restore} />
+            {sure && <Button c={c} title="No, keep what is here" onPress={() => { setSure(false); setNote(''); }} />}
+          </View>
+          {!!note && <Text accessibilityLiveRegion="polite" style={{ color: c.ink, fontSize: 15, lineHeight: 21, fontWeight: '700', marginTop: 12 }}>{note}</Text>}
+        </View>
+      </Part>
     ),
     sounds: (
       <>

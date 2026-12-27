@@ -514,4 +514,6 @@ const EASY = {
   },
 };
 
+for (const lesson of require('../more').MORE) if (lesson.easy) EASY[lesson.course.key] = lesson.easy;
+
 module.exports = { EASY, show, row, flow, bars, idea };

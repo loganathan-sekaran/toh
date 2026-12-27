@@ -28,7 +28,8 @@ async function walk(grade, { train = [] } = {}) {
 
 test('someone with some experience: every lesson and every tab', async () => {
   const seen = await walk('none', { train: ['Watch'] });
-  expect(seen.length).toBe(26);
+  expect(seen.length).toBe(wayFor({ grade: 'none', part: 0 }).lessons.length);
+  expect(seen.length).toBeGreaterThanOrEqual(28);
   expect(seen).toContain('basics: Ideas Quiz');
   expect(seen.find((s) => s.startsWith('digits'))).toBe('digits: Ideas Watch Inside Scores Test Quiz Design');
   expect(seen.find((s) => s.startsWith('hanoi'))).toBe('hanoi: Ideas Watch Inside Scores Tries Quiz Design');
@@ -40,8 +41,10 @@ test('a child in class 1: three tabs, and the words of that class', async () => 
   expect(seen.length).toBeGreaterThanOrEqual(20);
 }, 240000);
 
-test('class 9: the lesson of the class comes first, and all 27 open', async () => {
+test('class 9: the lesson of the class comes first, and all of them open', async () => {
   const seen = await walk('9');
-  expect(seen.length).toBe(27);
+  const nine = wayFor({ grade: '9', part: 0 });
+  expect(seen.length).toBe(nine.lessons.length + nine.later.length);
+  expect(seen.length).toBeGreaterThanOrEqual(29);
   expect(seen[0]).toBe('school: Ideas Quiz');
 }, 240000);

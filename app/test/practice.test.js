@@ -2,9 +2,9 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { PRACTICE, buildRound } = require('../practice');
 const { CONCEPTS } = require('../concepts');
-const { CLASSES, LEVELS, TEST, carry, choiceName, gradeOf, isEasy, keyFor, placement, questionsIn, startAt, testLessons } = require('../classes');
+const { CLASSES, LEVELS, TEST, carry, choiceName, gradeOf, isEasy, keyFor, placement, questionsIn, startAt, testLessons, hasWords } = require('../classes');
 const { buildTest } = require('../practice');
-const { wayFor } = require('../path');
+const { LESSONS, wayFor } = require('../path');
 
 // A repeatable stream of "random" numbers that spreads evenly over 0 to 1 from the first
 // number on, so that a few hundred streams reach every value a question can be made with.
@@ -99,11 +99,12 @@ test('the way grows from class to class', () => {
   for (const grade of CLASSES) {
     const { lessons, later, levels } = wayFor({ grade, part: 0 }), keys = lessons.map((l) => l.key);
     assert.ok(before.every((k) => keys.includes(k)), grade);
-    assert.equal(lessons.length + later.length, isEasy(grade) ? 23 : 27, grade); // the youngest have no words for four of them
+    assert.equal(lessons.length + later.length, LESSONS.filter((l) => hasWords(l.key, grade)).length + 1, grade); // each lesson that has words for the class, and the lesson of the class itself
+    if (isEasy(grade)) assert.ok(LESSONS.some((l) => !hasWords(l.key, grade)), grade); // the youngest have no words for some
     for (const l of [...lessons, ...later]) assert.ok(l.name && l.about && levels[l.level], `${grade}: ${l.key}`);
     before = keys;
   }
-  assert.equal(before.length, 27);
+  assert.equal(before.length, LESSONS.length + 1);
   assert.equal(isEasy('5'), true); assert.equal(isEasy('6'), false);
 });
 
@@ -112,7 +113,7 @@ test('five levels of knowledge, for learners of any age', () => {
   const ratings = LEVELS.map((l) => l.rating);
   assert.deepEqual(ratings, [...ratings].sort((a, b) => a - b));
   // nobody is asked about school: all lessons are on the way, in the full text
-  for (const l of LEVELS) { const way = wayFor({ grade: l.set, part: 0 }); assert.equal(way.lessons.length, 26); assert.equal(way.later.length, 0); assert.ok(!way.easy && way.lessons.every((x) => x.key !== 'school' && CONCEPTS[way.key(x.key)] && PRACTICE[way.key(x.key)])); }
+  for (const l of LEVELS) { const way = wayFor({ grade: l.set, part: 0 }); assert.equal(way.lessons.length, LESSONS.length); assert.equal(way.later.length, 0); assert.ok(!way.easy && way.lessons.every((x) => x.key !== 'school' && CONCEPTS[way.key(x.key)] && PRACTICE[way.key(x.key)])); }
   assert.equal(CONCEPTS['maze@depth'].length, CONCEPTS.maze.length + 2);
   assert.equal(choiceName({ grade: 'none', level: 'some' }), 'I have some experience');
   assert.equal(choiceName({ grade: '7', level: 'child' }), 'Class 7');
@@ -139,7 +140,9 @@ test('four certificates, each for more lessons than the one before', () => {
   assert.deepEqual(reached(at('depth', () => ({ ...full, carried: true }))).length, 3);
   assert.deepEqual(reached(at('depth', () => full)).length, 4);
   const needs = at('none', () => null).map((x) => x.need);
-  assert.deepEqual(needs, [8, 14, 23, 23]); // the lessons of level 7 are not needed for a certificate
+  const upTo = (level) => LESSONS.filter((l) => l.level <= level).length;
+  assert.deepEqual(needs, [upTo(1), upTo(3), upTo(6), upTo(6)]); // the lessons of level 7 are not needed for a certificate
+  assert.ok(upTo(1) >= 8 && upTo(6) < LESSONS.length);
   for (const grade of CLASSES) { const list = at(grade, () => ({ right: 3, of: 3 })); assert.ok(list.length >= 2 && list.every((x) => x.reached && x.need > 0), grade); }
 });
 

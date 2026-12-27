@@ -76,7 +76,7 @@ export function Bookmarks({ c, open, most = Infinity }) {
 }
 
 // The parts of the progress screen, side by side (see Pager.js).
-const PARTS = [['overview', 'Overview'], ['points', 'Points'], ['records', 'Records'], ['badges', 'Badges'], ['awards', 'Certificates'], ['levels', 'Levels'], ['saved', 'Bookmarks']];
+const PARTS = [['overview', 'Overview'], ['points', 'Points'], ['records', 'Records'], ['badges', 'Badges'], ['awards', 'Certificates'], ['levels', 'Layers'], ['saved', 'Bookmarks']];
 
 export function Progress({ c, width, bottom, onBack, open, openSettings, openCertificate }) {
   const { called, hi } = useName();
@@ -168,7 +168,7 @@ export function Progress({ c, width, bottom, onBack, open, openSettings, openCer
         </>}
         {part === 'levels' && <>
         <View style={block}>
-          <Heading c={c}>Levels</Heading>
+          <Heading c={c}>Layers</Heading>
           {way.levels.map((level, i) => {
             const lessons = way.lessons.filter((l) => l.level === i), v = lessons.reduce((s, l) => s + lessonShare(way.key(l.key), journey, progress), 0) / lessons.length;
             if (lessons.length === 0) return null;

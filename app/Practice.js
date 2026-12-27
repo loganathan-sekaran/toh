@@ -236,7 +236,7 @@ export function Practice({ lesson: name, c, toIdeas, active, onOver }) {
             {[1, 2, 3].map((n) => <Text key={n} style={{ color: n <= starsOf(score) ? c.pop : c.line }}>★</Text>)}
           </Text>
         )}
-        {hard && <Text style={{ textAlign: 'center', color: c.accent, fontSize: 16, fontWeight: '800', marginBottom: 4 }}>Challenge quiz</Text>}
+        {hard && <Text style={{ textAlign: 'center', color: c.accent, fontSize: 16, fontWeight: '800', marginBottom: 4 }}>Deep dive quiz</Text>}
         <View style={{ alignItems: 'center' }}><Heading c={c}>{right === round.length ? 'All correct' : `${right} of ${round.length} correct`}{called ? `, ${called}` : ''}</Heading></View>
         {sum > 0 && <Text style={{ color: c.best, fontSize: 22, fontWeight: '800', marginTop: 4, textAlign: 'center' }}>+{sum} points</Text>}
         {sum === 0 && right > 0 && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>Each question pays once a day. From tomorrow it pays half, because you know it already.</Text>}
@@ -251,11 +251,11 @@ export function Practice({ lesson: name, c, toIdeas, active, onOver }) {
         {over && !mix && good && !following && <Text style={{ color: c.best, fontSize: 17, lineHeight: 23, fontWeight: '800', marginTop: 12 }}>{hi('You have finished every lesson.')}</Text>}
         {!mix && !hard && !good && <Text style={{ color: c.ink, fontSize: 15, lineHeight: 21, fontWeight: '700', marginTop: 10 }}>The next lesson opens with {need === 1 ? 'one star' : need === 2 ? 'two stars' : 'three stars'}: {need === 3 ? 'every answer right' : need === 2 ? 'more than two thirds right' : 'more than a third right'}. Take the quiz again when you are ready.</Text>}
         {!mix && !hard && good && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 10 }}>You can take the quiz again at any time, for more stars and more points. Your best score stays.</Text>}
-        {hard && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 10 }}>The challenge quiz pays double and has a score of its own. It changes nothing about the lesson's quiz.</Text>}
+        {hard && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 10 }}>The deep dive quiz pays double and has a score of its own. It changes nothing about the lesson's quiz.</Text>}
         <View style={[styles.buttons, { flexWrap: 'wrap' }]}>
-          <Button c={c} main={!good || !following} title={hard ? 'Take the challenge again' : way.easy ? 'Play again' : mix ? 'Another mix' : 'Take the quiz again'} onPress={() => again()} />
+          <Button c={c} main={!good || !following} title={hard ? 'Take the deep dive again' : way.easy ? 'Play again' : mix ? 'Another mix' : 'Take the quiz again'} onPress={() => again()} />
           {hard && <Button c={c} title="Back to the lesson quiz" onPress={() => again(false)} />}
-          {!hard && offered && <Button c={c} title="Take the challenge quiz" onPress={() => again(true)} />}
+          {!hard && offered && <Button c={c} title="Take the deep dive quiz" onPress={() => again(true)} />}
           {seen && !hard && <Button c={c} title={way.easy ? 'See my answers' : 'Review my answers'} onPress={() => setLooking(missedIn(seen)[0] || 0)} />}
           {!mix && <Button c={c} title={way.easy ? 'Hear the story again' : 'Take the lesson again'} onPress={() => { restart(lesson); toIdeas(); }} />}
         </View>
@@ -286,7 +286,7 @@ export function Practice({ lesson: name, c, toIdeas, active, onOver }) {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           {!answered && <Mascot key={`${at}-${rat}`} pose="think" size={60} />}
           <View style={{ flex: 1 }}>
-            <Text style={{ color: c.soft, fontSize: 14, fontWeight: '700' }}>{retrying ? `Second try: question ${rat + 1} of ${missedAt.length}` : `${hard ? 'Challenge question' : 'Question'} ${at + 1} of ${round.length}${question.again ? '. You missed this one before' : ''}`}</Text>
+            <Text style={{ color: c.soft, fontSize: 14, fontWeight: '700' }}>{retrying ? `Second try: question ${rat + 1} of ${missedAt.length}` : `${hard ? 'Deep dive question' : 'Question'} ${at + 1} of ${round.length}${question.again ? '. You missed this one before' : ''}`}</Text>
             {retrying && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>{way.easy ? 'Try it once more. It is just for practice.' : 'This is for learning. It adds no points, and your score stays as it is.'}</Text>}
           </View>
         </View>
@@ -297,9 +297,9 @@ export function Practice({ lesson: name, c, toIdeas, active, onOver }) {
           </Pressable>
         )}
         {offered && !hard && !retrying && at === 0 && !answered && (
-          <Pressable onPress={() => again(true)} accessibilityRole="button" accessibilityLabel={`Challenge quiz${challenges.best[lesson] ? `: best ${challenges.best[lesson].right} of ${challenges.best[lesson].of}` : ''}. Harder questions, double points`}
+          <Pressable onPress={() => again(true)} accessibilityRole="button" accessibilityLabel={`Deep dive quiz${challenges.best[lesson] ? `: best ${challenges.best[lesson].right} of ${challenges.best[lesson].of}` : ''}. Harder questions, double points`}
             style={{ alignSelf: 'flex-start', minHeight: 44, borderRadius: 22, paddingHorizontal: 14, marginTop: 8, justifyContent: 'center', backgroundColor: c.pop }}>
-            <Text style={{ color: c.onPop, fontSize: 15, fontWeight: '800' }}>Challenge quiz{challenges.best[lesson] ? `: best ${challenges.best[lesson].right} of ${challenges.best[lesson].of}` : ', double points'} ›</Text>
+            <Text style={{ color: c.onPop, fontSize: 15, fontWeight: '800' }}>Deep dive quiz{challenges.best[lesson] ? `: best ${challenges.best[lesson].right} of ${challenges.best[lesson].of}` : ', double points'} ›</Text>
           </Pressable>
         )}
         {hard && !retrying && at === 0 && !answered && (

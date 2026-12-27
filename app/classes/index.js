@@ -48,6 +48,7 @@ const FROM = {
   chess: 3, networks: 5, meanings: 5, gan: 5, squeeze: 7, rag: 7, agent: 7, attention: 8,
   data: 3, cleaning: 6, trust: 6, project: 8, tools: 8,
 };
+for (const lesson of require('../more').MORE) FROM[lesson.course.key] = lesson.from;
 const onPath = (lesson, grade) => number(grade) < 0 || lesson === 'school' || number(grade) >= FROM[lesson];
 
 const keyFor = (lesson, grade) => (number(grade) < 0 && grade !== DEPTH ? lesson : `${lesson}@${grade}`);

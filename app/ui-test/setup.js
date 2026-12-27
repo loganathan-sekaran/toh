@@ -21,6 +21,11 @@ jest.mock('expo-screen-orientation', () => ({ OrientationLock: { LANDSCAPE: 5, P
 jest.mock('expo-navigation-bar', () => ({ NavigationBar: () => null }));
 jest.mock('expo-splash-screen', () => ({ preventAutoHideAsync: jest.fn(async () => {}), hideAsync: jest.fn(async () => {}), setOptions: jest.fn() }));
 jest.mock('expo-notifications', () => ({ getPermissionsAsync: jest.fn(async () => ({ granted: false, canAskAgain: true })), requestPermissionsAsync: jest.fn(async () => ({ granted: true })), cancelAllScheduledNotificationsAsync: jest.fn(async () => {}), scheduleNotificationAsync: jest.fn(async () => 'id'), setNotificationChannelAsync: jest.fn(async () => {}), setNotificationHandler: jest.fn(), AndroidImportance: { DEFAULT: 3 }, SchedulableTriggerInputTypes: { DATE: 'date' } }));
+// a backup that is saved lands in `global.files.saved`, and `global.files.pick` is what the file picker gives back
+global.files = { saved: [], pick: null };
+jest.mock('expo-file-system/legacy', () => ({ cacheDirectory: 'file:///cache/', writeAsStringAsync: async (uri, text) => { global.files[uri] = text; }, readAsStringAsync: async (uri) => global.files[uri] }));
+jest.mock('expo-sharing', () => ({ isAvailableAsync: async () => true, shareAsync: async (uri) => { global.files.saved.push(uri); } }));
+jest.mock('expo-document-picker', () => ({ getDocumentAsync: async () => (global.files.pick ? { canceled: false, assets: [{ uri: global.files.pick }] } : { canceled: true }) }));
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn(async () => ({ canceled: true })) }));
 jest.mock('expo-image-manipulator', () => ({ ImageManipulator: { manipulate: jest.fn() }, SaveFormat: { JPEG: 'jpeg' } }));
 jest.mock('@react-native-async-storage/async-storage', () => {
