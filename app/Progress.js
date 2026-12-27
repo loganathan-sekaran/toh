@@ -1,5 +1,7 @@
 // The progress screen: how far you are, your days in a row, your badges and your bookmarks.
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { Pager } from './Pager';
 import { BADGES, RANKS, bestDay, clock, lastDays, longest, passed, rows, share } from './core/journey';
 import { CONCEPTS } from './concepts';
 import { Icon, Mascot } from './Mascot';
@@ -72,19 +74,23 @@ export function Bookmarks({ c, open, most = Infinity }) {
   ));
 }
 
+// The parts of the progress screen, side by side (see Pager.js).
+const PARTS = [['overview', 'Overview'], ['points', 'Points'], ['records', 'Records'], ['badges', 'Badges'], ['awards', 'Certificates'], ['levels', 'Levels'], ['saved', 'Bookmarks']];
+
 export function Progress({ c, width, bottom, onBack, open, openSettings, openCertificate }) {
   const { called, hi } = useName();
   const { journey, streak, points, today: pointsToday, rank } = useJourney(), [progress] = useStored('progress'), [settings] = useStored('settings');
   const way = useWay(), all = overall(way, journey, progress), done = way.lessons.filter((l) => passed(progress[way.key(l.key)])).length, best = longest(journey.days), days = Object.keys(journey.days).length;
   const got = BADGES.filter((b) => journey.earned[b.id]).length, today = lastDays(journey.days, new Date(), 1)[0].done;
-  const block = { paddingHorizontal: 16, marginTop: 28 };
+  const block = { paddingHorizontal: 16, marginTop: 14 }, [part, setPart] = useState('overview');
   return (
     <View style={{ flex: 1, width, alignSelf: 'center' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', height: 48, paddingHorizontal: 8 }}>
         <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Back to lessons" style={{ minWidth: 48, height: 44, paddingHorizontal: 8, justifyContent: 'center' }}><Text style={{ color: c.accent, fontSize: 17, fontWeight: '700' }}>‹ Lessons</Text></Pressable>
         <Text accessibilityRole="header" style={{ flex: 1, color: c.ink, fontSize: 18, fontWeight: '800', textAlign: 'right', paddingRight: 8 }}>Your progress</Text>
       </View>
-      <ScrollView contentContainerStyle={{ paddingBottom: bottom + 28 }}>
+      <Pager pages={PARTS} page={part} onPage={setPart} c={c} bottom={bottom} words={['The page before', 'The next page']}>
+        {part === 'overview' && <>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, marginTop: 6 }}>
           <Mascot pose={all >= 0.999 ? 'cap' : all > 0 ? 'idea' : 'wave'} size={104} />
           <View style={{ flex: 1 }}>
@@ -94,7 +100,6 @@ export function Progress({ c, width, bottom, onBack, open, openSettings, openCer
             <Bar value={all} c={c} height={14} />
           </View>
         </View>
-
         <View style={block}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 }}>
             <Prop name="fire" size={64} rounds={streak ? 12 : 0} style={{ opacity: streak ? 1 : 0.35 }} />
@@ -111,7 +116,8 @@ export function Progress({ c, width, bottom, onBack, open, openSettings, openCer
             <Text style={{ color: c.soft, fontSize: 20 }}>›</Text>
           </Pressable>
         </View>
-
+        </>}
+        {part === 'points' && <>
         <View style={block}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Prop name="rocket" size={64} rounds={4} /><Heading c={c}>Points</Heading></View>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 4 }}>
@@ -123,7 +129,8 @@ export function Progress({ c, width, bottom, onBack, open, openSettings, openCer
           <PointDays points={journey.points} goal={settings.goal} c={c} />
           <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 8 }}>Points stand for effort: 5 for a new idea, 10 for a right answer, 20 more for a perfect round, 15 for a training, 30 for a working model in the Lab. Each question pays once a day.</Text>
         </View>
-
+        </>}
+        {part === 'records' && <>
         <View style={block}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Prop name="trophy" size={64} rounds={4} /><Heading c={c}>Your records</Heading></View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
@@ -136,7 +143,8 @@ export function Progress({ c, width, bottom, onBack, open, openSettings, openCer
             ))}
           </View>
         </View>
-
+        </>}
+        {part === 'badges' && <>
         <View style={block}>
           <Heading c={c}>Badges</Heading>
           <Text style={{ color: c.soft, fontSize: 15 }}>{got} of {BADGES.length} earned.</Text>
@@ -153,9 +161,11 @@ export function Progress({ c, width, bottom, onBack, open, openSettings, openCer
             })}
           </View>
         </View>
-
+        </>}
+        {part === 'awards' && <>
         <View style={[block, { marginTop: 12 }]}><Certificates c={c} show={openCertificate} /></View>
-
+        </>}
+        {part === 'levels' && <>
         <View style={block}>
           <Heading c={c}>Levels</Heading>
           {way.levels.map((level, i) => {
@@ -170,12 +180,14 @@ export function Progress({ c, width, bottom, onBack, open, openSettings, openCer
           })}
           <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 10 }}>Hearing all ideas of a lesson is one half of it. Passing its quiz, with at most one mistake, is the other.</Text>
         </View>
-
+        </>}
+        {part === 'saved' && <>
         <View style={block}>
           <Heading c={c}>Bookmarks</Heading>
           <Bookmarks c={c} open={open} />
         </View>
-      </ScrollView>
+        </>}
+      </Pager>
     </View>
   );
 }
