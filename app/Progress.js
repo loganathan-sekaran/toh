@@ -80,7 +80,7 @@ const PARTS = [['overview', 'Overview'], ['points', 'Points'], ['records', 'Reco
 export function Progress({ c, width, bottom, onBack, open, openSettings, openCertificate }) {
   const { called, hi } = useName();
   const { journey, streak, points, today: pointsToday, rank } = useJourney(), [progress] = useStored('progress'), [settings] = useStored('settings');
-  const way = useWay(), all = overall(way, journey, progress), done = way.lessons.filter((l) => passed(progress[way.key(l.key)])).length, best = longest(journey.days), days = Object.keys(journey.days).length;
+  const way = useWay(), all = overall(way, journey, progress), done = way.lessons.filter((l) => progress[way.key(l.key)]).length, best = longest(journey.days), days = Object.keys(journey.days).length;
   const got = BADGES.filter((b) => journey.earned[b.id]).length, today = lastDays(journey.days, new Date(), 1)[0].done;
   const block = { paddingHorizontal: 16, marginTop: 14 }, [part, setPart] = useState('overview');
   return (

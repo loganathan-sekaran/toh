@@ -31,11 +31,13 @@ function useInView() {
   return [ref, seen];
 }
 
-function Card({ lesson, best, going, far = 0, next, skipped, open, c }) {
-  const done = passed(best), [ref, seen] = useInView();
-  const state = done ? '✓ Done' : best ? `Best quiz: ${best.right} of ${best.of}` : going || far > 0 ? 'In progress' : next ? 'Up next' : skipped ? 'You may skip this one' : null;
+// A lesson whose quiz was taken to the end is done, and stays done: reading it again, or a weaker quiz
+// later, does not take that away. `again` says where it is being read once more, in words.
+function Card({ lesson, best, going, far = 0, next, skipped, again, open, c }) {
+  const done = !!best, [ref, seen] = useInView();
+  const state = done ? `✓ Done · quiz ${best.right} of ${best.of}` : going || far > 0 ? 'In progress' : next ? 'Up next' : skipped ? 'You may skip this one' : null;
   return (
-    <Pressable ref={ref} onPress={() => open(lesson.key)} accessibilityRole="button" accessibilityLabel={`${lesson.name}. ${lesson.kind ? `${lesson.kind}. ` : ''}${lesson.about}${state ? ` ${state.replace('✓ ', '')}.` : ''}`}
+    <Pressable ref={ref} onPress={() => open(lesson.key)} accessibilityRole="button" accessibilityLabel={`${lesson.name}. ${lesson.kind ? `${lesson.kind}. ` : ''}${lesson.about}${state ? ` ${state.replace('✓ ', '').replace(' · ', ', ')}.` : ''}${done && again ? ` ${again}.` : ''}`}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10, borderRadius: 16, overflow: 'hidden', backgroundColor: c.panel, borderWidth: 2, borderColor: next ? c.accent : c.panel, opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
       <View style={{ width: 88, alignSelf: 'stretch', minHeight: 88, backgroundColor: c.board, alignItems: 'center', justifyContent: 'center' }}>
         {hasProp(lesson.key) ? <Prop name={lesson.key} size={82} rounds={2} still={!seen} /> : <Mascot pose={lesson.pose || (lesson.key === 'school' ? 'read' : 'point')} size={80} />}
@@ -44,6 +46,7 @@ function Card({ lesson, best, going, far = 0, next, skipped, open, c }) {
         {!!(state || lesson.kind) && <Text style={{ color: done ? c.best : next ? c.accent : c.soft, fontSize: 13, fontWeight: '700' }}>{state || lesson.kind}</Text>}
         <Text numberOfLines={2} style={{ color: c.ink, fontSize: 18, lineHeight: 22, fontWeight: '800' }}>{lesson.name}</Text>
         <Text numberOfLines={2} style={{ color: c.soft, fontSize: 14, lineHeight: 18, marginTop: 1 }}>{lesson.about}</Text>
+        {done && !!again && <Text style={{ color: c.accent, fontSize: 13, lineHeight: 17, fontWeight: '700', marginTop: 3 }}>{again}</Text>}
         {far > 0 && !done && <View style={{ marginTop: 7 }}><Bar value={far} c={c} height={7} back={c.line} /></View>}
       </View>
     </Pressable>
@@ -59,11 +62,14 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
   // Only worth continuing if the ideas were left in the middle.
   const last = journey.last && gradeOf(journey.last.lesson) === way.grade && CONCEPTS[journey.last.lesson] && journey.last.idea > 0 && journey.last.idea < CONCEPTS[journey.last.lesson].length - 1 ? journey.last : null;
   const quiz = !!last && inQuiz(journey, baseOf(last.lesson)); // it was left while its quiz was open
-  const order = way.lessons, open_ = (l) => !passed(progress[way.key(l.key)]), next = order.slice(way.start).find(open_) || order.find(open_);
+  // What comes next: the first lesson whose quiz was never taken, and when there is none, the first one not passed yet.
+  const order = way.lessons, fresh = (l) => !progress[way.key(l.key)], open_ = (l) => !passed(progress[way.key(l.key)]), next = order.slice(way.start).find(fresh) || order.find(fresh) || order.slice(way.start).find(open_) || order.find(open_);
   const missed = journey.missed.filter((m) => gradeOf(m.lesson) === way.grade).length;
-  const card = (lesson) => <Card key={lesson.key} lesson={lesson} best={progress[way.key(lesson.key)]} going={started.includes(way.key(lesson.key))} far={lessonShare(way.key(lesson.key), journey, progress)} next={lesson === next} skipped={order.indexOf(lesson) >= 0 && order.indexOf(lesson) < way.start} open={open} c={c} />;
+  // Where a lesson is being gone through once more: at one of its ideas, or in its quiz.
+  const again = (lesson) => { const at = (journey.places || {})[way.key(lesson.key)], ideas = CONCEPTS[way.key(lesson.key)]; return inQuiz(journey, lesson.key) ? 'Taking the quiz again' : at && ideas && at.idea < ideas.length && (at.idea > 0 || at.line > 0) ? `Reading it again: idea ${at.idea + 1} of ${ideas.length}` : null; };
+  const card = (lesson) => <Card key={lesson.key} lesson={lesson} again={again(lesson)} best={progress[way.key(lesson.key)]} going={started.includes(way.key(lesson.key))} far={lessonShare(way.key(lesson.key), journey, progress)} next={lesson === next} skipped={order.indexOf(lesson) >= 0 && order.indexOf(lesson) < way.start} open={open} c={c} />;
   const turns = useTurns();
-  const done = order.filter((l) => passed(progress[way.key(l.key)])).length;
+  const done = order.filter((l) => progress[way.key(l.key)]).length;
   const { width: across, height: tall } = useWindowDimensions(), wide = across >= 640 && across > tall;
   // One page for today, one for each level, and one for what was saved or comes later: moved sideways, not scrolled.
   const levels = way.levels.map((level, i) => ({ level, i, lessons: order.filter((l) => l.level === i) })).filter((l) => l.lessons.length > 0);
@@ -145,7 +151,7 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
           {heading(shown.level.name, !wide && shown.level.about)}
           {shown.lessons.map((l) => box(l.key, card(l)))}
           {turns.filter((t) => t.level === shown.i).map((t) => box(t.kind, <Card lesson={{ key: 'lab', name: t.name, kind: 'Your turn', about: t.about }} open={open} c={c} />))}
-          <Text style={{ width: '100%', paddingHorizontal: wide ? 6 : 0, color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 10 }}>A lesson is done when its quiz is passed. One mistake is allowed.</Text>
+          <Text style={{ width: '100%', paddingHorizontal: wide ? 6 : 0, color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 10 }}>A lesson is done when its quiz was taken, and stays done. A quiz is passed with one mistake at most, and that is what counts for a certificate.</Text>
         </>}
         {page === 'later' && <>
           {heading('For higher classes', 'These lessons come later. You may open any of them now.')}
