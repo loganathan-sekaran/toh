@@ -1,4 +1,5 @@
-// The player under an idea: play and pause, a sentence back or on, a page back or on (a page is an
+// The player under an idea: play and pause, a sentence back or on (back first begins the sentence he is
+// in again, like the same button of a music player), a page back or on (a page is an
 // idea), the speed, and a bar to drag through the whole lesson. The signs are drawn, so that they
 // look the same on every device.
 import { useEffect, useMemo, useRef, useState } from 'react';
