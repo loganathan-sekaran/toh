@@ -839,10 +839,17 @@ def digit(text, size=1.15, z=1.0):
     return lambda: words(material("sign", "#ffffff", 0.4), text, (0, -0.2, z), size)
 
 
-def fire_with(text):
+def chip_with(text):
+    """The sign of a streak badge: the processor that stays switched on, with the number of days on it."""
     def sign():
-        flame((0, -0.2, 0.24), 0.78)
-        words(material("sign", "#7a2300", 0.5), text, (0.01, -0.55, 0.62), 0.66 if len(text) == 1 else 0.52)
+        pin = material("pin", "#c9d3d6", 0.3)
+        for k in (-1, 0, 1):
+            for side in (-1, 1):
+                box(pin, (0.2, 0.1, 0.11), (side * 0.6, -0.2, 1.0 + 0.3 * k), bevel=0.02)
+                box(pin, (0.11, 0.1, 0.2), (0.3 * k, -0.2, 1.0 + side * 0.6), bevel=0.02)
+        box(material("chip", "#f2f6f8", 0.35), (1.04, 0.16, 1.04), (0, -0.22, 1.0), bevel=0.09)
+        box(material("core", "#16c6c0", 0.25), (0.8, 0.08, 0.8), (0, -0.3, 1.0), bevel=0.06)
+        words(material("sign", "#12282c", 0.5), text, (0.0, -0.36, 1.0), 0.62 if len(text) == 1 else 0.46)
     return sign
 
 
@@ -860,7 +867,7 @@ def bulb_sign():
 
 BADGES = {
     "first": medal("#2f7de1", bulb_sign), "perfect": medal("#e0457b", lambda: star(material("sign", "#ffffff", 0.35), (0, -0.2, 1.0), 0.66)),
-    "streak3": medal("#24356b", fire_with("3"), "#d7dee4"), "streak7": medal("#24356b", fire_with("7")), "streak30": medal("#5b2bb0", fire_with("30")),
+    "streak3": medal("#24356b", chip_with("3"), "#d7dee4"), "streak7": medal("#24356b", chip_with("7")), "streak30": medal("#5b2bb0", chip_with("30")),
     "level0": medal("#12a594", lambda: tube(material("sign", "#ffffff", 0.4), [(-0.42, -0.22, 1.02), (-0.1, -0.22, 0.68), (0.46, -0.22, 1.36)], 0.11)),
     **{f"level{n}": medal(shade, digit(str(n))) for n, shade in zip(range(1, 8), ("#2f7de1", "#ef8a2b", "#7a4fd0", "#1f8a5b", "#e0518d", "#0e5a5e", "#b4530a"))},
     "maker": medal("#7a4fd0", lambda: (tube(material("sign", "#ffffff", 0.35), [(-0.28, -0.24, 0.62), (0.2, -0.24, 1.26)], 0.1), tube(material("sign", "#ffffff", 0.35), [(0.32 + 0.2 * math.cos(a), -0.24, 1.42 + 0.2 * math.sin(a)) for a in (math.radians(d) for d in range(75, 380, 15))], 0.085))),
@@ -1061,10 +1068,6 @@ def ringing():
     move(parts, turned((0, 0, 2.05), 17 * swing(3) * (1 if T is None or T < 0.67 else 0), "Y"))
 
 
-def burning():
-    move(made_by(lambda: flame((0, 0, 0), 1.0)), turned((0, 0, 0), 7 * swing(1), "Y") @ Matrix.Diagonal((1 - 0.07 * swing(2), 1, 1 + 0.15 * swing(2), 1)))
-
-
 def dangling():
     move(made_by(icon_badges), turned((0, 0, 2.1), 13 * swing(), "Y"))
 
@@ -1113,7 +1116,7 @@ def piece(kind, white):
 
 PROPS = {
     "chest": prop("chest", chest, target=(0, 0, 1.15), distance=9.5, height=3.6), "trophy": prop("trophy", trophy, target=(0, 0, 1.6), distance=10.0), "rocket": prop("rocket", rocket, target=(0, 0, 1.6), distance=11.0),
-    "mix": prop("mix", mix, side=-0.9), "bell": prop("bell", ringing, target=(0, 0, 1.15), side=-1.0), "fire": prop("fire", burning, target=(0, 0, 1.0), side=-0.8), "medal": prop("medal", dangling, target=(0, 0, 1.2), side=-1.0),
+    "mix": prop("mix", mix, side=-0.9), "bell": prop("bell", ringing, target=(0, 0, 1.15), side=-1.0), "medal": prop("medal", dangling, target=(0, 0, 1.2), side=-1.0),
 }
 
 LATER = [networks, line, boundary, flowers, clusters, squeeze, letters, meanings, mood, attention, maze, gan, tokens, nextword, rag, agent, chess, lab]

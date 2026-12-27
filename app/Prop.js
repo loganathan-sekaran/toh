@@ -12,7 +12,7 @@ const FILMS = {
   nextword: require('./assets/props/nextword.png'), rag: require('./assets/props/rag.png'), agent: require('./assets/props/agent.png'), lab: require('./assets/props/lab.png'), chess: require('./assets/props/chess.png'),
   // rewards and reminders
   chest: require('./assets/props/chest.png'), trophy: require('./assets/props/trophy.png'), rocket: require('./assets/props/rocket.png'), mix: require('./assets/props/mix.png'),
-  bell: require('./assets/props/bell.png'), fire: require('./assets/props/fire.png'), medal: require('./assets/props/medal.png'),
+  bell: require('./assets/props/bell.png'), medal: require('./assets/props/medal.png'),
 };
 // The first picture of each film, for lessons that are out of sight. A whole film takes about
 // 4 MB of memory while it is shown, so the home screen keeps only the ones you can see.
@@ -23,7 +23,7 @@ const STILLS = {
   river: require('./assets/stills/river.png'), hanoi: require('./assets/stills/hanoi.png'), gan: require('./assets/stills/gan.png'), tokens: require('./assets/stills/tokens.png'),
   nextword: require('./assets/stills/nextword.png'), rag: require('./assets/stills/rag.png'), agent: require('./assets/stills/agent.png'), lab: require('./assets/stills/lab.png'), chess: require('./assets/stills/chess.png'),
 };
-const PACE = { bell: 55, fire: 70, networks: 90, attention: 120, digits: 110 };
+const PACE = { bell: 55, networks: 90, attention: 120, digits: 110 };
 
 export const hasProp = (name) => !!FILMS[name];
 export const Prop = ({ name, size, rounds = 3, still, style }) => (still && STILLS[name]
