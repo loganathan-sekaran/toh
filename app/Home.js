@@ -42,7 +42,7 @@ function standing({ lesson, best, going, far = 0, next, skipped, again, need = 1
   const stars = starsOf(best), done = enough(best, need), wants = need === 1 ? '1 star' : `${need} stars`;
   const state = lockedBy ? `Locked: needs ${wants} in "${lockedBy}"` : best ? `${done ? '✓ Done · ' : ''}${STARS[stars]} · quiz ${best.right} of ${best.of}${done ? '' : ` · needs ${wants}`}` : going || far > 0 ? 'In progress' : next ? 'Up next' : skipped ? 'You may skip this one' : null;
   const said = lockedBy ? state : best ? `${done ? 'Done, ' : ''}${starsText(stars)}, quiz ${best.right} of ${best.of}${done ? '' : `, needs ${wants}`}` : state;
-  const label = `${lesson.name}. ${lesson.kind ? `${lesson.kind}. ` : ''}${lesson.about}${said ? ` ${said}.` : ''}${hard ? ` Challenge quiz ${hard.right} of ${hard.of}.` : ''}${best && again ? ` ${again}.` : ''}`;
+  const label = `${lesson.name}. ${lesson.kind ? `${lesson.kind}. ` : ''}${lesson.about}${said ? ` ${said}.` : ''}${hard ? ` Deep dive quiz ${hard.right} of ${hard.of}.` : ''}${best && again ? ` ${again}.` : ''}`;
   return { stars, done, state, label };
 }
 function Card(given) {
@@ -57,13 +57,22 @@ function Card(given) {
         {!!(state || lesson.kind) && <Text style={{ color: done ? c.best : next ? c.accent : c.soft, fontSize: 13, fontWeight: '700' }}>{state || lesson.kind}</Text>}
         <Text numberOfLines={2} style={{ color: c.ink, fontSize: 18, lineHeight: 22, fontWeight: '800' }}>{lesson.name}</Text>
         <Text numberOfLines={2} style={{ color: c.soft, fontSize: 14, lineHeight: 18, marginTop: 1 }}>{lesson.about}</Text>
-        {!!hard && <Text style={{ color: c.ink, fontSize: 13, lineHeight: 17, fontWeight: '700', marginTop: 3 }}>Challenge quiz {hard.right} of {hard.of}</Text>}
+        {!!hard && <Text style={{ color: c.ink, fontSize: 13, lineHeight: 17, fontWeight: '700', marginTop: 3 }}>Deep dive quiz {hard.right} of {hard.of}</Text>}
         {!!best && !!again && <Text style={{ color: c.accent, fontSize: 13, lineHeight: 17, fontWeight: '700', marginTop: 3 }}>{again}</Text>}
         {far > 0 && !best && !lockedBy && <View style={{ marginTop: 7 }}><Bar value={far} c={c} height={7} back={c.line} /></View>}
       </View>
     </Pressable>
   );
 }
+
+// The way has three sections, named after the parts of a network: what goes in, what happens inside,
+// and what comes out into the world. Each holds several layers, which are the levels of path.js.
+const SECTIONS = [
+  { name: 'Input layer', about: 'Foundations: what AI is, data, and the first models.', upTo: 2 },
+  { name: 'Hidden layers', about: 'Inside: language, learning by doing, making new things, and chatbots.', upTo: 6 },
+  { name: 'Output layer', about: 'Out in the world: real projects and AI at work.', upTo: 99 },
+];
+const sectionOf = (level) => SECTIONS.find((s) => level <= s.upTo);
 
 // The way through the lessons, drawn as a small neural network: each lesson is a neuron, and the wire to
 // the next one lights up when the lesson is done. A level begins with its emblem. The lesson to go on
@@ -140,7 +149,7 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
   const { width: across, height: tall } = useWindowDimensions(), wide = across >= 640 && across > tall;
   // One page for today, one for each level, and one for what was saved or comes later: moved sideways, not scrolled.
   const levels = way.levels.map((level, i) => ({ level, i, lessons: order.filter((l) => l.level === i) })).filter((l) => l.lessons.length > 0);
-  const pages = [['today', 'Today', 'Today'], ['path', 'Lessons', 'All lessons, level by level'],
+  const pages = [['today', 'Today', 'Today'], ['path', 'Network', 'The network: all lessons, layer by layer'],
     ...(way.later.length > 0 ? [['later', 'Later', `${way.later.length} lessons for higher classes`]] : []), ...(journey.marks.length > 0 ? [['saved', 'Saved', 'Bookmarks']] : [])];
   // Where the lesson to go on with stands on the path, so that the page opens there.
   const pathWidth = Math.min(width - 32, 400), before = levels.filter(({ i }) => next && i < next.level), inLevel = next ? order.filter((l) => l.level === next.level).indexOf(next) : 0;
@@ -208,17 +217,23 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
               <Pressable onPress={openMix} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, backgroundColor: c.heroCard, paddingHorizontal: 14, paddingVertical: 8, marginTop: 12, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
                 <Prop name="mix" size={56} />
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: '#ffffff', fontSize: 18, lineHeight: 23, fontWeight: '800' }}>Daily mix</Text>
-                  <Text style={{ color: '#ffffff', fontSize: 14, lineHeight: 19 }}>{missed ? `Questions from all your lessons, with some you missed before. ${missed} on the list.` : 'Questions from all lessons you have practised.'}</Text>
+                  <Text style={{ color: '#ffffff', fontSize: 18, lineHeight: 23, fontWeight: '800' }}>Fine-tuning</Text>
+                  <Text style={{ color: '#ffffff', fontSize: 14, lineHeight: 19 }}>{missed ? `A short mix from all your lessons, with questions you missed before. ${missed} on the list.` : 'A short mix of questions from all lessons you have practised.'}</Text>
                 </View>
               </Pressable>
             )}
-            <Pressable onPress={() => setPage('path')} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', marginTop: 6 }}><Text style={{ color: c.accent, fontSize: 15, fontWeight: '700' }}>All lessons, level by level ›</Text></Pressable>
+            <Pressable onPress={() => setPage('path')} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', marginTop: 6 }}><Text style={{ color: c.accent, fontSize: 15, fontWeight: '700' }}>The network: all lessons, layer by layer ›</Text></Pressable>
           </>, wide ? 2 : 1)}
         </>}
         {page === 'path' && <>
-          {levels.map(({ level, i, lessons }) => (
+          {levels.map(({ level, i, lessons }, k) => (
             <View key={level.name} style={{ width: '100%' }}>
+              {(k === 0 || sectionOf(i) !== sectionOf(levels[k - 1].i)) && (
+                <View style={{ marginTop: k === 0 ? 6 : 26, borderBottomWidth: 3, borderColor: c.accent, paddingBottom: 6 }}>
+                  <Text accessibilityRole="header" style={{ color: c.accent, fontSize: 24, lineHeight: 30, fontWeight: '800' }}>{sectionOf(i).name}</Text>
+                  <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>{sectionOf(i).about}</Text>
+                </View>
+              )}
               <LevelPath level={level} index={i} cards={lessons.map(given)} width={pathWidth} done={lessons.filter((l) => enough(progress[way.key(l.key)], need)).length} c={c} />
               {turns.filter((t) => t.level === i).map((t) => <Card key={t.kind} lesson={{ key: 'lab', name: t.name, kind: 'Your turn', about: t.about }} open={open} c={c} />)}
             </View>

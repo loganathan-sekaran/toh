@@ -6,13 +6,13 @@ const { EASY_LEVELS, NONE, describe, hasWords, keyFor, isEasy, titleFor, number,
 
 const LEVELS = [
   { name: 'Start here', about: 'No experience needed. Short lessons, nothing to set up.' },
-  { name: 'Level 1: First models', about: 'One neuron, then a few. Predicting, sorting and grouping.' },
-  { name: 'Level 2: Pictures', about: 'Networks that look at pictures.' },
-  { name: 'Level 3: Language', about: 'Letters, words and what they mean.' },
-  { name: 'Level 4: Learning by doing', about: 'No right answers given, only rewards and costs.' },
-  { name: 'Level 5: Making new things', about: 'Networks that create.' },
-  { name: 'Level 6: How chatbots work', about: 'The ideas behind large language models, in miniature.' },
-  { name: 'Level 7: Real projects', about: 'How models are built outside this app: the steps, the tools, and doing it responsibly.' },
+  { name: 'Layer 1: First models', about: 'One neuron, then a few. Predicting, sorting and grouping.' },
+  { name: 'Layer 2: Pictures', about: 'Networks that look at pictures.' },
+  { name: 'Layer 3: Language', about: 'Letters, words and what they mean.' },
+  { name: 'Layer 4: Learning by doing', about: 'No right answers given, only rewards and costs.' },
+  { name: 'Layer 5: Making new things', about: 'Networks that create.' },
+  { name: 'Layer 6: How chatbots work', about: 'The ideas behind large language models, in miniature.' },
+  { name: 'Layer 7: Real projects', about: 'How models are built outside this app: the steps, the tools, and doing it responsibly.' },
 ];
 
 // Lessons with screens of their own. The rest come from lessons/, which say their level.

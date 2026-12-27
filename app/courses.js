@@ -6,6 +6,7 @@
 // The tools lesson names real products. They change faster than the ideas do, so it says what each
 // is for and keeps away from version numbers and prices.
 const { between, q } = require('./quiz-tools');
+const { MORE } = require('./more');
 
 const idea = (term, say, picture, see) => ({ term, say, picture, see });
 const flow = (boxes, note) => ({ kind: 'flow', boxes, note });
@@ -332,7 +333,9 @@ const COURSES = [
   { key: 'tools', level: 7, name: 'Tools for real projects', kind: 'A guide', about: 'Python, pandas, scikit-learn, PyTorch, TensorFlow and Keras: what each is for, and how to begin.', pose: 'build' },
   { key: 'trust', level: 7, name: 'Fair, safe and honest AI', kind: 'A short lesson', about: 'Bias, privacy, made-up answers and fakes, and who answers for what a model does.', pose: 'idea' },
 ];
-const IDEAS = { data: DATA, cleaning: CLEANING, project: PROJECT, tools: TOOLS, trust: TRUST };
-const QUESTIONS = { data: DATA_QUIZ, cleaning: CLEANING_QUIZ, project: PROJECT_QUIZ, tools: TOOLS_QUIZ, trust: TRUST_QUIZ };
+// The lessons of more/ stand on the way where their level says, after those above.
+for (const lesson of MORE) COURSES.push(lesson.course);
+const IDEAS = { data: DATA, cleaning: CLEANING, project: PROJECT, tools: TOOLS, trust: TRUST, ...Object.fromEntries(MORE.map((l) => [l.course.key, l.ideas])) };
+const QUESTIONS = { data: DATA_QUIZ, cleaning: CLEANING_QUIZ, project: PROJECT_QUIZ, tools: TOOLS_QUIZ, trust: TRUST_QUIZ, ...Object.fromEntries(MORE.map((l) => [l.course.key, l.quiz])) };
 
 module.exports = { COURSES, IDEAS, QUESTIONS };

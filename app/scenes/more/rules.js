@@ -1,0 +1,45 @@
+// Rules or learning?: one scene for each sentence of the lesson, of its deeper ideas and of its easy words.
+const { arrow, bars, chip, chips, loop, model, models, pico, text } = require('../kit');
+
+const pair = (more) => [model('photo_cat', 26, 26, 30, more), model('photo_dog', 70, 26, 30, more)];
+module.exports = {
+  'There are two ways to make a machine do a job.': [loop('machine', 50, 30, 38), chip('1', 20, 18, { tone: 'teal', size: 7, on: 'two' }), chip('2', 80, 18, { tone: 'orange', size: 7, on: 'two' })],
+  'You can write down the rule yourself, step by step.': [model('writer', 22, 30, 38), model('rules', 62, 28, 34, { on: 'rule' }), model('stairs', 88, 34, 20, { on: 'step' })],
+  'Or you can show it examples and let it find the rule.': [...models([['photo_cat'], ['photo_dog']], 14, 22, 20, 20), arrow(48, 28, 10, { tone: 'orange', on: 'examples' }), loop('machine', 68, 30, 30, { on: 'find' }), model('bulb', 90, 16, 16, { on: 'rule' })],
+  'A written rule is exact and easy to check.': [model('rules', 30, 28, 38), model('glass', 62, 26, 24, { on: 'check' }), model('check', 84, 26, 20, { on: 'check' })],
+  'If the price is above one hundred, the delivery is free.': [chip('price 120', 22, 22, { tone: 'navy', size: 5.4 }), arrow(46, 28, 10, { tone: 'grey', on: 'above' }), model('envelope', 68, 28, 26, { on: 'delivery' }), chip('free', 88, 28, { tone: 'teal', size: 5.6, on: 'free' })],
+  'Anyone can read that rule and say what it will do.': [model('girl', 18, 30, 32), model('rules', 50, 28, 30, { on: 'read' }), model('child', 82, 30, 32, { on: 'anyone' })],
+  'Now try to write a rule for telling a cat from a dog in a photo.': [...pair(), model('question', 48, 26, 18, { on: 'rule' })],
+  'Pointed ears, but some dogs have those.': [model('cat', 26, 30, 34), chip('pointed ears', 26, 8, { tone: 'teal', on: 'pointed' }), model('dog', 72, 30, 36, { on: 'dogs' }), model('cross', 90, 12, 14, { on: 'but' })],
+  'Whiskers, but dogs have them too.': [model('cat_grey', 26, 30, 34), chip('whiskers', 26, 8, { tone: 'teal' }), model('dog_white', 72, 30, 36, { on: 'dogs' }), model('cross', 90, 12, 14, { on: 'too' })],
+  'Every rule you write has exceptions without end.': [model('rules', 22, 28, 32), ...models([['cross', 'exceptions'], ['cross', 'exceptions'], ['cross', 'without']], 50, 28, 16, 16)],
+  'So we stop writing rules and collect examples.': [model('rules', 20, 28, 28, { go: [['stop', { o: 0.25 }]] }), model('stop', 20, 28, 20, { on: 'stop' }), ...models([['photo_cat', 'collect'], ['photo_dog', 'collect'], ['photo_cat_grey', 'examples']], 48, 28, 18, 20)],
+  'Thousands of photos, each marked cat or dog.': [...models([['photo_cat'], ['photo_dog'], ['photo_cat_grey'], ['photo_dog_white']], 14, 22, 24, 22), ...chips([['cat', 'cat'], ['dog', 'dog'], ['cat', 'cat'], ['dog', 'dog']], 14, 44, 24, { tone: 'purple' })],
+  'The machine adjusts itself until its answers match the marks, and the rule it found sits in its weights.': [loop('machine', 24, 30, 36), model('knob', 56, 20, 18, { on: 'adjusts' }), model('check', 56, 42, 16, { on: 'match' }), ...chips([['0.7', 'weights'], ['-1.2', 'weights'], ['0.3', 'weights']], 76, 14, 0, { tone: 'navy' }).map((c, i) => ({ ...c, y: 14 + 14 * i }))],
+  'A written rule costs thought, and it is right every time for the cases it covers.': [model('writer', 20, 30, 34), model('bulb', 40, 12, 16, { on: 'thought' }), model('rules', 62, 28, 26, { on: 'rule' }), model('check', 86, 26, 20, { on: 'right' })],
+  'A learned rule costs examples, and it is right most of the time, also for cases nobody thought of.': [...models([['photo_cat'], ['photo_dog']], 12, 20, 18, 18), loop('machine', 50, 30, 30, { on: 'learned' }), ...bars([['right', 0.9, 'most', 'teal'], ['wrong', 0.1, 'most', 'orange']], 78, 22, 14, 26, 8)],
+  'It can be wrong without saying so.': [loop('machine', 32, 30, 36), model('cross', 66, 24, 20, { on: 'wrong' }), model('calm', 86, 30, 20, { on: 'without' })],
+  'Use a written rule when you can state it, such as a tax or the moves of a game.': [model('rules', 20, 28, 30), model('coin', 52, 26, 20, { on: 'tax' }), model('gamepad', 80, 28, 28, { on: 'game' })],
+  'Use learning when you know the right answer on sight but cannot say why, such as a face or a voice.': [loop('machine', 20, 30, 30), model('eye', 46, 16, 16, { on: 'sight' }), model('happy', 62, 36, 22, { on: 'face' }), model('speaker', 86, 34, 22, { on: 'voice' })],
+  'Many real systems mix both.': [model('rules', 26, 28, 28), text('+', 50, 28, { size: 9, on: 'mix' }), loop('machine', 74, 30, 30, { on: 'both' })],
+  // easy words
+  'You can tell a machine a rule.': [model('child', 22, 30, 32), arrow(46, 28, 10, { tone: 'orange', on: 'tell' }), loop('machine', 74, 30, 32, { on: 'machine' })],
+  'If it rains, take an umbrella.': [model('drop', 26, 22, 22), model('drop', 42, 30, 16, { id: 'drop2' }), arrow(58, 28, 10, { tone: 'grey', on: 'take' }), model('shield', 80, 28, 26, { on: 'umbrella' })],
+  'Then it does just that, every time.': [loop('machine', 30, 30, 34), ...models([['check', 'every'], ['check', 'every'], ['check', 'time']], 58, 28, 14, 14)],
+  'How do you tell a cat from a dog?': [...pair(), model('question', 48, 26, 18, { on: 'how' })],
+  'You know it at once.': [model('child', 30, 30, 34), model('bulb', 62, 22, 24, { on: 'know' })],
+  'But you cannot say the rule.': [model('child', 26, 30, 32), model('rules', 62, 28, 26, { on: 'rule' }), model('cross', 62, 28, 18, { id: 'no', on: 'cannot' })],
+  'So we show the machine many photos.': [...models([['photo_cat'], ['photo_dog'], ['photo_cat_grey']], 12, 24, 18, 18), arrow(62, 28, 8, { tone: 'orange', on: 'show' }), loop('machine', 82, 30, 28, { on: 'machine' })],
+  'Each one says cat or dog.': [model('photo_cat', 28, 24, 28), chip('cat', 28, 46, { tone: 'purple', size: 5.4, on: 'cat' }), model('photo_dog', 70, 24, 28), chip('dog', 70, 46, { tone: 'purple', size: 5.4, on: 'dog' })],
+  'The machine finds the rule by itself.': [loop('machine', 34, 30, 36), model('bulb', 70, 22, 26, { on: 'finds' })],
+  'Use a rule when you can say it.': [model('child', 24, 30, 30), model('rules', 62, 28, 30, { on: 'rule' })],
+  'Use examples when you cannot.': [...models([['photo_cat'], ['photo_dog'], ['photo_cat_grey']], 22, 28, 26, 24, { on: 'examples' })],
+  'Clever machines often use both.': [model('rules', 24, 28, 26), text('+', 46, 28, { size: 9, on: 'both' }), model('photo_cat', 66, 28, 24, { on: 'both' }), model('gold_star', 88, 20, 16, { on: 'clever' })],
+  // deeper
+  'Before learning took over, people built expert systems: thousands of rules typed in after talking to experts.': [model('doctor', 16, 30, 32, { on: 'experts' }), model('writer', 44, 30, 30, { on: 'typed' }), ...models([['rules', 'thousands'], ['rules', 'thousands']], 70, 28, 18, 22)],
+  'They worked in narrow fields and broke outside them.': [model('target', 28, 28, 34), model('gear_cracked', 72, 28, 32, { on: 'broke' })],
+  'Keeping so many rules in agreement with each other became harder than the task itself.': [...models([['rules'], ['rules'], ['rules']], 16, 28, 20, 22), model('scales', 82, 30, 28, { on: 'agreement' })],
+  'Formally, a rule is a function from inputs to outputs.': [chip('input', 18, 28, { tone: 'navy', size: 5.4 }), arrow(36, 28, 9, { tone: 'grey' }), chip('f', 50, 28, { tone: 'orange', size: 8, on: 'function' }), arrow(64, 28, 9, { tone: 'grey', on: 'outputs' }), chip('output', 82, 28, { tone: 'teal', size: 5.4, on: 'outputs' })],
+  'Writing a rule means choosing that function by hand.': [model('writer', 26, 30, 36), chip('f', 66, 28, { tone: 'orange', size: 9, on: 'function' })],
+  'Learning means searching a large family of functions for one that fits the examples, by making an error measure as small as possible.': [...chips([['f1', 'family'], ['f2', 'family'], ['f3', 'family', { tone: 'teal' }]], 14, 16, 16, { tone: 'grey', size: 5.4 }), model('glass', 30, 38, 22, { on: 'searching' }), ...bars([['error', 0.85, 'error', 'orange', { go: [['small', { v: 0.12 }]] }]], 78, 22, 14, 30, 12)],
+};

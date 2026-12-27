@@ -164,4 +164,6 @@ const DEEPER = {
   },
 };
 
+for (const lesson of require('../more').MORE) DEEPER[lesson.course.key] = lesson.deeper;
+
 module.exports = { DEEPER };

@@ -12,15 +12,17 @@ const chosen = () => nameOf(screen.getAllByRole('tab').find((t) => t.props['aria
 test('today comes first, with the lesson that is up next, and one page holds the whole way as a path', async () => {
   await start({ settings: { sound: false } });
   const way = wayFor({ grade: 'none', part: 0 });
-  expect(tabs()).toEqual(['Today', 'All lessons, level by level']);
+  expect(tabs()).toEqual(['Today', 'The network: all lessons, layer by layer']);
   expect(chosen()).toBe('Today');
   // the first lesson is on the page for today, and no level is
   expect(screen.getByLabelText(/^The basics\..*Up next\.$/)).toBeTruthy();
-  expect(screen.queryByText('Level 2: Pictures')).toBeNull();
+  expect(screen.queryByText('Layer 2: Pictures')).toBeNull();
   // the path: every level with its emblem line, and every lesson as a neuron that can be opened
-  await press(screen.getByLabelText('All lessons, level by level'));
-  expect(chosen()).toBe('All lessons, level by level');
+  await press(screen.getByLabelText('The network: all lessons, layer by layer'));
+  expect(chosen()).toBe('The network: all lessons, layer by layer');
   for (const level of way.levels) expect(screen.getByRole('header', { name: level.name })).toBeTruthy();
+  // in three sections, named after the parts of a network
+  for (const name of ['Input layer', 'Hidden layers', 'Output layer']) expect(screen.getByRole('header', { name })).toBeTruthy();
   for (const lesson of way.lessons) expect(screen.getByLabelText(new RegExp(`^${lesson.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\.`))).toBeTruthy();
   expect(screen.getAllByText(/^0 of \d+ done · 0 of \d+ stars$/).length).toBe(way.levels.length);
   expect(screen.getByText('Start')).toBeTruthy(); // on the lesson to begin with
@@ -30,9 +32,9 @@ test('today comes first, with the lesson that is up next, and one page holds the
 test('the path shows what was reached: stars under a lesson, and the count of its level', async () => {
   const way = wayFor({ grade: 'none', part: 0 }), first = way.lessons.filter((l) => l.level === 0);
   await start({ settings: { sound: false, stars: 1 }, extra: { 'ai-tutor:progress': { basics: { right: 6, of: 6 }, [first[1].key]: { right: 3, of: 6 } }, 'ai-tutor:challenges': { best: { basics: { right: 5, of: 5 } }, days: {} } } });
-  await press(screen.getByLabelText('All lessons, level by level'));
+  await press(screen.getByLabelText('The network: all lessons, layer by layer'));
   expect(screen.getByText(`2 of ${first.length} done · 4 of ${3 * first.length} stars`)).toBeTruthy();
-  expect(screen.getByLabelText(/^The basics\..*Done, 3 of 3 stars, quiz 6 of 6\. Challenge quiz 5 of 5\.$/)).toBeTruthy();
+  expect(screen.getByLabelText(/^The basics\..*Done, 3 of 3 stars, quiz 6 of 6\. Deep dive quiz 5 of 5\.$/)).toBeTruthy();
   // the third lesson is the one to go on with, and the one after it is locked
   expect(screen.getByLabelText(new RegExp(`^${esc(first[2].name)}\\..*Up next\\.$`)).props.accessibilityState.disabled).toBe(false);
   expect(screen.getByLabelText(new RegExp(`^${esc(first[3].name)}\\..*Locked: needs 1 star in "${esc(first[2].name)}"\\.$`)).props.accessibilityState.disabled).toBe(true);
@@ -42,26 +44,26 @@ test('the arrows at the bottom go a page on and a page back, and stop at the end
   await start({ settings: { sound: false }, extra: { 'ai-tutor:journey': { marks: [{ lesson: 'basics', idea: 1 }] } } });
   expect(screen.getByLabelText('The page before').props.disabled ?? screen.getByLabelText('The page before').props.accessibilityState?.disabled).toBeTruthy();
   await press(screen.getByLabelText('The next page'));
-  expect(chosen()).toBe('All lessons, level by level');
+  expect(chosen()).toBe('The network: all lessons, layer by layer');
   await press(screen.getByLabelText('The next page'));
   expect(chosen()).toBe('Bookmarks');
   await press(screen.getByLabelText('The page before'));
-  expect(chosen()).toBe('All lessons, level by level');
+  expect(chosen()).toBe('The network: all lessons, layer by layer');
   for (let i = 0; i < 5; i++) await press(screen.getByLabelText('The next page'));
   expect(chosen()).toBe('Bookmarks');
   // "All lessons" on the page for today leads to the path
   await press(screen.getByLabelText('Today'));
-  await press(screen.getByText(/^All lessons, level by level ›/));
-  expect(chosen()).toBe('All lessons, level by level');
+  await press(screen.getByText(/^The network: all lessons, layer by layer ›/));
+  expect(chosen()).toBe('The network: all lessons, layer by layer');
 });
 
 test('the page is still there after a lesson was opened and left', async () => {
   await start({ settings: { sound: false } });
-  await press(screen.getByLabelText('All lessons, level by level'));
+  await press(screen.getByLabelText('The network: all lessons, layer by layer'));
   await press(await cardOf(new RegExp(`^${wayFor({ grade: 'none' }).lessons.find((l) => l.level === 3).name}`)));
   await pass(600);
   await back();
-  expect(chosen()).toBe('All lessons, level by level');
+  expect(chosen()).toBe('The network: all lessons, layer by layer');
 });
 
 test('a child has a page for the lessons of higher classes, and bookmarks get a page once there are some', async () => {
@@ -69,7 +71,7 @@ test('a child has a page for the lessons of higher classes, and bookmarks get a 
   await start({ learner: { ...LEARNER, grade: '3' }, settings: { sound: false } });
   expect(tabs()).toContain(`${way.later.length} lessons for higher classes`);
   expect(tabs()).not.toContain('Bookmarks');
-  await press(screen.getByLabelText('All lessons, level by level'));
+  await press(screen.getByLabelText('The network: all lessons, layer by layer'));
   expect(screen.queryByRole('header', { name: way.levels[5].name })).toBeNull(); // a level without a lesson for this class is not on the path
   await press(screen.getByLabelText(/lessons for higher classes$/));
   expect(screen.getByText('For higher classes')).toBeTruthy();
@@ -126,7 +128,7 @@ test('stars lock the way: what follows the first lesson without its stars cannot
   // a lesson taken before stays open, and shows its challenge score
   await start({ settings: { sound: false, stars: 3 }, extra: { 'ai-tutor:progress': { basics: { right: 3, of: 6 }, [third.key]: { right: 2, of: 6 } }, 'ai-tutor:challenges': { best: { basics: { right: 4, of: 5 } }, days: {} } } });
   expect(await disabled(third.name)).toBe(false);
-  expect(await label('The basics')).toMatch(/Challenge quiz 4 of 5\.$/);
+  expect(await label('The basics')).toMatch(/Deep dive quiz 4 of 5\.$/);
   // "All open" in Settings takes the locks away
   await start({ settings: { sound: false, stars: 0 } });
   expect(await disabled(third.name)).toBe(false);
