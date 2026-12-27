@@ -85,6 +85,9 @@ test('a perfect quiz opens the next lesson from its card', async () => {
   for (let i = 0; i < 6; i++) { await answer(true); await check(); await press(screen.getByText(i < 5 ? 'Next question' : 'See my score')); }
   await pass(3000);
   expect(screen.getByText('All correct, Asha')).toBeTruthy();
+  // the way on to the next lesson stays at the bottom, outside what scrolls
+  expect(scrolls(screen.getByLabelText(/^Next lesson: /))).toBe(false);
+  expect(scrolls(screen.getByText('All correct, Asha'))).toBe(true);
   expect(stored('progress').basics).toEqual({ right: 6, of: 6 });
   await press(screen.getByLabelText('Next lesson: Data and datasets'));
   await pass(600);
@@ -133,7 +136,7 @@ test('questions are read by themselves for everyone, until the setting turns tha
 });
 
 // Whether something is inside a part of the screen that scrolls.
-const scrolls = (element) => { for (let e = element; e; e = e.parent) if (/ScrollView/.test(String(e.type))) return true; return false; };
+function scrolls(element) { for (let e = element; e; e = e.parent) if (/ScrollView/.test(String(e.type))) return true; return false; }
 
 test('Check and Next stay at the bottom of the screen, outside what scrolls', async () => {
   await toQuiz();

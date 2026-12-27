@@ -180,6 +180,18 @@ export function Practice({ lesson: name, c, toIdeas, active, onOver }) {
     const missed = round.filter((question, i) => !question.options[answers[i]].right);
     const right = round.length - missed.length, ideas = [...new Set(missed.map((question) => question.idea).filter(Boolean))];
     const sum = earned.reduce((a, b) => a + b, 0) + perfectPaid.current;
+    // The way on stays at the bottom of the screen, below what scrolls.
+    foot = following ? (
+          <Pressable onPress={() => openLesson(following.key)} accessibilityRole="button" accessibilityLabel={`Next lesson: ${following.name}`}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, padding: 8, marginTop: 8, backgroundColor: good ? c.accent : c.panel, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+            <View style={{ width: 56, height: 56, borderRadius: 14, backgroundColor: c.board, alignItems: 'center', justifyContent: 'center' }}>{hasProp(following.key) ? <Prop name={following.key} size={50} rounds={2} /> : <Mascot pose={following.pose || (following.key === 'school' ? 'read' : 'point')} size={50} />}</View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: good ? c.onAccent : c.soft, fontSize: 14, fontWeight: '700' }}>Next lesson</Text>
+              <Text style={{ alignSelf: 'flex-start', color: good ? c.onPop : c.ink, backgroundColor: good ? c.pop : 'transparent', borderRadius: 8, overflow: 'hidden', paddingHorizontal: good ? 8 : 0, paddingVertical: 2, fontSize: 21, lineHeight: 27, fontWeight: '800', marginTop: 2 }}>{following.name}</Text>
+            </View>
+            <Text style={{ color: good ? c.onAccent : c.ink, fontSize: 30, fontWeight: '800' }}>›</Text>
+          </Pressable>
+    ) : null;
     body = (
       <>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 6, marginBottom: 8 }}>
@@ -200,17 +212,6 @@ export function Practice({ lesson: name, c, toIdeas, active, onOver }) {
             : hasMore(lesson) ? 'Every answer was right. A new round brings different questions, and some come with new numbers.'
               : 'Every answer was right. A new round asks these again in a different order.'}
         </Text>
-        {following && (
-          <Pressable onPress={() => openLesson(following.key)} accessibilityRole="button" accessibilityLabel={`Next lesson: ${following.name}`}
-            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, padding: 12, marginTop: 14, backgroundColor: good ? c.accent : c.panel, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
-            <View style={{ width: 76, height: 76, borderRadius: 14, backgroundColor: c.board, alignItems: 'center', justifyContent: 'center' }}>{hasProp(following.key) ? <Prop name={following.key} size={70} rounds={2} /> : <Mascot pose={following.pose || (following.key === 'school' ? 'read' : 'point')} size={70} />}</View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: good ? c.onAccent : c.soft, fontSize: 14, fontWeight: '700' }}>Next lesson</Text>
-              <Text style={{ alignSelf: 'flex-start', color: good ? c.onPop : c.ink, backgroundColor: good ? c.pop : 'transparent', borderRadius: 8, overflow: 'hidden', paddingHorizontal: good ? 8 : 0, paddingVertical: 2, fontSize: 21, lineHeight: 27, fontWeight: '800', marginTop: 2 }}>{following.name}</Text>
-            </View>
-            <Text style={{ color: good ? c.onAccent : c.ink, fontSize: 30, fontWeight: '800' }}>›</Text>
-          </Pressable>
-        )}
         {over && !mix && good && !following && <Text style={{ color: c.best, fontSize: 17, lineHeight: 23, fontWeight: '800', marginTop: 12 }}>{hi('You have finished every lesson.')}</Text>}
         {!mix && !good && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 10 }}>To pass, take the whole quiz again, with one mistake at most.</Text>}
         {!mix && good && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 10 }}>You can take the quiz again at any time, for a better score and more points.</Text>}
