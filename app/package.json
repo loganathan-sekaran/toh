@@ -28,8 +28,18 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "page": "expo export --platform web && node scripts/web-page.js",
-    "test": "node --test test/learner.test.js test/digits.test.js test/design-notes.test.js test/concepts.test.js test/practice.test.js test/voices.test.js test/stage.test.js test/lessons.test.js test/lab.test.js test/journey.test.js test/chess.test.js test/themes.test.js test/profiles.test.js test/pace.test.js test/captions.test.js",
-    "notes": "node scripts/write-design-notes.js"
+    "test": "npm run test:logic && npm run test:screens",
+    "notes": "node scripts/write-design-notes.js",
+    "test:logic": "node --test test/learner.test.js test/digits.test.js test/design-notes.test.js test/concepts.test.js test/practice.test.js test/voices.test.js test/stage.test.js test/lessons.test.js test/lab.test.js test/journey.test.js test/chess.test.js test/themes.test.js test/profiles.test.js test/pace.test.js test/captions.test.js",
+    "test:screens": "jest",
+    "coverage": "node --test --experimental-test-coverage test/*.test.js && jest --coverage"
   },
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "@react-native/jest-preset": "^0.88.2",
+    "@testing-library/react-native": "^14.1.1",
+    "jest": "^30.5.2",
+    "jest-expo": "~58.0.18",
+    "test-renderer": "^1.3.4"
+  }
 }

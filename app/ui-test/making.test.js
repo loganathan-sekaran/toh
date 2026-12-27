@@ -1,0 +1,117 @@
+// The lab ("Your turn"), the themes, and models that train while you watch.
+import { fireEvent, screen } from '@testing-library/react-native';
+import { nameOf, textOf, openLesson, pass, press, start, stored, tab, tapAll } from './app';
+import { wayFor } from '../path';
+import { create, starter } from '../core/lab';
+
+afterEach(() => { jest.useRealTimers(); });
+const way = wayFor({ grade: 'none', part: 0 });
+const DONE = { 'ai-tutor:progress': Object.fromEntries(way.lessons.map((l) => [l.key, { right: 6, of: 6 }])) };
+
+// A use case with its examples already in, as the "Use ..." button of the first step gives it.
+const project = (kind) => ({ ...create(kind, 7), ...starter(kind), id: 7 });
+const button = (name) => screen.queryAllByRole('button').find((b) => (name instanceof RegExp ? name.test(nameOf(b)) : nameOf(b) === name));
+
+test.each([['sentences', 'Make your own sentence model'], ['pictures', 'Make your own picture model'], ['maze', 'Make your own maze']])('the lab: a use case with %s, through its seven steps to a trained model', async (kind, card) => {
+  await start({ settings: { sound: false }, extra: { ...DONE, 'ai-tutor:lab': { projects: [project(kind)] } } });
+  await pass(3000);
+  await press(screen.getByText(card));
+  await pass(600);
+  await press(button(new RegExp(`^${starter(kind).name}`)) || screen.getByText(starter(kind).name));
+  await pass(600);
+  expect(button('Back to the Lab')).toBeTruthy();
+  for (let step = 1; step <= 6; step++) {
+    await tapAll({ skip: /Delete|Back|^Step \d|Next ›|^‹|Done|Keep it|badge|certificate|Goal|rank|in a row|^Remove example/, most: 14 });
+    if (step === 2 && kind !== 'maze') {
+      const before = stored('lab').projects[0].examples.length;
+      await press(button(/^Remove example/)); // one goes, and the rest is still enough
+      expect(stored('lab').projects[0].examples.length).toBe(before - 1);
+      for (const input of screen.queryAllByPlaceholderText(/./)) { await fireEvent.changeText(input, 'thank you so much'); const add = button(/^Add to "/); if (add) await press(add); }
+    }
+    await pass(step === 6 ? 20000 : 500); // a model that trains gets its time
+    if (!button('Next ›')) throw new Error(`step ${step}: ` + screen.queryAllByRole('button').map(nameOf).join(' | ').slice(0, 400));
+    await press(button('Next ›'));
+  }
+  expect(screen.getAllByText(/^Step \d of 7$/).map(textOf)).toEqual(['Step 7 of 7']);
+  await tapAll({ skip: /Delete|Back|^Step \d|^‹|Done|badge|certificate|Goal|rank|in a row/, most: 10 });
+  if (button('Done')) await press(button('Done'));
+  await pass(400);
+  expect(stored('lab').projects.length).toBe(1);
+}, 240000);
+
+test('the lab: a new use case starts empty, takes the ready-made examples, and can be deleted', async () => {
+  await start({ settings: { sound: false }, extra: DONE });
+  await pass(3000);
+  await press(screen.getByText('Make your own sentence model'));
+  await pass(600);
+  await press(button(/^Sentences/));
+  await pass(600);
+  expect(stored('lab').projects.length).toBe(1);
+  await press(button(/^Use "/));
+  expect(stored('lab').projects[0].examples.length).toBeGreaterThan(4);
+  await press(screen.getByText('Delete this use case'));
+  await press(screen.getByText('Yes, delete it'));
+  await pass(400);
+  expect(stored('lab').projects.length).toBe(0);
+});
+
+test('themes: each one can be chosen, and one of your own can be made and changed', async () => {
+  await start({ settings: { sound: false } });
+  await press(screen.getByText('Settings'));
+  await press(screen.getByText(/Choose another theme/));
+  await pass(500);
+  await press(screen.getByText('Ocean'));
+  expect(stored('settings').look).toBe('ocean');
+  await press(screen.getByText('Make my own from Ocean'));
+  await pass(500);
+  expect(stored('themes').own.length).toBe(1);
+  expect(stored('settings').look).toBe(stored('themes').own[0].key);
+  const pressed = await tapAll({ skip: /^‹|Back to/, most: 70 });
+  expect(pressed.length).toBeGreaterThan(10);
+  for (const input of screen.queryAllByDisplayValue(/./)) await fireEvent.changeText(input, '#336699');
+  await pass(500);
+}, 120000);
+
+test('a model trains while you watch, can be paused, and gives its scores', async () => {
+  await start({ settings: { sound: false } });
+  await openLesson('One neuron');
+  await tab('Watch');
+  await press(screen.getByText('Train'));
+  await pass(20000);
+  await press(screen.getByText(/Pause|Train more|Again/));
+  await press(screen.getByText('One step'));
+  await tab('Scores');
+  expect(screen.getByText('How is it doing?')).toBeTruthy();
+  await tab('Design');
+  await tapAll({ skip: /Back to lessons|^‹/, most: 30 });
+  await pass(5000);
+}, 120000);
+
+test('the tower learns by trying: attempts, practice and study', async () => {
+  await start({ settings: { sound: false } });
+  await openLesson('Tower of Hanoi');
+  await tab('Watch');
+  await press(screen.getByText('Play'));
+  await pass(90000);
+  for (const name of ['Inside', 'Scores', 'Tries', 'Design']) { await tab(name); await pass(2000); }
+  await tapAll({ skip: /Back to lessons|^‹/, most: 30 });
+}, 240000);
+
+test('digits: training, the test with a picture of your own, and the scores', async () => {
+  await start({ settings: { sound: false } });
+  await openLesson('Handwritten digits');
+  await tab('Watch');
+  await press(screen.getByText('Train'));
+  await pass(15000);
+  for (const name of ['Inside', 'Scores', 'Test', 'Design']) { await tab(name); await tapAll({ skip: /Back to lessons|^‹|^(Ideas|Watch|Inside|Scores|Test|Quiz|Design)$/, most: 14 }); await pass(1500); }
+}, 240000);
+
+test('chess: it plays itself, and you can play against it', async () => {
+  await start({ settings: { sound: false } });
+  await openLesson('Chess');
+  await tab('Watch');
+  await press(screen.getByText('Let it play itself'));
+  await pass(20000);
+  await tab('Play');
+  await tapAll({ skip: /Back to lessons|^‹|^(Ideas|Watch|Scores|Play|Quiz|Design)$/, most: 20 });
+}, 240000);

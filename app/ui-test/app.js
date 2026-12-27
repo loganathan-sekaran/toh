@@ -1,0 +1,59 @@
+// Starts the whole app for a test, as a learner who has been here before, and brings it to the home screen.
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import App from '../App';
+
+export const LEARNER = { name: 'Asha', asked: true, voiced: true, turned: true, level: 'some', grade: 'none', rating: 5, part: 0 };
+
+// Lets time pass, with everything that is due in it.
+export const pass = async (ms) => { await act(async () => { jest.advanceTimersByTime(ms); }); };
+export const press = async (element) => { await fireEvent.press(element); await pass(50); };
+// What the voice has been given since the last call, without the marks for a stop.
+let read = 0;
+export const heard = () => { const fresh = global.voice.said.slice(read); read = global.voice.said.length; return fresh; };
+// Lets the voice finish `n` of the things it was given, one after the other.
+export const speak = async (n = 1) => { for (let i = 0; i < n; i++) { await act(async () => { global.voice.finish(); }); await pass(20); } };
+
+export async function start({ learner = LEARNER, settings = {}, extra = {} } = {}) {
+  jest.useFakeTimers();
+  global.voice.reset(); read = 0;
+  for (const key of Object.keys(AsyncStorage.kept)) delete AsyncStorage.kept[key];
+  const keep = { 'ai-tutor:met': { times: 3 }, 'ai-tutor:settings': { sound: true, effects: 'off', ...settings }, ...extra };
+  if (learner) keep['ai-tutor:learner'] = learner;
+  for (const [key, value] of Object.entries(keep)) AsyncStorage.kept[key] = JSON.stringify(value);
+  await render(<App />);
+  await pass(100);
+  // the opening: a tap skips it
+  const opening = screen.queryByLabelText(/^Easy Learn AI\./);
+  if (opening) await press(opening);
+  await pass(1000);
+  heard();
+  return screen;
+}
+
+export const openLesson = async (name) => { await press(screen.getByLabelText(new RegExp(`^${name}`))); await pass(400); };
+export const tab = async (name) => { await press(screen.getByRole('tab', { name })); await pass(400); };
+export const back = async () => { await press(screen.getByLabelText('Back to lessons')); await pass(600); };
+export const stored = (name) => JSON.parse(AsyncStorage.kept[`ai-tutor:${name}`] || 'null');
+
+export const textOf = (node) => (typeof node === 'string' || typeof node === 'number' ? String(node) : Array.isArray(node) ? node.map(textOf).join('') : node && node.props ? textOf(node.props.children) : '');
+export const nameOf = (element) => element.props.accessibilityLabel || element.props['aria-label'] || textOf(element);
+const ROLES = ['button', 'tab', 'radio', 'switch'];
+// Presses everything on the screens that can be pressed, each thing once, wherever that leads.
+// `skip` leaves some out, and `most` limits how many. Returns the names of what was pressed.
+export async function tapAll({ skip = /^$/, most = 120 } = {}) {
+  const done = new Set();
+  for (let k = 0; k < most; k++) {
+    const next = ROLES.flatMap((role) => screen.queryAllByRole(role)).find((e) => !done.has(nameOf(e)) && !skip.test(nameOf(e)) && !e.props.disabled && !(e.props.accessibilityState || {}).disabled);
+    if (!next) break;
+    done.add(nameOf(next));
+    await press(next);
+    await pass(300);
+  }
+  return [...done];
+}
+// Tells the scenes how much room they have, which a phone does by itself.
+export async function layOut(width = 390, height = 420) {
+  for (const picture of screen.queryAllByRole('image')) if (picture.props.onLayout) await fireEvent(picture, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width, height } } });
+  await pass(400);
+}

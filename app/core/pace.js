@@ -70,15 +70,17 @@ function followAll({ text, from, stops, letter, voice }) {
     const words = text.slice(start, k + 1 < starts.length ? starts[k + 1] : text.length).trimEnd(), skip = Math.max(0, from - start);
     return { start, says: words.slice(skip), it: follow({ text: words, from: skip, letter, voice }) };
   });
-  let now = -1;
+  let now = -1, finished = -1;
   const turn = (k, time) => { if (k > now) { now = k; pieces[k].it.start(time); } };
   return {
     says: pieces.map((p) => p.says),
     start: turn,
     call(k, index, time) { if (k < now) return; turn(k, time); pieces[k].it.call(index, time); },
-    done(k, time) { if (k === now) pieces[k].it.end(time, true); },
+    // a sentence that was said to its end is not said again after a pause: the place is the next one
+    done(k, time) { if (k === now) { pieces[k].it.end(time, true); finished = k; } },
     at(time) {
       if (now < 0) return null;
+      if (finished === now && now + 1 < pieces.length) return { index: pieces[now + 1].start, exact: false };
       const { start, it } = pieces[now], spot = it.at(time);
       return spot ? { index: start + spot.index, exact: spot.exact } : { index: now ? start : from, exact: false };
     },
