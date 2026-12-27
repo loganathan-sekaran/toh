@@ -241,6 +241,8 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
             ) : (
               <>
                 <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>Signed in as {sync.email}. {sync.at ? `Last saved or restored: ${when(sync.at)}.` : 'Nothing saved from this phone yet.'}</Text>
+                <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21, marginTop: 4 }}>{sync.auto === false ? 'It is saved only when you press the button.' : sync.pending ? 'Something is not saved yet. It is saved within moments, or when the app is next opened with a connection.' : 'Everything is saved. A finished quiz is saved at once, other things within half a minute.'}</Text>
+                {!!sync.error && sync.auto !== false && <Text style={{ color: c.ink, fontSize: 15, lineHeight: 21, fontWeight: '700', marginTop: 6 }}>The last save by itself did not work: {sync.error} It will be tried again.</Text>}
                 {!!sync.newer && <Text style={{ color: c.ink, fontSize: 15, lineHeight: 21, fontWeight: '700', marginTop: 6 }}>Your Drive holds a backup of {when(sync.newer)} that did not come from this phone as it is now. Restore it, or save this phone over it.</Text>}
                 <View style={{ gap: 10, marginTop: 12 }}>
                   <Button c={c} main title={sync.newer ? 'Save this phone over it' : 'Save to Drive now'} onPress={() => drive(async () => { const saved = await saveToDrive({ force: true }); return `Saved to your Drive: ${when(saved.at)}.`; })} />
