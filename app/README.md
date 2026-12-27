@@ -32,6 +32,10 @@ last 60 keep their moves but drop the practice and study details, to save memory
   numbers quoted in the reasoning.
 - `setting-values.js`: the values each slider offers.
 - `path.js`, `Home.js`: the levels, which lesson is on which, and the home screen.
+- `challenge.js`, `core/stars.js`: the challenge quiz of each lesson (five harder questions, double
+  points, a score of its own), and the stars of a lesson: one for more than a third right, two for more
+  than two thirds, three for all. The next lesson on the way opens when a lesson has the stars chosen
+  under Settings, Goals (one unless changed; "All open" takes the locks away).
 - `Pager.js`, `core/pages.js`: pages side by side in place of one long page to scroll: tabs at the top,
   arrows and dots at the bottom, a swipe to the side. The home screen and Settings use it.
 - `Shell.js`: the full-screen frame with tabs that every lesson uses.

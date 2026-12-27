@@ -15,7 +15,8 @@ export function useJourney() {
   // An idea was read to its end once more, on another day. That pays half.
   const reread = useCallback((lesson, idea) => change((j) => award(j.ever && j.ever[ideaKey(lesson, idea)] ? j : { ...j, ever: { ...j.ever, [ideaKey(lesson, idea)]: 1 } }, POINTS.idea, dayName(new Date()), ideaKey(lesson, idea))), [change]);
   // An answer to a question: points for a right one, and a wrong one is asked again another day.
-  const answer = useCallback((from, right) => change((j) => award({ ...j, missed: answered(j.missed, from, right) }, right ? POINTS.right : 0, dayName(new Date()), askKey(from))), [change]);
+  // `times` is 2 for a question of a challenge quiz, which pays double and is never asked again in the mix.
+  const answer = useCallback((from, right, times = 1) => change((j) => award(times > 1 ? j : { ...j, missed: answered(j.missed, from, right) }, right ? times * POINTS.right : 0, dayName(new Date()), askKey(from))), [change]);
   const mark = useCallback((lesson, idea) => { if (!peek('journey').marks.some((m) => sameMark(m, { lesson, idea }))) sound('save'); change((j) => ({ ...j, marks: toggleMark(j.marks, { lesson, idea }) })); }, [change]);
   const keepPlace = useCallback((lesson, idea, line) => change((j) => placed(j, lesson, idea, line)), [change]);
   const dropPlace = useCallback((lesson) => change((j) => unplaced(j, lesson)), [change]);

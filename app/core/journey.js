@@ -4,6 +4,7 @@
 //   journey  { days: { '2026-12-26': 2 }, heard: { maze: 4 }, last: { lesson, idea }, marks: [...], earned: { id: day } }
 //   points   in the journey: { '2026-12-26': 85 }, `missed`: questions to see again, `certified`: { certificate: day }
 //   progress { maze: { right: 5, of: 6 } }        the best quiz of each lesson
+const { needOf, starsOf } = require('./stars');
 const EMPTY = { days: {}, heard: {}, last: null, marks: [], earned: {}, points: {}, paid: {}, ever: {}, places: {}, missed: [], certified: {} };
 
 // A day is named by the clock on the learner's wall, not by world time.
@@ -106,9 +107,17 @@ const BADGES = [
   { id: 'maker', name: 'Maker', how: 'Build a working model in the Lab.' },
   { id: 'reader', name: 'Collector', how: 'Bookmark 5 ideas.' },
   { id: 'all', name: 'Professor', how: 'Finish every lesson.' },
+  { id: 'stars3', name: 'Three stars', how: 'Get three stars in 5 lessons.' },
+  { id: 'strict', name: 'High standards', how: 'Ask for two stars or more in Settings, and earn them in 5 lessons.' },
+  { id: 'challenge1', name: 'Challenger', how: 'Pass your first challenge quiz.' },
+  { id: 'challenge5', name: 'Deep thinker', how: 'Pass the challenge quiz of 5 lessons.' },
+  { id: 'challengeDays', name: 'Challenge streak', how: 'Take a challenge quiz on 3 days in a row.' },
+  { id: 'challengeAll', name: 'Mastermind', how: 'Pass the challenge quiz of every lesson that has one.' },
 ];
-// Which badges the stored data deserves. `lessons` is [{ key, level }].
-function deserved(journey, progress, lessons) {
+// Which badges the stored data deserves. `lessons` is [{ key, level, hard }], where `hard` says that the
+// lesson has a challenge quiz. `more` holds the challenge quizzes taken ({ best: { lesson: { right, of } },
+// days: { day: count } }) and `need`, the stars asked for in Settings.
+function deserved(journey, progress, lessons, more = {}) {
   const got = new Set(), best = longest(journey.days), done = (l) => passed(progress[l.key]);
   if (Object.keys(progress).length) got.add('first');
   if (Object.values(progress).some((b) => b.right === b.of)) got.add('perfect');
@@ -117,7 +126,23 @@ function deserved(journey, progress, lessons) {
   if (journey.made) got.add('maker');
   if (journey.marks.length >= 5) got.add('reader');
   if (lessons.every(done)) got.add('all');
+  const stars = lessons.map((l) => starsOf(progress[l.key])), need = needOf(more.need);
+  if (stars.filter((n) => n === 3).length >= 5) got.add('stars3');
+  if (need >= 2 && stars.filter((n) => n >= need).length >= 5) got.add('strict');
+  const hard = (more.challenges && more.challenges.best) || {}, hardDays = (more.challenges && more.challenges.days) || {};
+  const won = lessons.filter((l) => passed(hard[l.key])).length, offered = lessons.filter((l) => l.hard);
+  if (won >= 1) got.add('challenge1');
+  if (won >= 5) got.add('challenge5');
+  if (longest(hardDays) >= 3) got.add('challengeDays');
+  if (offered.length > 0 && offered.every((l) => passed(hard[l.key]))) got.add('challengeAll');
   return BADGES.filter((b) => got.has(b.id)).map((b) => b.id);
+}
+
+// A challenge quiz that is over: the best score of the lesson is kept, and the day is noted.
+function challenged(challenges, lesson, score, day) {
+  const best = (challenges && challenges.best) || {}, days = (challenges && challenges.days) || {}, old = best[lesson];
+  const better = !old || score.right / score.of > old.right / old.of;
+  return { best: better ? { ...best, [lesson]: { right: score.right, of: score.of } } : best, days: { ...days, [day]: (days[day] || 0) + 1 } };
 }
 
 const sameMark = (a, b) => a.lesson === b.lesson && a.idea === b.idea;
@@ -146,4 +171,4 @@ const TEXTS = [
 ];
 const clock = (minutes) => `${two(Math.floor(minutes / 60))}:${two(minutes % 60)}`;
 
-module.exports = { EMPTY, BADGES, POINTS, RANKS, answered, askKey, award, half, worth, placed, unplaced, placeOf, quizzing, inQuiz, isPaid, bestDay, rank, rows, total, clock, dayBefore, dayName, deserved, lastDays, longest, passed, reminders, sameMark, share, streak, toggleMark };
+module.exports = { EMPTY, BADGES, challenged, POINTS, RANKS, answered, askKey, award, half, worth, placed, unplaced, placeOf, quizzing, inQuiz, isPaid, bestDay, rank, rows, total, clock, dayBefore, dayName, deserved, lastDays, longest, passed, reminders, sameMark, share, streak, toggleMark };

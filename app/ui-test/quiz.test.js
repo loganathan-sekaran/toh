@@ -75,9 +75,49 @@ test('a quiz that is not passed says so, and can be taken again', async () => {
   for (let i = 0; i < 3; i++) { await answer(false); await check(); expect(screen.getByText(/The right answer is marked, with the reason/)).toBeTruthy(); await press(screen.getByText(i < 2 ? 'Next question' : 'See my score')); }
   await pass(3000);
   expect(screen.getByText('3 of 6 correct, Asha')).toBeTruthy();
-  expect(screen.getByText(/To pass, take the whole quiz again/)).toBeTruthy();
+  // three of six is one star, which is what the next lesson asks for unless Settings say more
+  expect(screen.getByLabelText('1 of 3 stars')).toBeTruthy();
+  expect(screen.getByLabelText('Next lesson: Data and datasets')).toBeTruthy();
   await press(screen.getByText('Take the quiz again'));
   expect(screen.getByText('Question 1 of 6')).toBeTruthy();
+});
+
+// A whole quiz with so many right answers, through the second try, to the result.
+async function quizWith(right) {
+  for (let i = 0; i < 6; i++) { await answer(i < right); await check(); await press(screen.getByText(/^Next question$|^See my score$|^Try the/)); }
+  for (let i = right; i < 6; i++) { await answer(true); await check(); await press(screen.getByText(/^Next question$|^See my score$/)); }
+  await pass(3000);
+}
+
+test('stars: none for a third right, and the next lesson stays shut until there is one', async () => {
+  await start({ settings: { sound: false, stars: 1 } });
+  await openLesson('The basics');
+  await tab('Quiz');
+  await quizWith(2);
+  expect(screen.getByLabelText('0 of 3 stars')).toBeTruthy();
+  expect(screen.queryByLabelText(/^Next lesson: /)).toBeNull();
+  expect(screen.getByText(/^The next lesson opens with one star: more than a third right\./)).toBeTruthy();
+  expect(screen.queryByText('Take the challenge quiz')).toBeNull(); // the challenge needs a star too
+  await press(screen.getByText('Take the quiz again'));
+  await quizWith(5);
+  expect(screen.getByLabelText('2 of 3 stars')).toBeTruthy();
+  expect(screen.getByLabelText('Next lesson: Data and datasets')).toBeTruthy();
+  await press(screen.getByText('Take the quiz again'));
+  await quizWith(6);
+  expect(screen.getByLabelText('3 of 3 stars')).toBeTruthy();
+});
+
+test('stars: with two stars asked for in Settings, one star does not open the next lesson', async () => {
+  await start({ settings: { sound: false, stars: 2 } });
+  await openLesson('The basics');
+  await tab('Quiz');
+  await quizWith(4);
+  expect(screen.getByLabelText('1 of 3 stars')).toBeTruthy();
+  expect(screen.queryByLabelText(/^Next lesson: /)).toBeNull();
+  expect(screen.getByText(/^The next lesson opens with two stars: more than two thirds right\./)).toBeTruthy();
+  await press(screen.getByText('Take the quiz again'));
+  await quizWith(5);
+  expect(screen.getByLabelText('Next lesson: Data and datasets')).toBeTruthy();
 });
 
 test('a perfect quiz opens the next lesson from its card', async () => {
@@ -179,4 +219,44 @@ test('every question offers four answers, A to D', async () => {
     await answer(true); await check();
     if (i < 5) await press(screen.getByText('Next question'));
   }
+});
+
+test('the challenge quiz: open with one star, harder questions, double points, and a score of its own', async () => {
+  const { CHALLENGE } = require('../challenge');
+  await start({ settings: { sound: false, stars: 1 } });
+  await openLesson('The basics');
+  await tab('Quiz');
+  await quizWith(4);
+  const before = stored('journey').points, total = (points) => Object.values(points).reduce((a, b) => a + b, 0);
+  await press(screen.getByText('Take the challenge quiz'));
+  expect(screen.getByText('Challenge question 1 of 5')).toBeTruthy();
+  // its questions are those of challenge.js, with four answers each
+  const asks = CHALLENGE.basics.map((q) => q.ask);
+  for (let i = 0; i < 5; i++) {
+    const ask = screen.getAllByRole('header').map(textOf).find((t) => asks.includes(t)), question = CHALLENGE.basics.find((q) => q.ask === ask), radios = screen.getAllByRole('radio');
+    expect(radios.length).toBe(4);
+    const good = radios.findIndex((r) => question.options.some((o) => o.right && textOf(r).includes(o.text)));
+    await press(radios[i < 4 ? good : (good + 1) % 4]); // four right, the last one wrong
+    await check();
+    await press(screen.getByText(/^Next question$|^See my score$|^Try the/));
+  }
+  await press(screen.getAllByRole('radio')[0]); await check(); await press(screen.getByText(/^See my score$/));
+  await pass(3000);
+  expect(screen.getByText('Challenge quiz')).toBeTruthy();
+  expect(screen.getByText('4 of 5 correct, Asha')).toBeTruthy();
+  // double points: 20 for each of the four right answers
+  expect(total(stored('journey').points) - total(before)).toBe(80);
+  // a score of its own, and the day is noted
+  expect(stored('challenges').best.basics).toEqual({ right: 4, of: 5 });
+  expect(Object.values(stored('challenges').days)).toEqual([1]);
+  // nothing about the lesson's own quiz has changed
+  expect(stored('progress').basics).toEqual({ right: 4, of: 6 });
+  expect(stored('quizzes').basics).toMatchObject({ right: 4, of: 6 });
+  expect(stored('journey').missed.every((m) => !m.lesson.endsWith('!'))).toBe(true); // and it is not asked again in the daily mix
+  // the first challenge passed brings a badge
+  expect(stored('journey').earned.challenge1).toBeTruthy();
+  // back to the lesson's quiz, where the challenge is offered with its best score
+  await press(screen.getByText('Back to the lesson quiz'));
+  expect(screen.getByText('Question 1 of 6')).toBeTruthy();
+  expect(screen.getByLabelText(/^Challenge quiz: best 4 of 5\./)).toBeTruthy();
 });

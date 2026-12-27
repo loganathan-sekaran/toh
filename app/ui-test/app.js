@@ -20,7 +20,8 @@ export async function start({ learner = LEARNER, settings = {}, extra = {}, agai
   global.voice.reset(); read = 0;
   if (again) { await screen.unmount(); await pass(50); await render(<App />); await pass(100); const first = screen.queryByLabelText(/^Easy Learn AI\./); if (first) await press(first); await pass(1000); heard(); return screen; }
   for (const key of Object.keys(AsyncStorage.kept)) delete AsyncStorage.kept[key];
-  const keep = { 'ai-tutor:met': { times: 3 }, 'ai-tutor:settings': { sound: true, effects: 'off', ...settings }, ...extra };
+  // every lesson is open in the tests, unless one asks for stars: most of them open a lesson in the middle of the way
+  const keep = { 'ai-tutor:met': { times: 3 }, 'ai-tutor:settings': { sound: true, effects: 'off', stars: 0, ...settings }, ...extra };
   if (learner) keep['ai-tutor:learner'] = learner;
   for (const [key, value] of Object.entries(keep)) AsyncStorage.kept[key] = JSON.stringify(value);
   await render(<App />);
