@@ -21,8 +21,8 @@ These are the two pages, for Firebase Hosting, set up in the same way as the Tri
 4. From this folder:
 
    ```bash
-   npx firebase login        # once
-   npx firebase deploy --only hosting
+   npx firebase-tools login   # once
+   npx firebase-tools deploy --only hosting
    ```
 
 5. Check that `https://<project-id>.web.app/` and `https://<project-id>.web.app/privacy` open.
