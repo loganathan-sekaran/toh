@@ -1,6 +1,9 @@
-// Watches the journey for new badges and a growing streak, and shows a small message.
+// Watches the journey for new badges, certificates, ranks, goals and a growing streak, and celebrates
+// each on a screen of its own.
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, AppState, Pressable, Text, View } from 'react-native';
+import { AccessibilityInfo, AppState, Text, View } from 'react-native';
+import { Button } from './ui';
+import { useCalm } from './calm';
 import { BADGES, dayName, deserved } from './core/journey';
 import { Mascot } from './Mascot';
 import { Prop } from './Prop';
@@ -26,7 +29,7 @@ export function Celebrate({ c, top, width, onPress }) {
     const fresh = deserved(journey, progress, way.lessons.map((l) => ({ key: way.key(l.key), level: l.level, hard: hasChallenge(way, l.key) })), { challenges, need: settings.stars }).filter((id) => !journey.earned[id]);
     if (fresh.length === 0) return;
     change((j) => ({ ...j, earned: { ...j.earned, ...Object.fromEntries(fresh.map((id) => [id, today])) } }));
-    if (fresh.length > 2) say({ medal: fresh[fresh.length - 1], title: `${fresh.length} new badges`, text: 'Tap to see them all.' });
+    if (fresh.length > 2) say({ medal: fresh[fresh.length - 1], title: `${fresh.length} new badges`, text: 'They are all under your progress.' });
     else fresh.forEach((id) => { const b = BADGES.find((x) => x.id === id); say({ medal: id, title: `New badge: ${b.name}`, text: b.how }); });
   }, [journey, progress, way, challenges, settings.stars]);
   // Certificates: the day is noted once, and stays.
@@ -35,7 +38,7 @@ export function Celebrate({ c, top, width, onPress }) {
     if (got.length === 0) return;
     change((j) => ({ ...j, certified: { ...j.certified, ...Object.fromEntries(got.map((x) => [certificateKey(x.id, way), today])) } }));
     const best = got[got.length - 1];
-    say({ tune: 'perfect', medal: best.medal, title: `${best.name} certificate`, text: 'Tap to see it under your progress.' });
+    say({ tune: 'perfect', medal: best.medal, title: `${best.name} certificate`, text: 'It is under your progress, with your name on it.' });
   }, [journey, progress, way]);
   // The goal for today, and a new rank.
   const reached = points > 0 && today_ >= settings.goal;
@@ -64,26 +67,31 @@ export function Celebrate({ c, top, width, onPress }) {
     return () => watch.remove();
   }, [settings.remind, settings.remindAt, learnedToday, called]);
 
-  const now = queue[0];
+  // A celebration is a screen of its own. It waits until a quiz or a reading is over, stays until the
+  // learner goes on, and then the next one comes, if there are more.
+  const calm = useCalm(), now = calm ? queue[0] : undefined;
   useEffect(() => {
-    if (!now) return undefined;
+    if (!now) return;
     sound(now.tune || 'reward');
     AccessibilityInfo.announceForAccessibility(`${now.title}. ${now.text}`);
-    const timer = setTimeout(() => setQueue((q) => q.slice(1)), 5000);
-    return () => clearTimeout(timer);
   }, [now]);
   if (!now) return null;
+  const more = queue.length - 1, next = () => setQueue((q) => q.slice(1));
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', top: top + 8, left: 0, right: 0, alignItems: 'center' }}>
-      <Pressable onPress={() => { setQueue([]); onPress(); }} accessibilityRole="button" accessibilityLabel={`${now.title}. ${now.text}`}
-        style={{ width: Math.min(width - 24, 460), flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 20, padding: 10, backgroundColor: c.page, borderWidth: 2, borderColor: c.best, elevation: 8, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } }}>
-        <Mascot key={`pico ${now.title}`} pose="cap" size={76} />
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: c.ink, fontSize: 17, lineHeight: 22, fontWeight: '800' }}>{now.title}</Text>
-          <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>{now.text}</Text>
+    <View accessibilityViewIsModal aria-modal style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', padding: 20, paddingTop: top + 20, backgroundColor: c.page }}>
+      <View accessible accessibilityRole="header" accessibilityLabel={`${now.title}. ${now.text}`} style={{ width: Math.min(width - 40, 460), alignItems: 'center', gap: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 8 }}>
+          <Mascot key={`pico ${now.title}`} pose="cap" size={150} />
+          {now.medal ? <Medal id={now.medal} size={130} /> : <Prop key={`prop ${now.title}`} name={now.prop || 'fire'} size={130} />}
         </View>
-        {now.medal ? <Medal id={now.medal} size={60} /> : <Prop key={`prop ${now.title}`} name={now.prop || 'fire'} size={68} />}
-      </Pressable>
+        <Text style={{ color: c.ink, fontSize: 28, lineHeight: 34, fontWeight: '800', textAlign: 'center', marginTop: 10 }}>{now.title}</Text>
+        <Text style={{ color: c.soft, fontSize: 17, lineHeight: 24, textAlign: 'center' }}>{now.text}</Text>
+        {more > 0 && <Text style={{ color: c.accent, fontSize: 14, fontWeight: '700', marginTop: 4 }}>{more === 1 ? 'One more after this.' : `${more} more after this.`}</Text>}
+      </View>
+      <View style={{ width: Math.min(width - 40, 460), gap: 10, marginTop: 26 }}>
+        <Button c={c} main title="Continue" onPress={next} />
+        <Button c={c} title="See my progress" onPress={() => { setQueue([]); onPress(); }} />
+      </View>
     </View>
   );
 }

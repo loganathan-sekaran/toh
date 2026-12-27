@@ -1,6 +1,7 @@
 // A narrated walk through the ideas a lesson uses. Each idea has a moving picture, is read
 // aloud, and shows the same words as a caption. It plays through by itself and can be
 // paused, stepped, or muted.
+import { useBusy } from './calm';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, AppState, Easing, Image, PanResponder, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { canSpeak, hush, say } from './narrator';
@@ -237,6 +238,7 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
   // tab is not drawn again (see Keep in Shell.js), so `active` alone would stay true behind the quiz
   // or behind another lesson, and he would go on reading there.
   const seen = useContext(OnScreen), running = active && seen && foreground;
+  useBusy(!!running && mode !== 'paused' && !ended); // no celebration while a lesson is being read
   const clock = useClock(running);
   // On its side the scene fills the screen, and the controls lie over it. They go away while he
   // talks, and come back at a touch or when he stops. With a screen reader they always stay.
