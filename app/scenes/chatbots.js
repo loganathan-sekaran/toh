@@ -8,7 +8,7 @@ const loopOf = (now) => ['think', 'act', 'look'].map((w, i) => chip(w, [50, 78, 
 
 module.exports = {
   // ---- tokens: What does a chatbot read?
-  'A chatbot works with numbers, so text has to be cut into pieces, and every piece gets a number.': [model('scissors', 12, 28, 24, { on: 'cut' }), ...word([['un', 36], ['break', 56, undefined, 'orange'], ['able', 79, undefined, 'purple']], 22, 6.5).map((a, i) => ({ ...a, from: { x: [41, 56, 74][i] }, go: [['cut', { x: a.x }]] })), ...['403', '1207', '88'].map((n, i) => text(n, [36, 56, 79][i], 42, { size: 5.6, on: 'gets' }))],
+  'A chatbot works with numbers, so text has to be cut into pieces, and every piece gets a number.': [loop('cutting', 50, 22, 72), ...['403', '1207', '88'].map((n, i) => text(n, [24, 50, 78][i], 53, { id: `n${i}`, size: 5.6, tone: 'orange', on: ['every', 'piece', 'gets'][i] }))],
   'These pieces are called tokens.': [...word([['un', 24], ['break', 50, undefined, 'orange'], ['able', 78, undefined, 'purple']], 22, 7.5), chip('tokens', 50, 47, { tone: 'navy', size: 7, on: 'tokens', how: 'up' })],
   'A token is often a whole word, and sometimes only part of one.': [chip('house', 26, 26, { tone: 'teal', size: 8, on: 'whole' }), text('a word', 26, 44, { size: 4.6, on: 'word' }), ...word([['play', 66, 'part'], ['ing', 87, 'part', 'orange']], 26, 7), text('parts', 76, 44, { size: 4.6, on: 'part' })],
   // Why not whole words?
@@ -40,13 +40,13 @@ module.exports = {
   'A language model does just this.': [model('phone', 24, 28, 42, { on: 'language' }), chip('a . . . time', 70, 28, { tone: 'orange', size: 6.5, on: 'this' })],
   'It looks at the text so far and gives every word it knows a chance of coming next.': [chip('Once upon a', 22, 28, { tone: 'blue', size: 4.8 }), ...chances([['time', 0.86, 'chance', 'green'], ['hill', 0.3, 'coming'], ['bus', 0.06, 'next']])],
   // Writing is guessing again and again
-  'To write a sentence, it draws a word, adds it to the text, and guesses the next.': [...chips([['The'], ['cat', 'draws'], ['sat', 'next']], 18, 18, 20, { tone: 'blue', size: 6 }), loop('nextword', 82, 34, 28, { on: 'draws' }), arrow(30, 42, 40, { tone: 'orange', on: 'adds', how: 'left' })],
+  'To write a sentence, it draws a word, adds it to the text, and guesses the next.': [loop('writing', 36, 26, 64), loop('dice', 85, 28, 26, { on: 'draws' }), text('and again', 36, 52, { size: 4.4, on: 'next' })],
   'It never plans the whole sentence.': [model('world_map', 34, 28, 40), model('cross', 34, 28, 26, { on: 'never' }), chip('one step', 78, 28, { tone: 'orange', size: 5.6, on: 'whole' })],
   'A chatbot answers you in the same way, one small piece after another.': [model('phone', 16, 28, 40), ...chips([['Hel', 'one'], ['lo', 'small'], ['there', 'piece'], ['!', 'another']], 38, 28, 16, { tone: 'teal', size: 6 })],
   // Facts come along by accident
   'Nobody teaches it geography.': [model('globe', 34, 28, 40), model('writer', 76, 30, 34), model('cross', 76, 28, 22, { on: 'nobody' })],
   'But to guess the word after the capital of France is, it has to store that it is Paris.': [chip('The capital of France is', 36, 14, { tone: 'blue', size: 4.8, on: 'capital' }), chip('Paris', 84, 14, { tone: 'green', size: 6, on: 'Paris' }), model('city', 74, 41, 28, { on: 'Paris' }), model('shelf', 24, 40, 26, { on: 'store' })],
-  'Facts are a by product of guessing well.': [loop('nextword', 22, 28, 34), arrow(46, 28, 10, { tone: 'orange', on: 'by' }), model('book', 72, 28, 34, { on: 0 }), model('check', 90, 46, 13, { on: 'well' })],
+  'Facts are a by product of guessing well.': [loop('writing', 34, 26, 58), arrow(68, 26, 9, { tone: 'orange', on: 'by' }), model('book', 86, 26, 26, { on: 0 }), chip('a fact', 86, 50, { tone: 'green', on: 'well' })],
   // How far back it can see
   'It only sees the last few words.': [...['Long', 'ago', 'a', 'fox', 'ran', 'to', 'the'].map((w, i) => chip(w, 9 + 13.6 * i, 28, { id: `f${i}`, tone: i > 2 ? 'teal' : 'grey', size: 4.4, ...(i > 2 ? {} : { go: [['last', { o: 0.3 }]] }) })), panel(70.5, 28, 56, 17, { hollow: true, tone: 'orange', on: 'last' })],
   'This is called its context.': [...['Long', 'ago', 'a', 'fox', 'ran', 'to', 'the'].map((w, i) => chip(w, 9 + 13.6 * i, 28, { id: `f${i}`, tone: i > 2 ? 'teal' : 'grey', size: 4.4, from: { o: i > 2 ? 1 : 0.3 } })), panel(70.5, 28, 56, 17, { hollow: true, tone: 'orange' }), chip('context', 70, 48, { tone: 'purple', size: 6, on: 'context', how: 'up' })],
@@ -66,15 +66,14 @@ module.exports = {
   // From here to a chatbot
   'A chatbot has billions of weights and has read a large part of the internet.': [model('phone', 16, 28, 38), ...Array.from({ length: 9 }, (_, i) => model('knob', 38 + 9 * (i % 3), 18 + 10 * Math.floor(i / 3), 8, { id: `k${i}`, on: 'billions' })), model('globe', 80, 28, 34, { on: 'internet' })],
   'Afterwards it is trained with help from people, to be useful and polite.': [model('phone', 24, 28, 38), model('writer', 54, 30, 32, { on: 'people' }), model('happy', 82, 18, 20, { on: 'polite' }), model('check', 82, 42, 15, { on: 'useful' })],
-  'But underneath it still guesses the next piece.': [model('phone', 24, 24, 34), loop('nextword', 72, 28, 36, { on: 'guesses' }), chip('next?', 48, 52, { tone: 'orange', size: 5.6, on: 'next', how: 'up' })],
-
+  'But underneath it still guesses the next piece.': [model('phone', 16, 27, 38), loop('writing', 64, 24, 58, { on: 'guesses' }), chip('next?', 64, 52, { tone: 'orange', size: 5.6, on: 'next', how: 'up' })],
   // ---- rag: An exam with open books
   'A model that answers from memory is like a student without books.': [model('child', 32, 32, 38), model('exam', 62, 28, 28, { on: 'student' }), model('book', 86, 28, 24), model('cross', 86, 28, 18, { on: 'without' })],
   'It mixes things up and invents the rest.': [model('child', 24, 32, 36), chip('1492?', 58, 14, { tone: 'orange', size: 6, on: 'mixes' }), chip('1942?', 80, 26, { tone: 'pink', size: 6, on: 'up' }), chip('1249!', 62, 43, { tone: 'red', size: 6, on: 'invents' })],
   'Let it look things up first, and it only has to read and repeat.': [model('child', 22, 32, 36), model('book', 56, 28, 32, { on: 'look', how: 'right' }), model('glass', 58, 28, 18, { on: 'up' }), chip('1492', 85, 28, { tone: 'green', size: 6.5, on: 'repeat' })],
   // Fetch, then answer
-  'First, search the library for notes that fit the question.': [ask('When?', { x: 14, y: 28 }), model('library', 56, 28, 42, { on: 'library' }), model('glass', 48, 26, 22, { on: 'search', go: [['fit', { x: 62 }]] }), model('notebook', 88, 28, 18, { on: 'notes' })],
-  'Then hand those notes to the model together with the question.': [model('notebook', 14, 20, 20, { go: [['model', { x: 34, y: 20 }]] }), ask('When?', { x: 14, y: 44, go: [['question', { x: 34, y: 42 }]] }), arrow(52, 30, 9, { tone: 'orange', on: 'hand' }), loop('machine', 78, 30, 38)],
+  'First, search the library for notes that fit the question.': [ask('When?', { x: 13, y: 28 }), loop('searching', 52, 28, 46, { on: 0 }), model('notebook', 88, 28, 20, { on: 'notes', how: 'left' })],
+  'Then hand those notes to the model together with the question.': [model('notebook', 14, 20, 20, { go: [['model', { x: 36, y: 20, hop: 8 }]] }), ask('When?', { x: 14, y: 44, go: [['question', { x: 38, y: 42 }]] }), arrow(56, 30, 9, { tone: 'orange', on: 'hand' }), loop('machine', 80, 30, 36)],
   'Then let it answer.': [model('notebook', 14, 20, 20), ask('When?', { x: 14, y: 44 }), loop('machine', 50, 30, 36), chip('In 1492.', 86, 28, { tone: 'green', size: 5.4, on: 'answer' })],
   'This is called retrieval augmented generation, or rag for short.': [model('library', 16, 22, 26, { on: 'retrieval' }), text('+', 34, 22, { size: 8, on: 'augmented' }), loop('machine', 54, 22, 28, { on: 'augmented' }), text('=', 73, 22, { size: 8, on: 'generation' }), chip('answer', 87, 22, { tone: 'green', on: 'generation' }), chip('RAG', 50, 48, { tone: 'purple', size: 8, on: 'rag', how: 'up' })],
   // Finding by meaning
@@ -101,7 +100,7 @@ module.exports = {
   'An agent does something.': [loop('agent', 40, 30, 56, { on: 'agent' }), model('wrench', 84, 28, 24, { on: 'does' })],
   'You give it a goal, such as find out what breakfast costs, and it decides for itself which steps to take, one after another.': [model('flag', 88, 22, 28, { on: 'goal' }), chip('breakfast costs?', 24, 8, { tone: 'orange', on: 'breakfast' }), ...['find', 'ask', 'add'].map((w, i) => chip(w, 14 + 25 * i, 44 - 8 * i, { tone: 'teal', size: 5, on: ['steps', 'one', 'another'][i] }))],
   // Think, act, look
-  'It works in a loop.': [...loopOf(null), model('round_again', 50, 32, 24, { on: 'loop', go: [['loop', { r: 180 }]] })],
+  'It works in a loop.': [...loopOf(null), ...[[66, 24, 52], [50, 47, 180], [34, 24, -52]].map(([x, y, turn], i) => arrow(x, y, 17, { id: `lp${i}`, turn, tone: 'orange', on: ['works', 'in', 'loop'][i] }))],
   'Think, what is still missing?': [...loopOf('think'), pico('think', 50, 36, 32)],
   'Act, use one tool.': [...loopOf('act'), model('calculator', 50, 35, 28, { on: 'tool' })],
   'Look, what came back?': [...loopOf('look'), model('envelope', 50, 34, 26, { on: 'came' }), model('glass', 54, 36, 16, { on: 'back' })],

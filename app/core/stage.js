@@ -5,7 +5,8 @@
 //   on    the word in the sentence at which it comes in. Left out, it is there from the start
 //   off   the word at which it goes
 //   go    changes on the way: [[word, { x, y, s, r, o, v, text }], ...]
-//         s size (1 is as given), r turned by degrees, o how solid, v how full (bars), text new words
+//         s size (1 is as given), r turned by degrees, o how solid, v how full (bars), text new words,
+//         hop how high it jumps on its way, beat a new number makes it swell once, to point to it
 // A word can be written `cat#2` for the second time it is said. A number from 0 to 1 is a part of the
 // sentence instead of a word.
 

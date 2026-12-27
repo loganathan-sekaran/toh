@@ -22,4 +22,11 @@ const bars = (list, x, y, gap, h = 30, w = 9) => list.flatMap(([name, v, on, ton
 // a cloud of dots: [[x, y], ...]
 const cloud = (tone, places, id, more) => places.map(([x, y], i) => dot(x, y, tone, { id: `${id}${i}`, ...more }));
 
-module.exports = { arrow, bar, bars, chip, chips, cloud, dot, grid, line, loop, model, models, panel, pico, text };
+// A formula that is put together in step with the words: [[text, cue, tone], ...], in a row around `x`.
+const formula = (parts, y = 28, size = 8, x = 50) => {
+  const wide = parts.map(([w]) => [...w].length * size * 0.58 + (size > 6 ? 5 : 4.4)), all = wide.reduce((a, b) => a + b, 0) + 1.2 * (parts.length - 1);
+  let at = x - all / 2;
+  return parts.map(([w, on, tone], i) => { const here = at + wide[i] / 2; at += wide[i] + 1.2; return (tone ? chip : text)(w, here, y, { id: `part${y}-${i}`, size, tone, on }); });
+};
+
+module.exports = { formula, arrow, bar, bars, chip, chips, cloud, dot, grid, line, loop, model, models, panel, pico, text };

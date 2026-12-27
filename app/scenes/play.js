@@ -19,9 +19,9 @@ module.exports = {
   'Each number is a guess of how well things will turn out if it goes that way.': bars([['up', 0.2, 'number'], ['right', 0.7, 'guess', 'green'], ['down', 0.1, 'well'], ['left', 0.3, 'way']], 20, 27, 20, 38, 12),
   'These guesses are called Q values.': [...bars([['up', 0.2], ['right', 0.7, undefined, 'green'], ['down', 0.1], ['left', 0.3]], 12, 27, 14, 34, 9), chip('Q values', 79, 28, { tone: 'purple', size: 6.5, on: 'Q' })],
   // News travels backwards
-  'The square beside the goal learns first, because the reward is right there.': way([null, null, null, '0.9'], [null, null, null, 'learns']),
+  'The square beside the goal learns first, because the reward is right there.': [...way([null, null, null, '0.9'], [null, null, null, 'learns']), arrow(80, 46, 16, { turn: 180, tone: 'green', on: 'reward' })],
   'Next time, the square before it learns that it leads to a good square.': [...way([null, null, '0.8', '0.9'], [null, null, 'learns']), arrow(60, 46, 14, { turn: 180, tone: 'green', on: 'leads', how: 'right' })],
-  'So the good news spreads back to the start, step by step.': [...way(['0.6', '0.7', '0.8', '0.9'], ['step', 'back']), arrow(50, 47, 70, { turn: 180, tone: 'green', on: 'spreads', how: 'right' })],
+  'So the good news spreads back to the start, step by step.': [loop('spreading', 50, 24, 90), arrow(46, 46, 64, { turn: 180, tone: 'green', on: 'back' }), text('start', 9, 46, { on: 'start' })],
   // Patience
   'A reward far away is worth less than one close by.': [pico('point', 12, 32, 24), model('gold_star', 34, 30, 24, { on: 'close' }), model('gold_star', 86, 26, 11, { id: 'far', on: 'far' }), line(60, 50, 62, { tone: 'grey', on: 'away', how: 'left' })],
   'Each move back, the value shrinks a little.': [...bars([['4 away', 0.65, 'little', 'green'], ['3', 0.73, 'shrinks', 'green'], ['2', 0.81, 'back', 'green'], ['1 away', 0.9, 0, 'green']], 14, 28, 19, 36, 12), model('gold_star', 90, 26, 16)],
@@ -30,11 +30,11 @@ module.exports = {
   // Explore or exploit
   'Should it take the best way it knows, or try something new?': [pico('think', 50, 36, 34), arrow(24, 28, 22, { turn: 180, tone: 'green', on: 'best', how: 'right' }), chip('best known', 20, 14, { tone: 'green', on: 'knows' }), arrow(76, 28, 22, { id: 'new', tone: 'orange', on: 'new', how: 'left' }), chip('new', 80, 14, { tone: 'orange', on: 'new' })],
   'Always taking the best way may miss a shorter one.': [model('house', 10, 30, 16), model('gold_star', 90, 30, 17), line(20, 45, 14, { id: 'd1', turn: 60, tone: 'green' }), line(50, 51, 54, { id: 'd2', tone: 'green' }), line(80, 45, 14, { id: 'd3', turn: -60, tone: 'green' }), arrow(50, 30, 58, { tone: 'orange', on: 'shorter', how: 'fade' }), chip('never tried', 50, 17, { tone: 'orange', on: 'one' })],
-  'Always trying something new never makes use of what it knows.': [loop('nextword', 28, 30, 38, { on: 'trying' }), model('notebook', 72, 28, 34), model('padlock', 72, 30, 18, { on: 'never' })],
+  'Always trying something new never makes use of what it knows.': [loop('dice', 28, 30, 38, { on: 'trying' }), model('notebook', 72, 28, 34), model('padlock', 72, 30, 18, { on: 'never' })],
   'It needs a bit of both.': [model('scales', 50, 32, 50), chip('best', 28, 12, { tone: 'green', size: 5.6, on: 'bit' }), chip('new', 72, 12, { tone: 'orange', size: 5.6, on: 'both' })],
   // Playing safe
   'If the floor is slippery, the shortest way along the pits is a bad idea.': [model('house', 9, 26, 15), model('gold_star', 91, 26, 15), arrow(50, 26, 60, { tone: 'red', on: 'shortest' }), ...[26, 50, 74].map((x, i) => model('pit', x, 45, 20, { id: `pit${i}`, on: 'pits' })), text('~ slippery ~', 50, 12, { size: 4.6, tone: 'blue', on: 'slippery' }), model('cross', 50, 26, 15, { on: 'bad' })],
-  'The learner finds that out for itself.': [loop('machine', 34, 30, 42), model('bulb', 76, 26, 32, { on: 'finds' })],
+  'The learner finds that out for itself.': [loop('machine', 30, 32, 40), ...[0, 1].map((i) => model('cross', 60 + 13 * i, 18, 11, { id: `x${i}`, on: i ? 'finds' : 0.1 })), model('check', 86, 18, 13, { on: 'out' }), model('bulb', 72, 42, 18, { on: 'itself' })],
   'It falls in a few times, and then prefers the longer way round.': [...[34, 66].map((x, i) => model('pit', x, 46, 20, { id: `pit${i}` })), model('marble', 24, 24, 9, { go: [['falls', { x: 34, y: 42 }], ['times', { x: 24, y: 24 }], ['prefers', { x: 36, y: 10 }], ['longer', { x: 60, y: 10 }], ['round', { x: 80, y: 24 }]] }), model('gold_star', 91, 26, 15), model('house', 9, 26, 15)],
 
   // ---- chess: Only the result counts
@@ -61,13 +61,13 @@ module.exports = {
   'This is called self play.': [loop('machine', 15, 24, 25), loop('machine', 85, 24, 25, { id: 'm2' }), model('round_again', 50, 24, 26, { go: [['self', { r: 180 }]] }), chip('self play', 50, 51, { tone: 'purple', size: 6.5, on: 'self', how: 'up' })],
   // Learning from memory
   'One game is a poor teacher.': [loop('chess', 32, 30, 48), chip('1', 70, 22, { tone: 'grey', size: 10, on: 'one' }), model('sad', 84, 42, 18, { on: 'poor' })],
-  'Perhaps it won by luck.': [piece('king', 28, 28, 38), loop('nextword', 70, 28, 38, { on: 'luck' })],
+  'Perhaps it won by luck.': [model('king_white', 28, 28, 38), loop('dice', 70, 30, 38, { on: 'luck' })],
   'So it keeps positions from many games, and after each game it looks at a few hundred of them again, old and new, mixed up.': [model('shelf', 26, 28, 40, { on: 'keeps' }), model('glass', 30, 28, 20, { on: 'looks' }), ...['blue', 'orange', 'purple', 'teal', 'pink', 'green'].map((t, i) => panel(62 + 14 * (i % 3), 18 + 20 * Math.floor(i / 3), 11, 15, { id: `cd${i}`, tone: t, on: 'hundred', from: { r: 0 }, go: [['mixed', { r: [12, -15, 8, -10, 16, -8][i] }]] }))],
   'This is called experience replay.': [model('shelf', 26, 24, 34), model('round_again', 72, 24, 30, { go: [['experience', { r: 180 }]] }), chip('experience replay', 50, 52, { tone: 'purple', size: 5.6, on: 'experience', how: 'up' })],
   // Thinking ahead
-  'Numbers alone are not enough.': [text('9  5  3  3  1', 36, 28, { size: 8, tone: 'orange' }), model('cross', 82, 28, 24, { on: 'not' })],
+  'Numbers alone are not enough.': [...['9', '5', '3', '3', '1'].map((n, i) => chip(n, 14 + 12 * i, 28, { id: `n${i}`, tone: 'orange', size: 7 })), model('cross', 84, 28, 24, { on: 'not' })],
   'If you take a pawn and lose your queen on the next move, the count was right and the move was bad.': [dark('pawn', 34, 32, 24, { off: 'lose' }), piece('queen', 12, 26, 32, { go: [['take', { x: 34 }], ['next', { o: 0.2 }]] }), dark('bishop', 62, 26, 30, { on: 'lose', go: [['next', { x: 46 }]] }), chip('+1', 82, 14, { tone: 'green', size: 6, on: 'count' }), chip('−9', 82, 40, { tone: 'red', size: 8, on: 'bad' })],
-  'So before it judges, it lets all the captures play out in its head.': [pico('think', 18, 34, 32), piece('queen', 44, 26, 24, { on: 'captures' }), arrow(56, 26, 7, { tone: 'orange', on: 'captures' }), dark('pawn', 67, 29, 18, { on: 'captures' }), arrow(77, 26, 7, { id: 'a2', turn: 180, tone: 'red', on: 'play' }), dark('bishop', 89, 26, 24, { on: 'play' }), chip('then judge', 66, 50, { tone: 'green', on: 'head' })],
+  'So before it judges, it lets all the captures play out in its head.': [pico('think', 17, 34, 32), loop('lookahead', 66, 27, 60, { on: 'captures' }), chip('then judge', 66, 55, { tone: 'green', size: 4.4, on: 'head' })],
   // From here to the champions
   'In twenty seventeen a program called AlphaZero learned chess in the same way, by playing itself, knowing only the rules.': [chip('2017', 16, 10, { tone: 'navy', size: 5.6, on: 'seventeen' }), model('laptop', 24, 34, 32, { on: 'program' }), text('AlphaZero', 24, 54, { size: 4.6, on: 'AlphaZero' }), loop('chess', 58, 30, 32, { on: 'chess' }), model('rules', 88, 28, 24, { on: 'rules' })],
   'It used a deep network instead of a few numbers, and thousands of special chips.': [model('layers', 28, 28, 38, { on: 'deep' }), ...[58, 73, 88].map((x, i) => model('server', x, 28, 26, { id: `sv${i}`, on: ['thousands', 'special', 'chips'][i] }))],
@@ -76,12 +76,12 @@ module.exports = {
   // ---- gan: Making, not judging
   'So far every network looked at something and gave an answer.': [model('photo_cat', 16, 28, 26), loop('machine', 50, 30, 36), chip('cat', 86, 28, { tone: 'green', size: 7, on: 'answer' })],
   'This one makes something new.': [loop('machine', 34, 30, 42), model('photo_cat_grey', 80, 28, 30, { on: 'new', how: 'fade' })],
-  'Give it random numbers and it turns them into a dot, a face, or a voice.': [loop('nextword', 13, 28, 24, { on: 'random' }), loop('machine', 44, 30, 32), dot(78, 9, 'blue', { size: 8, on: 'dot' }), model('happy', 78, 28, 17, { on: 'face' }), model('speaker', 78, 49, 17, { on: 'voice' })],
+  'Give it random numbers and it turns them into a dot, a face, or a voice.': [loop('dice', 13, 28, 24, { on: 'random' }), loop('machine', 44, 30, 32), dot(78, 9, 'blue', { size: 8, on: 'dot' }), model('happy', 78, 28, 17, { on: 'face' }), model('speaker', 78, 49, 17, { on: 'voice' })],
   'Such networks are called generative.': [loop('machine', 38, 26, 40), model('happy', 76, 16, 16), model('speaker', 88, 34, 17), chip('generative', 50, 53, { tone: 'purple', size: 6.5, on: 'generative', how: 'up' })],
   // Two rivals
   'How do you teach a network to make something good, when nobody can say exactly what good means?': [pico('think', 26, 32, 38), loop('machine', 72, 34, 32), model('question', 50, 14, 20, { on: 'nobody' })],
-  'Let a second network be the judge.': [loop('machine', 24, 30, 34), loop('networks', 74, 30, 38, { on: 'second' }), chip('judge', 74, 54, { tone: 'navy', on: 'judge' })],
-  'One forges, the other hunts for forgeries.': [model('forger', 28, 28, 42, { how: 'left', on: 0 }), model('detective', 74, 28, 42, { on: 'other', how: 'right' }), model('coin', 51, 34, 15, { on: 'forges' }), chip('fake?', 51, 52, { tone: 'red', on: 'forgeries' })],
+  'Let a second network be the judge.': [loop('machine', 24, 30, 34), loop('forward', 74, 30, 38, { on: 'second' }), chip('judge', 74, 54, { tone: 'navy', on: 'judge' })],
+  'One forges, the other hunts for forgeries.': [loop('forging', 50, 27, 82), chip('fake?', 50, 54, { tone: 'red', on: 'forgeries' })],
   // Taking turns
   'First the detective studies real dots and fakes, and learns to tell them apart.': [model('detective', 82, 28, 38), ...[[14, 14], [24, 24], [12, 30], [26, 38]].map(([x, y], i) => dot(x, y, 'blue', { id: `re${i}`, size: 6, on: 'real' })), ...[[42, 16], [52, 28], [40, 36], [54, 42]].map(([x, y], i) => dot(x, y, 'orange', { id: `fa${i}`, size: 6, on: 'fakes' })), line(33, 28, 44, { turn: 90, tone: 'navy', on: 'apart', how: 'fade' })],
   'Then the forger changes its weights so that its fakes look more real to the detective.': [model('forger', 15, 28, 34), model('detective', 84, 28, 34), model('knob', 37, 16, 15, { on: 'weights', go: [['weights', { r: 70 }]] }), ...[[54, 14], [62, 24], [52, 34], [64, 44]].map(([x, y], i) => dot(x - 12, y + 8, 'orange', { id: `fa${i}`, size: 6, go: [['real', { x, y }]] })), ...[[58, 16], [66, 30], [56, 40]].map(([x, y], i) => dot(x, y, 'blue', { id: `re${i}`, size: 6 }))],

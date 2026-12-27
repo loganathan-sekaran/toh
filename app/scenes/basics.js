@@ -68,14 +68,12 @@ module.exports = {
     chip('dog', 66, 44, { tone: 'blue', size: 8, go: [['answers', { text: 'cat' }]] }),
   ],
   // Training
-  'Training is how the dials get set.': [...dials(26, 21, 'set', [60, -45, 130], [-70, 40, 0]), pico('build', 87, 47, 22), chip('training', 50, 50, { on: 'training', how: 'up' })],
+  'Training is how the dials get set.': [loop('turning', 50, 24, 56), chip('training', 50, 52, { on: 'training', how: 'up' })],
   'The model makes a guess.': [model('photo_cat', 14, 30, 24, { how: 'left' }), loop('machine', 50, 32, 42), chip('dog?', 86, 30, { id: 'guess', tone: 'blue', size: 7, on: 'guess', how: 'fade', from: { x: 72 }, go: [['guess', { x: 86 }]] })],
   'The guess is checked.': [
     model('photo_cat', 24, 28, 28), chip('dog?', 70, 28, { id: 'guess', tone: 'blue', size: 9 }), model('glass', 72, 30, 30, { on: 'guess', how: 'right', off: 0.9 }), model('cross', 88, 42, 16, { on: 'checked' }),
   ],
-  'Each dial is turned a tiny bit to make the guess better.': [
-    ...dials(18, 21, 'turned', [22, -18, 25]), model('photo_cat', 26, 46, 18), chip('dog?', 62, 46, { id: 'guess', tone: 'blue', size: 6, go: [['better', { text: 'dog? or cat?' }]] }),
-  ],
+  'Each dial is turned a tiny bit to make the guess better.': [loop('turning', 32, 28, 52), model('photo_cat', 78, 17, 20), chip('dog?', 78, 42, { id: 'guess', tone: 'blue', size: 6, go: [['make', { text: 'dog? cat?' }], ['better', { text: 'cat!' }]] })],
   'Then it does that again, thousands of times.': [
     model('round_again', 50, 27, 42, { go: [['again', { r: 180 }], ['thousands', { r: 540 }], ['times', { r: 900 }]] }), text('1', 50, 27, { size: 9, id: 'count', go: [['again', { text: '2' }], ['thousands', { text: '100' }], ['of', { text: '1000' }], ['times', { text: '5000' }]] }),
     text('guess', 14, 27, { size: 5 }), text('check', 86, 16, { size: 5 }), text('turn', 86, 38, { size: 5 }), chip('cat!', 50, 54, { tone: 'green', on: 'times', how: 'up' }),
@@ -94,9 +92,7 @@ module.exports = {
     ...[['on', 0.72], ['error', 0.5], ['gets', 0.32], ['smaller', 0.15]].map(([word, v], i) => bar(30 + 15 * i, 33, 11, 40, { up: true, tone: 'red', on: word, from: { v } })),
     arrow(50, 57, 60, { tone: 'grey', on: 'training', how: 'left' }), model('gold_star', 90, 12, 14, { on: 0.95 }),
   ],
-  'So every mistake tells the model how to improve.': [
-    model('cross', 16, 28, 22, { on: 'mistake' }), arrow(34, 28, 10, { tone: 'orange', on: 'tells', how: 'fade' }), loop('machine', 62, 32, 44), model('bulb', 62, 9, 15, { on: 'how', how: 'fade' }), model('check', 91, 30, 15, { on: 'improve' }),
-  ],
+  'So every mistake tells the model how to improve.': [loop('aiming', 36, 30, 54), arrow(66, 30, 10, { tone: 'orange', on: 'tells' }), model('bulb', 84, 27, 26, { on: 'improve' })],
   // The real test
   'Answering questions you have already seen proves little.': [
     model('exam', 21, 27, 38, { id: 'old', on: 'already', how: 'left', from: { r: -8 } }), model('exam', 38, 28, 40, { on: 'questions' }), chip('seen before', 30, 53, { tone: 'grey', on: 'seen', how: 'up' }), pico('think', 74, 32, 38, { on: 0.05, how: 'right' }),

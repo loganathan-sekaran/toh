@@ -1,11 +1,12 @@
 // Shows the scene of the sentence that Pico is saying. Things come in and change at their word.
-// The models and loops are made in Blender by scripts/make_models.py. core/stage.js says who is
-// where, and scenes/ holds the scenes.
-import { useEffect, useMemo, useRef, useState } from 'react';
+// The models are made in Blender by scripts/make_models.py, and the films, which show an idea at work,
+// by scripts/make_films.py. core/stage.js says who is where, and scenes/ holds the scenes.
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Image, Platform, Text, View } from 'react-native';
 import { actorsAt, between, sentencesOf } from './core/stage';
-import { Film, Mascot, useMayMove } from './Mascot';
-import { LOOPS, MODELS } from './models';
+import { REELS } from './films';
+import { Mascot, OnScreen, useMayMove } from './Mascot';
+import { MODELS } from './models';
 
 const TONES = { teal: '#1c9c94', orange: '#ef8a2b', blue: '#2f7de1', purple: '#8f56c4', pink: '#d9447f', yellow: '#f2c230', green: '#1f9d63', red: '#e2513b', navy: '#24356b', grey: '#7c9094' };
 const INK = { yellow: '#12282c', orange: '#12282c' }; // dark letters on the light tones
@@ -13,21 +14,100 @@ const NATIVE = Platform.OS !== 'web';
 const SOFT = Easing.out(Easing.cubic), PLAIN = Easing.inOut(Easing.cubic);
 // Where something comes from, in parts of the stage, and how big it is before it is there.
 // What the scene opens with glides in from the right, as if the view moved on. The rest comes in at its word.
+// Between two ideas it moves up instead, like a new page.
 const AWAY = 26;
-const ENTER = { on: { x: AWAY }, pop: { s: 0.3 }, left: { x: -30 }, right: { x: 30 }, up: { y: 22 }, down: { y: -22 }, fade: {} };
+const ENTER = { on: { x: AWAY }, page: { y: 16, s: 0.8 }, pop: { s: 0.3 }, left: { x: -30 }, right: { x: 30 }, up: { y: 22 }, down: { y: -22 }, fade: {}, stamp: { s: 1.9 } };
 
-function Shape({ actor, state, unit, c, fill, moving }) {
+// What stands on the ground has a soft shadow below it.
+const STANDS = /^(child|writer|cat|dog|laptop|speaker|safe|house|boat|wolf|goat|horse|cabbage|hay|scales|shelf|book|library|forger|detective|doctor|nurse|shopper|globe|city|stop|hourglass|marble|apple|strawberry|shop|bag|pit|server|phone|tree|snail|bus|car|trash|layers|crumbs|flag|stairs|tower\d|padlock|calculator|machine|\w+_(white|black|grey))$/;
+function Shadow({ wide }) {
+  return <View style={{ position: 'absolute', bottom: -wide * 0.4, left: wide * 0.1, width: wide * 0.8, height: wide * 0.8, borderRadius: wide, backgroundColor: '#0b2024', opacity: 0.1, transform: [{ scaleY: 0.13 }] }} />;
+}
+
+// Plays the sheet of pictures of a film, over and over while it is to be seen. Without movement it
+// shows the moment that says most, near the end.
+const ACROSS = 6;
+function Reel({ name, size, moving }) {
+  const [source, shape, count] = REELS[name], seen = useContext(OnScreen), wide = size * Math.min(1, shape), tall = size * Math.min(1, 1 / shape);
+  const [frame, setFrame] = useState(moving ? 0 : Math.floor(count * 0.75)), down = Math.ceil(count / ACROSS);
+  useEffect(() => {
+    if (!moving) { setFrame(Math.floor(count * 0.75)); return undefined; }
+    if (!seen) return undefined;
+    const timer = setInterval(() => setFrame((k) => (k + 1) % count), 105);
+    return () => clearInterval(timer);
+  }, [name, moving, seen]);
+  return (
+    <View style={{ width: wide, height: tall }}>
+      {name === 'machine' && <Shadow wide={wide} />}
+      <View style={{ width: wide, height: tall, overflow: 'hidden' }}>
+        <Image source={source} fadeDuration={0} resizeMode="stretch" accessibilityIgnoresInvertColors
+          style={{ position: 'absolute', width: wide * ACROSS, height: tall * down, left: -wide * (frame % ACROSS), top: -tall * Math.floor(frame / ACROSS) }} />
+      </View>
+    </View>
+  );
+}
+
+// A value that goes from 0 to 1 again and again while `on`.
+function useRound(on, ms, there = false) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!on) { v.setValue(0); return undefined; }
+    const step = (toValue, easing) => Animated.timing(v, { toValue, duration: ms, easing, useNativeDriver: NATIVE });
+    const run = Animated.loop(there ? Animated.sequence([step(1, Easing.inOut(Easing.sin)), step(0, Easing.inOut(Easing.sin))]) : step(1, Easing.linear));
+    run.start();
+    return () => run.stop();
+  }, [on]);
+  return v;
+}
+
+// What things do by themselves while they are on the stage, always small and slow: `up` they breathe,
+// `rock` they sway by so many degrees, `side` they go to and fro, `swell` they grow a little, `spin`
+// they go round once in so many seconds. A glass searches, an eye looks about, a tool works.
+const HABITS = [
+  [/^glass$/, { side: 2.2, up: 1.6, ms: 1500 }], [/^eye$/, { side: 1.5, ms: 1100 }], [/^(wrench|scissors)$/, { rock: 14, ms: 700 }], [/^(gear|sun)$/, { spin: 14 }], [/^round_again$/, { spin: 7 }],
+  [/^(bulb|gold_star|speaker)$/, { swell: 0.07, rock: 3, ms: 900 }], [/^question$/, { rock: 7, ms: 1300 }], [/^(boat|scales|flag|key)$/, { rock: 3, ms: 1500 }], [/^snail$/, { side: 3, ms: 2600 }],
+  [/^(car|bus)$/, { up: 0.3, ms: 260 }], [/^(coin|envelope|marble|crown|dart)$/, { up: 1.2, ms: 1000 }], [/^(cat|dog|child|writer|wolf|goat|horse|forger|detective|doctor|nurse|shopper)/, { up: 0.5, rock: 1.6, ms: 1500 }],
+  [/^(knob|target|disc|ruler|cross|check|shades|exam|rules|photo_.*|tower\d|puzzle|world_map|gear_cracked|pie)$/, {}],
+];
+const habitOf = (name) => (HABITS.find(([who]) => who.test(name)) || [0, { up: 0.6, ms: 1800 }])[1];
+function Standing({ name, source, wide, tall, unit, moving }) {
+  const { up = 0, rock = 0, side = 0, swell = 0, spin = 0, ms = 1500 } = habitOf(name), slow = ms + 23 * (name.length * 7 % 11);
+  const to = useRound(moving && (up || rock || side || swell) > 0, slow, true), round = useRound(moving && spin > 0, spin * 1000);
+  const go = (low, high) => (moving ? to.interpolate({ inputRange: [0, 1], outputRange: [low, high] }) : typeof low === 'string' ? '0deg' : low === -high ? 0 : low);
+  return (
+    <View style={{ width: wide, height: tall }}>
+      {STANDS.test(name) && <Shadow wide={wide} />}
+      <Animated.View style={{ transform: [{ translateX: go(-side * unit, side * unit) }, { translateY: go(0, -up * unit) }, { rotate: spin ? round.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) : go(`${-rock}deg`, `${rock}deg`) }, { scale: go(1, 1 + swell) }] }}>
+        <Image source={source} style={{ width: wide, height: tall }} fadeDuration={0} accessibilityIgnoresInvertColors />
+      </Animated.View>
+    </View>
+  );
+}
+
+// An arrow is drawn from its tail to its head. Then a light runs along it, the way things go.
+function Arrow({ actor, colour, unit, drawn, moving }) {
+  const long = actor.length * unit, head = 2.2 * unit, runs = moving && actor.length >= 9 && !actor.calm, along = useRound(runs, 1100 + 14 * actor.length);
+  return (
+    <Animated.View style={{ width: long, flexDirection: 'row', alignItems: 'center', transform: [{ rotate: `${actor.turn || 0}deg` }, { translateX: drawn.interpolate({ inputRange: [0, 1], outputRange: [-long / 2, 0] }) }, { scaleX: drawn.interpolate({ inputRange: [0, 1], outputRange: [0.02, 1] }) }] }}>
+      <View style={{ flex: 1, height: 1.1 * unit, borderRadius: unit, backgroundColor: colour }} />
+      <View style={{ width: 0, height: 0, borderTopWidth: head, borderBottomWidth: head, borderLeftWidth: head * 1.4, borderTopColor: 'transparent', borderBottomColor: 'transparent', borderLeftColor: colour }} />
+      {runs && <Animated.View style={{ position: 'absolute', left: -1.1 * unit, width: 2.2 * unit, height: 2.2 * unit, borderRadius: 2 * unit, backgroundColor: '#ffffff', borderWidth: 0.5 * unit, borderColor: colour, opacity: along.interpolate({ inputRange: [0, 0.12, 0.8, 1], outputRange: [0, 1, 1, 0] }), transform: [{ translateX: along.interpolate({ inputRange: [0, 1], outputRange: [0, long - head] }) }] }} />}
+    </Animated.View>
+  );
+}
+
+function Shape({ actor, state, unit, c, fill, drawn, moving }) {
   const { kind, name, size, tone, w, h } = actor, colour = TONES[tone] || c.accent;
   if (kind === 'model') {
     const [source, shape] = MODELS[name], wide = size * unit * Math.min(1, shape), tall = size * unit * Math.min(1, 1 / shape);
-    return <Image source={source} style={{ width: wide, height: tall }} fadeDuration={0} accessibilityIgnoresInvertColors />;
+    return <Standing name={name} source={source} wide={wide} tall={tall} unit={unit} moving={moving && size > 9} />;
   }
-  if (kind === 'loop') return <Film source={LOOPS[name]} size={size * unit} pace={90} rounds={moving ? 20 : 0} />;
+  if (kind === 'loop') return <Reel name={name} size={size * unit} moving={moving} />;
   if (kind === 'pico') return <Mascot pose={name} size={size * unit} />;
   if (kind === 'text') return <Text style={{ color: tone ? colour : c.ink, fontSize: Math.max(12, size * unit), fontWeight: '800', textAlign: 'center' }}>{state.text}</Text>;
   if (kind === 'chip') {
     return (
-      <View style={{ backgroundColor: colour, borderRadius: 1.8 * unit, paddingHorizontal: 2.2 * unit, paddingVertical: 1.1 * unit }}>
+      <View style={{ backgroundColor: colour, borderRadius: 1.8 * unit, paddingHorizontal: 2.2 * unit, paddingVertical: 1.1 * unit, borderBottomWidth: 0.7 * unit, borderBottomColor: '#0b202433' }}>
         <Text style={{ color: tone ? INK[tone] || '#ffffff' : c.onAccent || '#ffffff', fontSize: Math.max(12, size * unit), fontWeight: '800', textAlign: 'center' }}>{state.text}</Text>
       </View>
     );
@@ -40,18 +120,13 @@ function Shape({ actor, state, unit, c, fill, moving }) {
       </View>
     );
   }
-  if (kind === 'dot') return <View style={{ width: size * unit, height: size * unit, borderRadius: size * unit, backgroundColor: colour }} />;
+  if (kind === 'dot') return <Image source={MODELS[`ball_${tone}`][0]} style={{ width: size * unit, height: size * unit }} fadeDuration={0} accessibilityIgnoresInvertColors />;
   if (kind === 'panel') return <View style={{ width: w * unit, height: h * unit, borderRadius: (actor.hollow ? 1 : 2.5) * unit, borderWidth: actor.hollow ? 3 : 2, borderColor: tone ? colour : c.line, backgroundColor: actor.hollow ? 'transparent' : c.page }} />;
-  if (kind === 'line') return <View style={{ width: actor.length * unit, height: (actor.thick || 1.1) * unit, borderRadius: unit, backgroundColor: colour, transform: [{ rotate: `${actor.turn || 0}deg` }] }} />;
-  if (kind === 'arrow') {
-    const head = 2.2 * unit;
-    return (
-      <View style={{ width: actor.length * unit, flexDirection: 'row', alignItems: 'center', transform: [{ rotate: `${actor.turn || 0}deg` }] }}>
-        <View style={{ flex: 1, height: 1.1 * unit, borderRadius: unit, backgroundColor: colour }} />
-        <View style={{ width: 0, height: 0, borderTopWidth: head, borderBottomWidth: head, borderLeftWidth: head * 1.4, borderTopColor: 'transparent', borderBottomColor: 'transparent', borderLeftColor: colour }} />
-      </View>
-    );
+  if (kind === 'line') {
+    const long = actor.length * unit;
+    return <Animated.View style={{ width: long, height: (actor.thick || 1.1) * unit, borderRadius: unit, backgroundColor: colour, transform: [{ rotate: `${actor.turn || 0}deg` }, { translateX: drawn.interpolate({ inputRange: [0, 1], outputRange: [-long / 2, 0] }) }, { scaleX: drawn.interpolate({ inputRange: [0, 1], outputRange: [0.02, 1] }) }] }} />;
   }
+  if (kind === 'arrow') return <Arrow actor={actor} colour={colour} unit={unit} drawn={drawn} moving={moving} />;
   if (kind === 'grid') {
     const cell = size * unit / actor.rows.length;
     return (
@@ -71,30 +146,42 @@ function Shape({ actor, state, unit, c, fill, moving }) {
   return null;
 }
 
-// One thing on the stage. It goes smoothly to wherever `state` says.
-function Actor({ actor, state, here, gone, unit, c, still, moving }) {
-  const enter = ENTER[actor.how || (actor.on === undefined ? 'on' : 'pop')], start = here ? 1 : 0;
-  // px and py are the way still to go when it comes in
-  const at = useRef(null);
-  if (!at.current) at.current = Object.fromEntries(Object.entries({ x: state.x, y: state.y, s: state.s, r: state.r, o: still ? start * state.o : 0, v: still ? state.v : actor.from && actor.from.v !== undefined ? actor.from.v : 0, there: still ? start : 0 }).map(([k, v]) => [k, new Animated.Value(v)]));
+// One thing on the stage. It goes smoothly to wherever `state` says. `page` is set when a new idea begins.
+const FLAT = /^(glass|eye|shades|marble|cross|check|ruler)$/; // these slide
+const HILL = { inputRange: [0, 0.25, 0.5, 0.75, 1] }, DRAWN = ['line', 'arrow'];
+function Actor({ actor, state: said, here, gone, page, nth, unit, c, still, moving }) {
+  // models are carried over in a small arc, unless the scene says how high
+  const state = { hop: actor.kind === 'model' && !FLAT.test(actor.name) ? 4 : 0, ...said };
+  const start = here ? 1 : 0, at = useRef(null), was = useRef(null);
+  // lines and arrows are drawn in their place, everything else comes from somewhere
+  const enter = useRef(DRAWN.includes(actor.kind) ? {} : ENTER[actor.how || (actor.on !== undefined ? (actor.name === 'cross' ? 'stamp' : 'pop') : page ? 'page' : 'on')]).current;
+  if (!at.current) at.current = Object.fromEntries(Object.entries({ x: state.x, y: state.y, s: state.s, r: state.r, o: still ? start * state.o : 0, v: still ? state.v : actor.from && actor.from.v !== undefined ? actor.from.v : 0, there: still ? start : 0, hop: 1, beat: 1 }).map(([k, v]) => [k, new Animated.Value(v)]));
   const a = at.current;
   useEffect(() => {
-    const goal = { x: state.x - (gone ? AWAY : 0), y: state.y, s: state.s * (gone ? 0.92 : 1), r: state.r, o: here ? state.o : 0, there: here || gone ? 1 : 0, v: here || gone ? state.v : 0 };
+    const goal = { x: state.x - (gone && !page ? AWAY : 0), y: state.y - (gone && page ? 16 : 0), s: state.s * (gone ? (page ? 0.8 : 0.92) : 1), r: state.r, o: here ? state.o : 0, there: here || gone ? 1 : 0, v: here || gone ? state.v : 0 };
+    const old = was.current;
+    was.current = { ...goal, beat: state.beat, text: state.text };
     if (still) { for (const k of Object.keys(goal)) a[k].setValue(goal[k]); return undefined; }
-    const run = Animated.parallel(Object.keys(goal).map((k) => Animated.timing(a[k], {
-      toValue: goal[k], duration: k === 'o' ? (gone ? 380 : 260) : k === 'v' ? 800 : 520, easing: k === 'there' && here ? SOFT : PLAIN, useNativeDriver: NATIVE && k !== 'v',
-    })));
+    const jumps = old && here && state.hop && Math.hypot(old.x - goal.x, old.y - goal.y) > 8, long = jumps ? 720 : 520;
+    const to = (k, toValue, duration, easing, delay = 0) => Animated.timing(a[k], { toValue, duration, delay, easing, useNativeDriver: NATIVE && k !== 'v' });
+    // what is there from the start comes in one after the other
+    const wait = !old && here && actor.on === undefined ? Math.min(4, nth) * 70 : 0;
+    const steps = Object.keys(goal).map((k) => to(k, goal[k], k === 'o' ? (gone ? 380 : 260) : k === 'v' ? 800 : k === 'there' ? 560 : long, k === 'there' && here ? SOFT : PLAIN, k === 'there' || k === 'o' ? wait : 0));
+    if (jumps) { a.hop.setValue(0); steps.push(to('hop', 1, long, Easing.linear)); }
+    if (old && (state.beat !== old.beat || state.text !== old.text)) { a.beat.setValue(0); steps.push(to('beat', 1, 600, Easing.linear)); }
+    const run = Animated.parallel(steps);
     run.start();
     return () => run.stop();
-  }, [state.x, state.y, state.s, state.r, state.o, state.v, here, gone, still]);
+  }, [state.x, state.y, state.s, state.r, state.o, state.v, state.beat, state.text, here, gone, still]);
   const from = (k) => a.there.interpolate({ inputRange: [0, 1], outputRange: [(enter[k] || 0) * unit, 0] });
   const grow = a.there.interpolate({ inputRange: [0, 1], outputRange: [enter.s || 1, 1] });
+  const hill = (v, high) => v.interpolate({ ...HILL, outputRange: [0, 0.72 * high, high, 0.72 * high, 0] });
   // a box as big as the stage around the middle, so that things of any size stand on their point
   return (
     <Animated.View pointerEvents="none" style={{ position: 'absolute', left: -50 * unit, top: -30 * unit, width: 100 * unit, height: 60 * unit, alignItems: 'center', justifyContent: 'center', opacity: a.o,
-      transform: [{ translateX: Animated.add(Animated.multiply(a.x, unit), from('x')) }, { translateY: Animated.add(Animated.multiply(a.y, unit), from('y')) },
-        { rotate: a.r.interpolate({ inputRange: [-3600, 3600], outputRange: ['-3600deg', '3600deg'] }) }, { scale: Animated.multiply(a.s, grow) }] }}>
-      <Shape actor={actor} state={state} unit={unit} c={c} fill={a.v} moving={moving && here} />
+      transform: [{ translateX: Animated.add(Animated.multiply(a.x, unit), from('x')) }, { translateY: Animated.add(Animated.add(Animated.multiply(a.y, unit), from('y')), hill(a.hop, -(state.hop || 0) * unit)) },
+        { rotate: a.r.interpolate({ inputRange: [-3600, 3600], outputRange: ['-3600deg', '3600deg'] }) }, { scale: Animated.multiply(Animated.multiply(a.s, grow), Animated.add(1, hill(a.beat, 0.16))) }] }}>
+      <Shape actor={actor} state={state} unit={unit} c={c} fill={a.v} drawn={a.there} moving={moving && here} />
     </Animated.View>
   );
 }
@@ -141,14 +228,14 @@ export function Stage({ words, scenes, c, listen, label, idea = 0, free, now: le
   }, [to.x, to.y, to.s, may]);
   // the scene before this one, as it was when it ended
   const last = useRef({ id: null, before: [], seen: null }), id = `${words}-${n}`;
-  if (last.current.id !== id) last.current = { id, before: last.current.seen ? last.current.seen.filter((a) => a.here) : [] };
+  if (last.current.id !== id) last.current = { id, words, page: last.current.words !== words, before: last.current.seen ? last.current.seen.filter((a) => a.here) : [] };
   const seen = between(last.current.before, scene);
   last.current.seen = seen;
   return (
     <View onLayout={(e) => { const { width, height } = e.nativeEvent.layout; setRoom((r) => (r.width === width && r.height === height ? r : { width, height })); }} accessible accessibilityRole="image" accessibilityLabel={label} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: c.panel, overflow: 'hidden' }}>
       {unit > 0 && <Lights step={n} idea={idea} unit={back} still={!may} />}
       <Animated.View style={{ position: 'absolute', left: whole.x - 50 * unit, top: whole.y - 30 * unit, width: 100 * unit, height: 60 * unit, transform: [{ translateX: move.x }, { translateY: move.y }, { scale: move.s }] }}>
-        {unit > 0 && seen.map(({ key, ...rest }) => <Actor key={key} {...rest} unit={unit} c={c} still={!may} moving={may} />)}
+        {unit > 0 && seen.map(({ key, ...rest }, nth) => <Actor key={key} {...rest} nth={nth} page={last.current.page} unit={unit} c={c} still={!may} moving={may} />)}
       </Animated.View>
     </View>
   );

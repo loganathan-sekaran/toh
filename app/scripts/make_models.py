@@ -1,11 +1,9 @@
 """The models on the stage of the lessons (see Stage.js), made headless with Blender.
 
     /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P scripts/make_models.py -- OUT_DIR [name ...]
-    ... -- OUT_DIR --moving [name ...]
 
-The first writes one transparent picture of each model into OUT_DIR. The second writes, for the
-models in FILMS, the 24 pictures of a loop into OUT_DIR. trim_models.py turns them into the files
-of the app. Shapes, light and colours are those of make_pictures.py.
+Writes one transparent picture of each model into OUT_DIR. trim_models.py turns them into the files
+of the app. The films, in which an idea is at work, come from make_films.py. Shapes, light and colours are those of make_pictures.py.
 """
 import math
 import os
@@ -835,18 +833,16 @@ MODELS = {f.__name__: f for f in (child, writer, cat, cat_grey, cat_black, dog, 
 MODELS.update(tower0=pegs(), tower1=pegs(0), tower2=pegs(0, 1), tower3=pegs(0, 1, 2), tower5=pegs(0, 1, 2, 3, 4), gear=cog(False), gear_cracked=cog(True),
               happy=face(YELLOW, 1), sad=face("#6fa8dc", -1), calm=face("#cfd8dc", 0), angry=face(RED, -1, True), iris_big=iris(PURPLE, 0.5), iris_mid=iris(BLUE, 0.4), iris_small=iris(PINK, 0.24))
 MODELS.update(photo_cat=photo(cat), photo_dog=photo(dog), photo_cat_grey=photo(cat_grey), photo_dog_white=photo(dog_white))
-# Models with a loop of their own.
-FILMS = {"machine": machine, "valley": valley}
+# The dots of the stage are balls, one for each of its colours (see Stage.js).
+for tone, shade in dict(teal="#1c9c94", orange=ORANGE, blue=BLUE, purple=PURPLE, pink="#d9447f", yellow=YELLOW, green=GREEN, red=RED, navy=NAVY, grey="#8c9ea2").items():
+    MODELS[f"ball_{tone}"] = lambda shade=shade: ball(material("ball", shade, 0.28), 1.0, (0, 0, 1.15))
 FLAT = ("knob", "target", "check", "cross", "question", "gold_star", "round_again", "glass", "exam", "rules", "shades", "coin", "key", "eye", "pie", "scissors", "wrench", "stop", "gear", "gear_cracked", "ruler", "compass", "clock", "puzzle", "crown", "valley", "scales")   # seen straight from the front
 
 if __name__ == "__main__":
-    source = FILMS if P.MOVING else MODELS
-    for name in P.WANTED or source:
-        side = 0.0 if name == "knob" else -0.7 if name in FLAT else -1.9
-        for k in range(P.FRAMES if P.MOVING else 1):
-            P.T = k / P.FRAMES if P.MOVING else None
-            scene = P.new_scene(size=480 if P.MOVING else 900)
-            source[name]()
-            P.light_and_camera(scene, target=(0, 0, 1.15), distance=10.5, height=1.15 if name == "knob" else 2.4, side=side, lens=70)
-            P.render(scene, name)
+    for name in P.WANTED or MODELS:
+        side = 0.0 if name == "knob" or name.startswith("ball_") else -0.7 if name in FLAT else -1.9
+        scene = P.new_scene(size=900)
+        MODELS[name]()
+        P.light_and_camera(scene, target=(0, 0, 1.15), distance=10.5, height=1.15 if name == "knob" else 2.4, side=side, lens=70)
+        P.render(scene, name)
         print("DONE", name, flush=True)

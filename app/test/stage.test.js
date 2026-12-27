@@ -7,8 +7,8 @@ const { spotAt } = require('../core/voices');
 const { actorsAt, between, cueAt, faults, sentencesOf } = require('../core/stage');
 const { SCENES, scenesFor } = require('../scenes');
 
-const files = (folder) => fs.readdirSync(path.join(__dirname, '../assets', folder)).map((f) => f.replace('.png', ''));
-const KNOWN = { model: [...files('models'), ...files('chess')], loop: [...files('films'), ...files('props')], pico: files('mascot') };
+const files = (folder) => fs.readdirSync(path.join(__dirname, '../assets', folder)).map((f) => f.replace(/\.\w+$/, ''));
+const KNOWN = { model: [...files('models'), ...files('chess')], loop: files('films'), pico: files('mascot') };
 const DONE = Object.keys(CONCEPTS); // the lessons that have a scene for every sentence: all of them, in every class
 const said = Object.values(CONCEPTS).flat().map((idea) => idea.say);
 
