@@ -8,7 +8,8 @@ import { useBusy } from './calm';
 import { CONCEPTS } from './concepts';
 import { buildChallenge, buildMix, buildRound, hasChallenge, hasMore } from './practice';
 import { challenged } from './core/journey';
-import { enough, needOf, starsOf, starsText } from './core/stars';
+import { adviceOf, enough, needOf, starsOf } from './core/stars';
+import { Stars } from './Stars';
 import { POINTS, askKey, dayName, worth } from './core/journey';
 import { dayText, ideasToRead, kept, missed as missedIn, sound as shown, wasRight } from './core/review';
 import { Button, Heading, styles } from './ui';
@@ -232,9 +233,7 @@ export function Practice({ lesson: name, c, toIdeas, active, onOver }) {
           <Text style={{ color: passed({ right, of: round.length }) ? c.best : c.ink, fontSize: 64, lineHeight: 70, fontWeight: '800' }}>{right}<Text style={{ color: c.soft, fontSize: 34 }}> / {round.length}</Text></Text>
         </View>
         {!mix && !hard && (
-          <Text accessibilityLabel={starsText(starsOf(score))} style={{ textAlign: 'center', fontSize: 40, lineHeight: 46, marginBottom: 4 }}>
-            {[1, 2, 3].map((n) => <Text key={n} style={{ color: n <= starsOf(score) ? c.pop : c.line }}>★</Text>)}
-          </Text>
+          <Stars count={starsOf(score)} />
         )}
         {hard && <Text style={{ textAlign: 'center', color: c.accent, fontSize: 16, fontWeight: '800', marginBottom: 4 }}>Deep dive quiz</Text>}
         <View style={{ alignItems: 'center' }}><Heading c={c}>{right === round.length ? 'All correct' : `${right} of ${round.length} correct`}{called ? `, ${called}` : ''}</Heading></View>
@@ -250,14 +249,15 @@ export function Practice({ lesson: name, c, toIdeas, active, onOver }) {
         </Text>
         {over && !mix && good && !following && <Text style={{ color: c.best, fontSize: 17, lineHeight: 23, fontWeight: '800', marginTop: 12 }}>{hi('You have finished every lesson.')}</Text>}
         {!mix && !hard && !good && <Text style={{ color: c.ink, fontSize: 15, lineHeight: 21, fontWeight: '700', marginTop: 10 }}>The next lesson opens with {need === 1 ? 'one star' : need === 2 ? 'two stars' : 'three stars'}: {need === 3 ? 'every answer right' : need === 2 ? 'more than two thirds right' : 'more than a third right'}. Take the quiz again when you are ready.</Text>}
+        {!mix && !hard && good && !!adviceOf(starsOf(score), way.easy) && <Text style={{ color: c.ink, fontSize: 16, lineHeight: 22, fontWeight: '800', marginTop: 10 }}>{adviceOf(starsOf(score), way.easy)}</Text>}
         {!mix && !hard && good && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 10 }}>You can take the quiz again at any time, for more stars and more points. Your best score stays.</Text>}
         {hard && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 10 }}>The deep dive quiz pays double and has a score of its own. It changes nothing about the lesson's quiz.</Text>}
         <View style={[styles.buttons, { flexWrap: 'wrap' }]}>
-          <Button c={c} main={!good || !following} title={hard ? 'Take the deep dive again' : way.easy ? 'Play again' : mix ? 'Another mix' : 'Take the quiz again'} onPress={() => again()} />
+          <Button c={c} main={!good || !following || (!mix && !hard && starsOf(score) === 1)} title={hard ? 'Take the deep dive again' : way.easy ? 'Play again' : mix ? 'Another mix' : 'Take the quiz again'} onPress={() => again()} />
           {hard && <Button c={c} title="Back to the lesson quiz" onPress={() => again(false)} />}
           {!hard && offered && <Button c={c} title="Take the deep dive quiz" onPress={() => again(true)} />}
           {seen && !hard && <Button c={c} title={way.easy ? 'See my answers' : 'Review my answers'} onPress={() => setLooking(missedIn(seen)[0] || 0)} />}
-          {!mix && <Button c={c} title={way.easy ? 'Hear the story again' : 'Take the lesson again'} onPress={() => { restart(lesson); toIdeas(); }} />}
+          {!mix && <Button c={c} main={!hard && starsOf(score) === 1} title={way.easy ? 'Hear the story again' : 'Take the lesson again'} onPress={() => { restart(lesson); toIdeas(); }} />}
         </View>
       </>
     );
