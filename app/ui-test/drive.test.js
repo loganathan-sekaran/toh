@@ -122,3 +122,12 @@ test('a backup that another phone wrote in the meantime is not written over with
   await press(screen.getByText('Only when I say'));
   expect(stored('sync').auto).toBe(false);
 });
+
+test('a web page offers no sign-in, and says so to whatever asks', async () => {
+  const web = require('../google.web');
+  expect(web.canSignIn).toBe(false);
+  expect(await web.signIn()).toBeNull();
+  expect(await web.signedIn()).toBeNull();
+  await web.signOut();
+  await expect(web.token()).rejects.toThrow('No sign-in on a web page.');
+});

@@ -77,7 +77,7 @@ module.exports = {
       'It matches patterns of words without knowing why it is funny', 'The words arrive. The point of the joke does not.',
       ['It was not trained on enough single words', 'It knew every word. What it lacks is the understanding.'],
       ['Jokes cannot exist in other languages', 'Every language has jokes. This one was lost on the way.'],
-      ['The phone was too slow for such a long sentence', 'Speed does not decide whether a joke works.']),
+      ['The phone was too slow to translate such a long sentence in time', 'Speed does not decide whether a joke works.']),
     q('Helping experts', 'An AI finds signs of illness on scans slightly better than doctors do. Why does a doctor still decide?',
       'It sees only the scan, and someone must answer for it', 'The doctor knows the patient, and carries the responsibility.',
       ['Because the AI refuses to give any answer by itself', 'It gives an answer every time. That is not the reason.'],
