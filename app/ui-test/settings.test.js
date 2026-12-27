@@ -96,13 +96,14 @@ test('nothing in the settings, the themes or the profiles breaks when it is pres
   expect(pressed.length).toBeGreaterThan(25);
 }, 120000);
 
-test('reading quiz questions aloud can be turned on, and off again', async () => {
+test('reading quiz questions aloud is on at first, and can be turned off and on again', async () => {
   await open();
   await group('Voice');
-  await press(screen.getByText('Read them aloud'));
-  expect(stored('settings')).toMatchObject({ readQuiz: true, sound: true });
+  expect(stored('settings').readQuiz ?? null).toBe(null); // not chosen yet, which means read aloud
   await press(screen.getByText('Only when I tap'));
   expect(stored('settings').readQuiz).toBe(false);
+  await press(screen.getByText('Read them aloud'));
+  expect(stored('settings')).toMatchObject({ readQuiz: true, sound: true });
 });
 
 test('the groups are side by side: tabs, the arrows below, and nothing of another group is shown', async () => {

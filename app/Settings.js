@@ -1,6 +1,7 @@
 // The Settings screen, in groups: who you are, your goals, how the app looks, the captions, Pico's voice, and the sounds.
-import { useRef, useState } from 'react';
-import { PanResponder, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { useState } from 'react';
+import { Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Pager } from './Pager';
 import { canSpeak } from './narrator';
 import { CaptionLook } from './CaptionLook';
 import { canTurn } from './useTurn';
@@ -18,8 +19,7 @@ import { Swatches } from './Themes';
 import { isEasy, choiceName } from './classes';
 import { Heading, Segments, Slider, styles } from './ui';
 
-// The groups of settings, side by side. One is shown at a time: the tabs at the top choose it, and so
-// does a swipe to the left or right. Each is short enough for most phones to show it whole.
+// The groups of settings, side by side (see Pager.js). Each is short enough for most phones to show it whole.
 const GROUPS = [['you', 'You'], ['goals', 'Goals'], ['look', 'Look'], ['captions', 'Captions'], ['colours', 'Colours'], ['voice', 'Voice'], ['sounds', 'Sounds']];
 
 export function Settings({ c, width, bottom, onBack, openWelcome, openName, openThemes, openProfiles }) {
@@ -34,14 +34,7 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
     const ok = await allowReminders();
     setRefused(!ok); change({ remind: ok });
   };
-  const [group, setGroup] = useState('you'), tabs = useRef(null), at = GROUPS.findIndex(([key]) => key === group);
-  const go = (to) => { const next = Math.max(0, Math.min(GROUPS.length - 1, to)); if (next !== at) { sound('tab'); setGroup(GROUPS[next][0]); if (tabs.current) tabs.current.scrollTo({ x: Math.max(0, next * 92 - 80), animated: true }); } };
-  // A swipe to the side goes to the next group. A slider or a row of colours that is being moved keeps the touch.
-  const latest = useRef(null); latest.current = (by) => go(at + by);
-  const swipe = useRef(PanResponder.create({
-    onMoveShouldSetPanResponder: (e, g) => Math.abs(g.dx) > 28 && Math.abs(g.dx) > 2.4 * Math.abs(g.dy),
-    onPanResponderRelease: (e, g) => { if (Math.abs(g.dx) > 60) latest.current(g.dx < 0 ? 1 : -1); },
-  })).current;
+  const [group, setGroup] = useState('you');
   const { width: across, height: tall } = useWindowDimensions(), two = across > tall && across >= 640;
   // One section of a group. On its side, a phone shows two of them next to each other.
   const Part = ({ children }) => <View style={{ width: two ? '50%' : '100%', paddingBottom: 6 }}>{children}</View>;
@@ -189,7 +182,7 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
           <Heading c={c}>Quiz questions</Heading>
           <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>{canSpeak ? 'Pico can read each question and its answers to you. The speaker button next to a question reads it at any time, as often as you like.' : 'This browser cannot speak.'}</Text>
         </View>
-        {canSpeak && <Segments options={{ on: 'Read them aloud', off: 'Only when I tap' }} value={(settings.readQuiz === null || settings.readQuiz === undefined ? isEasy(learner.grade) : settings.readQuiz) ? 'on' : 'off'} onChange={(v) => change(v === 'on' ? { readQuiz: true, sound: true } : { readQuiz: false })} c={c} />}
+        {canSpeak && <Segments options={{ on: 'Read them aloud', off: 'Only when I tap' }} value={settings.readQuiz === false ? 'off' : 'on'} onChange={(v) => change(v === 'on' ? { readQuiz: true, sound: true } : { readQuiz: false })} c={c} />}
         </Part>
       </>
     ),
@@ -213,26 +206,7 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
         </Pressable>
         <Text accessibilityRole="header" style={{ flex: 1, color: c.ink, fontSize: 18, fontWeight: '800', textAlign: 'right', paddingRight: 8 }}>Settings</Text>
       </View>
-      <View>
-        <ScrollView ref={tabs} horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={{ paddingHorizontal: 12, gap: 6, paddingBottom: 8 }}>
-          {GROUPS.map(([key, name], i) => (
-            <Pressable key={key} onPress={() => go(i)} role="tab" aria-selected={key === group} accessibilityLabel={`${name} settings`}
-              style={{ minHeight: 44, minWidth: 64, paddingHorizontal: 16, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: key === group ? c.accent : c.panel }}>
-              <Text style={{ color: key === group ? c.onAccent : c.ink, fontSize: 15, fontWeight: '800' }}>{name}</Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-      </View>
-      <View {...swipe.panHandlers} style={{ flex: 1, borderTopWidth: 1, borderColor: c.line }}>
-        <ScrollView key={group} contentContainerStyle={{ paddingTop: 4, paddingBottom: 12, flexDirection: 'row', flexWrap: 'wrap' }}>
-          {pages[group]}
-        </ScrollView>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingTop: 6, paddingBottom: bottom + 8, borderTopWidth: 1, borderColor: c.line }}>
-          <Pressable onPress={() => go(at - 1)} disabled={at === 0} accessibilityRole="button" accessibilityLabel="The group before" style={{ minHeight: 44, minWidth: 96, justifyContent: 'center', opacity: at === 0 ? 0 : 1 }}><Text style={{ color: c.accent, fontSize: 15, fontWeight: '700' }}>{at > 0 ? `‹ ${GROUPS[at - 1][1]}` : ''}</Text></Pressable>
-          <View style={{ flexDirection: 'row', gap: 6 }}>{GROUPS.map(([key]) => <View key={key} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: key === group ? c.accent : c.line }} />)}</View>
-          <Pressable onPress={() => go(at + 1)} disabled={at === GROUPS.length - 1} accessibilityRole="button" accessibilityLabel="The next group" style={{ minHeight: 44, minWidth: 96, justifyContent: 'center', alignItems: 'flex-end', opacity: at === GROUPS.length - 1 ? 0 : 1 }}><Text style={{ color: c.accent, fontSize: 15, fontWeight: '700' }}>{at < GROUPS.length - 1 ? `${GROUPS[at + 1][1]} ›` : ''}</Text></Pressable>
-        </View>
-      </View>
+      <Pager pages={GROUPS.map(([key, name]) => [key, name, `${name} settings`])} page={group} onPage={setGroup} c={c} bottom={bottom} row>{pages[group]}</Pager>
     </View>
   );
 }

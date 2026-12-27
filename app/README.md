@@ -32,6 +32,8 @@ last 60 keep their moves but drop the practice and study details, to save memory
   numbers quoted in the reasoning.
 - `setting-values.js`: the values each slider offers.
 - `path.js`, `Home.js`: the levels, which lesson is on which, and the home screen.
+- `Pager.js`, `core/pages.js`: pages side by side in place of one long page to scroll: tabs at the top,
+  arrows and dots at the bottom, a swipe to the side. The home screen and Settings use it.
 - `Shell.js`: the full-screen frame with tabs that every lesson uses.
 - `lessons/`: one file per lesson with everything it says and every setting (ideas, quiz,
   measures, design notes), and one `*-picture.js` with its picture. `TrainLesson.js` is the

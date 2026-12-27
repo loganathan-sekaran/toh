@@ -106,14 +106,14 @@ test('the speaker button reads the question and its lettered answers, as often a
   expect(heard().filter((t) => t !== '(stopped)')[0]).toMatch(/^Correct, Asha\. /);
 });
 
-test('questions are read by themselves only when the setting says so, or for a young child', async () => {
+test('questions are read by themselves for everyone, until the setting turns that off', async () => {
   const { heard, start: begin, LEARNER } = require('./app');
-  // a grown-up with the voice on: silent until asked
-  await begin({ settings: { sound: true } });
+  // a grown-up who turned it off: silent until asked
+  await begin({ settings: { sound: true, readQuiz: false } });
   await openLesson('The basics'); await tab('Quiz'); await pass(1500);
   expect(heard().filter((t) => / A: /.test(t))).toEqual([]);
-  // with the setting on, every question is read, and the verdict after Check
-  await begin({ settings: { sound: true, readQuiz: true } });
+  // nothing chosen in Settings: every question is read, and the verdict after Check
+  await begin({ settings: { sound: true } });
   await openLesson('The basics'); await tab('Quiz'); await pass(1500);
   expect(heard().filter((t) => / A: /.test(t)).length).toBe(1);
   const pick = await answer(true);
@@ -122,7 +122,7 @@ test('questions are read by themselves only when the setting says so, or for a y
   expect(heard().join(' ')).toMatch(/Correct, Asha\./);
   await press(screen.getByText('Next question')); await pass(1500);
   expect(heard().filter((t) => / A: /.test(t)).length).toBe(1);
-  // a child in class 2 hears them without any setting, and can turn that off
+  // a child in class 2 hears them too, and can turn that off
   await begin({ learner: { ...LEARNER, grade: '2' }, settings: { sound: true } });
   await openLesson('What is AI'); await tab('Quiz'); await pass(1500);
   expect(heard().filter((t) => / A: /.test(t)).length).toBe(1);
