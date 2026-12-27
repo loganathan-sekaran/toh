@@ -4,7 +4,7 @@ Every model that appears in the scenes of the lessons, as a 3D shape with its co
 other projects. The files are glTF binaries (`.glb`). Blender, three.js, Unity, Godot and most
 3D viewers open them.
 
-- 101 models of the stage: people, animals, things and signs (`cat.glb`, `laptop.glb`, `scales.glb`, ...).
+- 110 models of the stage: people, animals, things and signs (`cat.glb`, `laptop.glb`, `scales.glb`, ...).
   The app shows pictures of them, which are in `assets/models/`.
 - Professor Pico in two poses: `pico_wave.glb` and `pico_point.glb`.
 - Seven props: `chest`, `trophy`, `rocket`, `mix`, `bell`, `fire`, `medal`.

@@ -1,13 +1,12 @@
 """The models on the stage of the lessons (see Stage.js), made headless with Blender.
 
     /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P scripts/make_models.py -- OUT_DIR [name ...]
-    ... -- OUT_DIR --moving [name ...]
     ... -- OUT_DIR --shapes [name ...]
 
-The first writes one transparent picture of each model into OUT_DIR. The second writes, for the
-models in FILMS, the 24 pictures of a loop into OUT_DIR. The third writes the 3D shape of each
-model as a .glb file, which other programs can open. Those are kept in models3d/.
-trim_models.py turns the pictures into the files of the app. Shapes, light and colours are those of make_pictures.py.
+The first writes one transparent picture of each model into OUT_DIR. trim_models.py turns them into the
+files of the app. The second writes the 3D shape of each model as a .glb file, which other programs can
+open. Those are kept in models3d/. The films, in which an idea is at work, come from make_films.py.
+Shapes, light and colours are those of make_pictures.py.
 """
 import math
 import os
@@ -60,6 +59,12 @@ def person(shirt, hair, tall=1.0, skin=SKIN, long_hair=False):
 
 def child():
     person(YELLOW, "#4a2c1a", 0.82)
+
+
+def girl():
+    person(PINK, "#7a3b1d", 0.84, long_hair=True)
+    for side in (-1, 1):                       # a bow in the hair
+        ball(material("bow", YELLOW, 0.4), 0.13, (0.3 + 0.12 * side, -0.36, 1.78 - 0.05 * side), (1, 0.55, 0.8))
 
 
 def writer():
@@ -830,28 +835,98 @@ def valley():
     ball(material("ball", RED, 0.2), 0.24, (x - 0.24 * slope * k, -0.2, valley_floor(x) + 0.24 * k))
 
 
-MODELS = {f.__name__: f for f in (child, writer, cat, cat_grey, cat_black, dog, dog_white, laptop, rules, knob, machine, speaker, target, dart, exam, gamepad, safe, check, cross, question,
+def broom():
+    def one():
+        tube(material("stick", "#b5733c", 0.5), [(0, 0, 0.9), (0, 0, 2.7)], 0.07)
+        cone(material("brush", "#e8c252", 0.8), 0.62, 0.26, 0.85, (0, 0, 0.42), bevel=0.03)
+        cylinder(material("band", RED, 0.5), 0.3, 0.16, (0, 0, 0.88), bevel=0.03)
+        for x in (-0.3, -0.1, 0.1, 0.3):
+            tube(material("straw", "#c99f35", 0.8), [(x, -0.42, 0.05), (x * 0.6, -0.27, 0.75)], 0.025)
+    move(made_by(one), turned((0, 0, 1.2), 24, "Y"))
+
+
+def spreadsheet():
+    """A table: a coloured row of names on top, a column of answers at the end."""
+    box(material("sheet", WHITE, 0.6), (2.9, 0.1, 2.3), (0, 0, 1.2), bevel=0.05)
+    for r in range(5):
+        for c in range(4):
+            shade = NAVY if r == 0 else "#bfe8c9" if c == 3 else "#e3ecee"
+            box(material("cell", shade, 0.6), (0.62, 0.05, 0.36), (-1.02 + 0.68 * c, -0.06, 2.05 - 0.43 * r), bevel=0.02)
+            if r:
+                box(material("value", GREEN if c == 3 else GREY, 0.6), (0.2 + 0.09 * ((r * 3 + c * 5) % 4), 0.03, 0.09), (-1.02 + 0.68 * c, -0.1, 2.05 - 0.43 * r), bevel=0.01)
+
+
+def graphics_card():
+    box(material("board", "#1f7a5c", 0.4), (3.0, 0.3, 1.45), (0, 0, 1.1), bevel=0.05)
+    box(material("cover", NAVY, 0.35), (2.75, 0.3, 1.2), (0, -0.2, 1.14), bevel=0.1)
+    for x in (-0.72, 0.72):
+        cylinder(material("fan", "#3b4f8f", 0.4), 0.5, 0.08, (x, -0.36, 1.14), rotation=(math.pi / 2, 0, 0), bevel=0.02)
+        for k in range(6):
+            move(made_by(lambda: box(material("blade", "#9fb3e0", 0.4), (0.15, 0.05, 0.38), (x, -0.42, 1.14 + 0.24), bevel=0.02)), turned((x, 0, 1.14), 60 * k + 12, "Y"))
+        ball(material("hub", TEAL, 0.3), 0.13, (x, -0.43, 1.14), squash=(1, 0.5, 1))
+    for k in range(9):
+        box(material("pin", "#ffc93c", 0.3), (0.12, 0.2, 0.2), (-0.9 + 0.2 * k, 0, 0.34), bevel=0.01)
+
+
+def shield():
+    shape = [(0, -1.15), (-0.62, -0.72), (-0.92, -0.1), (-0.95, 0.75), (-0.5, 0.82), (0, 1.05), (0.5, 0.82), (0.95, 0.75), (0.92, -0.1), (0.62, -0.72)]
+    slab(material("rim", NAVY, 0.35), (0, 0, 1.2), shape, 0.24, 0.05)
+    slab(material("face", BLUE, 0.35), (0, -0.08, 1.2), [(a * 0.82, b * 0.82) for a, b in shape], 0.22, 0.04)
+    tube(material("tick", "#ffffff", 0.4), [(-0.36, -0.26, 1.2), (-0.08, -0.26, 0.9), (0.42, -0.26, 1.55)], 0.1)
+
+
+def bolt():
+    slab(material("bolt", YELLOW, 0.3), (0, 0, 1.2), [(0.2, 1.15), (-0.62, -0.1), (-0.08, -0.1), (-0.28, -1.15), (0.62, 0.22), (0.08, 0.22)], 0.32, 0.05)
+
+
+def drop():
+    water = material("water", "#3d9be0", 0.12)
+    ball(water, 0.75, (0, 0, 0.85))
+    cone(water, 0.68, 0.02, 1.25, (0, 0, 1.75), bevel=0.02)
+    ball(material("glint", "#ffffff", 0.1), 0.12, (-0.28, -0.66, 1.05))
+
+
+def camera():
+    box(material("case", "#3b4a63", 0.4), (2.3, 0.8, 1.4), (0, 0, 0.8), bevel=0.14)
+    box(material("top", "#3b4a63", 0.4), (0.8, 0.6, 0.32), (0, 0, 1.6), bevel=0.08)
+    for r, y, shade in ((0.56, -0.5, GREY), (0.46, -0.62, NAVY), (0.27, -0.7, BLUE)):
+        cylinder(material("lens", shade, 0.2), r, 0.2, (0, y, 0.82), rotation=(math.pi / 2, 0, 0), bevel=0.04)
+    ball(material("button", RED, 0.3), 0.11, (0.8, 0, 1.52))
+
+
+def snake():
+    """A friendly snake, for the language Python."""
+    skin = material("skin", "#4fb06d", 0.45)
+    for k, (r, z) in enumerate(((0.95, 0.2), (0.75, 0.55), (0.52, 0.88))):
+        tube(skin, [(r * math.cos(a), r * 0.75 * math.sin(a), z) for a in (i * math.pi / 16 for i in range(33))], 0.22 - 0.02 * k)
+    tube(skin, [(0.45, -0.1, 0.9), (0.35, -0.3, 1.3), (0.05, -0.35, 1.6)], 0.17)
+    ball(skin, 0.42, (-0.1, -0.4, 1.85), squash=(1.05, 1, 0.85))
+    dark = material("eye", DARK, 0.2)
+    for side in (-1, 1):
+        ball(dark, 0.075, (-0.1 + side * 0.17, -0.76, 1.95))
+    tube(material("tongue", RED, 0.4), [(-0.1, -0.8, 1.72), (-0.1, -1.0, 1.66)], 0.03)
+
+
+MODELS = {f.__name__: f for f in (child, girl, writer, cat, cat_grey, cat_black, dog, dog_white, laptop, rules, knob, machine, speaker, target, dart, exam, gamepad, safe, check, cross, question,
                                   bulb, gold_star, flag, round_again, glass, cards, stairs, shades, disc, house, coin, notebook, boat, wolf, goat, horse, cabbage, hay, scales, shelf, book, library, key, padlock, eye, pie, apple, strawberry,
                                   forger, detective, doctor, nurse, shopper, scissors, globe, city, calculator, wrench, stop, hourglass, marble, funnel, phone, envelope, ruler, shop, bag, pit, server,
-                                  compass, world_map, clock, puzzle, sun, tree, snail, bus, car, crown, trash, layers, crumbs, valley)}
+                                  compass, world_map, clock, puzzle, sun, tree, snail, bus, car, crown, trash, layers, crumbs, valley, broom, spreadsheet, graphics_card, shield, bolt, drop, camera, snake)}
 MODELS.update(tower0=pegs(), tower1=pegs(0), tower2=pegs(0, 1), tower3=pegs(0, 1, 2), tower5=pegs(0, 1, 2, 3, 4), gear=cog(False), gear_cracked=cog(True),
               happy=face(YELLOW, 1), sad=face("#6fa8dc", -1), calm=face("#cfd8dc", 0), angry=face(RED, -1, True), iris_big=iris(PURPLE, 0.5), iris_mid=iris(BLUE, 0.4), iris_small=iris(PINK, 0.24))
 MODELS.update(photo_cat=photo(cat), photo_dog=photo(dog), photo_cat_grey=photo(cat_grey), photo_dog_white=photo(dog_white))
-# Models with a loop of their own.
-FILMS = {"machine": machine, "valley": valley}
-FLAT = ("knob", "target", "check", "cross", "question", "gold_star", "round_again", "glass", "exam", "rules", "shades", "coin", "key", "eye", "pie", "scissors", "wrench", "stop", "gear", "gear_cracked", "ruler", "compass", "clock", "puzzle", "crown", "valley", "scales")   # seen straight from the front
+# The dots of the stage are balls, one for each of its colours (see Stage.js).
+for tone, shade in dict(teal="#1c9c94", orange=ORANGE, blue=BLUE, purple=PURPLE, pink="#d9447f", yellow=YELLOW, green=GREEN, red=RED, navy=NAVY, grey="#8c9ea2").items():
+    MODELS[f"ball_{tone}"] = lambda shade=shade: ball(material("ball", shade, 0.28), 1.0, (0, 0, 1.15))
+FLAT = ("knob", "target", "check", "cross", "question", "gold_star", "round_again", "glass", "exam", "rules", "shades", "coin", "key", "eye", "pie", "scissors", "wrench", "stop", "gear", "gear_cracked", "ruler", "compass", "clock", "puzzle", "crown", "valley", "scales", "spreadsheet", "graphics_card", "shield", "bolt")   # seen straight from the front
 
 if __name__ == "__main__":
-    source = FILMS if P.MOVING else MODELS
-    for name in P.WANTED or source:
-        side = 0.0 if name == "knob" else -0.7 if name in FLAT else -1.9
-        for k in range(P.FRAMES if P.MOVING else 1):
-            P.T = k / P.FRAMES if P.MOVING else None
-            scene = P.new_scene(size=480 if P.MOVING else 900)
-            source[name]()
-            if P.SHAPES:
-                P.save_shape(name)
-                break
-            P.light_and_camera(scene, target=(0, 0, 1.15), distance=10.5, height=1.15 if name == "knob" else 2.4, side=side, lens=70)
-            P.render(scene, name)
+    for name in P.WANTED or MODELS:
+        side = 0.0 if name == "knob" or name.startswith("ball_") else -0.7 if name in FLAT else -1.9
+        scene = P.new_scene(size=900)
+        MODELS[name]()
+        if P.SHAPES:
+            P.save_shape(name)
+            continue
+        P.light_and_camera(scene, target=(0, 0, 1.15), distance=10.5, height=1.15 if name == "knob" else 2.4, side=side, lens=70)
+        P.render(scene, name)
         print("DONE", name, flush=True)

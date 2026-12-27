@@ -107,11 +107,17 @@ each named by its sentence, and written with the short forms in `scenes/kit.js`.
 picture until all its sentences have a scene. `test/stage.test.js` checks that every cue is a word of
 its sentence, that the models exist, and that finished lessons have no gaps.
 
-The models are made in Blender:
+Between two ideas the view moves up like a new page. Arrows and lines are drawn, things that stand
+have a shadow and small habits of their own (`HABITS` in `Stage.js`), and films show an idea at work.
 
-    /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P scripts/make_models.py -- OUT
-    /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P scripts/make_models.py -- OUT/move --moving
+The models and the films are made in Blender:
+
+    /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P scripts/make_models.py -- OUT [name ...]
     python3 scripts/trim_models.py OUT
+    /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P scripts/make_films.py -- FILMS [name ...] [--peek]
+    python3 scripts/trim_films.py FILMS
+
+`scripts/SceneSheet.js` draws many scenes on one page, to look them over.
 
 ## The models as 3D shapes
 
