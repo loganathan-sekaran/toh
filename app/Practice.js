@@ -32,16 +32,24 @@ export function Question({ question, picked, chosen = null, onChosen, c, grade, 
   const { hi } = useName();
   const [settings] = useStored('settings'), here = useContext(OnScreen), answered = picked !== undefined;
   const auto = canSpeak && settings.sound && settings.readQuiz !== false && !quiet; // a quiz that is looked at again is read only when asked
-  const read = () => {
+  // Whether he is reading just now. Then the reading can be stopped, or begun again from its start.
+  const [reading, setReading] = useState(false), turn = useRef(0);
+  const speak = (text) => {
     hush();
+    const mine = ++turn.current, over = () => { if (turn.current === mine) setReading(false); };
+    setReading(true);
+    say(text, settings, { onDone: over, onError: over });
+  };
+  const stop = () => { turn.current++; hush(); setReading(false); };
+  const read = () => {
     const choices = question.options.map((o) => spoken(o.text)).filter(Boolean);
-    say(answered ? `${hi(question.options[picked].right ? 'Correct.' : 'Not quite.')} ${spoken(question.options[picked].why)}` : `${spoken(question.ask)} ${choices.length === question.options.length ? choices.map((text, i) => `${LETTERS[i]}: ${text}${/[.?!]$/.test(text) ? '' : '.'}`).join(' ') : ''}`, settings);
+    speak(answered ? `${hi(question.options[picked].right ? 'Correct.' : 'Not quite.')} ${spoken(question.options[picked].why)}` : `${spoken(question.ask)} ${choices.length === question.options.length ? choices.map((text, i) => `${LETTERS[i]}: ${text}${/[.?!]$/.test(text) ? '' : '.'}`).join(' ') : ''}`);
   };
   useEffect(() => {
     if (!auto || !here) return undefined;
     // the sound for the answer first, then his words
     const timer = setTimeout(read, answered && soundsOn() ? 650 : 0);
-    return () => { clearTimeout(timer); hush(); };
+    return () => { clearTimeout(timer); stop(); };
   }, [question, answered, here, auto]);
   useEffect(() => { if (answered && !quiet) sound(question.options[picked].right ? 'right' : 'wrong'); }, [answered]);
   const big = isSmall(grade);
@@ -51,18 +59,27 @@ export function Question({ question, picked, chosen = null, onChosen, c, grade, 
         <Text accessibilityRole="header" style={{ flex: 1, color: c.ink, fontSize: big ? 23 : 18, lineHeight: big ? 31 : 25, fontWeight: '800' }}>{question.ask}</Text>
       </View>
       {canSpeak && (
-        <Pressable onPress={read} accessibilityRole="button" accessibilityLabel="Read aloud" accessibilityHint={answered ? 'Reads the verdict and its reason' : 'Reads the question and its answers'}
-          style={({ pressed }) => ({ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, borderRadius: 22, paddingHorizontal: 14, marginTop: 8, backgroundColor: c.panel, borderWidth: 1.5, borderColor: c.accent, opacity: pressed ? 0.7 : 1 })}>
-          <Image source={MODELS.speaker[0]} style={{ width: 26 * Math.min(1, MODELS.speaker[1]), height: 26 / Math.max(1, MODELS.speaker[1]) }} accessibilityIgnoresInvertColors />
-          <Text style={{ color: c.accent, fontSize: big ? 17 : 15, fontWeight: '800' }}>Read aloud</Text>
-        </Pressable>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+          <Pressable onPress={read} accessibilityRole="button" accessibilityLabel={reading ? 'Read again from the start' : 'Read aloud'} accessibilityHint={answered ? 'Reads the verdict and its reason' : 'Reads the question and its answers'}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, borderRadius: 22, paddingHorizontal: 14, backgroundColor: c.panel, borderWidth: 1.5, borderColor: c.accent, opacity: pressed ? 0.7 : 1 })}>
+            <Image source={MODELS.speaker[0]} style={{ width: 26 * Math.min(1, MODELS.speaker[1]), height: 26 / Math.max(1, MODELS.speaker[1]) }} accessibilityIgnoresInvertColors />
+            <Text style={{ color: c.accent, fontSize: big ? 17 : 15, fontWeight: '800' }}>{reading ? 'Read again' : 'Read aloud'}</Text>
+          </Pressable>
+          {reading && (
+            <Pressable onPress={stop} accessibilityRole="button" accessibilityLabel="Stop reading"
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, borderRadius: 22, paddingHorizontal: 14, backgroundColor: c.panel, borderWidth: 1.5, borderColor: c.circles, opacity: pressed ? 0.7 : 1 })}>
+              <View style={{ width: 14, height: 14, borderRadius: 3, backgroundColor: c.circles }} />
+              <Text style={{ color: c.ink, fontSize: big ? 17 : 15, fontWeight: '800' }}>Stop reading</Text>
+            </Pressable>
+          )}
+        </View>
       )}
       <View accessibilityRole="radiogroup" style={{ gap: 8, marginTop: 12 }}>
         {question.options.map((option, i) => {
           const mine = answered ? picked === i : chosen === i, right = option.right && (reveal || mine), show = answered && (mine || right);
           const edge = !answered ? (mine ? c.accent : c.soft) : right ? c.best : mine ? c.circles : c.line;
           return (
-            <Pressable key={option.text} onPress={() => { if (!answered && chosen !== i) { sound('pick'); onChosen(i); if (auto) { hush(); say(`${LETTERS[i]}: ${spoken(option.text)}`, settings); } } }} role="radio" aria-checked={mine} aria-disabled={answered}
+            <Pressable key={option.text} onPress={() => { if (!answered && chosen !== i) { sound('pick'); onChosen(i); if (auto) speak(`${LETTERS[i]}: ${spoken(option.text)}`); } }} role="radio" aria-checked={mine} aria-disabled={answered}
               style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderRadius: 12, borderWidth: mine && !answered ? 3 : 2, borderColor: edge, padding: mine && !answered ? 11 : 12, minHeight: big ? 60 : 48, backgroundColor: show || mine ? c.panel : 'transparent' }}>
               <View style={{ width: big ? 34 : 28, height: big ? 34 : 28, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: mine && !answered ? c.accent : c.panel, borderWidth: 1.5, borderColor: mine && !answered ? c.accent : c.soft }}>
                 <Text style={{ color: mine && !answered ? c.onAccent : c.ink, fontSize: big ? 17 : 14, fontWeight: '800' }}>{LETTERS[i]}</Text>
