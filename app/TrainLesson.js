@@ -1,6 +1,7 @@
 // The screen for every lesson in lessons/: a picture of the model at work, play and step
 // controls, and tabs for the ideas, scores, quiz and design. A lesson only brings its words,
 // its settings and its picture.
+import { useLessonTab } from './useLessonTab';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Button, Choices, Heading, Segments, Slider, styles } from './ui';
@@ -96,8 +97,7 @@ function LessonScores({ lesson, t, c, width }) {
 
 export function TrainLesson({ lesson, c, width, height, room, bottom, active, onBack, jump }) {
   const t = useSim(lesson, active), { learned } = useJourney(), way = useWay();
-  const [tab, setTab] = useState('ideas');
-  useEffect(() => { if (jump) setTab('ideas'); }, [jump]);
+  const [tab, setTab, quizOver] = useLessonTab(lesson.key, jump);
   useEffect(() => { if (t.done) learned(POINTS.training, lesson.key); }, [t.done, t.runId]);
   const [design, setDesign] = useState('settings');
   useEffect(() => { if (tab === 'quiz' || (tab === 'test' && lesson.testName)) t.setPlaying(false); }, [tab]); // nothing runs behind the quiz or a game
@@ -144,7 +144,7 @@ export function TrainLesson({ lesson, c, width, height, room, bottom, active, on
     ) },
     { key: 'scores', label: 'Scores', render: () => <LessonScores lesson={lesson} t={t} c={c} width={width} /> },
     ...(Test ? [{ key: 'test', label: lesson.testName || 'Test', easy: !!lesson.testName, alone: !!lesson.testName, quiet: !!lesson.testName, render: () => <Test key={t.runId} {...shared} /> }] : []),
-    { key: 'quiz', label: 'Quiz', quiet: true, alone: true, fill: true, render: () => <Practice lesson={lesson.key} c={c} toIdeas={() => setTab('ideas')} /> },
+    { key: 'quiz', label: 'Quiz', quiet: true, alone: true, fill: true, render: () => <Practice lesson={lesson.key} c={c} active={active} onOver={quizOver} toIdeas={() => setTab('ideas')} /> },
     { key: 'design', label: 'Design', render: () => (
       <>
         <Segments options={{ settings: 'Settings', why: 'Why this design' }} value={design} onChange={setDesign} c={c} />
