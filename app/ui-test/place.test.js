@@ -65,6 +65,23 @@ test('a lesson that was read to its end begins at the beginning next time', asyn
   expect(spoken()[0]).toBe('Let us begin, Asha. What is AI?');
 });
 
+test('a lesson that was read to its end and left begins again when it is opened once more', async () => {
+  await start();
+  await openLesson('The basics');
+  for (let page = 0; page < 8; page++) await press(screen.getByLabelText('Next page'));
+  await speak(spoken().length + 6);
+  await pass(60000);
+  expect(screen.getByText('You have finished this lesson, Asha.')).toBeTruthy();
+  await back();
+  await openLesson('The basics');
+  await pass(300);
+  expect(screen.queryByText('You have finished this lesson, Asha.')).toBeNull();
+  expect(screen.queryByText('9/9')).toBeNull();
+  expect(screen.getByText('1 of 9')).toBeTruthy();
+  await pass(8000);
+  expect(screen.queryByText('You have finished this lesson, Asha.')).toBeNull();
+});
+
 test('"Start again" forgets the place', async () => {
   await start();
   await intoPageTwo();

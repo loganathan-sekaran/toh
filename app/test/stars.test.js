@@ -64,3 +64,27 @@ test('what comes after the first lesson without enough stars is locked', () => {
   assert.equal(r.gate, null);
   assert.equal(r.locked.size, 0);
 });
+
+test('three stars shine most, two shine less, and one star is dull', () => {
+  const { shineOf } = require('../core/stars');
+  assert.equal(shineOf(0).glow, 0);
+  assert.equal(shineOf(1).glow, 0);
+  assert.ok(shineOf(1).dull < 1);
+  assert.ok(shineOf(2).glow > 0 && shineOf(2).glow < shineOf(3).glow);
+  assert.ok(shineOf(2).wide < shineOf(3).wide);
+  assert.equal(shineOf(2).dull, 1);
+  assert.equal(shineOf(2).moves, false);
+  assert.equal(shineOf(3).moves, true);
+  assert.deepEqual(shineOf(7), shineOf(0));
+  assert.deepEqual(shineOf(undefined), shineOf(0));
+});
+
+test('one star asks for the lesson or the quiz again, two stars for one more try, three for nothing', () => {
+  const { adviceOf } = require('../core/stars');
+  assert.match(adviceOf(1), /Take the lesson again, or try the quiz once more/);
+  assert.match(adviceOf(1, true), /Hear the story again, or play once more/);
+  assert.match(adviceOf(2), /third star/);
+  assert.match(adviceOf(2, true), /third star/);
+  assert.equal(adviceOf(3), null);
+  assert.equal(adviceOf(0), null);
+});

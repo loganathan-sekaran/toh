@@ -78,6 +78,12 @@ test('a quiz that is not passed says so, and can be taken again', async () => {
   // three of six is one star, which is what the next lesson asks for unless Settings say more
   expect(screen.getByLabelText('1 of 3 stars')).toBeTruthy();
   expect(screen.getByLabelText('Next lesson: Data and datasets')).toBeTruthy();
+  // one star is drawn dull, with no light behind it, and the learner is asked to go again
+  expect(screen.getAllByTestId('star-won').length).toBe(1);
+  expect(screen.getAllByTestId('star-open').length).toBe(2);
+  expect(screen.queryByTestId('star-glow')).toBeNull();
+  expect(screen.getByText('One star. Take the lesson again, or try the quiz once more, to get more stars.')).toBeTruthy();
+  expect(screen.getByText('Take the lesson again')).toBeTruthy();
   await press(screen.getByText('Take the quiz again'));
   expect(screen.getByText('Question 1 of 6')).toBeTruthy();
 });
@@ -95,6 +101,8 @@ test('stars: none for a third right, and the next lesson stays shut until there 
   await tab('Quiz');
   await quizWith(2);
   expect(screen.getByLabelText('0 of 3 stars')).toBeTruthy();
+  expect(screen.queryByTestId('star-won')).toBeNull();
+  expect(screen.queryByText(/^One star\./)).toBeNull();
   expect(screen.queryByLabelText(/^Next lesson: /)).toBeNull();
   expect(screen.getByText(/^The next lesson opens with one star: more than a third right\./)).toBeTruthy();
   expect(screen.queryByText('Take the deep dive quiz')).toBeNull(); // the challenge needs a star too
@@ -102,9 +110,22 @@ test('stars: none for a third right, and the next lesson stays shut until there 
   await quizWith(5);
   expect(screen.getByLabelText('2 of 3 stars')).toBeTruthy();
   expect(screen.getByLabelText('Next lesson: Data and datasets')).toBeTruthy();
+  // two stars are drawn with a light behind each, weaker than the light of three
+  expect(screen.getAllByTestId('star-won').length).toBe(2);
+  const two = screen.getAllByTestId('star-glow');
+  expect(two.length).toBe(2);
+  expect(screen.getByText('Two stars. One more try can bring the third star.')).toBeTruthy();
+  const strength = (glow) => { const o = [glow.props.style].flat(9).reduce((all, part) => ({ ...all, ...part }), {}); return { opacity: typeof o.opacity === 'number' ? o.opacity : o.opacity.__getValue(), width: o.width }; };
+  const weak = strength(two[0]);
   await press(screen.getByText('Take the quiz again'));
   await quizWith(6);
   expect(screen.getByLabelText('3 of 3 stars')).toBeTruthy();
+  const three = screen.getAllByTestId('star-glow');
+  expect(three.length).toBe(3);
+  expect(strength(three[0]).width).toBeGreaterThan(weak.width);
+  await pass(1100); // the light of three stars breathes, and at its fullest it is stronger than that of two
+  expect(strength(screen.getAllByTestId('star-glow')[0]).opacity).toBeGreaterThan(weak.opacity);
+  expect(screen.queryByText(/^(One|Two) stars?\./)).toBeNull();
 });
 
 test('stars: with two stars asked for in Settings, one star does not open the next lesson', async () => {

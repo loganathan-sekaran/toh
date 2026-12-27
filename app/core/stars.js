@@ -26,4 +26,21 @@ function lockedOf(lessons, progress, need, start = 0) {
 // In words, for a card and for a screen reader: "2 of 3 stars".
 const starsText = (n) => `${n} of 3 stars`;
 
-module.exports = { enough, lockedOf, needOf, starsOf, starsText };
+// How the stars of a finished quiz are drawn. Three stars shine strongly and their light moves, two
+// shine less, and one star is dull and has no light at all. `glow` is how strong the light behind a
+// star is, `wide` how far it reaches as a share of the star, `dull` how pale the star itself is,
+// and `moves` whether the light breathes.
+const SHINE = [
+  { glow: 0, wide: 0, dull: 1, moves: false },
+  { glow: 0, wide: 0, dull: 0.7, moves: false },
+  { glow: 0.5, wide: 1.7, dull: 1, moves: false },
+  { glow: 1, wide: 2.3, dull: 1, moves: true },
+];
+const shineOf = (n) => SHINE[n >= 0 && n <= 3 ? Math.floor(n) : 0];
+
+// What a learner is asked after a quiz with few stars. One star is not much: he is asked to take the
+// lesson again or to try the quiz once more. Two stars get a lighter word, three need none.
+const adviceOf = (n, easy) => (n === 1 ? (easy ? 'One star. Hear the story again, or play once more, and you can get more stars.' : 'One star. Take the lesson again, or try the quiz once more, to get more stars.')
+  : n === 2 ? (easy ? 'Two stars. Play once more for the third star.' : 'Two stars. One more try can bring the third star.') : null);
+
+module.exports = { adviceOf, enough, lockedOf, needOf, shineOf, starsOf, starsText };
