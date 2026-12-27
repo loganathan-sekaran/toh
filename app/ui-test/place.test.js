@@ -57,7 +57,7 @@ test('a lesson that was read to its end begins at the beginning next time', asyn
   await openLesson('The basics');
   expect(screen.getByText('9/9')).toBeTruthy();
   await speak(spoken().length);
-  await pass(1000);
+  await pass(2000);
   expect(screen.getByText('You have finished this lesson, Asha.')).toBeTruthy();
   expect(stored('journey').places.basics).toBeUndefined();
   await start({ again: true });

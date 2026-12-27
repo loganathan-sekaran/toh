@@ -90,6 +90,10 @@ test('the last page ends the lesson, and nothing starts again by itself', async 
   const last = heard().filter((text) => text !== '(stopped)');
   expect(last[last.length - 4]).toBe('The last idea, Asha. Where to go next.');
   await speak(4);
+  // what comes next is not offered at once: the last scene and its caption stay for a moment
+  await pass(600);
+  expect(screen.queryByText('You have finished this lesson, Asha.')).toBeNull();
+  expect(screen.queryByLabelText('Say this sentence again')).toBeTruthy();
   await pass(120000);
   expect(heard()).toEqual([]);
   expect(screen.getByText('You have finished this lesson, Asha.')).toBeTruthy();

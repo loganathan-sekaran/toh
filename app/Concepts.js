@@ -215,6 +215,7 @@ function Caption({ concept, greeting, c, small, easy, listen, whole, wide, foot,
 const restarts = new Set();
 export const restart = (lesson) => restarts.forEach((tell) => tell(lesson));
 
+const END_WAIT = 1500; // from the end of the last sentence to the offer of what comes next
 const REPEAT_AFTER = 12; // letters into a sentence, about two words
 
 // `mode` is how the walkthrough is running: 'tour' reads each idea and moves on by itself,
@@ -226,6 +227,9 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
   const [at, setAt] = useState(jump ? Math.min(jump.idea, concepts.length - 1) : was.idea);
   const [{ sound, voice, captions, rate: chose }, change] = useStored('settings'), rate = speedOf(chose, way.grade);
   const [mode, setMode] = useState('tour'), [ended, setEnded] = useState(false); // `ended`: he has read the last idea to its end
+  // What to do next is offered a moment later, at the bottom, where the caption was: the last scene stays in view.
+  const [offer, setOffer] = useState(false);
+  useEffect(() => { if (!ended) { setOffer(false); return undefined; } const wait = setTimeout(() => setOffer(true), END_WAIT); return () => clearTimeout(wait); }, [ended]);
   // Asked for with the player: { by } a sentence back (-1) or on (1), or the same one again (0), or { to } a sentence of the idea (-1 is its last).
   const wish = useRef(was.line > 0 && (!jump || jump.idea === was.idea) ? { to: was.line } : null), [asked, ask] = useState(0), bar = useRef(null);
   const [foreground, setForeground] = useState(true);
@@ -411,11 +415,11 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
           </View>
         </View>}
         {!!wide && <Pressable key="touch" accessibilityRole="button" onPress={() => (shown ? touch(0) : wake())} accessibilityLabel={shown ? 'Hide the controls' : 'Show the controls'} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, cursor: 'default' }} />}
-        <Caption key="words" concept={concept} greeting={greeting} c={c} small={small} easy={way.easy} listen={caption} whole={whole} wide={!!wide} foot={foot} side={side} right={wide ? wide.edge.right : 0} hidden={(ended || !captions) && !whole} again={() => sentence(0)} />
-        {ended && !whole && (
-          <View key="end" pointerEvents="box-none" style={{ position: 'absolute', left: side, right: free.right, top: wide ? 56 : 0, bottom: wide ? 82 + low : 0, alignItems: 'center', justifyContent: 'center', padding: 12 }}>
-            <View style={{ width: '100%', maxWidth: 420, borderRadius: 20, backgroundColor: c.page, padding: 16, gap: 10 }}>
-              <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 20, lineHeight: 26, fontWeight: '800', textAlign: 'center' }}>{hi('You have finished this lesson.')}</Text>
+        <Caption key="words" concept={concept} greeting={greeting} c={c} small={small} easy={way.easy} listen={caption} whole={whole} wide={!!wide} foot={foot} side={side} right={wide ? wide.edge.right : 0} hidden={(offer || !captions) && !whole} again={() => sentence(0)} />
+        {offer && !whole && (
+          <View key="end" pointerEvents="box-none" style={{ position: 'absolute', left: side, right: free.right, top: wide ? 56 : 0, bottom: wide ? 82 + low : 0, alignItems: 'center', justifyContent: 'flex-end', padding: 10 }}>
+            <View style={{ width: '100%', maxWidth: 520, borderRadius: 18, backgroundColor: c.page, borderWidth: 1.5, borderColor: c.line, paddingVertical: 10, paddingHorizontal: 12, gap: 8 }}>
+              <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 17, lineHeight: 22, fontWeight: '800', textAlign: 'center' }}>{hi('You have finished this lesson.')}</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 }}>
                 <Button c={c} title="Start again" onPress={startAgain} />
                 <Button c={c} main title={finish === 'Start' ? 'Watch it learn' : finish} onPress={() => { trip.learned(0); onFinish(); }} />

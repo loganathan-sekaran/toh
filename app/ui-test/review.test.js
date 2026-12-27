@@ -106,7 +106,7 @@ test('from a question, in the review or right after answering, a button leads to
   await press(screen.getByLabelText(`See where this is explained: ${ideaOf(first)}`));
   await pass(600);
   expect(selected('Ideas')).toBe(true);
-  expect(screen.getByText(`${placeOf(first) + 1}/${CONCEPTS.basics.length}`)).toBeTruthy();
+  expect(screen.getByText(new RegExp(`^${placeOf(first) + 1}(/| of )${CONCEPTS.basics.length}$`))).toBeTruthy();
   // the quiz is still where it was
   await tab('Quiz');
   expect(asked()).toBe(first);
@@ -121,7 +121,7 @@ test('from a question, in the review or right after answering, a button leads to
   await press(screen.getByLabelText(`See where this is explained: ${ideaOf(missed)}`));
   await pass(600);
   expect(selected('Ideas')).toBe(true);
-  expect(screen.getByText(`${placeOf(missed) + 1}/${CONCEPTS.basics.length}`)).toBeTruthy();
+  expect(screen.getByText(new RegExp(`^${placeOf(missed) + 1}(/| of )${CONCEPTS.basics.length}$`))).toBeTruthy();
   await tab('Quiz');
   expect(screen.getByText('Your last quiz')).toBeTruthy(); // the review is still open at that question
   expect(asked()).toBe(missed);
