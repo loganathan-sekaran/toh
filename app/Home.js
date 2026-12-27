@@ -2,6 +2,7 @@
 import { APP } from './core/names';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Counters } from './Counters';
 import { Pager } from './Pager';
 import { Icon, Mascot, OnScreen } from './Mascot';
 import { Prop, hasProp } from './Prop';
@@ -187,6 +188,7 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
           </Pressable>
         </View>
       </View>
+      <Counters c={c} onPress={openProgress} far={200} style={{ width: Math.min(width, 520), alignSelf: 'center', paddingHorizontal: 16, minHeight: 44, marginBottom: 4 }} />
       <Pager pinned={page === 'path' && pinnedAt ? (
         <View accessible accessibilityLabel={`You are in: ${sectionOf(pinnedAt.i).name}, ${pinnedAt.level.name}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 6, backgroundColor: c.accent }}>
           <Icon name={`emblem${pinnedAt.i % 8}`} size={26} />
@@ -211,7 +213,7 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
                 <Text style={{ color: c.accent, fontSize: 15, fontWeight: '700' }}>See all ›</Text>
               </View>
               <Bar value={all} c={c} height={12} back={c.line} />
-              <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>{done} of {order.length} lessons done  ·  {streak} day streak  ·  {badges} {badges === 1 ? 'badge' : 'badges'}  ·  {points.toLocaleString()} points, {rank.name}</Text>
+              <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>{done} of {order.length} lessons done  ·  {rank.name}</Text>
               <View>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}><Text style={{ color: c.ink, fontSize: 14, fontWeight: '700' }}>{today >= goal ? `Goal for today reached${called ? `, ${called}` : ''}` : 'Goal for today'}</Text><Text style={{ color: c.soft, fontSize: 14 }}>{today} of {goal} points</Text></View>
                 <Bar value={Math.min(1, today / goal)} c={c} colour={c.bar} back={c.line} />

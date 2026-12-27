@@ -776,8 +776,33 @@ def ribbon_mark(mat, at, wide, tall):
     return slab(mat, at, [(-wide / 2, tall / 2), (wide / 2, tall / 2), (wide / 2, -tall / 2), (0, -tall / 2 + wide * 0.42), (-wide / 2, -tall / 2)], 0.26)
 
 
+BOLT = [(0.18, 0.78), (-0.42, -0.08), (-0.04, -0.08), (-0.2, -0.78), (0.42, 0.14), (0.04, 0.14)]
+
+
 def icon_streak():
-    flame((0, 0, 0), 1.0)
+    """Days in a row: a processor that stays switched on, with a signal in its middle."""
+    pin = material("pin", "#c9d3d6", 0.3)
+    for k in (-1, 0, 1):
+        for side in (-1, 1):
+            box(pin, (0.34, 0.16, 0.2), (side * 1.02, 0, 1.0 + 0.5 * k), bevel=0.04)
+            box(pin, (0.2, 0.16, 0.34), (0.5 * k, 0, 1.0 + side * 1.02), bevel=0.04)
+    box(material("chip", "#2b4a8f", 0.35), (1.75, 0.3, 1.75), (0, 0, 1.0), bevel=0.16)
+    box(material("core", "#16c6c0", 0.25), (1.28, 0.12, 1.28), (0, -0.14, 1.0), bevel=0.1)
+    slab(material("signal", "#ffd23f", 0.2), (0, -0.26, 1.0), [(a * 0.78, b * 0.78) for a, b in BOLT], 0.14, 0.03)
+
+
+def icon_points():
+    """Points: a token, six-sided, with a neuron on its face."""
+    bpy.ops.mesh.primitive_cylinder_add(radius=1.08, depth=0.3, location=(0, 0, 1.0), vertices=6, rotation=(math.pi / 2, 0, 0))
+    finish(bpy.context.object, material("token", "#ff9d2e", 0.3), 0.07, smooth=False)
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.8, depth=0.12, location=(0, -0.13, 1.0), vertices=6, rotation=(math.pi / 2, 0, 0))
+    finish(bpy.context.object, material("face", "#ffd23f", 0.25), 0.04, smooth=False)
+    wire = material("mark", "#b35a00", 0.4)
+    for a in (90, 210, 330):
+        x, z = 0.46 * math.cos(math.radians(a)), 0.46 * math.sin(math.radians(a))
+        tube(wire, [(0, -0.2, 1.0), (x, -0.2, 1.0 + z)], 0.06)
+        ball(wire, 0.13, (x, -0.2, 1.0 + z))
+    ball(material("node", "#ffffff", 0.2), 0.2, (0, -0.22, 1.0))
 
 
 def icon_bookmark():
@@ -944,7 +969,7 @@ def emblem7():
     box(material("clasp", YELLOW, 0.3), (0.32, 0.1, 0.3), (0, -0.5, 0.95), bevel=0.04)
 
 
-ICONS = [icon_streak, icon_bookmark, icon_badges, icon_reminder, icon_ideas, icon_watch, icon_inside, icon_scores, icon_test, icon_tries, icon_quiz, icon_design, icon_settings, icon_lock, icon_star, icon_star_off, icon_challenge, emblem0, emblem1, emblem2, emblem3, emblem4, emblem5, emblem6, emblem7]
+ICONS = [icon_streak, icon_points, icon_bookmark, icon_badges, icon_reminder, icon_ideas, icon_watch, icon_inside, icon_scores, icon_test, icon_tries, icon_quiz, icon_design, icon_settings, icon_lock, icon_star, icon_star_off, icon_challenge, emblem0, emblem1, emblem2, emblem3, emblem4, emblem5, emblem6, emblem7]
 # Props that are not tied to a lesson.
 def prop(name, build, **camera):
     def make():

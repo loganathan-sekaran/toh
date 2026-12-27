@@ -92,7 +92,7 @@ test('a reminder is asked for, and taken back', async () => {
 
 test('nothing in the settings, the themes or the profiles breaks when it is pressed', async () => {
   await open();
-  const pressed = await tapAll({ skip: /Delete|Back to lessons|^‹/, most: 160 });
+  const pressed = await tapAll({ skip: /Delete|Back to lessons|^‹|^Your counters/, most: 160 });
   expect(pressed.length).toBeGreaterThan(25);
 }, 120000);
 
