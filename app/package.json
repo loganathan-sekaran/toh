@@ -32,7 +32,7 @@
     "notes": "node scripts/write-design-notes.js",
     "test:logic": "node --test test/learner.test.js test/digits.test.js test/design-notes.test.js test/concepts.test.js test/practice.test.js test/voices.test.js test/stage.test.js test/lessons.test.js test/lab.test.js test/journey.test.js test/chess.test.js test/themes.test.js test/profiles.test.js test/pace.test.js test/captions.test.js",
     "test:screens": "jest",
-    "coverage": "node --test --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=coverage/logic.info --test-reporter=dot --test-reporter-destination=stdout test/learner.test.js test/digits.test.js test/design-notes.test.js test/concepts.test.js test/practice.test.js test/voices.test.js test/stage.test.js test/lessons.test.js test/lab.test.js test/journey.test.js test/chess.test.js test/themes.test.js test/profiles.test.js test/pace.test.js test/captions.test.js && jest --coverage",
+    "coverage": "node -e \"require('fs').mkdirSync('coverage', { recursive: true })\" && node --test --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=coverage/logic.info --test-reporter=dot --test-reporter-destination=stdout test/learner.test.js test/digits.test.js test/design-notes.test.js test/concepts.test.js test/practice.test.js test/voices.test.js test/stage.test.js test/lessons.test.js test/lab.test.js test/journey.test.js test/chess.test.js test/themes.test.js test/profiles.test.js test/pace.test.js test/captions.test.js && jest --coverage",
     "check": "npm run coverage && node scripts/check-coverage.js"
   },
   "private": true,
