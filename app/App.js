@@ -11,6 +11,7 @@ import { Button, Choices, Heading, Segments, Slider, percent, styles, useTheme }
 import { PuzzleScores } from './Scores';
 import { DigitsLesson } from './DigitsLesson';
 import { LessonShell, OpenLesson, wideRoom } from './Shell';
+import { PLAIN } from './path';
 import { Home } from './Home';
 import { Lab } from './Lab';
 import { TrainLesson } from './TrainLesson';
@@ -686,8 +687,7 @@ function Lessons() {
           <Page key={id} open={active}>
             {key === 'lab' ? <Lab {...given} width={width} />
               : key === 'school' ? <ClassLesson {...given} lesson="school" title="" />
-              : key === 'basics' ? <ClassLesson {...given} lesson="basics" title="The basics" />
-                : key === 'networks' ? <ClassLesson {...given} lesson="networks" title="Which network when?" />
+              : PLAIN[key] ? <ClassLesson {...given} lesson={key} title={PLAIN[key]} />
                   : BY_KEY[key] ? <TrainLesson {...given} lesson={BY_KEY[key]} />
                     : key === 'digits' ? <DigitsLesson {...given} /> : <PuzzleLesson {...given} lesson={key} />}
           </Page>

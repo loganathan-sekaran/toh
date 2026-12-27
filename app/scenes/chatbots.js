@@ -8,7 +8,7 @@ const loopOf = (now) => ['think', 'act', 'look'].map((w, i) => chip(w, [50, 78, 
 
 module.exports = {
   // ---- tokens: What does a chatbot read?
-  'A chatbot works with numbers, so text has to be cut into pieces, and every piece gets a number.': [loop('cutting', 50, 22, 72), ...['403', '1207', '88'].map((n, i) => text(n, [24, 50, 78][i], 53, { id: `n${i}`, size: 5.6, tone: 'orange', on: ['every', 'piece', 'gets'][i] }))],
+  'A chatbot works with numbers, so text has to be cut into pieces, and every piece gets a number.': [loop('cutting', 50, 25, 64), ...['403', '1207', '88'].map((n, i) => text(n, [26, 50, 75][i], 54, { id: `n${i}`, size: 5.6, tone: 'orange', on: ['every', 'piece', 'gets'][i] }))],
   'These pieces are called tokens.': [...word([['un', 24], ['break', 50, undefined, 'orange'], ['able', 78, undefined, 'purple']], 22, 7.5), chip('tokens', 50, 47, { tone: 'navy', size: 7, on: 'tokens', how: 'up' })],
   'A token is often a whole word, and sometimes only part of one.': [chip('house', 26, 26, { tone: 'teal', size: 8, on: 'whole' }), text('a word', 26, 44, { size: 4.6, on: 'word' }), ...word([['play', 66, 'part'], ['ing', 87, 'part', 'orange']], 26, 7), text('parts', 76, 44, { size: 4.6, on: 'part' })],
   // Why not whole words?

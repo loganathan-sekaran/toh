@@ -12,7 +12,7 @@ import sys
 
 from PIL import Image
 
-SRC, LONGEST, ACROSS, LIST = sys.argv[1].rstrip("/"), 340, 6, "scripts/films.json"
+SRC, LONGEST, ACROSS, LIST = sys.argv[1].rstrip("/"), 320, 6, "scripts/films.json"
 os.makedirs("assets/films", exist_ok=True)
 known = json.load(open(LIST)) if os.path.exists(LIST) else {}
 for path in sorted(glob.glob(f"{SRC}/*-00.png")):
@@ -26,7 +26,7 @@ for path in sorted(glob.glob(f"{SRC}/*-00.png")):
     sheet = Image.new("RGBA", (ACROSS * w, -(-len(frames) // ACROSS) * h), (0, 0, 0, 0))
     for k, f in enumerate(frames):
         sheet.paste(f.crop((left, top, right, low)).resize((w, h), Image.LANCZOS), (k % ACROSS * w, k // ACROSS * h))
-    sheet.save(f"assets/films/{name}.webp", quality=80, method=6)
+    sheet.save(f"assets/films/{name}.webp", quality=62, alpha_quality=72, method=4)
     known[name] = [round(w / h, 3), len(frames)]
 with open(LIST, "w") as out:
     json.dump(dict(sorted(known.items())), out)

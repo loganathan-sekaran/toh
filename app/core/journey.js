@@ -90,6 +90,7 @@ const BADGES = [
   { id: 'level4', name: 'Puzzle solver', how: 'Finish level 4.' },
   { id: 'level5', name: 'Creator', how: 'Finish level 5.' },
   { id: 'level6', name: 'Chatbot expert', how: 'Finish level 6.' },
+  { id: 'level7', name: 'Ready for real projects', how: 'Finish level 7.' },
   { id: 'maker', name: 'Maker', how: 'Build a working model in the Lab.' },
   { id: 'reader', name: 'Collector', how: 'Bookmark 5 ideas.' },
   { id: 'all', name: 'Professor', how: 'Finish every lesson.' },

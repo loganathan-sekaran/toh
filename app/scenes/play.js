@@ -21,7 +21,7 @@ module.exports = {
   // News travels backwards
   'The square beside the goal learns first, because the reward is right there.': [...way([null, null, null, '0.9'], [null, null, null, 'learns']), arrow(80, 46, 16, { turn: 180, tone: 'green', on: 'reward' })],
   'Next time, the square before it learns that it leads to a good square.': [...way([null, null, '0.8', '0.9'], [null, null, 'learns']), arrow(60, 46, 14, { turn: 180, tone: 'green', on: 'leads', how: 'right' })],
-  'So the good news spreads back to the start, step by step.': [loop('spreading', 50, 24, 90), arrow(46, 46, 64, { turn: 180, tone: 'green', on: 'back' }), text('start', 9, 46, { on: 'start' })],
+  'So the good news spreads back to the start, step by step.': [loop('spreading', 50, 24, 90), arrow(46, 46, 64, { turn: 180, tone: 'green', on: 'back' }), text('start', 9, 53, { on: 'start' })],
   // Patience
   'A reward far away is worth less than one close by.': [pico('point', 12, 32, 24), model('gold_star', 34, 30, 24, { on: 'close' }), model('gold_star', 86, 26, 11, { id: 'far', on: 'far' }), line(60, 50, 62, { tone: 'grey', on: 'away', how: 'left' })],
   'Each move back, the value shrinks a little.': [...bars([['4 away', 0.65, 'little', 'green'], ['3', 0.73, 'shrinks', 'green'], ['2', 0.81, 'back', 'green'], ['1 away', 0.9, 0, 'green']], 14, 28, 19, 36, 12), model('gold_star', 90, 26, 16)],

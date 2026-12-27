@@ -3,17 +3,18 @@ const assert = require('node:assert');
 const { CONCEPTS } = require('../concepts');
 const { GAMES } = require('../games');
 const { TRAINED } = require('../lessons');
-const { CLASSES, baseOf, gradeOf, isEasy, isSmall, onPath, spoken } = require('../classes');
+const { CLASSES, baseOf, gradeOf, hasWords, isEasy, isSmall, onPath, spoken } = require('../classes');
 const PLAIN = Object.fromEntries(Object.entries(CONCEPTS).filter(([key]) => !key.includes('@')));
 const PROPS = ['networks', 'line', 'boundary', 'flowers', 'clusters', 'digits', 'squeeze', 'letters', 'meanings', 'mood', 'attention', 'maze', 'river', 'hanoi', 'gan', 'tokens', 'nextword', 'rag', 'agent', 'lab', 'chess', 'chest', 'trophy', 'rocket', 'mix', 'bell', 'fire', 'medal'];
 
 // The tabs a `see` line may point to in each lesson.
-const TABS = { basics: ['Quiz'], networks: ['Quiz'], hanoi: ['Watch', 'Inside', 'Scores', 'Tries', 'Quiz', 'Design'], river: ['Watch', 'Inside', 'Scores', 'Tries', 'Quiz', 'Design'], digits: ['Watch', 'Inside', 'Scores', 'Test', 'Quiz', 'Design'] };
+const { COURSES } = require('../courses');
+const TABS = { basics: ['Quiz'], networks: ['Quiz'], ...Object.fromEntries(COURSES.map((l) => [l.key, ['Quiz']])), hanoi: ['Watch', 'Inside', 'Scores', 'Tries', 'Quiz', 'Design'], river: ['Watch', 'Inside', 'Scores', 'Tries', 'Quiz', 'Design'], digits: ['Watch', 'Inside', 'Scores', 'Test', 'Quiz', 'Design'] };
 
 for (const lesson of TRAINED) TABS[lesson.key] = ['Watch', 'Scores', ...(lesson.test ? ['Test'] : []), 'Quiz', 'Design'];
 
 test('every lesson introduces its ideas, each with words to say, a picture, and where to see it', () => {
-  assert.deepEqual(Object.keys(PLAIN).sort(), ['basics', 'digits', 'hanoi', 'networks', 'river', ...TRAINED.map((l) => l.key)].sort());
+  assert.deepEqual(Object.keys(PLAIN).sort(), ['basics', 'digits', 'hanoi', 'networks', 'river', ...COURSES.map((l) => l.key), ...TRAINED.map((l) => l.key)].sort());
   // every puzzle the app can show has its ideas, or the lesson could not open
   for (const key of Object.keys(GAMES)) assert.ok(CONCEPTS[key], key);
   for (const [lesson, concepts] of Object.entries(PLAIN)) {
@@ -42,7 +43,8 @@ test('every lesson introduces its ideas, each with words to say, a picture, and 
 test('every class has words for every lesson, and a lesson of its own', () => {
   for (const grade of CLASSES) {
     const keys = Object.keys(CONCEPTS).filter((k) => gradeOf(k) === grade);
-    assert.equal(keys.length, Object.keys(PLAIN).length + 1, grade);
+    assert.equal(keys.length, Object.keys(PLAIN).filter((l) => hasWords(l, grade)).length + 1, grade);
+    assert.ok(keys.length >= 23, grade);
     for (const key of keys) {
       const ideas = CONCEPTS[key], small = isSmall(grade);
       assert.ok(ideas.length >= (small ? 3 : 4), key);

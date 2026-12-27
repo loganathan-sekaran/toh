@@ -2,7 +2,7 @@
 // An idea whose sentences do not all have a scene falls back to its simple picture.
 const { sentencesOf } = require('../core/stage');
 
-const SCENES = { ...require('./basics'), ...require('./networks'), ...require('./puzzles'), ...require('./numbers'), ...require('./language'), ...require('./play'), ...require('./chatbots'), ...require('./deeper'), ...require('./easy'), ...require('./school') };
+const SCENES = { ...require('./basics'), ...require('./networks'), ...require('./puzzles'), ...require('./numbers'), ...require('./language'), ...require('./play'), ...require('./chatbots'), ...require('./deeper'), ...require('./easy'), ...require('./school'), ...require('./courses') };
 const cache = {};
 // The scenes of a text, one for each sentence, or null when one is missing.
 function scenesFor(words) {

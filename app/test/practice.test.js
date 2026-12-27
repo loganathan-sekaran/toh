@@ -73,11 +73,11 @@ test('the way grows from class to class', () => {
   for (const grade of CLASSES) {
     const { lessons, later, levels } = wayFor({ grade, part: 0 }), keys = lessons.map((l) => l.key);
     assert.ok(before.every((k) => keys.includes(k)), grade);
-    assert.equal(lessons.length + later.length, 22);
+    assert.equal(lessons.length + later.length, isEasy(grade) ? 23 : 27, grade); // the youngest have no words for four of them
     for (const l of [...lessons, ...later]) assert.ok(l.name && l.about && levels[l.level], `${grade}: ${l.key}`);
     before = keys;
   }
-  assert.equal(before.length, 22);
+  assert.equal(before.length, 27);
   assert.equal(isEasy('5'), true); assert.equal(isEasy('6'), false);
 });
 
@@ -86,7 +86,7 @@ test('five levels of knowledge, for learners of any age', () => {
   const ratings = LEVELS.map((l) => l.rating);
   assert.deepEqual(ratings, [...ratings].sort((a, b) => a - b));
   // nobody is asked about school: all lessons are on the way, in the full text
-  for (const l of LEVELS) { const way = wayFor({ grade: l.set, part: 0 }); assert.equal(way.lessons.length, 21); assert.equal(way.later.length, 0); assert.ok(!way.easy && way.lessons.every((x) => x.key !== 'school' && CONCEPTS[way.key(x.key)] && PRACTICE[way.key(x.key)])); }
+  for (const l of LEVELS) { const way = wayFor({ grade: l.set, part: 0 }); assert.equal(way.lessons.length, 26); assert.equal(way.later.length, 0); assert.ok(!way.easy && way.lessons.every((x) => x.key !== 'school' && CONCEPTS[way.key(x.key)] && PRACTICE[way.key(x.key)])); }
   assert.equal(CONCEPTS['maze@depth'].length, CONCEPTS.maze.length + 2);
   assert.equal(choiceName({ grade: 'none', level: 'some' }), 'I have some experience');
   assert.equal(choiceName({ grade: '7', level: 'child' }), 'Class 7');
@@ -113,7 +113,7 @@ test('four certificates, each for more lessons than the one before', () => {
   assert.deepEqual(reached(at('depth', () => ({ ...full, carried: true }))).length, 3);
   assert.deepEqual(reached(at('depth', () => full)).length, 4);
   const needs = at('none', () => null).map((x) => x.need);
-  assert.deepEqual(needs, [6, 12, 21, 21]);
+  assert.deepEqual(needs, [8, 14, 23, 23]); // the lessons of level 7 are not needed for a certificate
   for (const grade of CLASSES) { const list = at(grade, () => ({ right: 3, of: 3 })); assert.ok(list.length >= 2 && list.every((x) => x.reached && x.need > 0), grade); }
 });
 

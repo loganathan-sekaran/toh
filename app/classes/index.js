@@ -46,6 +46,7 @@ const isSmall = (grade) => number(grade) >= 0 && number(grade) <= 2;
 const FROM = {
   basics: 0, clusters: 0, mood: 0, maze: 0, hanoi: 0, flowers: 0, digits: 1, letters: 2, river: 2, line: 3, nextword: 3, tokens: 4, boundary: 4,
   chess: 3, networks: 5, meanings: 5, gan: 5, squeeze: 7, rag: 7, agent: 7, attention: 8,
+  data: 3, cleaning: 6, trust: 6, project: 8, tools: 8,
 };
 const onPath = (lesson, grade) => number(grade) < 0 || lesson === 'school' || number(grade) >= FROM[lesson];
 
@@ -59,12 +60,15 @@ const questionsIn = (grade) => (grade === 'kg' ? 3 : isSmall(grade) ? 4 : isEasy
 // The words for the youngest, or those of the next step where a lesson has none for them.
 const easyText = (lesson, grade) => EASY[lesson][isSmall(grade) && EASY[lesson].small ? 'small' : 'young'];
 
+// Whether a lesson has words for a class. Some are not written for KG to class 5.
+const hasWords = (lesson, grade) => !isEasy(grade) || !!EASY[lesson];
+
 // Adds the texts and questions of every class to those written for everybody.
 function addIdeas(concepts) {
   const plain = Object.keys(concepts);
   for (const grade of CLASSES) {
     concepts[keyFor('school', grade)] = SCHOOL[grade].ideas;
-    for (const lesson of plain) {
+    for (const lesson of plain.filter((l) => hasWords(l, grade))) {
       const n = number(grade), more = n >= 11 ? [DEEPER[lesson].twelve.idea] : n >= 9 ? [DEEPER[lesson].ten.idea] : [];
       concepts[keyFor(lesson, grade)] = isEasy(grade) ? easyText(lesson, grade).ideas : [...concepts[lesson], ...more];
     }
@@ -78,7 +82,7 @@ function addQuestions(bank) {
     bank[keyFor('school', grade)] = [...sums, ...quiz];
     // a question with the numbers of this class, in every other quiz too
     const count = (random) => ({ ...sums[Math.floor(random() * sums.length)](random), idea: null });
-    for (const lesson of plain) {
+    for (const lesson of plain.filter((l) => hasWords(l, grade))) {
       const more = n >= 11 ? [DEEPER[lesson].twelve.quiz] : n >= 9 ? [DEEPER[lesson].ten.quiz] : [];
       bank[keyFor(lesson, grade)] = [...(isEasy(grade) ? easyText(lesson, grade).quiz : [...bank[lesson], ...more]), count];
     }
@@ -119,4 +123,4 @@ const titleFor = (lesson, grade, usual) => (lesson === 'school' ? SCHOOL[grade].
 // What a voice can read: without the little pictures.
 const spoken = (text) => text.replace(/\d\uFE0F?\u20E3/g, '').replace(/[\u2190-\u2BFF\uD800-\uDFFF\uFE0F\u200D\u20E3]/g, '').replace(/\s+/g, ' ').trim();
 
-module.exports = { CHILD, CLASSES, DEPTH, LEVELS, NONE, carry, choiceName, EASY_LEVELS, TEST, addIdeas, addQuestions, band, baseOf, describe, gradeOf, isEasy, isSmall, keyFor, nameOf, number, onPath, placement, questionsIn, schoolLesson, speedOf, spoken, startAt, testLessons, titleFor, watchFor };
+module.exports = { CHILD, CLASSES, DEPTH, LEVELS, NONE, carry, choiceName, EASY_LEVELS, TEST, addIdeas, addQuestions, band, baseOf, describe, gradeOf, hasWords, isEasy, isSmall, keyFor, nameOf, number, onPath, placement, questionsIn, schoolLesson, speedOf, spoken, startAt, testLessons, titleFor, watchFor };

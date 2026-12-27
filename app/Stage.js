@@ -19,7 +19,7 @@ const AWAY = 26;
 const ENTER = { on: { x: AWAY }, page: { y: 16, s: 0.8 }, pop: { s: 0.3 }, left: { x: -30 }, right: { x: 30 }, up: { y: 22 }, down: { y: -22 }, fade: {}, stamp: { s: 1.9 } };
 
 // What stands on the ground has a soft shadow below it.
-const STANDS = /^(child|writer|cat|dog|laptop|speaker|safe|house|boat|wolf|goat|horse|cabbage|hay|scales|shelf|book|library|forger|detective|doctor|nurse|shopper|globe|city|stop|hourglass|marble|apple|strawberry|shop|bag|pit|server|phone|tree|snail|bus|car|trash|layers|crumbs|flag|stairs|tower\d|padlock|calculator|machine|\w+_(white|black|grey))$/;
+const STANDS = /^(child|writer|cat|dog|laptop|speaker|safe|house|boat|wolf|goat|horse|cabbage|hay|scales|shelf|book|library|forger|detective|doctor|nurse|shopper|globe|city|stop|hourglass|marble|apple|strawberry|shop|bag|pit|server|phone|tree|snail|bus|car|trash|layers|crumbs|flag|stairs|tower\d|padlock|calculator|machine|broom|snake|camera|\w+_(white|black|grey))$/;
 function Shadow({ wide }) {
   return <View style={{ position: 'absolute', bottom: -wide * 0.4, left: wide * 0.1, width: wide * 0.8, height: wide * 0.8, borderRadius: wide, backgroundColor: '#0b2024', opacity: 0.1, transform: [{ scaleY: 0.13 }] }} />;
 }
@@ -70,13 +70,13 @@ const HABITS = [
   [/^(knob|target|disc|ruler|cross|check|shades|exam|rules|photo_.*|tower\d|puzzle|world_map|gear_cracked|pie)$/, {}],
 ];
 const habitOf = (name) => (HABITS.find(([who]) => who.test(name)) || [0, { up: 0.6, ms: 1800 }])[1];
-function Standing({ name, source, wide, tall, unit, moving }) {
+function Standing({ name, source, wide, tall, unit, lies, moving }) {
   const { up = 0, rock = 0, side = 0, swell = 0, spin = 0, ms = 1500 } = habitOf(name), slow = ms + 23 * (name.length * 7 % 11);
   const to = useRound(moving && (up || rock || side || swell) > 0, slow, true), round = useRound(moving && spin > 0, spin * 1000);
   const go = (low, high) => (moving ? to.interpolate({ inputRange: [0, 1], outputRange: [low, high] }) : typeof low === 'string' ? '0deg' : low === -high ? 0 : low);
   return (
     <View style={{ width: wide, height: tall }}>
-      {STANDS.test(name) && <Shadow wide={wide} />}
+      {STANDS.test(name) && !lies && <Shadow wide={wide} />}
       <Animated.View style={{ transform: [{ translateX: go(-side * unit, side * unit) }, { translateY: go(0, -up * unit) }, { rotate: spin ? round.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) : go(`${-rock}deg`, `${rock}deg`) }, { scale: go(1, 1 + swell) }] }}>
         <Image source={source} style={{ width: wide, height: tall }} fadeDuration={0} accessibilityIgnoresInvertColors />
       </Animated.View>
@@ -100,7 +100,7 @@ function Shape({ actor, state, unit, c, fill, drawn, moving }) {
   const { kind, name, size, tone, w, h } = actor, colour = TONES[tone] || c.accent;
   if (kind === 'model') {
     const [source, shape] = MODELS[name], wide = size * unit * Math.min(1, shape), tall = size * unit * Math.min(1, 1 / shape);
-    return <Standing name={name} source={source} wide={wide} tall={tall} unit={unit} moving={moving && size > 9} />;
+    return <Standing name={name} source={source} wide={wide} tall={tall} unit={unit} lies={Math.abs(state.r) > 20} moving={moving && size > 9} />;
   }
   if (kind === 'loop') return <Reel name={name} size={size * unit} moving={moving} />;
   if (kind === 'pico') return <Mascot pose={name} size={size * unit} />;
@@ -113,15 +113,18 @@ function Shape({ actor, state, unit, c, fill, drawn, moving }) {
     );
   }
   if (kind === 'bar') {
-    const full = fill.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'], extrapolate: 'clamp' });
+    const round = actor.round ? h * unit : unit, full = fill.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'], extrapolate: 'clamp' });
     return (
-      <View style={{ width: w * unit, height: h * unit, borderRadius: unit, backgroundColor: c.line, overflow: 'hidden', justifyContent: 'flex-end' }}>
-        <Animated.View style={{ backgroundColor: colour, borderRadius: unit, width: actor.up ? '100%' : full, height: actor.up ? full : '100%' }} />
+      <View style={{ width: w * unit, height: h * unit, borderRadius: round, backgroundColor: c.line, overflow: 'hidden', justifyContent: 'flex-end' }}>
+        <Animated.View style={{ backgroundColor: colour, borderRadius: round, width: actor.up ? '100%' : full, height: actor.up ? full : '100%' }} />
       </View>
     );
   }
-  if (kind === 'dot') return <Image source={MODELS[`ball_${tone}`][0]} style={{ width: size * unit, height: size * unit }} fadeDuration={0} accessibilityIgnoresInvertColors />;
-  if (kind === 'panel') return <View style={{ width: w * unit, height: h * unit, borderRadius: (actor.hollow ? 1 : 2.5) * unit, borderWidth: actor.hollow ? 3 : 2, borderColor: tone ? colour : c.line, backgroundColor: actor.hollow ? 'transparent' : c.page }} />;
+  if (kind === 'dot') {
+    const wide = size * unit;
+    return <View style={{ width: wide, height: wide, borderRadius: wide, overflow: 'hidden', backgroundColor: colour }}><Image source={MODELS[`ball_${tone}`][0]} style={{ position: 'absolute', left: -1, top: -1, width: wide + 2, height: wide + 2 }} fadeDuration={0} accessibilityIgnoresInvertColors /></View>;
+  }
+  if (kind === 'panel') return <View style={{ width: w * unit, height: h * unit, borderRadius: (actor.hollow ? 1 : 2.5) * unit, borderWidth: actor.hollow ? 3 : 2, borderColor: tone ? colour : c.line, backgroundColor: actor.hollow ? 'transparent' : actor.fill ? colour : c.page }} />;
   if (kind === 'line') {
     const long = actor.length * unit;
     return <Animated.View style={{ width: long, height: (actor.thick || 1.1) * unit, borderRadius: unit, backgroundColor: colour, transform: [{ rotate: `${actor.turn || 0}deg` }, { translateX: drawn.interpolate({ inputRange: [0, 1], outputRange: [-long / 2, 0] }) }, { scaleX: drawn.interpolate({ inputRange: [0, 1], outputRange: [0.02, 1] }) }] }} />;

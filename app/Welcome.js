@@ -58,7 +58,7 @@ export function Welcome({ width, height, bottom, onDone, onClose, again, nameOnl
   const [at, setAt] = useState(0), [answers, setAnswers] = useState([]), scroller = useRef(null);
   const child = isEasy(grade), way = useMemo(() => wayFor({ grade, part: 0 }), [grade]);
   const round = useMemo(() => (step !== 'test' ? [] : buildTest(testLessons(rating, way.lessons).map((l) => way.key(l.key)), TEST(grade), number(grade) >= 0 ? keyFor('school', grade) : null)), [step === 'test', grade, rating]);
-  const [result, setResult] = useState(null), [picking, setPicking] = useState(false);
+  const [result, setResult] = useState(null), [picking, setPicking] = useState(false), [choice, setChoice] = useState(null);
 
   const called = step === 'name' ? '' : calledOf({ name, title }), hi = (text) => withName(text, called);
   const ask = {
@@ -104,6 +104,7 @@ export function Welcome({ width, height, bottom, onDone, onClose, again, nameOnl
   const back = () => { if (step === 'name' || (step === 'level' && again)) onClose(); else if (step === 'level') setStep(canSpeak ? 'voice' : canTurn ? 'screen' : 'name'); else if (step === 'voice') setStep(canTurn ? 'screen' : 'name'); else if (step === 'screen') setStep('name'); else if (step === 'rate') { setRating(null); setGrade(null); setStep('class'); } else { setLevel(null); setRating(null); setGrade(null); setStep('level'); } };
   const finish = (part, test) => { setResult(test ? { ...test, part } : null); save({ grade, level: chosen ? chosen.key : CHILD, rating: rating === null ? 0 : rating, part, test }); };
   const next = () => {
+    setChoice(null);
     if (at < round.length - 1) { setAt(at + 1); return; }
     const right = round.filter((x, i) => x.options[answers[i]].right).length;
     finish(placement(rating, right, round.length), { right, of: round.length });
@@ -246,7 +247,8 @@ export function Welcome({ width, height, bottom, onDone, onClose, again, nameOnl
         {step === 'test' && round[at] && (
           <Rise key={at} when style={{ marginTop: 14, backgroundColor: LIGHT.page, borderRadius: 20, padding: 14 }}>
             <Text style={{ color: LIGHT.soft, fontSize: 14, fontWeight: '700' }}>Question {at + 1} of {round.length}</Text>
-            <Question grade={grade} question={round[at]} picked={answers[at]} choose={(i) => setAnswers((list) => { if (list[at] !== undefined) return list; const copy = list.slice(); copy[at] = i; return copy; })} c={LIGHT} />
+            <Question grade={grade} question={round[at]} picked={answers[at]} chosen={choice} onChosen={setChoice} c={LIGHT} />
+            {answers[at] === undefined && choice !== null && <Big title={`Check answer ${'ABCD'[choice]}`} onPress={() => setAnswers((list) => { if (list[at] !== undefined) return list; const copy = list.slice(); copy[at] = choice; return copy; })} />}
             {answers[at] !== undefined && <Big title={at === round.length - 1 ? 'See where I begin' : 'Next question'} onPress={next} />}
             {answers[at] === undefined && <Pressable onPress={skip} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center', marginTop: 8 }}><Text style={{ color: LIGHT.accent, fontSize: 15, fontWeight: '700' }}>Skip the test</Text></Pressable>}
           </Rise>

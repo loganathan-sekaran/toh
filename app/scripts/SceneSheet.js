@@ -12,10 +12,11 @@ import { SCENES } from '../scenes';
 import { find, sides } from '../core/themes';
 const q = new URLSearchParams(window.location.search), part = Number(q.get('at') || 1), first = Number(q.get('from') || 0), n = Number(q.get('n') || 12), dark = q.get('dark');
 const c = sides(find('pico', []) || find())[dark ? 'dark' : 'light'];
+const FREE = { left: 0, right: 0, top: 0, foot: 0 };
 function One({ s }) {
   const listen = useRef(null);
   useEffect(() => { const t = setTimeout(() => listen.current(Math.round(part * s.length)), 400); return () => clearTimeout(t); }, []);
-  return <View style={{ width: 256, height: 176, margin: 4 }}><Stage words={s} scenes={[SCENES[s]]} c={c} listen={listen} label="x" /><Text style={{ fontSize: 10, color: c.ink }}>{s}</Text></View>;
+  return <View style={{ width: 256, height: 176, margin: 4 }}><View style={{ height: 154, borderRadius: 12, overflow: 'hidden' }}><Stage words={s} scenes={[SCENES[s]]} c={c} listen={listen} label="x" free={FREE} /></View><Text style={{ fontSize: 10, color: c.ink }}>{s}</Text></View>;
 }
 const Sheet = () => <View style={{ flexDirection: 'row', flexWrap: 'wrap', width: 1590, flexShrink: 0, alignContent: 'flex-start', backgroundColor: c.page }}>{Object.keys(SCENES).slice(first, first + n).map((s) => <One key={s} s={s} />)}</View>;
 registerRootComponent(Sheet);

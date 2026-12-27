@@ -830,7 +830,7 @@ BADGES = {
     "first": medal("#2f7de1", bulb_sign), "perfect": medal("#e0457b", lambda: star(material("sign", "#ffffff", 0.35), (0, -0.2, 1.0), 0.66)),
     "streak3": medal("#24356b", fire_with("3"), "#d7dee4"), "streak7": medal("#24356b", fire_with("7")), "streak30": medal("#5b2bb0", fire_with("30")),
     "level0": medal("#12a594", lambda: tube(material("sign", "#ffffff", 0.4), [(-0.42, -0.22, 1.02), (-0.1, -0.22, 0.68), (0.46, -0.22, 1.36)], 0.11)),
-    **{f"level{n}": medal(shade, digit(str(n))) for n, shade in zip(range(1, 7), ("#2f7de1", "#ef8a2b", "#7a4fd0", "#1f8a5b", "#e0518d", "#0e5a5e"))},
+    **{f"level{n}": medal(shade, digit(str(n))) for n, shade in zip(range(1, 8), ("#2f7de1", "#ef8a2b", "#7a4fd0", "#1f8a5b", "#e0518d", "#0e5a5e", "#b4530a"))},
     "maker": medal("#7a4fd0", lambda: (tube(material("sign", "#ffffff", 0.35), [(-0.28, -0.24, 0.62), (0.2, -0.24, 1.26)], 0.1), tube(material("sign", "#ffffff", 0.35), [(0.32 + 0.2 * math.cos(a), -0.24, 1.42 + 0.2 * math.sin(a)) for a in (math.radians(d) for d in range(75, 380, 15))], 0.085))),
     "reader": medal("#c0392b", lambda: ribbon_mark(material("sign", "#ffffff", 0.35), (0, -0.2, 1.0), 0.6, 1.0)),
     "all": medal("#24356b", cap_sign),

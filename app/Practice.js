@@ -18,8 +18,12 @@ import { sound, soundsOn } from './sounds';
 import { useStored } from './store';
 import { useJourney } from './useJourney';
 
-// One question with its choices. The younger classes hear it as well.
-export function Question({ question, picked, choose, c, grade }) {
+// One question with its choices, lettered A, B, C. A tap only chooses, and can be changed: `chosen`
+// is the choice so far. `picked` is the answer once it has been checked. Without `reveal`, a wrong
+// answer does not give the right one away, because the question is asked once more later.
+// The younger classes hear it as well.
+const LETTERS = 'ABCD';
+export function Question({ question, picked, chosen = null, onChosen, c, grade, reveal = true }) {
   const { hi } = useName();
   const [settings] = useStored('settings'), here = useContext(OnScreen), answered = picked !== undefined, aloud = isEasy(grade) && canSpeak;
   const read = () => {
@@ -43,15 +47,20 @@ export function Question({ question, picked, choose, c, grade }) {
       </View>
       <View accessibilityRole="radiogroup" style={{ gap: 8, marginTop: 12 }}>
         {question.options.map((option, i) => {
-          const mine = picked === i, show = answered && (mine || option.right);
-          const edge = !answered ? c.soft : option.right ? c.best : mine ? c.circles : c.line;
+          const mine = answered ? picked === i : chosen === i, right = option.right && (reveal || mine), show = answered && (mine || right);
+          const edge = !answered ? (mine ? c.accent : c.soft) : right ? c.best : mine ? c.circles : c.line;
           return (
-            <Pressable key={option.text} onPress={() => choose(i)} role="radio" aria-checked={mine} aria-disabled={answered}
-              style={{ borderRadius: 12, borderWidth: 2, borderColor: edge, padding: 12, minHeight: big ? 60 : 48, justifyContent: 'center', backgroundColor: show ? c.panel : 'transparent' }}>
-              <Text style={{ color: c.ink, fontSize: big ? 21 : 16, lineHeight: big ? 29 : 22, fontWeight: mine ? '800' : '400' }}>
-                {answered && option.right ? '✓ ' : answered && mine ? '✕ ' : ''}{option.text}
-              </Text>
-              {show && <Text style={{ color: c.soft, fontSize: big ? 17 : 15, lineHeight: big ? 24 : 21, marginTop: 4 }}>{option.why}</Text>}
+            <Pressable key={option.text} onPress={() => { if (!answered && chosen !== i) { sound('pick'); onChosen(i); } }} role="radio" aria-checked={mine} aria-disabled={answered}
+              style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderRadius: 12, borderWidth: mine && !answered ? 3 : 2, borderColor: edge, padding: mine && !answered ? 11 : 12, minHeight: big ? 60 : 48, backgroundColor: show || mine ? c.panel : 'transparent' }}>
+              <View style={{ width: big ? 34 : 28, height: big ? 34 : 28, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: mine && !answered ? c.accent : c.panel, borderWidth: 1.5, borderColor: mine && !answered ? c.accent : c.soft }}>
+                <Text style={{ color: mine && !answered ? c.onAccent : c.ink, fontSize: big ? 17 : 14, fontWeight: '800' }}>{LETTERS[i]}</Text>
+              </View>
+              <View style={{ flex: 1, alignSelf: 'center' }}>
+                <Text style={{ color: c.ink, fontSize: big ? 21 : 16, lineHeight: big ? 29 : 22, fontWeight: mine ? '800' : '400' }}>
+                  {answered && right ? '✓ ' : answered && mine ? '✕ ' : ''}{option.text}
+                </Text>
+                {show && <Text style={{ color: c.soft, fontSize: big ? 17 : 15, lineHeight: big ? 24 : 21, marginTop: 4 }}>{option.why}</Text>}
+              </View>
             </Pressable>
           );
         })}
@@ -70,7 +79,12 @@ export function Practice({ lesson: name, c, toIdeas }) {
   const [answers, setAnswers] = useState([]); // the choice made on each question so far
   const [earned, setEarned] = useState([]); // the points for each answer so far
   const scroller = useRef(null), openLesson = useContext(OpenLesson), here = useContext(OnScreen), [settings] = useStored('settings');
-  const again = () => { setRound(make()); setAt(0); setAnswers([]); setEarned([]); };
+  // What is chosen but not yet checked. And the second try: when the round is through, the questions
+  // that were missed come once more. That changes neither the score nor the points.
+  const [chosen, setChosen] = useState(null), [second, setSecond] = useState([]), [rat, setRat] = useState(0);
+  const missedAt = round.map((question, i) => i).filter((i) => answers[i] !== undefined && !round[i].options[answers[i]].right);
+  const over = at >= round.length && rat >= missedAt.length, retrying = at >= round.length && !over;
+  const again = () => { setRound(make()); setAt(0); setAnswers([]); setEarned([]); setChosen(null); setSecond([]); setRat(0); };
   // Each answer is worth points once, and a wrong one comes back in the daily mix.
   useEffect(() => {
     if (answers.length === 0) return;
@@ -78,22 +92,22 @@ export function Practice({ lesson: name, c, toIdeas }) {
     setEarned((list) => [...list, right ? worth(journey, POINTS.right, dayName(new Date()), askKey(question.from)) : 0]);
     answer(question.from, right);
   }, [answers.length]);
-  useEffect(() => { if (scroller.current) scroller.current.scrollTo({ y: 0, animated: false }); }, [at, round]);
+  useEffect(() => { if (scroller.current) scroller.current.scrollTo({ y: 0, animated: false }); }, [at, rat, round]);
 
   const perfectPaid = useRef(0); // the points this round brings for being perfect
   // A finished round is remembered if it is the best so far.
   useEffect(() => {
-    if (at < round.length) return;
+    if (!over) return;
     const right = round.filter((question, i) => question.options[answers[i]].right).length, best = progress[lesson];
     sound(right === round.length ? 'perfect' : passed({ right, of: round.length }) ? 'pass' : 'again');
     perfectPaid.current = right === round.length ? worth(journey, POINTS.perfect, dayName(new Date()), `perfect-${lesson}`) : 0;
     learned(right === round.length ? POINTS.perfect : 0, `perfect-${lesson}`);
     if (mix) return;
     if (!best || right / round.length > best.right / best.of || (best.carried && right / round.length >= best.right / best.of)) change({ [lesson]: { right, of: round.length } });
-  }, [at]);
+  }, [over]);
 
   // When the quiz is over, the way goes on with the next lesson.
-  const over = at >= round.length, good = over && passed({ right: round.filter((question, i) => question.options[answers[i]].right).length, of: round.length });
+  const good = over && passed({ right: round.filter((question, i) => question.options[answers[i]].right).length, of: round.length });
   const following = over && !mix && openLesson ? nextAfter(way, name, progress) : null;
   useEffect(() => {
     if (!good || !following || !here || !settings.sound || !canSpeak) return undefined;
@@ -102,7 +116,7 @@ export function Practice({ lesson: name, c, toIdeas }) {
   }, [good, here]);
 
   let body;
-  if (at >= round.length) {
+  if (over) {
     const missed = round.filter((question, i) => !question.options[answers[i]].right);
     const right = round.length - missed.length, ideas = [...new Set(missed.map((question) => question.idea).filter(Boolean))];
     const sum = earned.reduce((a, b) => a + b, 0) + perfectPaid.current;
@@ -115,6 +129,7 @@ export function Practice({ lesson: name, c, toIdeas }) {
         <Heading c={c}>{right === round.length ? 'All correct' : `${right} of ${round.length} correct`}{called ? `, ${called}` : ''}</Heading>
         {sum > 0 && <Text style={{ color: c.best, fontSize: 18, fontWeight: '800', marginTop: 4 }}>+{sum} points</Text>}
         {sum === 0 && right > 0 && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>Each question pays once a day. From tomorrow it pays half, because you know it already.</Text>}
+        {missed.length > 0 && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 4 }}>On the second try you got {second.filter((pick, k) => round[missedAt[k]].options[pick].right).length} of {missed.length}. The score and the points are from the first try.</Text>}
         <Text style={[styles.body, { color: c.ink }]}>
           {way.easy ? (missed.length === 0 ? 'Every answer was right. You are a star!' : passed({ right, of: round.length }) ? 'Well done! Only one was wrong.' : 'Good try! Look at the story again, and then play once more.')
             : mix ? (missed.length > 0 ? 'What you missed comes back in another mix.' : 'Every answer was right. The questions you missed before are off the list.') : missed.length > 0 ? `${ideas.length ? `Worth another look in Ideas: ${ideas.join(', ')}. ` : ''}I have noted what you missed for your Daily mix.`
@@ -124,7 +139,7 @@ export function Practice({ lesson: name, c, toIdeas }) {
         {following && (
           <Pressable onPress={() => openLesson(following.key)} accessibilityRole="button" accessibilityLabel={`Next lesson: ${following.name}`}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, padding: 12, marginTop: 14, backgroundColor: good ? c.accent : c.panel, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
-            <View style={{ width: 76, height: 76, borderRadius: 14, backgroundColor: c.board, alignItems: 'center', justifyContent: 'center' }}>{hasProp(following.key) ? <Prop name={following.key} size={70} rounds={2} /> : <Mascot pose={following.key === 'school' ? 'read' : 'point'} size={70} />}</View>
+            <View style={{ width: 76, height: 76, borderRadius: 14, backgroundColor: c.board, alignItems: 'center', justifyContent: 'center' }}>{hasProp(following.key) ? <Prop name={following.key} size={70} rounds={2} /> : <Mascot pose={following.pose || (following.key === 'school' ? 'read' : 'point')} size={70} />}</View>
             <View style={{ flex: 1 }}>
               <Text style={{ color: good ? c.onAccent : c.soft, fontSize: 14, fontWeight: '700' }}>Next lesson</Text>
               <Text style={{ alignSelf: 'flex-start', color: good ? c.onPop : c.ink, backgroundColor: good ? c.pop : 'transparent', borderRadius: 8, overflow: 'hidden', paddingHorizontal: good ? 8 : 0, paddingVertical: 2, fontSize: 21, lineHeight: 27, fontWeight: '800', marginTop: 2 }}>{following.name}</Text>
@@ -133,43 +148,51 @@ export function Practice({ lesson: name, c, toIdeas }) {
           </Pressable>
         )}
         {over && !mix && good && !following && <Text style={{ color: c.best, fontSize: 17, lineHeight: 23, fontWeight: '800', marginTop: 12 }}>{hi('You have finished every lesson.')}</Text>}
+        {!mix && !good && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 10 }}>To pass, take the whole quiz again, with one mistake at most.</Text>}
+        {!mix && good && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 10 }}>You can take the quiz again at any time, for a better score and more points.</Text>}
         <View style={[styles.buttons, { flexWrap: 'wrap' }]}>
-          <Button c={c} main={!good || !following} title={way.easy ? 'Play again' : 'Practise again'} onPress={again} />
+          <Button c={c} main={!good || !following} title={way.easy ? 'Play again' : mix ? 'Another mix' : 'Take the quiz again'} onPress={again} />
           {!mix && <Button c={c} title={way.easy ? 'Hear the story again' : 'Take the lesson again'} onPress={() => { restart(lesson); toIdeas(); }} />}
         </View>
       </>
     );
   } else {
-    const question = round[at], picked = answers[at], answered = picked !== undefined, correct = answered && !!question.options[picked].right;
-    // Only the first choice counts, however fast the taps come.
-    const choose = (i) => setAnswers((list) => {
-      if (list[at] !== undefined) return list;
-      const said = question.options[i].right ? hi('Correct.') : hi('Not quite.');
-      AccessibilityInfo.announceForAccessibility(`${said} ${question.options[i].why}`);
-      const next = list.slice();
-      next[at] = i;
-      return next;
-    });
+    const index = retrying ? missedAt[rat] : at, question = round[index], picked = retrying ? second[rat] : answers[at], answered = picked !== undefined, correct = answered && !!question.options[picked].right;
+    // Nothing counts before "Check". Then the answer stands, however fast the taps come.
+    const check = () => {
+      if (chosen === null || answered) return;
+      const option = question.options[chosen];
+      AccessibilityInfo.announceForAccessibility(`${option.right ? hi('Correct.') : hi('Not quite.')} ${option.why}`);
+      if (retrying) setSecond((list) => (list[rat] !== undefined ? list : [...list.slice(0, rat), chosen]));
+      else setAnswers((list) => { if (list[at] !== undefined) return list; const next = list.slice(); next[at] = chosen; return next; });
+    };
+    const next = () => { setChosen(null); if (retrying) setRat(rat + 1); else setAt(at + 1); };
+    const last = retrying ? rat === missedAt.length - 1 : at === round.length - 1, more = !retrying && last && missedAt.length > 0;
     body = (
       <>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          {!answered && <Mascot key={at} pose="think" size={60} />}
-          <Text style={{ color: c.soft, fontSize: 14, fontWeight: '700' }}>Question {at + 1} of {round.length}{question.again ? '. You missed this one before' : ''}</Text>
-        </View>
-        <Question grade={way.grade} question={question} picked={picked} choose={choose} c={c} />
-        {answered && (
-          <View style={{ marginTop: 12 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Mascot pose={correct ? 'idea' : 'oops'} size={80} />
-            <Text style={{ flex: 1, color: c.ink, fontSize: 16, fontWeight: '800' }}>
-              {correct ? `✓ ${hi('Correct.')}${earned[at] ? ` +${earned[at]} points` : ''}` : `✕ ${hi('Not quite.')} The right answer is marked, with the reason.`}
-            </Text>
-            </View>
-            <View style={styles.buttons}>
-              <Button c={c} main grow title={at === round.length - 1 ? 'See my score' : 'Next question'} onPress={() => setAt(at + 1)} />
-            </View>
+          {!answered && <Mascot key={`${at}-${rat}`} pose="think" size={60} />}
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: c.soft, fontSize: 14, fontWeight: '700' }}>{retrying ? `Second try: question ${rat + 1} of ${missedAt.length}` : `Question ${at + 1} of ${round.length}${question.again ? '. You missed this one before' : ''}`}</Text>
+            {retrying && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>{way.easy ? 'Try it once more. It is just for practice.' : 'This is for learning. It adds no points, and your score stays as it is.'}</Text>}
           </View>
-        )}
+        </View>
+        <Question key={`${index}-${retrying}`} grade={way.grade} question={question} picked={picked} chosen={chosen} onChosen={setChosen} reveal={retrying} c={c} />
+        <View style={{ marginTop: 12 }}>
+          {answered && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Mascot pose={correct ? 'idea' : 'oops'} size={80} />
+              <Text accessibilityLiveRegion="polite" style={{ flex: 1, color: c.ink, fontSize: 16, lineHeight: 22, fontWeight: '800' }}>
+                {correct ? `✓ ${hi(retrying ? 'Correct this time.' : 'Correct.')}${retrying ? '' : earned[at] ? ` +${earned[at]} points` : ''}` : `✕ ${hi('Not quite.')} ${retrying ? 'The right answer is marked, with the reason.' : 'You can try this one again at the end.'}`}
+              </Text>
+            </View>
+          )}
+          {!answered && chosen === null && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20 }}>{way.easy ? 'Tap an answer. You can still change it.' : 'Choose an answer. You can change it until you tap Check.'}</Text>}
+          <View style={styles.buttons}>
+            {answered ? <Button c={c} main grow title={more ? (missedAt.length === 1 ? 'Try the missed one again' : `Try the ${missedAt.length} missed ones again`) : last ? 'See my score' : 'Next question'} onPress={next} />
+              : <Button c={c} main grow disabled={chosen === null} title={chosen === null ? 'Check' : `Check answer ${LETTERS[chosen]}`} onPress={check} />}
+          </View>
+        </View>
       </>
     );
   }
