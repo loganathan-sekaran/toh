@@ -15,6 +15,7 @@ const DEFAULTS = {
   met: { times: 0 }, // how often Professor Pico has said hello
   journey: { ...EMPTY }, // days, badges, bookmarks: see core/journey.js
   progress: {}, // the best quiz score of each lesson: { lesson: { right, of } }
+  quizzes: {}, // the last quiz of each lesson, to look at again: see core/review.js
 };
 const values = { ...DEFAULTS }, listeners = new Set();
 

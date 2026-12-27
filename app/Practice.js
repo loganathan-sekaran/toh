@@ -4,8 +4,10 @@ import { Bar } from './Motion';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { MODELS } from './models';
+import { CONCEPTS } from './concepts';
 import { buildMix, buildRound, hasMore } from './practice';
 import { POINTS, askKey, dayName, worth } from './core/journey';
+import { dayText, ideasToRead, kept, missed as missedIn, sound as shown, wasRight } from './core/review';
 import { Button, Heading, styles } from './ui';
 import { Mascot, OnScreen } from './Mascot';
 import { gradeOf, isEasy, isSmall, questionsIn, spoken } from './classes';
@@ -26,10 +28,10 @@ import { useJourney } from './useJourney';
 // The speaker button reads the question and its choices aloud, as often as it is pressed, and then the
 // verdict. Whether that also happens by itself is a setting, and then a choice is read out when it is tapped. Left alone, only the younger classes hear it.
 const LETTERS = 'ABCD';
-export function Question({ question, picked, chosen = null, onChosen, c, grade, reveal = true }) {
+export function Question({ question, picked, chosen = null, onChosen, c, grade, reveal = true, quiet = false, explain = null }) {
   const { hi } = useName();
   const [settings] = useStored('settings'), here = useContext(OnScreen), answered = picked !== undefined;
-  const auto = canSpeak && settings.sound && settings.readQuiz !== false;
+  const auto = canSpeak && settings.sound && settings.readQuiz !== false && !quiet; // a quiz that is looked at again is read only when asked
   const read = () => {
     hush();
     const choices = question.options.map((o) => spoken(o.text)).filter(Boolean);
@@ -41,7 +43,7 @@ export function Question({ question, picked, chosen = null, onChosen, c, grade, 
     const timer = setTimeout(read, answered && soundsOn() ? 650 : 0);
     return () => { clearTimeout(timer); hush(); };
   }, [question, answered, here, auto]);
-  useEffect(() => { if (answered) sound(question.options[picked].right ? 'right' : 'wrong'); }, [answered]);
+  useEffect(() => { if (answered && !quiet) sound(question.options[picked].right ? 'right' : 'wrong'); }, [answered]);
   const big = isSmall(grade);
   return (
     <>
@@ -75,6 +77,12 @@ export function Question({ question, picked, chosen = null, onChosen, c, grade, 
           );
         })}
       </View>
+      {answered && explain && (
+        <Pressable onPress={explain.go} accessibilityRole="button" accessibilityLabel={`See where this is explained: ${explain.term}`}
+          style={({ pressed }) => ({ alignSelf: 'flex-start', minHeight: 44, borderRadius: 22, paddingHorizontal: 14, marginTop: 10, justifyContent: 'center', backgroundColor: c.panel, borderWidth: 1.5, borderColor: c.line, opacity: pressed ? 0.8 : 1 })}>
+          <Text style={{ color: c.accent, fontSize: big ? 17 : 15, fontWeight: '800' }}>See where this is explained: {explain.term} ›</Text>
+        </Pressable>
+      )}
     </>
   );
 }
@@ -83,6 +91,8 @@ export function Question({ question, picked, chosen = null, onChosen, c, grade, 
 export function Practice({ lesson: name, c, toIdeas, active, onOver }) {
   const { called, hi } = useName(), way = useWay(), mix = name === 'mix', lesson = mix ? name : way.key(name);
   const { journey, learned, answer } = useJourney(), [progress, change] = useStored('progress');
+  // The last quiz of this lesson is kept, to look at again. `looking` is the question shown of it, or null.
+  const [quizzes, keepQuiz] = useStored('quizzes'), seen = !mix && shown(quizzes[lesson]) ? quizzes[lesson] : null, [looking, setLooking] = useState(null);
   const make = () => (mix ? buildMix(journey.missed.filter((m) => gradeOf(m.lesson) === way.grade), Object.keys(progress).filter((l) => gradeOf(l) === way.grade), Math.random, questionsIn(way.grade)) : buildRound(lesson));
   const [round, setRound] = useState(make);
   const [at, setAt] = useState(0);
@@ -94,7 +104,7 @@ export function Practice({ lesson: name, c, toIdeas, active, onOver }) {
   const [chosen, setChosen] = useState(null), [second, setSecond] = useState([]), [rat, setRat] = useState(0);
   const missedAt = round.map((question, i) => i).filter((i) => answers[i] !== undefined && !round[i].options[answers[i]].right);
   const over = at >= round.length && rat >= missedAt.length, retrying = at >= round.length && !over;
-  const again = () => { setRound(make()); setAt(0); setAnswers([]); setEarned([]); setChosen(null); setSecond([]); setRat(0); };
+  const again = () => { setLooking(null); setRound(make()); setAt(0); setAnswers([]); setEarned([]); setChosen(null); setSecond([]); setRat(0); };
   // Each answer is worth points once, and a wrong one comes back in the daily mix.
   useEffect(() => {
     if (answers.length === 0) return;
@@ -102,9 +112,9 @@ export function Practice({ lesson: name, c, toIdeas, active, onOver }) {
     setEarned((list) => [...list, right ? worth(journey, POINTS.right, dayName(new Date()), askKey(question.from)) : 0]);
     answer(question.from, right);
   }, [answers.length]);
-  useEffect(() => { if (scroller.current) scroller.current.scrollTo({ y: 0, animated: false }); }, [at, rat, round]);
+  useEffect(() => { if (scroller.current) scroller.current.scrollTo({ y: 0, animated: false }); }, [at, rat, round, looking]);
   // A quiz that is left in the middle is not kept: it begins again when the lesson is opened once more.
-  useEffect(() => { if (active === false && !over && (answers.length > 0 || chosen !== null)) again(); }, [active]);
+  useEffect(() => { if (active === false) { if (!over && (answers.length > 0 || chosen !== null)) again(); else setLooking(null); } }, [active]);
   useEffect(() => { if (over && onOver) onOver(); }, [over]);
 
   const perfectPaid = useRef(0); // the points this round brings for being perfect
@@ -116,6 +126,7 @@ export function Practice({ lesson: name, c, toIdeas, active, onOver }) {
     perfectPaid.current = right === round.length ? worth(journey, POINTS.perfect, dayName(new Date()), `perfect-${lesson}`) : 0;
     learned(right === round.length ? POINTS.perfect : 0, `perfect-${lesson}`);
     if (mix) return;
+    keepQuiz({ [lesson]: kept(round, answers, dayName(new Date())) });
     if (!best || right / round.length > best.right / best.of || (best.carried && right / round.length >= best.right / best.of)) change({ [lesson]: { right, of: round.length } });
   }, [over]);
 
@@ -128,8 +139,44 @@ export function Practice({ lesson: name, c, toIdeas, active, onOver }) {
     return () => { clearTimeout(timer); hush(); };
   }, [good, here]);
 
+  // The part of the lesson where a question is explained: its idea, and the way there.
+  const explained = (question) => {
+    const ideas = !mix && CONCEPTS[lesson], index = ideas && question.idea ? ideas.findIndex((k) => k.term === question.idea) : -1;
+    return index >= 0 && openLesson ? { term: question.idea, go: () => openLesson(name, index) } : null;
+  };
   let body, foot = null;
-  if (over) {
+  if (looking !== null && seen) {
+    // The last quiz, one question on each page, as it was answered. Nothing here counts or pays.
+    const item = seen.items[looking], wrong = missedIn(seen), ideas = ideasToRead(seen), best = progress[lesson];
+    body = (
+      <>
+        <Heading c={c}>Your last quiz</Heading>
+        <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>
+          {seen.right} of {seen.of} correct{dayText(seen.day) ? `, on ${dayText(seen.day)}` : ''}.{best && best.right / best.of > seen.right / seen.of ? ` Your best stays ${best.right} of ${best.of}.` : ''}
+          {wrong.length === 0 ? ' Nothing was missed.' : ideas.length ? ` To do better, read again: ${ideas.join(', ')}.` : ''}
+        </Text>
+        <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+          {seen.items.map((one, i) => {
+            const ok = wasRight(one), on = i === looking;
+            return (
+              <Pressable key={i} onPress={() => setLooking(i)} role="tab" aria-selected={on} accessibilityLabel={`Question ${i + 1}, ${ok ? 'right' : 'missed'}`}
+                style={{ minWidth: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: on ? 3 : 2, borderColor: ok ? c.best : c.circles, backgroundColor: on ? (ok ? c.best : c.circles) : c.panel }}>
+                <Text style={{ color: on ? c.page : c.ink, fontSize: 15, fontWeight: '800' }}>{ok ? '✓' : '✕'} {i + 1}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Text style={{ color: c.soft, fontSize: 14, fontWeight: '700', marginTop: 12 }}>Question {looking + 1} of {seen.of}. {wasRight(item) ? 'You got it right.' : 'You missed this one.'}</Text>
+        <Question key={`seen-${looking}`} grade={way.grade} question={item} picked={item.picked} c={c} reveal quiet explain={explained(item)} />
+      </>
+    );
+    foot = (
+      <View style={styles.buttons}>
+        <Button c={c} title="‹ Before" disabled={looking === 0} onPress={() => setLooking(looking - 1)} />
+        {looking < seen.of - 1 ? <Button c={c} main grow title="Next ›" onPress={() => setLooking(looking + 1)} /> : <Button c={c} main grow title="Close the review" onPress={() => setLooking(null)} />}
+      </View>
+    );
+  } else if (over) {
     const missed = round.filter((question, i) => !question.options[answers[i]].right);
     const right = round.length - missed.length, ideas = [...new Set(missed.map((question) => question.idea).filter(Boolean))];
     const sum = earned.reduce((a, b) => a + b, 0) + perfectPaid.current;
@@ -165,6 +212,7 @@ export function Practice({ lesson: name, c, toIdeas, active, onOver }) {
         {!mix && good && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 10 }}>You can take the quiz again at any time, for a better score and more points.</Text>}
         <View style={[styles.buttons, { flexWrap: 'wrap' }]}>
           <Button c={c} main={!good || !following} title={way.easy ? 'Play again' : mix ? 'Another mix' : 'Take the quiz again'} onPress={again} />
+          {seen && <Button c={c} title={way.easy ? 'See my answers' : 'Review my answers'} onPress={() => setLooking(missedIn(seen)[0] || 0)} />}
           {!mix && <Button c={c} title={way.easy ? 'Hear the story again' : 'Take the lesson again'} onPress={() => { restart(lesson); toIdeas(); }} />}
         </View>
       </>
@@ -198,11 +246,17 @@ export function Practice({ lesson: name, c, toIdeas, active, onOver }) {
             {retrying && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>{way.easy ? 'Try it once more. It is just for practice.' : 'This is for learning. It adds no points, and your score stays as it is.'}</Text>}
           </View>
         </View>
+        {seen && !retrying && at === 0 && !answered && (
+          <Pressable onPress={() => setLooking(missedIn(seen)[0] || 0)} accessibilityRole="button" accessibilityLabel={`Review my last quiz: ${seen.right} of ${seen.of} correct`}
+            style={{ alignSelf: 'flex-start', minHeight: 44, borderRadius: 22, paddingHorizontal: 14, marginTop: 8, justifyContent: 'center', backgroundColor: c.panel, borderWidth: 1.5, borderColor: c.line }}>
+            <Text style={{ color: c.accent, fontSize: 15, fontWeight: '800' }}>Review my last quiz: {seen.right} of {seen.of} ›</Text>
+          </Pressable>
+        )}
         {/* how far the quiz is: it fills with every answer that is checked */}
         <View accessible accessibilityRole="progressbar" accessibilityLabel={`Quiz progress: ${done} of ${total} answered`} accessibilityValue={{ min: 0, max: total, now: done }} style={{ marginTop: 8, marginBottom: 2 }}>
           <Bar value={done / total} c={c} height={8} back={c.line} />
         </View>
-        <Question key={`${index}-${retrying}`} grade={way.grade} question={question} picked={picked} chosen={chosen} onChosen={setChosen} reveal={retrying} c={c} />
+        <Question key={`${index}-${retrying}`} grade={way.grade} question={question} picked={picked} chosen={chosen} onChosen={setChosen} reveal={retrying} explain={explained(question)} c={c} />
         <View style={{ marginTop: 12 }}>
           {answered && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

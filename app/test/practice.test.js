@@ -62,6 +62,16 @@ test('every answer of a question turns up in each of the places A to D, the one 
   }
 });
 
+test('the length of an answer does not give it away', () => {
+  // With four answers, the right one would be the longest of them in one question out of four by
+  // chance. It must not be so much more often, and not the shortest much more often either.
+  const written = [...new Set(Object.values(PRACTICE).flat().filter((item) => typeof item !== 'function'))];
+  const size = (o) => o.text.length, rightOf = (q) => q.options.find((o) => o.right), others = (q) => q.options.filter((o) => !o.right).map(size);
+  const longest = written.filter((q) => size(rightOf(q)) > Math.max(...others(q))).length, shortest = written.filter((q) => size(rightOf(q)) < Math.min(...others(q))).length;
+  assert.ok(longest / written.length <= 0.3, `the right answer is the longest in ${longest} of ${written.length} questions`);
+  assert.ok(shortest / written.length <= 0.3, `the right answer is the shortest in ${shortest} of ${written.length} questions`);
+});
+
 test('the starting test and what follows from it', () => {
   // the rating pitches the test, and the result chooses where to begin
   assert.equal(placement(0, 0, 5), 0);
