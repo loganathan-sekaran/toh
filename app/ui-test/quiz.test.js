@@ -94,15 +94,15 @@ test('the speaker button reads the question and its lettered answers, as often a
   await toQuiz(); // the voice is off for the lessons, and the button still works
   const { heard } = require('./app');
   heard();
-  await press(screen.getByLabelText('Read it to me'));
+  await press(screen.getByLabelText('Read aloud'));
   const [first] = heard().filter((t) => t !== '(stopped)');
   expect(first).toMatch(/\? A: .+ B: .+ C: /);
-  await press(screen.getByLabelText('Read it to me'));
+  await press(screen.getByLabelText('Read aloud'));
   expect(heard().filter((t) => t !== '(stopped)')).toEqual([first]);
   // after Check it reads the verdict
   await answer(true); await check();
   heard();
-  await press(screen.getByLabelText('Read it to me'));
+  await press(screen.getByLabelText('Read aloud'));
   expect(heard().filter((t) => t !== '(stopped)')[0]).toMatch(/^Correct, Asha\. /);
 });
 
