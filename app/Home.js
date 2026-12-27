@@ -8,6 +8,7 @@ import { Prop, hasProp } from './Prop';
 import { passed } from './path';
 import { inQuiz } from './core/journey';
 import { enough, lockedOf, needOf, starsOf, starsText } from './core/stars';
+import { partAt } from './core/pages';
 import { baseOf, gradeOf, choiceName } from './classes';
 import { useName } from './useName';
 import { Avatar } from './Avatar';
@@ -130,7 +131,12 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
   const many = useStored('profiles')[0].list.length > 1;
   const way = useWay(), [learner] = useStored('learner'), { called } = useName();
   const [progress] = useStored('progress'), watchers = useRef(new Set()).current, wait = useRef(null);
-  const moved = () => { clearTimeout(wait.current); wait.current = setTimeout(() => watchers.forEach((look) => look()), 90); };
+  // Where the Network page is scrolled to: the layer at its top is named in a bar that stays, with its section.
+  const tops = useRef({}).current, [here, setHere] = useState(null);
+  const moved = (e) => {
+    if (e && e.nativeEvent && e.nativeEvent.contentOffset) { const at = partAt(Object.entries(tops), e.nativeEvent.contentOffset.y); if (at !== here) setHere(at); }
+    clearTimeout(wait.current); wait.current = setTimeout(() => watchers.forEach((look) => look()), 90);
+  };
   const turns = useTurns();
   const { journey, streak, points, today, rank } = useJourney(), [{ goal, stars }] = useStored('settings'), [challenges] = useStored('challenges'), all = overall(way, journey, progress), badges = Object.keys(journey.earned).length;
   // Only worth continuing if the ideas were left in the middle.
@@ -151,6 +157,8 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
   const levels = way.levels.map((level, i) => ({ level, i, lessons: order.filter((l) => l.level === i) })).filter((l) => l.lessons.length > 0);
   const pages = [['today', 'Today', 'Today'], ['path', 'Network', 'The network: all lessons, layer by layer'],
     ...(way.later.length > 0 ? [['later', 'Later', `${way.later.length} lessons for higher classes`]] : []), ...(journey.marks.length > 0 ? [['saved', 'Saved', 'Bookmarks']] : [])];
+  // the layer named in the bar: where the page is scrolled to, and before any scrolling the one of the lesson to go on with
+  const pinnedAt = levels.find(({ i }) => String(i) === String(here)) || levels.find(({ i }) => next && i === next.level) || levels[0];
   // Where the lesson to go on with stands on the path, so that the page opens there.
   const pathWidth = Math.min(width - 32, 400), before = levels.filter(({ i }) => next && i < next.level), inLevel = next ? order.filter((l) => l.level === next.level).indexOf(next) : 0;
   const nextAt = next ? before.reduce((sum, l) => sum + 122 + STEP * l.lessons.length + 60 * turns.filter((t) => t.level === l.i).length, 0) + STEP * inLevel - 40 : 0;
@@ -179,7 +187,12 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
           </Pressable>
         </View>
       </View>
-      <Pager offset={page === 'path' ? Math.max(0, nextAt) : 0} pages={pages} page={page} onPage={(to) => { setPage(to); moved(); }} c={c} bottom={bottom} row onScroll={moved} words={['The page before', 'The next page']} inner={{ width: wide ? '100%' : width, alignSelf: 'center', paddingHorizontal: wide ? 10 : 16 }}>
+      <Pager pinned={page === 'path' && pinnedAt ? (
+        <View accessible accessibilityLabel={`You are in: ${sectionOf(pinnedAt.i).name}, ${pinnedAt.level.name}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 6, backgroundColor: c.accent }}>
+          <Icon name={`emblem${pinnedAt.i % 8}`} size={26} />
+          <Text numberOfLines={1} style={{ flex: 1, color: c.onAccent, fontSize: 15, fontWeight: '800' }}>{sectionOf(pinnedAt.i).name}  ›  {pinnedAt.level.name}</Text>
+        </View>
+      ) : null} offset={page === 'path' ? Math.max(0, nextAt) : 0} pages={pages} page={page} onPage={(to) => { setPage(to); moved(); }} c={c} bottom={bottom} row onScroll={moved} words={['The page before', 'The next page']} inner={{ width: wide ? '100%' : width, alignSelf: 'center', paddingHorizontal: wide ? 10 : 16 }}>
         {page === 'today' && <>
           {box('hello', <>
             {!!called && <Text style={{ color: c.ink, fontSize: 20, lineHeight: 26, fontWeight: '800', marginTop: 6 }}>{Object.keys(journey.days).length ? 'Welcome back' : 'Hello'}, {called}!</Text>}
@@ -227,7 +240,7 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
         </>}
         {page === 'path' && <>
           {levels.map(({ level, i, lessons }, k) => (
-            <View key={level.name} style={{ width: '100%' }}>
+            <View key={level.name} testID={`layer${i}`} onLayout={(e) => { tops[i] = e.nativeEvent.layout.y; }} style={{ width: '100%' }}>
               {(k === 0 || sectionOf(i) !== sectionOf(levels[k - 1].i)) && (
                 <View style={{ marginTop: k === 0 ? 6 : 26, borderBottomWidth: 3, borderColor: c.accent, paddingBottom: 6 }}>
                   <Text accessibilityRole="header" style={{ color: c.accent, fontSize: 24, lineHeight: 30, fontWeight: '800' }}>{sectionOf(i).name}</Text>

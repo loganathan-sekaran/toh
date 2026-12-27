@@ -9,8 +9,9 @@ import { sound } from './sounds';
 // `pages` are [key, name, label]: the name is on its tab, the label is read out for it. `page` is the
 // key of the one shown, `onPage` is told another. `children` draws the page shown. `words` name the two
 // arrows for a screen reader, `row` lays the page out as boxes side by side, `inner` adds to its style,
-// and `offset` is how far down the page is shown at first.
-export function Pager({ pages, page, onPage, c, bottom = 0, children, row = false, inner, onScroll, offset = 0, words = ['The group before', 'The next group'] }) {
+// `offset` is how far down the page is shown at first, and `pinned` is drawn above the page and does
+// not scroll with it.
+export function Pager({ pages, page, onPage, c, bottom = 0, children, row = false, inner, onScroll, offset = 0, pinned = null, words = ['The group before', 'The next group'] }) {
   // the page opens `offset` down: where the browser does not take that from the list itself, it is moved there
   const body = useRef(null);
   useEffect(() => { const wait = setTimeout(() => { if (offset > 0 && body.current && body.current.scrollTo) body.current.scrollTo({ y: offset, animated: false }); }, 60); return () => clearTimeout(wait); }, [page]);
@@ -47,6 +48,7 @@ export function Pager({ pages, page, onPage, c, bottom = 0, children, row = fals
         </View>
       </View>
       <View {...swipe.panHandlers} style={{ flex: 1, borderTopWidth: 1, borderColor: c.line }}>
+        {pinned}
         <ScrollView key={page} ref={body} contentOffset={{ x: 0, y: offset }} onScroll={onScroll} scrollEventThrottle={100} contentContainerStyle={{ paddingTop: 4, paddingBottom: 12, ...(row ? { flexDirection: 'row', flexWrap: 'wrap' } : {}), ...inner }}>
           {children}
         </ScrollView>
