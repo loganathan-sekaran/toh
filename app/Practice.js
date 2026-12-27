@@ -183,11 +183,15 @@ export function Practice({ lesson: name, c, toIdeas, active, onOver }) {
     body = (
       <>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 6, marginBottom: 8 }}>
-          <Mascot pose={passed({ right, of: round.length }) ? 'cap' : 'note'} size={150} />
-          {passed({ right, of: round.length }) && <Prop name={right === round.length ? 'trophy' : 'chest'} size={110} />}
+          <Mascot pose={passed({ right, of: round.length }) ? 'cap' : 'note'} size={120} />
+          {passed({ right, of: round.length }) && <Prop name={right === round.length ? 'trophy' : 'chest'} size={90} />}
         </View>
-        <Heading c={c}>{right === round.length ? 'All correct' : `${right} of ${round.length} correct`}{called ? `, ${called}` : ''}</Heading>
-        {sum > 0 && <Text style={{ color: c.best, fontSize: 18, fontWeight: '800', marginTop: 4 }}>+{sum} points</Text>}
+        {/* the score, large and in the middle */}
+        <View accessible accessibilityLabel={`Your score: ${right} of ${round.length}`} style={{ alignItems: 'center', marginBottom: 6 }}>
+          <Text style={{ color: passed({ right, of: round.length }) ? c.best : c.ink, fontSize: 64, lineHeight: 70, fontWeight: '800' }}>{right}<Text style={{ color: c.soft, fontSize: 34 }}> / {round.length}</Text></Text>
+        </View>
+        <View style={{ alignItems: 'center' }}><Heading c={c}>{right === round.length ? 'All correct' : `${right} of ${round.length} correct`}{called ? `, ${called}` : ''}</Heading></View>
+        {sum > 0 && <Text style={{ color: c.best, fontSize: 22, fontWeight: '800', marginTop: 4, textAlign: 'center' }}>+{sum} points</Text>}
         {sum === 0 && right > 0 && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>Each question pays once a day. From tomorrow it pays half, because you know it already.</Text>}
         {missed.length > 0 && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 4 }}>On the second try you got {second.filter((pick, k) => round[missedAt[k]].options[pick].right).length} of {missed.length}. The score and the points are from the first try.</Text>}
         <Text style={[styles.body, { color: c.ink }]}>
