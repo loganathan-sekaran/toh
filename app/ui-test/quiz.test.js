@@ -8,7 +8,7 @@ import { PRACTICE } from '../practice';
 jest.mock('../practice', () => {
   const real = jest.requireActual('../practice');
   const written = (round) => round.every((q) => typeof real.PRACTICE[q.from.lesson][q.from.index] !== 'function');
-  return { ...real, buildRound: (...given) => { for (let k = 0; k < 200; k++) { const round = real.buildRound(...given); if (written(round)) return round; } throw new Error('no round'); } };
+  return { ...real, buildRound: (...given) => { for (let k = 0; k < 200; k++) { const round = real.buildRound(...given); if (written(round)) return round; } return real.buildRound(...given); } }; // a small bank has made-up ones in every round
 });
 
 afterEach(() => { jest.useRealTimers(); });
@@ -88,4 +88,45 @@ test('a perfect quiz opens the next lesson from its card', async () => {
   await press(screen.getByLabelText('Next lesson: Data and datasets'));
   await pass(600);
   expect(screen.getByText('Data and datasets')).toBeTruthy();
+});
+
+test('the speaker button reads the question and its lettered answers, as often as it is pressed', async () => {
+  await toQuiz(); // the voice is off for the lessons, and the button still works
+  const { heard } = require('./app');
+  heard();
+  await press(screen.getByLabelText('Read it to me'));
+  const [first] = heard().filter((t) => t !== '(stopped)');
+  expect(first).toMatch(/\? A: .+ B: .+ C: /);
+  await press(screen.getByLabelText('Read it to me'));
+  expect(heard().filter((t) => t !== '(stopped)')).toEqual([first]);
+  // after Check it reads the verdict
+  await answer(true); await check();
+  heard();
+  await press(screen.getByLabelText('Read it to me'));
+  expect(heard().filter((t) => t !== '(stopped)')[0]).toMatch(/^Correct, Asha\. /);
+});
+
+test('questions are read by themselves only when the setting says so, or for a young child', async () => {
+  const { heard, start: begin, LEARNER } = require('./app');
+  // a grown-up with the voice on: silent until asked
+  await begin({ settings: { sound: true } });
+  await openLesson('The basics'); await tab('Quiz'); await pass(1500);
+  expect(heard().filter((t) => / A: /.test(t))).toEqual([]);
+  // with the setting on, every question is read, and the verdict after Check
+  await begin({ settings: { sound: true, readQuiz: true } });
+  await openLesson('The basics'); await tab('Quiz'); await pass(1500);
+  expect(heard().filter((t) => / A: /.test(t)).length).toBe(1);
+  const pick = await answer(true);
+  expect(heard().pop()).toMatch(new RegExp(`^${'ABCD'[pick]}: `)); // the choice that was tapped is read out
+  await check(); await pass(1500);
+  expect(heard().join(' ')).toMatch(/Correct, Asha\./);
+  await press(screen.getByText('Next question')); await pass(1500);
+  expect(heard().filter((t) => / A: /.test(t)).length).toBe(1);
+  // a child in class 2 hears them without any setting, and can turn that off
+  await begin({ learner: { ...LEARNER, grade: '2' }, settings: { sound: true } });
+  await openLesson('What is AI'); await tab('Quiz'); await pass(1500);
+  expect(heard().filter((t) => / A: /.test(t)).length).toBe(1);
+  await begin({ learner: { ...LEARNER, grade: '2' }, settings: { sound: true, readQuiz: false } });
+  await openLesson('What is AI'); await tab('Quiz'); await pass(1500);
+  expect(heard().filter((t) => / A: /.test(t))).toEqual([]);
 });

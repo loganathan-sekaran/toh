@@ -1,7 +1,8 @@
 // The Quiz tab: a round of questions in a fresh order, with an explanation after each
 // answer, a score at the end, and as many rounds as you like.
 import { useContext, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Pressable, ScrollView, Text, View } from 'react-native';
+import { AccessibilityInfo, Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { MODELS } from './models';
 import { buildMix, buildRound, hasMore } from './practice';
 import { POINTS, askKey, dayName, worth } from './core/journey';
 import { Button, Heading, styles } from './ui';
@@ -21,36 +22,38 @@ import { useJourney } from './useJourney';
 // One question with its choices, lettered A, B, C. A tap only chooses, and can be changed: `chosen`
 // is the choice so far. `picked` is the answer once it has been checked. Without `reveal`, a wrong
 // answer does not give the right one away, because the question is asked once more later.
-// The younger classes hear it as well.
+// The speaker button reads the question and its choices aloud, as often as it is pressed, and then the
+// verdict. Whether that also happens by itself is a setting, and then a choice is read out when it is tapped. Left alone, only the younger classes hear it.
 const LETTERS = 'ABCD';
 export function Question({ question, picked, chosen = null, onChosen, c, grade, reveal = true }) {
   const { hi } = useName();
-  const [settings] = useStored('settings'), here = useContext(OnScreen), answered = picked !== undefined, aloud = isEasy(grade) && canSpeak;
+  const [settings] = useStored('settings'), here = useContext(OnScreen), answered = picked !== undefined;
+  const auto = canSpeak && settings.sound && (settings.readQuiz === null || settings.readQuiz === undefined ? isEasy(grade) : settings.readQuiz);
   const read = () => {
     hush();
     const choices = question.options.map((o) => spoken(o.text)).filter(Boolean);
-    say(answered ? `${hi(question.options[picked].right ? 'Correct.' : 'Not quite.')} ${spoken(question.options[picked].why)}` : `${spoken(question.ask)} ${choices.length === question.options.length ? `${choices.slice(0, -1).join(', ')}, or ${choices[choices.length - 1]}?` : ''}`, settings);
+    say(answered ? `${hi(question.options[picked].right ? 'Correct.' : 'Not quite.')} ${spoken(question.options[picked].why)}` : `${spoken(question.ask)} ${choices.length === question.options.length ? choices.map((text, i) => `${LETTERS[i]}: ${text}${/[.?!]$/.test(text) ? '' : '.'}`).join(' ') : ''}`, settings);
   };
   useEffect(() => {
-    if (!aloud || !settings.sound || !here) return undefined;
+    if (!auto || !here) return undefined;
     // the sound for the answer first, then his words
     const timer = setTimeout(read, answered && soundsOn() ? 650 : 0);
     return () => { clearTimeout(timer); hush(); };
-  }, [question, answered, here, settings.sound]);
+  }, [question, answered, here, auto]);
   useEffect(() => { if (answered) sound(question.options[picked].right ? 'right' : 'wrong'); }, [answered]);
   const big = isSmall(grade);
   return (
     <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
         <Text accessibilityRole="header" style={{ flex: 1, color: c.ink, fontSize: big ? 23 : 18, lineHeight: big ? 31 : 25, fontWeight: '800' }}>{question.ask}</Text>
-        {aloud && <Pressable onPress={read} accessibilityRole="button" accessibilityLabel="Read it to me" style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: c.panel }}><Text style={{ fontSize: 22 }}>🔊</Text></Pressable>}
+        {canSpeak && <Pressable onPress={read} accessibilityRole="button" accessibilityLabel="Read it to me" style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: c.panel, opacity: pressed ? 0.7 : 1 })}><Image source={MODELS.speaker[0]} style={{ width: 28 * Math.min(1, MODELS.speaker[1]), height: 28 / Math.max(1, MODELS.speaker[1]) }} accessibilityIgnoresInvertColors /></Pressable>}
       </View>
       <View accessibilityRole="radiogroup" style={{ gap: 8, marginTop: 12 }}>
         {question.options.map((option, i) => {
           const mine = answered ? picked === i : chosen === i, right = option.right && (reveal || mine), show = answered && (mine || right);
           const edge = !answered ? (mine ? c.accent : c.soft) : right ? c.best : mine ? c.circles : c.line;
           return (
-            <Pressable key={option.text} onPress={() => { if (!answered && chosen !== i) { sound('pick'); onChosen(i); } }} role="radio" aria-checked={mine} aria-disabled={answered}
+            <Pressable key={option.text} onPress={() => { if (!answered && chosen !== i) { sound('pick'); onChosen(i); if (auto) { hush(); say(`${LETTERS[i]}: ${spoken(option.text)}`, settings); } } }} role="radio" aria-checked={mine} aria-disabled={answered}
               style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderRadius: 12, borderWidth: mine && !answered ? 3 : 2, borderColor: edge, padding: mine && !answered ? 11 : 12, minHeight: big ? 60 : 48, backgroundColor: show || mine ? c.panel : 'transparent' }}>
               <View style={{ width: big ? 34 : 28, height: big ? 34 : 28, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: mine && !answered ? c.accent : c.panel, borderWidth: 1.5, borderColor: mine && !answered ? c.accent : c.soft }}>
                 <Text style={{ color: mine && !answered ? c.onAccent : c.ink, fontSize: big ? 17 : 14, fontWeight: '800' }}>{LETTERS[i]}</Text>

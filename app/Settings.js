@@ -15,7 +15,7 @@ import { Avatar } from './Avatar';
 import { useName } from './useName';
 import { find } from './core/themes';
 import { Swatches } from './Themes';
-import { choiceName } from './classes';
+import { isEasy, choiceName } from './classes';
 import { Heading, Segments, Slider, styles } from './ui';
 
 export function Settings({ c, width, bottom, onBack, openWelcome, openName, openThemes, openProfiles }) {
@@ -110,6 +110,12 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
           <Heading c={c}>Movement</Heading>
         </View>
         <Segments options={{ on: 'Things move', off: 'All keep still' }} value={settings.calm ? 'off' : 'on'} onChange={(v) => change({ calm: v === 'off' })} c={c} />
+
+        <View style={[styles.block, { marginTop: 10 }]}>
+          <Heading c={c}>Quiz questions</Heading>
+          <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>{canSpeak ? 'Pico can read each question and its answers to you. The speaker button next to a question reads it at any time, as often as you like.' : 'This browser cannot speak.'}</Text>
+        </View>
+        {canSpeak && <Segments options={{ on: 'Read them aloud', off: 'Only when I tap' }} value={(settings.readQuiz === null || settings.readQuiz === undefined ? isEasy(learner.grade) : settings.readQuiz) ? 'on' : 'off'} onChange={(v) => change(v === 'on' ? { readQuiz: true, sound: true } : { readQuiz: false })} c={c} />}
 
         <View style={[styles.block, { marginTop: 10 }]}>
           <Heading c={c}>Captions</Heading>
