@@ -45,7 +45,7 @@ export function Question({ question, picked, chosen = null, onChosen, c, grade, 
   const stop = () => { turn.current++; hush(); setReading(false); };
   const read = () => {
     const choices = question.options.map((o) => spoken(o.text)).filter(Boolean);
-    speak(answered ? `${hi(question.options[picked].right ? 'Correct.' : 'Not quite.')} ${spoken(question.options[picked].why)}` : `${spoken(question.ask)} ${choices.length === question.options.length ? choices.map((text, i) => `${LETTERS[i]}: ${text}${/[.?!]$/.test(text) ? '' : '.'}`).join(' ') : ''}`);
+    speak(answered ? `${question.options[picked].right ? 'Correct.' : 'Not quite.'} ${spoken(question.options[picked].why)}` : `${spoken(question.ask)} ${choices.length === question.options.length ? choices.map((text, i) => `${LETTERS[i]}: ${text}${/[.?!]$/.test(text) ? '' : '.'}`).join(' ') : ''}`);
   };
   useEffect(() => {
     if (!auto || !here) return undefined;
@@ -265,7 +265,7 @@ export function Practice({ lesson: name, c, toIdeas, active, onOver }) {
     const check = () => {
       if (chosen === null || answered) return;
       const option = question.options[chosen];
-      AccessibilityInfo.announceForAccessibility(`${option.right ? hi('Correct.') : hi('Not quite.')} ${option.why}`);
+      AccessibilityInfo.announceForAccessibility(`${option.right ? 'Correct.' : 'Not quite.'} ${option.why}`);
       if (retrying) setSecond((list) => (list[rat] !== undefined ? list : [...list.slice(0, rat), chosen]));
       else setAnswers((list) => { if (list[at] !== undefined) return list; const next = list.slice(); next[at] = chosen; return next; });
     };
@@ -315,7 +315,7 @@ export function Practice({ lesson: name, c, toIdeas, active, onOver }) {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <Mascot pose={correct ? 'idea' : 'oops'} size={80} />
               <Text accessibilityLiveRegion="polite" style={{ flex: 1, color: c.ink, fontSize: 16, lineHeight: 22, fontWeight: '800' }}>
-                {correct ? `✓ ${hi(retrying ? 'Correct this time.' : 'Correct.')}${retrying ? '' : earned[at] ? ` +${earned[at]} points` : ''}` : `✕ ${hi('Not quite.')} ${retrying ? 'The right answer is marked, with the reason.' : 'You can try this one again at the end.'}`}
+                {correct ? `✓ ${retrying ? 'Correct this time.' : 'Correct.'}${retrying ? '' : earned[at] ? ` +${earned[at]} points` : ''}` : `✕ Not quite. ${retrying ? 'The right answer is marked, with the reason.' : 'You can try this one again at the end.'}`}
               </Text>
             </View>
           )}

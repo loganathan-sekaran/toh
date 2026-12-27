@@ -63,13 +63,13 @@ export function Welcome({ width, height, bottom, onDone, onClose, again, nameOnl
   const called = step === 'name' ? '' : calledOf({ name, title }), hi = (text) => withName(text, called);
   const ask = {
     name: nameOnly ? 'What should I call you?' : 'Hello! I am Professor Pico. What should I call you?',
-    screen: `${hi('How do you like to hold the phone?')} You can change it at any time in the settings.`,
-    voice: settings.sound ? `${hi('This is how I sound.')} Which voice do you like, and how fast shall I speak? You can change both at any time in the settings.` : 'I will be quiet. How fast shall the lessons go? You can change it, and turn my voice on, at any time in the settings.',
+    screen: `How do you like to hold the phone? You can change it at any time in the settings.`,
+    voice: settings.sound ? `This is how I sound. Which voice do you like, and how fast shall I speak? You can change both at any time in the settings.` : 'I will be quiet. How fast shall the lessons go? You can change it, and turn my voice on, at any time in the settings.',
     level: again ? hi('How much do you know now?') : called ? `Nice to meet you, ${called}! How much do you know about AI already?` : 'Nice to meet you! How much do you know about AI already?',
     class: 'Which class is the child in?',
-    ready: hi('Shall I ask you a few questions?') + ' Then I know where you can begin.',
+    ready: 'Shall I ask you a few questions? Then I know where you can begin.',
     rate: child ? 'How much do you know about robots that learn?' : `How much do you know already, about AI and the maths of ${nameOf(grade || 'kg').toLowerCase()}?`,
-    test: at === 0 ? `${hi('Now a small test, just to see.')} It is fine not to know!` : hi('And the next one.'),
+    test: at === 0 ? 'Now a small test, just to see. It is fine not to know!' : 'And the next one.',
     done: `${hi('I have noted it all.')} Here is where you begin.`,
   }[step];
   // He asks aloud too. During the test the question itself is read to the younger ones.

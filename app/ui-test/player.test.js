@@ -88,7 +88,7 @@ test('the last page ends the lesson, and nothing starts again by itself', async 
   await openLesson('The basics');
   for (let page = 0; page < 8; page++) await press(screen.getByLabelText('Next page'));
   const last = heard().filter((text) => text !== '(stopped)');
-  expect(last[last.length - 4]).toBe('The last idea, Asha. Where to go next.');
+  expect(last[last.length - 4]).toBe('The last idea. Where to go next.'); // the name is said at the beginning and at the end, not in between
   await speak(4);
   // what comes next is not offered at once: the last scene and its caption stay for a moment
   await pass(600);

@@ -1,7 +1,7 @@
 // The look of the captions, in Settings: colours, and how much of the scene shows through. A piece
 // of a lesson shows every change at once.
 import { useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import { COLOURS, USUAL, captionLook } from './core/captions';
 import { textOn } from './core/themes';
 import { MODELS } from './models';
@@ -37,7 +37,8 @@ function Pick({ title, value, onChange, extra = [], c }) {
   return (
     <View style={{ marginTop: 12 }}>
       <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>{title}</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" accessibilityLabel={title} contentContainerStyle={{ gap: 8, paddingRight: 16 }} style={{ marginTop: 6, marginHorizontal: -16, paddingLeft: 16 }}>
+      {/* the colours wrap onto as many lines as they need: none is hidden off the side */}
+      <View accessibilityRole="radiogroup" accessibilityLabel={title} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 }}>
         {[...extra, ...COLOURS].map(([key, name, show]) => {
           const on = value === key, bare = key === 'none', colour = show || key;
           return (
@@ -47,7 +48,7 @@ function Pick({ title, value, onChange, extra = [], c }) {
             </Pressable>
           );
         })}
-      </ScrollView>
+      </View>
     </View>
   );
 }

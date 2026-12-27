@@ -106,7 +106,7 @@ export function Progress({ c, width, bottom, onBack, open, openSettings, openCer
             <Prop name="fire" size={64} rounds={streak ? 12 : 0} style={{ opacity: streak ? 1 : 0.35 }} />
             <View style={{ flex: 1 }}>
               <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 22, fontWeight: '800' }}>{streak === 0 ? 'No streak yet' : `${streak} ${streak === 1 ? 'day' : 'days'} in a row`}</Text>
-              <Text style={{ color: c.soft, fontSize: 15, lineHeight: 20 }}>{today ? `Today counts already. ${hi('Well done.')}` : streak ? 'Finish an idea walk, a quiz or a training today to keep it.' : 'Finish an idea walk, a quiz or a training to start one.'}</Text>
+              <Text style={{ color: c.soft, fontSize: 15, lineHeight: 20 }}>{today ? 'Today counts already. Well done.' : streak ? 'Finish an idea walk, a quiz or a training today to keep it.' : 'Finish an idea walk, a quiz or a training to start one.'}</Text>
             </View>
           </View>
           <Week days={journey.days} c={c} size={38} />

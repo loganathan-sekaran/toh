@@ -5,48 +5,63 @@ import { wayFor } from '../path';
 
 afterEach(() => { jest.useRealTimers(); });
 
+const esc = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const tabs = () => screen.getAllByRole('tab').map(nameOf);
 const chosen = () => nameOf(screen.getAllByRole('tab').find((t) => t.props['aria-selected'] || (t.props.accessibilityState || {}).selected));
 
-test('today comes first, with the lesson that is up next, and each level has a page of its own', async () => {
+test('today comes first, with the lesson that is up next, and one page holds the whole way as a path', async () => {
   await start({ settings: { sound: false } });
   const way = wayFor({ grade: 'none', part: 0 });
-  expect(tabs()).toEqual(['Today', ...way.levels.map((l) => l.name)]);
+  expect(tabs()).toEqual(['Today', 'All lessons, level by level']);
   expect(chosen()).toBe('Today');
-  // the first lesson is on the page for today, and nothing of a later level is
+  // the first lesson is on the page for today, and no level is
   expect(screen.getByLabelText(/^The basics\..*Up next\.$/)).toBeTruthy();
   expect(screen.queryByText('Level 2: Pictures')).toBeNull();
-  // a tab shows its level with all of its lessons, and only those
-  await press(screen.getByLabelText('Level 2: Pictures'));
-  expect(chosen()).toBe('Level 2: Pictures');
-  for (const lesson of way.lessons) expect(!!screen.queryByText(lesson.name)).toBe(lesson.level === 2);
+  // the path: every level with its emblem line, and every lesson as a neuron that can be opened
+  await press(screen.getByLabelText('All lessons, level by level'));
+  expect(chosen()).toBe('All lessons, level by level');
+  for (const level of way.levels) expect(screen.getByRole('header', { name: level.name })).toBeTruthy();
+  for (const lesson of way.lessons) expect(screen.getByLabelText(new RegExp(`^${lesson.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\.`))).toBeTruthy();
+  expect(screen.getAllByText(/^0 of \d+ done · 0 of \d+ stars$/).length).toBe(way.levels.length);
+  expect(screen.getByText('Start')).toBeTruthy(); // on the lesson to begin with
   expect(screen.queryByText(/^Your progress/)).toBeNull();
 });
 
+test('the path shows what was reached: stars under a lesson, and the count of its level', async () => {
+  const way = wayFor({ grade: 'none', part: 0 }), first = way.lessons.filter((l) => l.level === 0);
+  await start({ settings: { sound: false, stars: 1 }, extra: { 'ai-tutor:progress': { basics: { right: 6, of: 6 }, [first[1].key]: { right: 3, of: 6 } }, 'ai-tutor:challenges': { best: { basics: { right: 5, of: 5 } }, days: {} } } });
+  await press(screen.getByLabelText('All lessons, level by level'));
+  expect(screen.getByText(`2 of ${first.length} done · 4 of ${3 * first.length} stars`)).toBeTruthy();
+  expect(screen.getByLabelText(/^The basics\..*Done, 3 of 3 stars, quiz 6 of 6\. Challenge quiz 5 of 5\.$/)).toBeTruthy();
+  // the third lesson is the one to go on with, and the one after it is locked
+  expect(screen.getByLabelText(new RegExp(`^${esc(first[2].name)}\\..*Up next\\.$`)).props.accessibilityState.disabled).toBe(false);
+  expect(screen.getByLabelText(new RegExp(`^${esc(first[3].name)}\\..*Locked: needs 1 star in "${esc(first[2].name)}"\\.$`)).props.accessibilityState.disabled).toBe(true);
+});
+
 test('the arrows at the bottom go a page on and a page back, and stop at the ends', async () => {
-  await start({ settings: { sound: false } });
+  await start({ settings: { sound: false }, extra: { 'ai-tutor:journey': { marks: [{ lesson: 'basics', idea: 1 }] } } });
   expect(screen.getByLabelText('The page before').props.disabled ?? screen.getByLabelText('The page before').props.accessibilityState?.disabled).toBeTruthy();
   await press(screen.getByLabelText('The next page'));
-  expect(chosen()).toBe('Start here');
+  expect(chosen()).toBe('All lessons, level by level');
   await press(screen.getByLabelText('The next page'));
-  expect(chosen()).toBe('Level 1: First models');
+  expect(chosen()).toBe('Bookmarks');
   await press(screen.getByLabelText('The page before'));
-  expect(chosen()).toBe('Start here');
-  for (let i = 0; i < 12; i++) await press(screen.getByLabelText('The next page'));
-  expect(chosen()).toBe('Level 7: Real projects');
-  // "All lessons" on the page for today leads to the first level
+  expect(chosen()).toBe('All lessons, level by level');
+  for (let i = 0; i < 5; i++) await press(screen.getByLabelText('The next page'));
+  expect(chosen()).toBe('Bookmarks');
+  // "All lessons" on the page for today leads to the path
   await press(screen.getByLabelText('Today'));
-  await press(screen.getByText(/^All lessons, level by level/));
-  expect(chosen()).toBe('Start here');
+  await press(screen.getByText(/^All lessons, level by level ›/));
+  expect(chosen()).toBe('All lessons, level by level');
 });
 
 test('the page is still there after a lesson was opened and left', async () => {
   await start({ settings: { sound: false } });
-  await press(screen.getByLabelText('Level 3: Language'));
+  await press(screen.getByLabelText('All lessons, level by level'));
   await press(await cardOf(new RegExp(`^${wayFor({ grade: 'none' }).lessons.find((l) => l.level === 3).name}`)));
   await pass(600);
   await back();
-  expect(chosen()).toBe('Level 3: Language');
+  expect(chosen()).toBe('All lessons, level by level');
 });
 
 test('a child has a page for the lessons of higher classes, and bookmarks get a page once there are some', async () => {
@@ -54,7 +69,8 @@ test('a child has a page for the lessons of higher classes, and bookmarks get a 
   await start({ learner: { ...LEARNER, grade: '3' }, settings: { sound: false } });
   expect(tabs()).toContain(`${way.later.length} lessons for higher classes`);
   expect(tabs()).not.toContain('Bookmarks');
-  expect(tabs()).not.toContain(way.levels[5].name); // a level without a lesson for this class has no page
+  await press(screen.getByLabelText('All lessons, level by level'));
+  expect(screen.queryByRole('header', { name: way.levels[5].name })).toBeNull(); // a level without a lesson for this class is not on the path
   await press(screen.getByLabelText(/lessons for higher classes$/));
   expect(screen.getByText('For higher classes')).toBeTruthy();
   for (const lesson of way.later) expect(screen.getByText(lesson.name)).toBeTruthy();
