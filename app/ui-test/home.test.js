@@ -133,3 +133,27 @@ test('stars lock the way: what follows the first lesson without its stars cannot
   await start({ settings: { sound: false, stars: 0 } });
   expect(await disabled(third.name)).toBe(false);
 });
+
+test('the section and layer at the top of the Network stay named in a bar while it is scrolled', async () => {
+  const { fireEvent } = require('@testing-library/react-native');
+  await start({ settings: { sound: false } });
+  await press(screen.getByLabelText('The network: all lessons, layer by layer'));
+  // before any scrolling: where the lesson to go on with is
+  expect(screen.getByLabelText('You are in: Input layer, Start here')).toBeTruthy();
+  // the layers lie below each other, a thousand apart
+  for (let i = 0; i < 8; i++) await fireEvent(screen.getByTestId(`layer${i}`), 'layout', { nativeEvent: { layout: { x: 0, y: 1000 * i, width: 360, height: 1000 } } });
+  const scrollTo = async (y) => { await fireEvent.scroll(screen.getByTestId('layer0'), { nativeEvent: { contentOffset: { x: 0, y }, contentSize: { height: 8000, width: 360 }, layoutMeasurement: { height: 600, width: 360 } } }); await pass(50); };
+  await scrollTo(1500);
+  expect(screen.getByLabelText('You are in: Input layer, Layer 1: First models')).toBeTruthy();
+  await scrollTo(2900);
+  expect(screen.getByLabelText('You are in: Input layer, Layer 2: Pictures')).toBeTruthy(); // still the old section
+  await scrollTo(3000);
+  expect(screen.getByLabelText('You are in: Hidden layers, Layer 3: Language')).toBeTruthy(); // the next section has arrived
+  await scrollTo(7400);
+  expect(screen.getByLabelText('You are in: Output layer, Layer 7: Real projects')).toBeTruthy();
+  await scrollTo(0);
+  expect(screen.getByLabelText('You are in: Input layer, Start here')).toBeTruthy();
+  // the bar belongs to the Network only
+  await press(screen.getByLabelText('Today'));
+  expect(screen.queryByLabelText(/^You are in:/)).toBeNull();
+});
