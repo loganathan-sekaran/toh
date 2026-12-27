@@ -22,7 +22,14 @@ test('the home screen shows where to go on, and the progress screen what was rea
   expect(screen.getByText(/idea 3/)).toBeTruthy(); // go on with the maze
   await press(screen.getByLabelText(/^Your progress/));
   await pass(600);
+  // its parts are side by side: the overview first, the others one tab or one arrow away
+  expect(screen.getByText(/in a row$/)).toBeTruthy();
+  expect(screen.queryByText('Beginner completion')).toBeNull();
+  await press(screen.getByRole('tab', { name: 'Certificates' }));
   expect(screen.getByText('Beginner completion')).toBeTruthy();
+  expect(screen.queryByText(/in a row$/)).toBeNull();
+  await press(screen.getAllByLabelText('The next page').pop());
+  expect(screen.getByText(/^Hearing all ideas of a lesson/)).toBeTruthy();
   const pressed = await tapAll({ skip: /Back to lessons|^‹|Delete/, most: 60 });
   expect(pressed.length).toBeGreaterThan(5);
 }, 120000);
