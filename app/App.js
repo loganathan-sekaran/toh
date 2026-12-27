@@ -22,6 +22,7 @@ import { useJourney } from './useJourney';
 import { useTrainingSounds } from './useTrainingSounds';
 import { sound } from './sounds';
 import { POINTS } from './core/journey';
+import { useLessonTab } from './useLessonTab';
 import { Progress } from './Progress';
 import { Celebrate } from './Celebrate';
 import { Concepts } from './Concepts';
@@ -470,8 +471,7 @@ function Settings({ t, c }) {
 
 function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, jump }) {
   const t = useTrainer(lesson), { learned } = useJourney(), way = useWay(), finished = !!t.view && !!t.view.done;
-  const [tab, setTab] = useState('ideas');
-  useEffect(() => { if (jump) setTab('ideas'); }, [jump]);
+  const [tab, setTab, quizOver] = useLessonTab(lesson, jump);
   useEffect(() => { if (finished) learned(POINTS.training, lesson); }, [finished]);
   useTrainingSounds(t.playing, finished);
   const [design, setDesign] = useState('settings');
@@ -603,7 +603,7 @@ function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, 
         <TestIt c={c} tryScrambled={actions.tryScrambled} game={game} />
       </>
     ) },
-    { key: 'quiz', label: 'Quiz', quiet: true, alone: true, fill: true, render: () => <Practice lesson={view.game} c={c} toIdeas={() => setTab('ideas')} /> },
+    { key: 'quiz', label: 'Quiz', quiet: true, alone: true, fill: true, render: () => <Practice lesson={view.game} c={c} active={active} onOver={quizOver} toIdeas={() => setTab('ideas')} /> },
     { key: 'design', label: 'Design', render: () => (
       <>
         <Segments options={{ settings: 'Settings', why: 'Why this design' }} value={design} onChange={setDesign} c={c} />
@@ -621,13 +621,12 @@ function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, 
 
 // A class: ideas and a quiz, with nothing to train.
 function ClassLesson({ c, width, height, room, bottom, active, onBack, lesson, title, jump }) {
-  const [tab, setTab] = useState('ideas'), way = useWay();
-  useEffect(() => { if (jump) setTab('ideas'); }, [jump]);
+  const [tab, setTab, quizOver] = useLessonTab(lesson, jump), way = useWay();
   const tabs = [
     { key: 'ideas', label: 'Ideas', quiet: true, fill: true, render: () => (
       <Concepts lesson={lesson} jump={jump} c={c} active={active && tab === 'ideas'} onFinish={() => setTab('quiz')} finish="Take the quiz" />
     ) },
-    { key: 'quiz', label: 'Quiz', quiet: true, alone: true, fill: true, render: () => <Practice lesson={lesson} c={c} toIdeas={() => setTab('ideas')} /> },
+    { key: 'quiz', label: 'Quiz', quiet: true, alone: true, fill: true, render: () => <Practice lesson={lesson} c={c} active={active} onOver={quizOver} toIdeas={() => setTab('ideas')} /> },
   ];
   return <LessonShell room={room} c={c} width={width} height={height} bottom={bottom} title={way.title(lesson, title)} onBack={onBack} tabs={tabs} tab={tab} setTab={setTab} />;
 }

@@ -174,3 +174,16 @@ test('the place inside a lesson is kept for each lesson, and forgotten when it w
   assert.deepEqual(j.places, { line: { idea: 1, line: 1 } });
   assert.equal(unplaced(j, 'maze'), j);
 });
+
+test('a lesson left in its quiz is remembered, and forgotten when the quiz is left or done', () => {
+  const { quizzing, inQuiz } = require('../core/journey');
+  const none = {};
+  assert.equal(inQuiz(none, 'basics'), false);
+  const open = quizzing(none, 'basics', true);
+  assert.equal(inQuiz(open, 'basics'), true);
+  assert.equal(inQuiz(open, 'maze'), false);
+  assert.equal(quizzing(open, 'basics', true), open); // nothing new to keep
+  const two = quizzing(open, 'maze', true), closed = quizzing(two, 'basics', false);
+  assert.deepEqual(closed.quizzing, { maze: true });
+  assert.equal(quizzing(closed, 'basics', false), closed);
+});

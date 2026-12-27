@@ -6,6 +6,7 @@ import { Pager } from './Pager';
 import { Icon, Mascot, OnScreen } from './Mascot';
 import { Prop, hasProp } from './Prop';
 import { passed } from './path';
+import { inQuiz } from './core/journey';
 import { baseOf, gradeOf, choiceName } from './classes';
 import { useName } from './useName';
 import { Avatar } from './Avatar';
@@ -57,6 +58,7 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
   const { journey, streak, points, today, rank } = useJourney(), [{ goal }] = useStored('settings'), all = overall(way, journey, progress), badges = Object.keys(journey.earned).length;
   // Only worth continuing if the ideas were left in the middle.
   const last = journey.last && gradeOf(journey.last.lesson) === way.grade && CONCEPTS[journey.last.lesson] && journey.last.idea > 0 && journey.last.idea < CONCEPTS[journey.last.lesson].length - 1 ? journey.last : null;
+  const quiz = !!last && inQuiz(journey, baseOf(last.lesson)); // it was left while its quiz was open
   const order = way.lessons, open_ = (l) => !passed(progress[way.key(l.key)]), next = order.slice(way.start).find(open_) || order.find(open_);
   const missed = journey.missed.filter((m) => gradeOf(m.lesson) === way.grade).length;
   const card = (lesson) => <Card key={lesson.key} lesson={lesson} best={progress[way.key(lesson.key)]} going={started.includes(way.key(lesson.key))} far={lessonShare(way.key(lesson.key), journey, progress)} next={lesson === next} skipped={order.indexOf(lesson) >= 0 && order.indexOf(lesson) < way.start} open={open} c={c} />;
@@ -121,9 +123,9 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
           </>, wide ? 2 : 1)}
           {box('go', <>
             {last && (
-              <Pressable onPress={() => open(baseOf(last.lesson), last.idea)} accessibilityRole="button" style={{ borderRadius: 16, backgroundColor: c.accent, paddingHorizontal: 16, paddingVertical: 11, marginTop: 12 }}>
+              <Pressable onPress={() => (quiz ? open(baseOf(last.lesson)) : open(baseOf(last.lesson), last.idea))} accessibilityRole="button" style={{ borderRadius: 16, backgroundColor: c.accent, paddingHorizontal: 16, paddingVertical: 11, marginTop: 12 }}>
                 <Text style={{ color: c.onAccent, fontSize: 13, fontWeight: '700' }}>Continue where you left off{called ? `, ${called}` : ''}</Text>
-                <Text style={{ color: c.onAccent, fontSize: 18, lineHeight: 23, fontWeight: '800' }}>{[...order, ...way.later].find((l) => l.key === baseOf(last.lesson)).name}, idea {last.idea + 1}</Text>
+                <Text style={{ color: c.onAccent, fontSize: 18, lineHeight: 23, fontWeight: '800' }}>{[...order, ...way.later].find((l) => l.key === baseOf(last.lesson)).name}, {quiz ? 'the quiz' : `idea ${last.idea + 1}`}</Text>
               </Pressable>
             )}
             {next ? card(next) : <Text style={{ color: c.ink, fontSize: 17, lineHeight: 24, fontWeight: '700', marginTop: 14 }}>Every lesson is done. Well done{called ? `, ${called}` : ''}!</Text>}

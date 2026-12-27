@@ -54,6 +54,11 @@ const placed = (journey, lesson, idea, line) => { const old = (journey.places ||
 const unplaced = (journey, lesson) => { if (!(journey.places || {})[lesson]) return journey; const { [lesson]: gone, ...places } = journey.places; return { ...journey, places }; };
 const placeOf = (journey, lesson, ideas) => { const p = (journey.places || {})[lesson]; return p && Number.isInteger(p.idea) && p.idea >= 0 && p.idea < ideas ? { idea: p.idea, line: Math.max(0, p.line | 0) } : { idea: 0, line: 0 }; };
 
+// Whether a lesson was left while its quiz was open. Then it opens with the quiz next time, from its
+// first question: what was answered in a quiz that was left is not kept.
+const quizzing = (journey, lesson, on) => { const was = !!(journey.quizzing || {})[lesson]; if (was === !!on) return journey; const { [lesson]: gone, ...rest } = journey.quizzing || {}; return { ...journey, quizzing: on ? { ...rest, [lesson]: true } : rest }; };
+const inQuiz = (journey, lesson) => !!(journey.quizzing || {})[lesson];
+
 // Adds points to a day. `once` names something that pays only once a day, such as training
 // the same lesson again and again.
 // What has paid on an earlier day pays half from then on: going over something again is worth a
@@ -141,4 +146,4 @@ const TEXTS = [
 ];
 const clock = (minutes) => `${two(Math.floor(minutes / 60))}:${two(minutes % 60)}`;
 
-module.exports = { EMPTY, BADGES, POINTS, RANKS, answered, askKey, award, half, worth, placed, unplaced, placeOf, isPaid, bestDay, rank, rows, total, clock, dayBefore, dayName, deserved, lastDays, longest, passed, reminders, sameMark, share, streak, toggleMark };
+module.exports = { EMPTY, BADGES, POINTS, RANKS, answered, askKey, award, half, worth, placed, unplaced, placeOf, quizzing, inQuiz, isPaid, bestDay, rank, rows, total, clock, dayBefore, dayName, deserved, lastDays, longest, passed, reminders, sameMark, share, streak, toggleMark };

@@ -79,7 +79,7 @@ export function Question({ question, picked, chosen = null, onChosen, c, grade, 
 }
 
 // `lesson` is a lesson's key, or 'mix' for the daily mix from all lessons practised so far.
-export function Practice({ lesson: name, c, toIdeas }) {
+export function Practice({ lesson: name, c, toIdeas, active, onOver }) {
   const { called, hi } = useName(), way = useWay(), mix = name === 'mix', lesson = mix ? name : way.key(name);
   const { journey, learned, answer } = useJourney(), [progress, change] = useStored('progress');
   const make = () => (mix ? buildMix(journey.missed.filter((m) => gradeOf(m.lesson) === way.grade), Object.keys(progress).filter((l) => gradeOf(l) === way.grade), Math.random, questionsIn(way.grade)) : buildRound(lesson));
@@ -102,6 +102,9 @@ export function Practice({ lesson: name, c, toIdeas }) {
     answer(question.from, right);
   }, [answers.length]);
   useEffect(() => { if (scroller.current) scroller.current.scrollTo({ y: 0, animated: false }); }, [at, rat, round]);
+  // A quiz that is left in the middle is not kept: it begins again when the lesson is opened once more.
+  useEffect(() => { if (active === false && !over && (answers.length > 0 || chosen !== null)) again(); }, [active]);
+  useEffect(() => { if (over && onOver) onOver(); }, [over]);
 
   const perfectPaid = useRef(0); // the points this round brings for being perfect
   // A finished round is remembered if it is the best so far.
