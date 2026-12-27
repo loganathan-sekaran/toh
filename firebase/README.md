@@ -4,6 +4,7 @@ Google shows the sign-in screen to everybody only when the app has a home page a
 These are the two pages, for Firebase Hosting, set up in the same way as the Trip Planner's.
 
 - `hosting/index.html`: the home page.
+- `hosting/terms.html`: the terms of use.
 - `hosting/privacy.html`: the privacy policy. It says what the app keeps on the device, and what the
   backup in Google Drive does.
 
@@ -15,14 +16,14 @@ These are the two pages, for Firebase Hosting, set up in the same way as the Tri
    shows can be skipped, they are done here).
 2. Copy `.firebaserc.example` to `.firebaserc` and put the project id in it. `.firebaserc` is not
    committed.
-3. Replace `{{SUPPORT_EMAIL}}` in `hosting/privacy.html` with the address users should write to.
+3. Replace `{{SUPPORT_EMAIL}}` in `hosting/privacy.html` and `hosting/terms.html` with the address users should write to.
    The deploy refuses to run while the placeholder is there. Deploy from the edited page, but do not
    commit it: the repository keeps the placeholder, so that a real address never lands in git.
 4. From this folder:
 
    ```bash
-   npx firebase login        # once
-   npx firebase deploy --only hosting
+   npx firebase-tools login   # once
+   npx firebase-tools deploy --only hosting
    ```
 
 5. Check that `https://<project-id>.web.app/` and `https://<project-id>.web.app/privacy` open.
@@ -32,6 +33,7 @@ These are the two pages, for Firebase Hosting, set up in the same way as the Tri
    |---|---|
    | Application home page | `https://<project-id>.web.app/` |
    | Application privacy policy link | `https://<project-id>.web.app/privacy` |
+   | Application terms of service link | `https://<project-id>.web.app/terms` |
    | Authorized domains | `<project-id>.web.app` |
    | App logo | Leave empty: a logo sends the app to brand review |
 
