@@ -5,7 +5,7 @@ module.exports = {
   testMatch: ['<rootDir>/ui-test/**/*.test.js'],
   setupFilesAfterEnv: ['<rootDir>/ui-test/setup.js'],
   collectCoverageFrom: ['*.js', 'lessons/pictures.js', '!jest.config.js', '!index.js', '!models.js', '!films.js'],
-  coverageReporters: ['text-summary', 'text'],
+  coverageReporters: ['text-summary', 'lcovonly'],
   // every screen has to stay tested: the run fails below this
   coverageThreshold: { global: { lines: 85, statements: 80 } },
   forceExit: true,
