@@ -113,6 +113,11 @@ The models are made in Blender:
     /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P scripts/make_models.py -- OUT/move --moving
     python3 scripts/trim_models.py OUT
 
+## The models as 3D shapes
+
+`models3d/` holds every model of the scenes, Professor Pico and the props as `.glb` files, for use in
+other projects. The scripts that draw the pictures write them too. See `models3d/README.md`.
+
 ## Building the APK
 
 Needs JDK 17 and the Android SDK. Raise `version` and `android.versionCode` in `app.json` first, or

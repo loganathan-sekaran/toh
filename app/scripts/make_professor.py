@@ -20,7 +20,8 @@ from make_mascots import ball, box, colour, cylinder, material, tube  # noqa: E4
 
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 MOVING = "--moving" in args
-args = [a for a in args if a != "--moving"]
+SHAPES = "--shapes" in args  # write each pose as a 3D shape, pico_NAME.glb, and no picture
+args = [a for a in args if a not in ("--moving", "--shapes")]
 OUT = os.path.abspath(args[0]) if args else os.path.abspath("professor")
 FRAMES = 24
 TAU = 2 * math.pi
@@ -425,7 +426,11 @@ def shoot(name, t, path, size, samples):
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for wanted in args[1:] or POSES:
-        if MOVING:
+        if SHAPES:
+            bpy.ops.wm.read_factory_settings(use_empty=True)
+            pose(wanted, POSES[wanted][0])
+            bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, f"pico_{wanted}.glb"), export_format="GLB", export_apply=True, export_cameras=False, export_lights=False, export_yup=True)
+        elif MOVING:
             for k in range(FRAMES):
                 shoot(wanted, k / FRAMES, os.path.join(OUT, f"{wanted}-{k:02d}.png"), 400, 16)
         else:
