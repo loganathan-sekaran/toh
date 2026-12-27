@@ -1,9 +1,12 @@
 """The models on the stage of the lessons (see Stage.js), made headless with Blender.
 
     /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P scripts/make_models.py -- OUT_DIR [name ...]
+    ... -- OUT_DIR --shapes [name ...]
 
-Writes one transparent picture of each model into OUT_DIR. trim_models.py turns them into the files
-of the app. The films, in which an idea is at work, come from make_films.py. Shapes, light and colours are those of make_pictures.py.
+The first writes one transparent picture of each model into OUT_DIR. trim_models.py turns them into the
+files of the app. The second writes the 3D shape of each model as a .glb file, which other programs can
+open. Those are kept in models3d/. The films, in which an idea is at work, come from make_films.py.
+Shapes, light and colours are those of make_pictures.py.
 """
 import math
 import os
@@ -921,6 +924,9 @@ if __name__ == "__main__":
         side = 0.0 if name == "knob" or name.startswith("ball_") else -0.7 if name in FLAT else -1.9
         scene = P.new_scene(size=900)
         MODELS[name]()
+        if P.SHAPES:
+            P.save_shape(name)
+            continue
         P.light_and_camera(scene, target=(0, 0, 1.15), distance=10.5, height=1.15 if name == "knob" else 2.4, side=side, lens=70)
         P.render(scene, name)
         print("DONE", name, flush=True)

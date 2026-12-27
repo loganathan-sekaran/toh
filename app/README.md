@@ -119,6 +119,11 @@ The models and the films are made in Blender:
 
 `scripts/SceneSheet.js` draws many scenes on one page, to look them over.
 
+## The models as 3D shapes
+
+`models3d/` holds every model of the scenes, Professor Pico and the props as `.glb` files, for use in
+other projects. The scripts that draw the pictures write them too. See `models3d/README.md`.
+
 ## Building the APK
 
 Needs JDK 17 and the Android SDK. Raise `version` and `android.versionCode` in `app.json` first, or
