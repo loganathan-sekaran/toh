@@ -1,6 +1,6 @@
 // The lessons that were added to the first twenty-six. Each is one file with everything that belongs to
 // it: where it stands on the way, its ideas, quiz and challenge quiz, the ideas for the older classes,
 // and its words for the young. courses.js, challenge.js and classes/ take their parts from here.
-const MORE = [require('./around'), require('./rules')];
+const MORE = [require('./around'), require('./rules'), require('./prompts')];
 
 module.exports = { MORE };
