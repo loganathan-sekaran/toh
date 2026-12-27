@@ -12,7 +12,7 @@ const stream = (seed) => { let i = 0; return () => { i++; return (seed * 0.61803
 
 function check(question, lesson) {
   assert.ok(/\?( [^a-z]+)?$/.test(question.ask) || question.ask.includes('? '), question.ask);
-  assert.ok(question.options.length >= 3 && question.options.length <= 4, question.ask);
+  assert.equal(question.options.length, 4, `${question.ask}: four choices, A to D`);
   assert.equal(question.options.filter((o) => o.right).length, 1, `${question.ask}: exactly one right answer`);
   assert.equal(new Set(question.options.map((o) => o.text)).size, question.options.length, `${question.ask}: no two choices alike`);
   for (const option of question.options) assert.ok(option.text.length > 0 && option.why.length >= 8, `${question.ask}: every choice explains itself`);
@@ -43,6 +43,22 @@ test('a round is mixed afresh each time', () => {
     assert.ok(new Set(rounds.map((r) => r.map((q) => q.ask).join('|'))).size > 3, `${lesson}: the order changes`);
     const where = [...rounds, buildRound(lesson, stream(7)), buildRound(lesson, stream(8))].flatMap((r) => r.map((q) => q.options.findIndex((o) => o.right)));
     assert.ok(new Set(where).size >= 3, `${lesson}: the right answer moves around`);
+  }
+});
+
+test('every answer of a question turns up in each of the places A to D, the one written last too', () => {
+  // The choices are written down with the right one first and the newest wrong one last. When a
+  // question is asked they are mixed, so that neither can be told by its place.
+  for (const lesson of ['basics', 'data', 'line', 'basics@3', 'school@8']) {
+    const written = PRACTICE[lesson].map((item) => (typeof item === 'function' ? null : item.options.map((o) => o.text)));
+    const places = written.map(() => [new Set(), new Set(), new Set(), new Set()]);
+    for (let seed = 1; seed <= 400; seed++) {
+      for (const asked of buildRound(lesson, stream(seed), PRACTICE[lesson].length)) {
+        const texts = written[asked.from.index];
+        if (texts) asked.options.forEach((option, place) => places[asked.from.index][texts.indexOf(option.text)].add(place));
+      }
+    }
+    places.forEach((byChoice, index) => { if (written[index]) byChoice.forEach((seen, choice) => assert.equal(seen.size, 4, `${lesson}, question ${index + 1}, choice ${choice + 1} as written: seen in ${seen.size} places`)); });
   }
 });
 
