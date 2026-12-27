@@ -108,7 +108,7 @@ test('reading quiz questions aloud is on at first, and can be turned off and on 
 
 test('the groups are side by side: tabs, the arrows below, and nothing of another group is shown', async () => {
   await open();
-  expect(screen.getAllByRole('tab').map((t) => t.props.accessibilityLabel)).toEqual(['You settings', 'Goals settings', 'Look settings', 'Captions settings', 'Colours settings', 'Voice settings', 'Sounds settings']);
+  expect(screen.getAllByRole('tab').map((t) => t.props.accessibilityLabel)).toEqual(['You settings', 'Goals settings', 'Look settings', 'Captions settings', 'Colours settings', 'Voice settings', 'Sounds settings', 'Backup settings']);
   expect(screen.getByText('Your name')).toBeTruthy();
   expect(screen.queryByText('Daily goal')).toBeNull();
   await press(screen.getByLabelText('The next group'));
@@ -120,6 +120,8 @@ test('the groups are side by side: tabs, the arrows below, and nothing of anothe
   expect(screen.getByText('Daily goal')).toBeTruthy();
   await group('Sounds');
   expect(screen.getByText('Music and sounds')).toBeTruthy();
+  await group('Backup');
+  expect(screen.getByText('Save a backup')).toBeTruthy();
   expect(screen.getByLabelText('The next group').props.accessibilityState.disabled).toBe(true);
 });
 

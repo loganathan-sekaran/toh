@@ -4,6 +4,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { EMPTY } from './core/journey';
 import { ALONE, PERSONAL, added, removed, sound as checked, storageKey, switched } from './core/profiles';
+import { pack, unpack } from './core/backup';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const DEFAULTS = {
@@ -65,6 +66,26 @@ export function removeProfile(id) {
   become(next);
   delete people[id];
   try { AsyncStorage.multiRemove(PERSONAL.map((name) => storageKey(name, id))).catch(() => {}); } catch (e) { /* nothing was kept */ }
+}
+// ---- Backup. See core/backup.js for what the text holds.
+export const backupText = (day) => pack(values.profiles, people, values.themes, day);
+// Puts a backup in the place of everything the app remembers. Returns what was read (see `unpack`), with
+// `error` when the text is no backup: then nothing is changed.
+export function restoreFrom(text) {
+  const back = unpack(text);
+  if (back.error) return back;
+  const old = values.profiles.list;
+  try { AsyncStorage.multiRemove(old.flatMap((id) => PERSONAL.map((name) => storageKey(name, id)))).catch(() => {}); } catch (e) { /* nothing was kept */ }
+  for (const id of Object.keys(people)) delete people[id];
+  for (const id of back.profiles.list) {
+    people[id] = Object.fromEntries(PERSONAL.map((name) => [name, { ...DEFAULTS[name], ...back.people[id][name] }]));
+    for (const name of PERSONAL) { try { AsyncStorage.setItem(storageKey(name, id), JSON.stringify(people[id][name])).catch(() => {}); } catch (e) { /* kept until the app closes */ } }
+  }
+  values.themes = back.themes;
+  try { AsyncStorage.setItem(storageKey('themes'), JSON.stringify(back.themes)).catch(() => {}); } catch (e) { /* kept until the app closes */ }
+  Object.assign(values, people[back.profiles.active]);
+  write('profiles', back.profiles);
+  return back;
 }
 // Everybody's values, in order: [{ id, learner, journey, settings, ... }].
 export const everybody = () => values.profiles.list.map((id) => ({ id, ...people[id] }));
