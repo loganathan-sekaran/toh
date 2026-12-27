@@ -313,7 +313,7 @@ const NETWORKS = [
     ['Make it as big as possible', 'Bigger is slower and can memorise. Size should follow from measurements.']),
 ];
 
-const PRACTICE = { basics: BASICS, networks: NETWORKS, hanoi: HANOI, river: RIVER, digits: DIGITS };
+const PRACTICE = { basics: BASICS, networks: NETWORKS, hanoi: HANOI, river: RIVER, digits: DIGITS, ...require('./courses').QUESTIONS };
 for (const lesson of TRAINED) PRACTICE[lesson.key] = lesson.quiz;
 addQuestions(PRACTICE); // and the questions for each class, as `lesson@class`
 

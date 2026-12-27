@@ -383,9 +383,12 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
     <View style={{ flex: 1 }}>
       {!wide && <View key="head" style={{ paddingHorizontal: 12, paddingVertical: 6 }}>{head}</View>}
       <View key="scene" {...turn.current.panHandlers} style={{ flex: 1, overflow: 'hidden', backgroundColor: c.panel }}>
-        {scenes ? <Stage words={concept.say} scenes={scenes} c={c} idea={at} listen={stage} label={concept.picture.note} free={free} now={left} /> : <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 80 }} accessible accessibilityRole="image" accessibilityLabel={concept.picture.note}>
-          <Picture {...concept.picture} clock={clock} c={c} />
-          <Text style={{ color: c.soft, fontSize: 13, marginTop: 6 }}>{concept.picture.note}</Text>
+        {scenes ? <Stage words={concept.say} scenes={scenes} c={c} idea={at} listen={stage} label={concept.picture.note} free={free} now={left} /> : <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingLeft: free.left + (left.left > free.left ? 78 : 0), paddingRight: free.right, paddingTop: left.top, paddingBottom: left.foot + 34 }} accessible accessibilityRole="image" accessibilityLabel={concept.picture.note}>
+          {/* a lesson that has no scenes yet shows its simple picture, as large as there is room for */}
+          <View style={{ width: wide ? 420 : 264, alignItems: 'center', transform: [{ scale: wide ? 1.15 : 1.2 }] }}>
+            <Picture {...concept.picture} clock={clock} c={c} />
+            <Text style={{ color: c.soft, fontSize: 13, marginTop: 6 }}>{concept.picture.note}</Text>
+          </View>
         </View>}
         {!!wide && <Pressable key="touch" accessibilityRole="button" onPress={() => (shown ? touch(0) : wake())} accessibilityLabel={shown ? 'Hide the controls' : 'Show the controls'} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, cursor: 'default' }} />}
         <Caption key="words" concept={concept} greeting={greeting} c={c} small={small} easy={way.easy} listen={caption} whole={whole} wide={!!wide} foot={foot} side={side} right={wide ? wide.edge.right : 0} hidden={(ended || !captions) && !whole} />
