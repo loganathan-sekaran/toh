@@ -8,6 +8,7 @@ import { signIn, signOut, signedIn, token } from './google';
 import { backupText, peek, restoreFrom, setStored, useStored } from './store';
 
 const ask = (...given) => fetch(...given);
+let quiet = 0; // until then, changes are what a restore brought, and need no saving
 const note = (change) => setStored('sync', { ...peek('sync'), ...change });
 
 // Saves everything to the Drive. A backup that another device wrote since this one last looked is not
@@ -16,7 +17,7 @@ export async function saveToDrive({ force = false } = {}) {
   const pass = await token(), there = await find(ask, pass);
   if (!force && newerThere(there, peek('sync').at)) { note({ newer: there.at }); return { newer: there.at }; }
   const saved = await save(ask, pass, backupText(dayName(new Date())));
-  note({ at: saved.at, newer: null });
+  note({ at: saved.at, newer: null, pending: false, error: null });
   return { at: saved.at };
 }
 // Puts the backup from the Drive in the place of what is on this device. Returns what `restoreFrom`
@@ -24,8 +25,9 @@ export async function saveToDrive({ force = false } = {}) {
 export async function restoreFromDrive() {
   const pass = await token(), there = await find(ask, pass);
   if (!there) return { none: true };
+  quiet = Date.now() + 3000;
   const back = restoreFrom(await read(ask, pass, there.id));
-  if (!back.error) note({ at: there.at, newer: null });
+  if (!back.error) note({ at: there.at, newer: null, pending: false, error: null });
   return back;
 }
 // Signs in, and looks what the Drive holds. Returns { email, there } or null when the learner turned back.
@@ -39,36 +41,54 @@ export async function connect() {
 }
 export async function disconnect() {
   await signOut();
-  setStored('sync', { email: null, name: null, auto: peek('sync').auto, at: null, newer: null });
+  setStored('sync', { email: null, name: null, auto: peek('sync').auto, at: null, newer: null, pending: false, error: null });
 }
 
-const WAIT = 20000; // from a change to the save, so that not every answer and every sentence is saved by itself
-// Saves by itself: a while after something changed, and when the app is put aside. Draws nothing.
+const WAIT = 20000, SOON = 1500; // from a change to the save: a while for small things, at once for a finished quiz
+// Saves by itself: at once when a quiz is finished, a while after anything else changed, when the app is
+// put aside, and when it is opened again with something still unsaved. Draws nothing.
+// What is not saved yet is remembered (`pending`), also over a closed app, and the last failure is kept
+// in words (`error`) until a save goes through, for Settings to show.
 export function DriveSync() {
   const [sync] = useStored('sync'), [progress] = useStored('progress'), [journey] = useStored('journey'), [quizzes] = useStored('quizzes'), [challenges] = useStored('challenges'), [learner] = useStored('learner'), [settings] = useStored('settings'), [lab] = useStored('lab');
-  const on = !!sync.email && sync.auto !== false, first = useRef(true), due = useRef(false), timer = useRef(null);
-  const run = () => { if (!due.current) return; due.current = false; saveToDrive().catch(() => { due.current = true; }); }; // no connection: it is tried again with the next change
-  // when the app opens with an account from before: still signed in? and is there something newer?
+  const on = !!sync.email && sync.auto !== false, first = useRef(true), scores = useRef(true), timer = useRef(null), busy = useRef(false);
+  const run = async () => {
+    clearTimeout(timer.current); timer.current = null;
+    if (busy.current || !peek('sync').pending || !peek('sync').email || peek('sync').auto === false) return;
+    busy.current = true;
+    try { const saved = await saveToDrive(); note(saved.newer ? { error: null } : { pending: false, error: null }); }
+    catch (e) { note({ error: (e && e.message) || 'The save to Google Drive failed.' }); } // it is tried again with the next change, and when the app is opened
+    busy.current = false;
+  };
+  const soon = (wait) => { if (!timer.current || wait < WAIT) { clearTimeout(timer.current); timer.current = setTimeout(run, wait); } };
+  // when the app opens with an account from before: still signed in? is there something newer? anything unsaved?
   useEffect(() => {
     if (!sync.email) return;
     signedIn().then(async (who) => {
-      if (!who) { note({ email: null, name: null, at: null, newer: null }); return; }
+      if (!who) { note({ email: null, name: null, at: null, newer: null, pending: false, error: null }); return; }
       const there = await find(ask, await token());
       if (newerThere(there, peek('sync').at)) note({ newer: there.at });
+      else if (peek('sync').pending) run();
     }).catch(() => {});
   }, []);
+  // anything that changed is to be saved, after a while
   useEffect(() => {
-    if (first.current) { first.current = false; return undefined; }
-    if (!on) return undefined;
-    due.current = true;
-    // one save a while after the first change: more changes in between do not put it off
-    if (!timer.current) timer.current = setTimeout(() => { timer.current = null; run(); }, WAIT);
-    return undefined;
+    if (first.current) { first.current = false; return; }
+    if (!on || Date.now() < quiet) return;
+    if (!peek('sync').pending) note({ pending: true });
+    soon(WAIT);
   }, [progress, journey, quizzes, challenges, learner, settings, lab, on]);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  // a finished quiz or deep dive quiz is saved at once: that is when a lesson is completed
+  useEffect(() => {
+    if (scores.current) { scores.current = false; return; }
+    if (!on || Date.now() < quiet) return;
+    if (!peek('sync').pending) note({ pending: true });
+    soon(SOON);
+  }, [progress, challenges]);
+  useEffect(() => { quiet = 0; return () => clearTimeout(timer.current); }, []);
   useEffect(() => {
     if (!on) return undefined;
-    const watch = AppState.addEventListener('change', (state) => { if (state !== 'active') run(); });
+    const watch = AppState.addEventListener('change', (state) => { if (state !== 'active' || peek('sync').pending) run(); });
     return () => watch.remove();
   }, [on]);
   return null;

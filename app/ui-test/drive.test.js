@@ -123,6 +123,47 @@ test('a backup that another phone wrote in the meantime is not written over with
   expect(stored('sync').auto).toBe(false);
 });
 
+test('a finished quiz is saved at once, a failed save is said and tried again, and what is unsaved is caught up when the app opens', async () => {
+  const d = drive({ id: 'f1', text: '{}', modifiedTime: '2026-12-27T08:00:00.000Z' });
+  global.google.signedIn = { email: 'asha@example.com', name: 'Asha' };
+  const signedInBefore = { 'ai-tutor:sync': { email: 'asha@example.com', name: 'Asha', auto: true, at: '2026-12-27T08:00:00.000Z' } };
+  await start({ settings: { sound: false }, extra: signedInBefore });
+  await settle();
+  await openLesson('The basics');
+  await tab('Quiz');
+  for (let i = 0; i < 6; i++) { await press(screen.getAllByRole('radio')[0]); await press(screen.getByText(/^Check answer [A-D]$/)); await press(screen.getByText(/^Next question$|^See my score$|^Try the/)); }
+  for (let i = 0; i < 6 && screen.queryAllByRole('radio').length; i++) { await press(screen.getAllByRole('radio')[0]); await press(screen.getByText(/^Check answer [A-D]$/)); await press(screen.getByText(/^Next question$|^See my score$/)); }
+  // the quiz is over: within moments its score is in the Drive, without waiting the usual while
+  const before = d.asked.filter((a) => a.startsWith('PATCH')).length;
+  await pass(3000);
+  await settle();
+  expect(d.asked.filter((a) => a.startsWith('PATCH')).length).toBeGreaterThan(before);
+  expect(JSON.parse(d.file.text).people.first.progress.basics.of).toBe(6);
+  expect(stored('sync')).toMatchObject({ pending: false, error: null });
+  // Drive fails: the change stays marked as unsaved, and the failure is kept in words
+  d.fail = 500;
+  await press(screen.getByText('Take the quiz again'));
+  await press(screen.getAllByRole('radio')[0]);
+  await press(screen.getByText(/^Check answer [A-D]$/));
+  await pass(25000);
+  await settle();
+  expect(stored('sync')).toMatchObject({ pending: true, error: 'Google Drive did not answer as expected (500).' });
+  await press(screen.getByLabelText('Back to lessons'));
+  await pass(600);
+  await toBackup();
+  expect(screen.getByText(/^The last save by itself did not work: Google Drive did not answer as expected \(500\)\. It will be tried again\.$/)).toBeTruthy();
+  expect(screen.getByText(/^Something is not saved yet\./)).toBeTruthy();
+  // the app is opened again with Drive working: what was unsaved is caught up without being asked
+  d.fail = null;
+  const saves = d.asked.filter((a) => a.startsWith('PATCH')).length;
+  await start({ again: true });
+  await settle();
+  await pass(500);
+  await settle();
+  expect(d.asked.filter((a) => a.startsWith('PATCH')).length).toBe(saves + 1);
+  expect(stored('sync')).toMatchObject({ pending: false, error: null });
+});
+
 test('a web page offers no sign-in, and says so to whatever asks', async () => {
   const web = require('../google.web');
   expect(web.canSignIn).toBe(false);
