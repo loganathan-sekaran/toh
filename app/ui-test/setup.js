@@ -21,6 +21,18 @@ jest.mock('expo-screen-orientation', () => ({ OrientationLock: { LANDSCAPE: 5, P
 jest.mock('expo-navigation-bar', () => ({ NavigationBar: () => null }));
 jest.mock('expo-splash-screen', () => ({ preventAutoHideAsync: jest.fn(async () => {}), hideAsync: jest.fn(async () => {}), setOptions: jest.fn() }));
 jest.mock('expo-notifications', () => ({ getPermissionsAsync: jest.fn(async () => ({ granted: false, canAskAgain: true })), requestPermissionsAsync: jest.fn(async () => ({ granted: true })), cancelAllScheduledNotificationsAsync: jest.fn(async () => {}), scheduleNotificationAsync: jest.fn(async () => 'id'), setNotificationChannelAsync: jest.fn(async () => {}), setNotificationHandler: jest.fn(), AndroidImportance: { DEFAULT: 3 }, SchedulableTriggerInputTypes: { DATE: 'date' } }));
+// Google: `global.google.account` is who signs in (null: the learner turns back), `signedIn` who still is from before
+global.google = { account: { email: 'asha@example.com', name: 'Asha' }, signedIn: null, token: 'good', calls: [] };
+jest.mock('@react-native-google-signin/google-signin', () => ({
+  isSuccessResponse: (r) => r.type === 'success',
+  GoogleSignin: {
+    configure: (options) => { global.google.configured = options; }, hasPlayServices: async () => true,
+    signIn: async () => { global.google.calls.push('signIn'); if (!global.google.account) return { type: 'cancelled', data: null }; global.google.signedIn = global.google.account; return { type: 'success', data: { user: global.google.account } }; },
+    signInSilently: async () => (global.google.signedIn ? { type: 'success', data: { user: global.google.signedIn } } : { type: 'noSavedCredentialFound', data: null }),
+    signOut: async () => { global.google.calls.push('signOut'); global.google.signedIn = null; return null; },
+    getTokens: async () => ({ accessToken: global.google.token, idToken: 'id' }),
+  },
+}));
 // a backup that is saved lands in `global.files.saved`, and `global.files.pick` is what the file picker gives back
 global.files = { saved: [], pick: null };
 jest.mock('expo-file-system/legacy', () => ({ cacheDirectory: 'file:///cache/', writeAsStringAsync: async (uri, text) => { global.files[uri] = text; }, readAsStringAsync: async (uri) => global.files[uri] }));

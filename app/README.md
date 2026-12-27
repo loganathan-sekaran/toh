@@ -40,6 +40,11 @@ last 60 keep their moves but drop the practice and study details, to save memory
   `LevelPath` in `Home.js`): a lesson is a neuron, the wire to the next one lights up when it is done,
   and each level begins with its emblem. The lock, the stars, the challenge flag and the eight emblems
   are made by `scripts/make_pictures.py` like the other small pictures.
+- Backup: `core/backup.js` packs everything the app remembers into one text, `store.js` restores it,
+  `backupFile.js` hands it over as a file. `core/drive.js` keeps it in the app's own folder in Google
+  Drive (the only permission asked for is `drive.appdata`), `google.js` signs in, and `driveSync.js`
+  saves by itself a while after something changed, never over a backup that another device wrote
+  since. The pages Google wants for the sign-in screen are in `../firebase`.
 - `Pager.js`, `core/pages.js`: pages side by side in place of one long page to scroll: tabs at the top,
   arrows and dots at the bottom, a swipe to the side. The home screen and Settings use it.
 - `Shell.js`: the full-screen frame with tabs that every lesson uses.

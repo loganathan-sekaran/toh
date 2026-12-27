@@ -1,0 +1,8 @@
+{
+  "hosting": {
+    "public": "hosting",
+    "predeploy": ["sh \"$PROJECT_DIR/check-support-email.sh\" \"$RESOURCE_DIR\""],
+    "ignore": ["firebase.json", "**/.*.swp"],
+    "cleanUrls": true
+  }
+}
