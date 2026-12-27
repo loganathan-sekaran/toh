@@ -1,5 +1,6 @@
 // The Quiz tab: a round of questions in a fresh order, with an explanation after each
 // answer, a score at the end, and as many rounds as you like.
+import { Bar } from './Motion';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { MODELS } from './models';
@@ -180,6 +181,7 @@ export function Practice({ lesson: name, c, toIdeas, active, onOver }) {
     };
     const next = () => { setChosen(null); if (retrying) setRat(rat + 1); else setAt(at + 1); };
     const last = retrying ? rat === missedAt.length - 1 : at === round.length - 1, more = !retrying && last && missedAt.length > 0;
+    const total = retrying ? missedAt.length : round.length, done = (retrying ? rat : at) + (answered ? 1 : 0);
     // Check and Next stay at the bottom of the screen, so that they are never below the edge.
     foot = (
       <View style={styles.buttons}>
@@ -195,6 +197,10 @@ export function Practice({ lesson: name, c, toIdeas, active, onOver }) {
             <Text style={{ color: c.soft, fontSize: 14, fontWeight: '700' }}>{retrying ? `Second try: question ${rat + 1} of ${missedAt.length}` : `Question ${at + 1} of ${round.length}${question.again ? '. You missed this one before' : ''}`}</Text>
             {retrying && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>{way.easy ? 'Try it once more. It is just for practice.' : 'This is for learning. It adds no points, and your score stays as it is.'}</Text>}
           </View>
+        </View>
+        {/* how far the quiz is: it fills with every answer that is checked */}
+        <View accessible accessibilityRole="progressbar" accessibilityLabel={`Quiz progress: ${done} of ${total} answered`} accessibilityValue={{ min: 0, max: total, now: done }} style={{ marginTop: 8, marginBottom: 2 }}>
+          <Bar value={done / total} c={c} height={8} back={c.line} />
         </View>
         <Question key={`${index}-${retrying}`} grade={way.grade} question={question} picked={picked} chosen={chosen} onChosen={setChosen} reveal={retrying} c={c} />
         <View style={{ marginTop: 12 }}>

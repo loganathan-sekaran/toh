@@ -141,3 +141,25 @@ test('Check and Next stay at the bottom of the screen, outside what scrolls', as
   await answer(true); await check();
   expect(scrolls(screen.getByText('Next question'))).toBe(false);
 });
+
+test('a bar shows how far the quiz is, and fills with every answer that is checked', async () => {
+  await toQuiz();
+  const bar = () => screen.getByRole('progressbar', { name: /^Quiz progress/ }).props;
+  expect(bar().accessibilityLabel).toBe('Quiz progress: 0 of 6 answered');
+  await answer(true);
+  expect(bar().accessibilityValue).toMatchObject({ now: 0, max: 6 }); // choosing is not answering
+  await check();
+  expect(bar().accessibilityValue).toMatchObject({ now: 1, max: 6 });
+  await press(screen.getByText('Next question'));
+  await answer(false); await check();
+  expect(bar().accessibilityLabel).toBe('Quiz progress: 2 of 6 answered');
+});
+
+test('every question offers four answers, A to D', async () => {
+  await toQuiz();
+  for (let i = 0; i < 6; i++) {
+    expect(screen.getAllByRole('radio').length).toBe(4);
+    await answer(true); await check();
+    if (i < 5) await press(screen.getByText('Next question'));
+  }
+});
