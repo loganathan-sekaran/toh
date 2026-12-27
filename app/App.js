@@ -23,6 +23,7 @@ import { useTrainingSounds } from './useTrainingSounds';
 import { sound } from './sounds';
 import { POINTS } from './core/journey';
 import { useLessonTab } from './useLessonTab';
+import { DriveSync } from './driveSync';
 import { Progress } from './Progress';
 import { Celebrate } from './Celebrate';
 import { Concepts } from './Concepts';
@@ -692,6 +693,7 @@ function Lessons() {
           </Page>
         );
       })}
+      <DriveSync />
       {!asking && <Celebrate c={c} top={insets.top} width={width} onPress={() => { setLesson(null); setScreen('progress'); }} />}
       {!opened && <Opening c={c} width={window.width} height={window.height} onShown={hideSplash} onDone={() => setEntered(true)} onGone={() => { opened = true; }} />}
     </View>

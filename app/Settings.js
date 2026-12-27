@@ -15,6 +15,9 @@ import { sound } from './sounds';
 import { backupText, restoreFrom, useStored } from './store';
 import { fileName } from './core/backup';
 import { pickFile, saveFile } from './backupFile';
+import { canSignIn } from './google';
+import { connect, disconnect, restoreFromDrive, saveToDrive } from './driveSync';
+import { when } from './core/drive';
 import { Avatar } from './Avatar';
 import { useName } from './useName';
 import { find } from './core/themes';
@@ -41,6 +44,9 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
   // Backup: what was saved or restored is said in a line that stays. Restoring asks once more, since it
   // replaces everything that is on this phone.
   const [note, setNote] = useState(''), [sure, setSure] = useState(false);
+  // Google Drive: every step says in a line that stays what came of it, also when it went wrong.
+  const [sync, changeSync] = useStored('sync'), [driveNote, setDriveNote] = useState(''), [sureDrive, setSureDrive] = useState(false), [busy, setBusy] = useState(false);
+  const drive = async (work) => { setBusy(true); setDriveNote(''); try { setDriveNote(await work()); } catch (e) { setDriveNote(e && e.again ? 'Google asks you to sign in again. Sign out, then sign in.' : e && e.message && /Drive|Google|connection/.test(e.message) ? e.message : 'That did not work. Check the connection and try again.'); } setBusy(false); };
   const save = async () => {
     setSure(false);
     try { const day = dayName(new Date()), done = await saveFile(fileName(day), backupText(day)); setNote(done ? `The backup ${fileName(day)} was handed over. Choose where to keep it.` : 'This phone offers no way to hand a file on.'); }
@@ -224,6 +230,31 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
           </View>
           {!!note && <Text accessibilityLiveRegion="polite" style={{ color: c.ink, fontSize: 15, lineHeight: 21, fontWeight: '700', marginTop: 12 }}>{note}</Text>}
         </View>
+        {canSignIn && (
+          <View style={styles.block}>
+            <Heading c={c}>Google Drive</Heading>
+            {!sync.email ? (
+              <>
+                <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>Sign in with Google and the app keeps the backup in its own folder in your Google Drive, and saves it by itself. The app can see nothing else in your Drive.</Text>
+                <View style={{ marginTop: 12 }}><Button c={c} main title="Sign in with Google" onPress={() => drive(async () => { const got = await connect(); if (!got) return 'You did not sign in. Nothing has changed.'; if (got.there) return `Signed in as ${got.email}. Your Drive holds a backup of ${when(got.there.at)}. Restore it, or save this phone over it.`; await saveToDrive(); return `Signed in as ${got.email}. This phone is saved to your Drive.`; })} /></View>
+              </>
+            ) : (
+              <>
+                <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>Signed in as {sync.email}. {sync.at ? `Last saved or restored: ${when(sync.at)}.` : 'Nothing saved from this phone yet.'}</Text>
+                {!!sync.newer && <Text style={{ color: c.ink, fontSize: 15, lineHeight: 21, fontWeight: '700', marginTop: 6 }}>Your Drive holds a backup of {when(sync.newer)} that did not come from this phone as it is now. Restore it, or save this phone over it.</Text>}
+                <View style={{ gap: 10, marginTop: 12 }}>
+                  <Button c={c} main title={sync.newer ? 'Save this phone over it' : 'Save to Drive now'} onPress={() => drive(async () => { const saved = await saveToDrive({ force: true }); return `Saved to your Drive: ${when(saved.at)}.`; })} />
+                  <Button c={c} title={sureDrive ? 'Yes, replace everything on this phone' : 'Restore from Drive'} onPress={() => { if (!sureDrive) { setSureDrive(true); setDriveNote('Restoring puts the backup from your Drive in the place of every profile and all progress on this phone.'); return; } setSureDrive(false); drive(async () => { const back = await restoreFromDrive(); return back.none ? 'Your Drive holds no backup yet.' : back.error ? `${back.error} Nothing has changed.` : `Restored from your Drive: ${back.profiles.list.length === 1 ? 'one profile' : `${back.profiles.list.length} profiles`}, ${back.lessons} quiz ${back.lessons === 1 ? 'score' : 'scores'}.`; }); }} />
+                  {sureDrive && <Button c={c} title="No, keep this phone as it is" onPress={() => { setSureDrive(false); setDriveNote(''); }} />}
+                </View>
+                <View accessibilityLabel="Saving to Drive" style={{ marginTop: 12, marginHorizontal: -16 }}><Segments options={{ on: 'Save by itself', off: 'Only when I say' }} value={sync.auto === false ? 'off' : 'on'} onChange={(v) => changeSync({ auto: v === 'on' })} c={c} /></View>
+                <View style={{ marginTop: 12 }}><Button c={c} title="Sign out of Google" onPress={() => drive(async () => { await disconnect(); return 'Signed out. The backup stays in your Drive.'; })} /></View>
+              </>
+            )}
+            {busy && <Text style={{ color: c.soft, fontSize: 15, marginTop: 12 }}>Working…</Text>}
+            {!!driveNote && !busy && <Text accessibilityLiveRegion="polite" style={{ color: c.ink, fontSize: 15, lineHeight: 21, fontWeight: '700', marginTop: 12 }}>{driveNote}</Text>}
+          </View>
+        )}
       </Part>
     ),
     sounds: (
