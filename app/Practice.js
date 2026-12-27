@@ -124,7 +124,7 @@ export function Practice({ lesson: name, c, toIdeas }) {
     return () => { clearTimeout(timer); hush(); };
   }, [good, here]);
 
-  let body;
+  let body, foot = null;
   if (over) {
     const missed = round.filter((question, i) => !question.options[answers[i]].right);
     const right = round.length - missed.length, ideas = [...new Set(missed.map((question) => question.idea).filter(Boolean))];
@@ -177,6 +177,13 @@ export function Practice({ lesson: name, c, toIdeas }) {
     };
     const next = () => { setChosen(null); if (retrying) setRat(rat + 1); else setAt(at + 1); };
     const last = retrying ? rat === missedAt.length - 1 : at === round.length - 1, more = !retrying && last && missedAt.length > 0;
+    // Check and Next stay at the bottom of the screen, so that they are never below the edge.
+    foot = (
+      <View style={styles.buttons}>
+        {answered ? <Button c={c} main grow title={more ? (missedAt.length === 1 ? 'Try the missed one again' : `Try the ${missedAt.length} missed ones again`) : last ? 'See my score' : 'Next question'} onPress={next} />
+          : <Button c={c} main grow disabled={chosen === null} title={chosen === null ? 'Check' : `Check answer ${LETTERS[chosen]}`} onPress={check} />}
+      </View>
+    );
     body = (
       <>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -197,15 +204,14 @@ export function Practice({ lesson: name, c, toIdeas }) {
             </View>
           )}
           {!answered && chosen === null && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20 }}>{way.easy ? 'Tap an answer. You can still change it.' : 'Choose an answer. You can change it until you tap Check.'}</Text>}
-          <View style={styles.buttons}>
-            {answered ? <Button c={c} main grow title={more ? (missedAt.length === 1 ? 'Try the missed one again' : `Try the ${missedAt.length} missed ones again`) : last ? 'See my score' : 'Next question'} onPress={next} />
-              : <Button c={c} main grow disabled={chosen === null} title={chosen === null ? 'Check' : `Check answer ${LETTERS[chosen]}`} onPress={check} />}
-          </View>
         </View>
       </>
     );
   }
   return (
-    <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16 }}>{body}</ScrollView>
+    <View style={{ flex: 1 }}>
+      <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16 }}>{body}</ScrollView>
+      {foot && <View style={{ paddingHorizontal: 16, paddingBottom: 10, borderTopWidth: 1, borderColor: c.line }}>{foot}</View>}
+    </View>
   );
 }

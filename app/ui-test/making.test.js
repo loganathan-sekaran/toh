@@ -67,6 +67,15 @@ test('themes: each one can be chosen, and one of your own can be made and change
   await pass(500);
   expect(stored('themes').own.length).toBe(1);
   expect(stored('settings').look).toBe(stored('themes').own[0].key);
+  // the editor is in three parts, side by side: name and preview, colours, and the rest
+  expect(screen.getByLabelText('Name of the theme')).toBeTruthy();
+  expect(screen.queryByText('Make a copy')).toBeNull();
+  await press(screen.getByRole('tab', { name: 'Colours of the theme' }));
+  expect(screen.getByText(/^If a colour would be hard to read/)).toBeTruthy();
+  expect(screen.queryByLabelText('Name of the theme')).toBeNull();
+  await press(screen.getByRole('tab', { name: 'Copy, undo, delete' }));
+  expect(screen.getByText('Make a copy')).toBeTruthy();
+  await press(screen.getByRole('tab', { name: 'Name and preview' }));
   const pressed = await tapAll({ skip: /^‹|Back to/, most: 70 });
   expect(pressed.length).toBeGreaterThan(10);
   for (const input of screen.queryAllByDisplayValue(/./)) await fireEvent.changeText(input, '#336699');
