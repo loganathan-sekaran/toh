@@ -293,7 +293,7 @@ const NETWORKS = [
   },
 ];
 
-const CONCEPTS = { basics: BASICS, networks: NETWORKS, hanoi: HANOI, river: RIVER, digits: DIGITS };
+const CONCEPTS = { basics: BASICS, networks: NETWORKS, hanoi: HANOI, river: RIVER, digits: DIGITS, ...require('./courses').IDEAS };
 for (const lesson of TRAINED) CONCEPTS[lesson.key] = lesson.ideas;
 addIdeas(CONCEPTS); // and the words for each class, as `lesson@class`
 

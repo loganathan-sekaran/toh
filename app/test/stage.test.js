@@ -9,7 +9,10 @@ const { SCENES, scenesFor } = require('../scenes');
 
 const files = (folder) => fs.readdirSync(path.join(__dirname, '../assets', folder)).map((f) => f.replace('.png', ''));
 const KNOWN = { model: [...files('models'), ...files('chess')], loop: [...files('films'), ...files('props')], pico: files('mascot') };
-const DONE = Object.keys(CONCEPTS); // the lessons that have a scene for every sentence: all of them, in every class
+// The lessons that have a scene for every sentence, in every class: all but those still waiting
+// for theirs, which show their simple pictures until then.
+const WAITING = require('../courses').COURSES.map((l) => l.key);
+const DONE = Object.keys(CONCEPTS).filter((key) => !WAITING.includes(key.split('@')[0]));
 const said = Object.values(CONCEPTS).flat().map((idea) => idea.say);
 
 test('every sentence of a finished lesson has a scene, and every scene has its sentence', () => {

@@ -36,7 +36,7 @@ function Card({ lesson, best, going, far = 0, next, skipped, open, c }) {
     <Pressable ref={ref} onPress={() => open(lesson.key)} accessibilityRole="button" accessibilityLabel={`${lesson.name}. ${lesson.kind ? `${lesson.kind}. ` : ''}${lesson.about}${state ? ` ${state.replace('✓ ', '')}.` : ''}`}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 12, borderRadius: 16, overflow: 'hidden', backgroundColor: c.panel, borderWidth: 2, borderColor: next ? c.accent : c.panel, opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
       <View style={{ width: 108, alignSelf: 'stretch', minHeight: 108, backgroundColor: c.board, alignItems: 'center', justifyContent: 'center' }}>
-        {hasProp(lesson.key) ? <Prop name={lesson.key} size={100} rounds={2} still={!seen} /> : <Mascot pose={lesson.key === 'school' ? 'read' : 'point'} size={98} />}
+        {hasProp(lesson.key) ? <Prop name={lesson.key} size={100} rounds={2} still={!seen} /> : <Mascot pose={lesson.pose || (lesson.key === 'school' ? 'read' : 'point')} size={98} />}
       </View>
       <View style={{ flex: 1, paddingVertical: 10, paddingRight: 12 }}>
         {!!(state || lesson.kind) && <Text style={{ color: done ? c.best : next ? c.accent : c.soft, fontSize: 13, fontWeight: '700' }}>{state || lesson.kind}</Text>}

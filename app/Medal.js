@@ -5,7 +5,7 @@ const MEDALS = {
   first: require('./assets/badges/first.png'), perfect: require('./assets/badges/perfect.png'),
   streak3: require('./assets/badges/streak3.png'), streak7: require('./assets/badges/streak7.png'), streak30: require('./assets/badges/streak30.png'),
   level0: require('./assets/badges/level0.png'), level1: require('./assets/badges/level1.png'), level2: require('./assets/badges/level2.png'), level3: require('./assets/badges/level3.png'),
-  level4: require('./assets/badges/level4.png'), level5: require('./assets/badges/level5.png'), level6: require('./assets/badges/level6.png'),
+  level4: require('./assets/badges/level4.png'), level5: require('./assets/badges/level5.png'), level6: require('./assets/badges/level6.png'), level7: require('./assets/badges/level7.png'),
   maker: require('./assets/badges/maker.png'), reader: require('./assets/badges/reader.png'), all: require('./assets/badges/all.png'),
 };
 export const Medal = ({ id, size, earned = true }) => (

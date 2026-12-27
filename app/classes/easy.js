@@ -10,6 +10,24 @@ const bars = (labels, from, to, note) => ({ kind: 'bars', labels, from, to, note
 const idea = (term, say, picture) => ({ term, say, picture });
 
 const EASY = {
+  data: {
+    name: 'Good examples', about: 'What a machine learns from, and why it must be right.',
+    young: {
+      ideas: [
+        idea('Examples to learn from', 'A machine learns from examples. Photos, words and numbers can all be examples. Many examples together are called a dataset.', row(['📷', '🔤', '🔢', '📚'], 'many examples: a dataset')),
+        idea('Examples with answers', 'Often each example comes with its answer. A photo of a cat has the word cat with it. That answer is called a label.', row(['🐱', '🏷️', '🐶', '🏷️'], 'a label for each')),
+        idea('Wrong examples teach wrong things', 'If a photo of a dog is marked as a cat, the machine learns it wrong. So people check the examples and fix the mistakes. That is called cleaning the data.', flow(['check', 'fix', 'learn'], 'clean first, then learn')),
+        idea('Many kinds, not just many', 'A machine needs different examples. Big dogs, small dogs, and dogs in the dark. If it only ever sees white dogs, it may not know a brown one.', row(['🐕', '🐩', '🐶', '🦮'], 'all kinds of dogs')),
+      ],
+      quiz: [
+        q('Examples to learn from', 'What is a dataset?', '📚 Many examples together', 'Yes! A machine learns from them.', ['🤖 A robot', 'A robot can use one, but it is not one.'], ['🔌 A cable', 'A cable carries power, not examples.']),
+        q('Examples with answers', 'What is a label?', '🏷️ The answer that comes with an example', 'Yes! Like the word cat with a photo of a cat.', ['📷 A camera', 'A camera takes the photo. The label says what is on it.'], ['🔋 A battery', 'That gives power.']),
+        q('Wrong examples teach wrong things', 'A photo of a dog is marked as a cat. What happens?', '😕 The machine learns it wrong', 'Yes. It believes what it is shown.', ['😀 Nothing at all', 'It learns from every example, the wrong ones too.'], ['🧹 The machine fixes it', 'It cannot know. People have to check.']),
+        q('Wrong examples teach wrong things', 'What is cleaning the data?', '🔎 Checking the examples and fixing mistakes', 'Yes! Clean examples teach the right things.', ['🧼 Washing the computer', 'No water is needed!'], ['🗑️ Throwing all examples away', 'Then nothing is left to learn from.']),
+        q('Many kinds, not just many', 'Which examples teach the most about dogs?', '🐕 Many different dogs', 'Yes! Then it knows what all dogs share.', ['🐩 The same dog a hundred times', 'It would only know that one dog.'], ['🐱 Photos of cats', 'Those teach it about cats.']),
+      ],
+    },
+  },
   basics: {
     name: 'What is AI?', about: 'Meet a machine that learns.',
     small: {
