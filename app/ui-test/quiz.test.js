@@ -130,3 +130,14 @@ test('questions are read by themselves for everyone, until the setting turns tha
   await openLesson('What is AI'); await tab('Quiz'); await pass(1500);
   expect(heard().filter((t) => / A: /.test(t))).toEqual([]);
 });
+
+// Whether something is inside a part of the screen that scrolls.
+const scrolls = (element) => { for (let e = element; e; e = e.parent) if (/ScrollView/.test(String(e.type))) return true; return false; };
+
+test('Check and Next stay at the bottom of the screen, outside what scrolls', async () => {
+  await toQuiz();
+  expect(scrolls(screen.getByText('Question 1 of 6'))).toBe(true);
+  expect(scrolls(screen.getByText('Check'))).toBe(false);
+  await answer(true); await check();
+  expect(scrolls(screen.getByText('Next question'))).toBe(false);
+});

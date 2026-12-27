@@ -1,6 +1,7 @@
 // The Themes screen: ten base themes, and the learner's own, which start as a copy of any theme.
 // Every change shows at once in the whole app and is saved as it is made.
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { Pager } from './Pager';
 import { BackHandler, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { BASE, SEEDS, changed, copyOf, find, freeName, fromHsl, isHex, sides, toHsl } from './core/themes';
 import { useStored } from './store';
@@ -99,21 +100,23 @@ const Top = ({ c, title, back, onBack }) => (
   </View>
 );
 
+// The parts of the theme editor, side by side (see Pager.js).
+const EDITS = [['theme', 'Theme', 'Name and preview'], ['colours', 'Colours', 'Colours of the theme'], ['more', 'More', 'Copy, undo, delete']];
+
 function Editor({ theme, c, dark, bottom, onBack, set, copy, remove }) {
-  const [side, setSide] = useState(dark ? 'dark' : 'light'), [open, setOpen] = useState('accent'), [name, setName] = useState(theme.name), [sure, setSure] = useState(false);
+  const [side, setSide] = useState(dark ? 'dark' : 'light'), [open, setOpen] = useState('accent'), [name, setName] = useState(theme.name), [sure, setSure] = useState(false), [part, setPart] = useState('theme');
   const before = useRef(theme).current, p = sides(theme)[side], other = side === 'light' ? 'dark' : 'light', touched = SEEDS.some((s) => before.light[s.key] !== theme.light[s.key] || before.dark[s.key] !== theme.dark[s.key]);
   return (
     <>
       <Top c={c} title={theme.name} back="Themes" onBack={onBack} />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: bottom + 24 }}>
-        <View style={{ paddingHorizontal: 16 }}>
+      <Pager pages={EDITS} page={part} onPage={setPart} c={c} bottom={bottom} words={['The page before', 'The next page']}>
+        {part === 'theme' && <View style={{ paddingHorizontal: 16 }}>
           <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>Made from {theme.from}. Changes are saved as you make them.</Text>
           <Field c={c} label="Name of the theme" value={name} max={30} placeholder="A name" onChange={(t) => { setName(t); if (t.trim()) set({ name: t.trim() }); }} />
-        </View>
-        <Segments options={{ light: 'Light side', dark: 'Dark side' }} value={side} onChange={setSide} c={c} />
-        <View style={{ paddingHorizontal: 16 }}>
-          <Preview p={p} />
-          <View style={{ marginTop: 16 }}><Heading c={c}>Colours</Heading></View>
+        </View>}
+        {part !== 'more' && <Segments options={{ light: 'Light side', dark: 'Dark side' }} value={side} onChange={setSide} c={c} />}
+        {part === 'theme' && <View style={{ paddingHorizontal: 16 }}><Preview p={p} /></View>}
+        {part === 'colours' && <View style={{ paddingHorizontal: 16 }}>
           <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20 }}>If a colour would be hard to read, a slightly darker or lighter shade is used.</Text>
           {SEEDS.map((s) => {
             const on = open === s.key, colour = theme[side][s.key];
@@ -127,6 +130,8 @@ function Editor({ theme, c, dark, bottom, onBack, set, copy, remove }) {
               </View>
             );
           })}
+        </View>}
+        {part === 'more' && <View style={{ paddingHorizontal: 16 }}>
           <View style={{ gap: 8, marginTop: 16 }}>
             <Button c={c} title={`Use the button, start and highlight colours for the ${other} side too`} onPress={() => set({ [other]: { accent: theme[side].accent, hero: theme[side].hero, pop: theme[side].pop } })} />
             <Button c={c} title="Undo all changes" disabled={!touched} onPress={() => set({ light: before.light, dark: before.dark })} />
@@ -134,8 +139,8 @@ function Editor({ theme, c, dark, bottom, onBack, set, copy, remove }) {
             <Button c={c} title={sure ? 'Yes, delete it for good' : 'Delete this theme'} onPress={() => { if (sure) remove(); else setSure(true); }} />
             <Button c={c} main title="Done" onPress={onBack} />
           </View>
-        </View>
-      </ScrollView>
+        </View>}
+      </Pager>
     </>
   );
 }
