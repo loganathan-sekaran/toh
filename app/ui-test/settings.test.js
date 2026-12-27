@@ -80,3 +80,11 @@ test('nothing in the settings, the themes or the profiles breaks when it is pres
   const pressed = await tapAll({ skip: /Delete|Back to lessons|^‹/, most: 160 });
   expect(pressed.length).toBeGreaterThan(25);
 }, 120000);
+
+test('reading quiz questions aloud can be turned on, and off again', async () => {
+  await open();
+  await press(screen.getByText('Read them aloud'));
+  expect(stored('settings')).toMatchObject({ readQuiz: true, sound: true });
+  await press(screen.getByText('Only when I tap'));
+  expect(stored('settings').readQuiz).toBe(false);
+});
