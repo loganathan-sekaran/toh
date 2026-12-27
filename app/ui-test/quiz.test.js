@@ -94,15 +94,28 @@ test('a perfect quiz opens the next lesson from its card', async () => {
   expect(screen.getByText('Data and datasets')).toBeTruthy();
 });
 
-test('the speaker button reads the question and its lettered answers, as often as it is pressed', async () => {
+test('the speaker button reads the question and its lettered answers, begins again, and can be stopped', async () => {
   await toQuiz(); // the voice is off for the lessons, and the button still works
-  const { heard } = require('./app');
+  const { heard, speak } = require('./app');
   heard();
   await press(screen.getByLabelText('Read aloud'));
   const [first] = heard().filter((t) => t !== '(stopped)');
   expect(first).toMatch(/\? A: .+ B: .+ C: /);
+  // while he reads, the button begins again from the start, and another one stops him
+  expect(screen.queryByLabelText('Read aloud')).toBeNull();
+  await press(screen.getByLabelText('Read again from the start'));
+  expect(heard()).toEqual(['(stopped)', first]);
+  await press(screen.getByLabelText('Stop reading'));
+  expect(heard()).toEqual(['(stopped)']);
+  expect(screen.queryByLabelText('Stop reading')).toBeNull(); // nothing to stop any more
+  await pass(5000);
+  expect(heard()).toEqual([]); // and he stays quiet
+  // read once more, to its end: then there is nothing to stop either
   await press(screen.getByLabelText('Read aloud'));
-  expect(heard().filter((t) => t !== '(stopped)')).toEqual([first]);
+  expect(heard()).toEqual([first]);
+  await speak();
+  expect(screen.queryByLabelText('Stop reading')).toBeNull();
+  expect(screen.getByLabelText('Read aloud')).toBeTruthy();
   // after Check it reads the verdict
   await answer(true); await check();
   heard();
