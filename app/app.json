@@ -2,7 +2,7 @@
   "expo": {
     "name": "Easy Learn AI",
     "slug": "ai-tutor",
-    "version": "1.22.1",
+    "version": "1.22.2",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -18,7 +18,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "package": "io.github.loganathansekaran.aitutor",
-      "versionCode": 32,
+      "versionCode": 33,
       "permissions": [],
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",

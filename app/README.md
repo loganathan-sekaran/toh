@@ -119,6 +119,20 @@ The models and the films are made in Blender:
 
 `scripts/SceneSheet.js` draws many scenes on one page, to look them over.
 
+## Tests
+
+`npm test` runs both kinds, and both have to pass before a change is merged.
+
+- **The logic** (`test/`, run with node alone by `npm run test:logic`): the models, the lessons' texts and
+  questions, points, profiles, themes, the pace of the voice, the scenes. About 98% of those lines.
+- **The screens** (`ui-test/`, run with Jest by `npm run test:screens`): the real app is started with
+  stand-ins for the phone's voice, sounds, storage and screen (`ui-test/setup.js`), and is used like a
+  learner would: the welcome, every lesson and tab, the player, the quiz, settings, themes, profiles,
+  progress and the lab. About 88% of the screens' lines, and the run fails below 85%.
+
+`npm run coverage` prints how much each file is covered. `ui-test/player.test.js` holds what the voice
+must never do again: read a lesson behind the quiz or behind another lesson, or start by itself.
+
 ## The models as 3D shapes
 
 `models3d/` holds every model of the scenes, Professor Pico and the props as `.glb` files, for use in

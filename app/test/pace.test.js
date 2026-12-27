@@ -113,3 +113,15 @@ test('a call that points at a space or into a word marks a whole word', () => {
   f.call(5, 450); assert.equal(f.at(450).index, 4);
   f.call(8, 900); assert.equal(f.at(900).index, 8);
 });
+
+test('after a sentence is done, the place is the next sentence', () => {
+  forget();
+  const idea = CONCEPTS.basics[0], stops = stopsOf(text, idea.say), f = followAll({ text, from: 0, stops, letter: LETTER, voice: 'v' });
+  f.start(0, 0); f.done(0, 900);
+  assert.equal(f.at(950).index, stops[1], 'between two sentences');
+  f.start(1, 1000);
+  assert.equal(spotAt(text, f.at(1600).index).sentence[0], stops[1]);
+  const last = f.says.length - 1;
+  for (let k = 1; k <= last; k++) { f.start(k, 1000 * k); f.done(k, 1000 * k + 900); }
+  assert.equal(spotAt(text, f.at(99999).index).sentence[0], stops[stops.length - 1], 'after the last one it stays there');
+});
