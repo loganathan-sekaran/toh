@@ -41,7 +41,7 @@ test('a tap only chooses: it can be changed, and nothing counts before Check', a
   const right = await answer(true);
   expect(screen.getByText(`Check answer ${'ABCD'[right]}`)).toBeTruthy();
   await check();
-  expect(screen.getByText(/Correct, Asha\. \+10 points/)).toBeTruthy();
+  expect(screen.getByText(/^✓ Correct\. \+10 points/)).toBeTruthy();
   expect(screen.getByText('Next question')).toBeTruthy();
   expect(stored('journey').points[Object.keys(stored('journey').points)[0]]).toBeGreaterThanOrEqual(10);
 });
@@ -49,7 +49,7 @@ test('a tap only chooses: it can be changed, and nothing counts before Check', a
 test('a wrong answer does not show the right one, and comes again at the end without points', async () => {
   await toQuiz();
   await answer(false); await check();
-  expect(screen.getByText(/Not quite, Asha\. You can try this one again at the end\./)).toBeTruthy();
+  expect(screen.getByText(/^✕ Not quite\. You can try this one again at the end\./)).toBeTruthy();
   expect(screen.queryByText(/^✓ /)).toBeNull();
   await press(screen.getByText('Next question'));
   for (let i = 1; i < 6; i++) { await answer(true); await check(); await press(screen.getByText(i < 5 ? 'Next question' : 'Try the missed one again')); }
@@ -57,7 +57,7 @@ test('a wrong answer does not show the right one, and comes again at the end wit
   expect(screen.getByText('Second try: question 1 of 1')).toBeTruthy();
   expect(screen.getByText(/It adds no points, and your score stays as it is/)).toBeTruthy();
   await answer(true); await check();
-  expect(screen.getByText(/Correct this time, Asha\./)).toBeTruthy();
+  expect(screen.getByText(/^✓ Correct this time\./)).toBeTruthy();
   expect(stored('journey').points).toEqual(before);
   await press(screen.getByText('See my score'));
   await pass(3000);
@@ -160,7 +160,7 @@ test('the speaker button reads the question and its lettered answers, begins aga
   await answer(true); await check();
   heard();
   await press(screen.getByLabelText('Read aloud'));
-  expect(heard().filter((t) => t !== '(stopped)')[0]).toMatch(/^Correct, Asha\. /);
+  expect(heard().filter((t) => t !== '(stopped)')[0]).toMatch(/^Correct\. /); // without the name: it would be said for every answer
 });
 
 test('questions are read by themselves for everyone, until the setting turns that off', async () => {
@@ -176,7 +176,7 @@ test('questions are read by themselves for everyone, until the setting turns tha
   const pick = await answer(true);
   expect(heard().pop()).toMatch(new RegExp(`^${'ABCD'[pick]}: `)); // the choice that was tapped is read out
   await check(); await pass(1500);
-  expect(heard().join(' ')).toMatch(/Correct, Asha\./);
+  expect(heard().join(' ')).toMatch(/Correct\. /);
   await press(screen.getByText('Next question')); await pass(1500);
   expect(heard().filter((t) => / A: /.test(t)).length).toBe(1);
   // a child in class 2 hears them too, and can turn that off

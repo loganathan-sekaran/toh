@@ -843,7 +843,108 @@ BADGES = {
     "all": medal("#24356b", cap_sign),
 }
 
-ICONS = [icon_streak, icon_bookmark, icon_badges, icon_reminder, icon_ideas, icon_watch, icon_inside, icon_scores, icon_test, icon_tries, icon_quiz, icon_design, icon_settings]
+def icon_lock():
+    """A padlock, for a lesson that is not open yet."""
+    body = material("lock", GREY, 0.35)
+    box(body, (1.5, 0.6, 1.15), (0, 0, 0.62), bevel=0.16)
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.48, minor_radius=0.13, location=(0, 0, 1.25), rotation=(math.pi / 2, 0, 0), major_segments=64, minor_segments=24)
+    finish(bpy.context.object, material("shackle", "#8a979b", 0.25))
+    ball(material("hole", "#12282c", 0.3), 0.16, (0, -0.3, 0.72), squash=(1, 0.5, 1))
+    box(material("hole", "#12282c", 0.3), (0.1, 0.08, 0.3), (0, -0.31, 0.52), bevel=0.03)
+
+
+def star_shape(outer=1.0, inner=0.45):
+    return [((outer if k % 2 == 0 else inner) * math.sin(k * math.pi / 5), (outer if k % 2 == 0 else inner) * math.cos(k * math.pi / 5)) for k in range(10)]
+
+
+def icon_star():
+    """A star, as a lesson earns them in its quiz."""
+    slab(material("star", YELLOW, 0.25), (0, 0, 1.0), star_shape(), depth=0.34, bevel=0.09)
+
+
+def icon_star_off():
+    """The place of a star that is not earned yet."""
+    slab(material("star off", "#b9c6c9", 0.5), (0, 0, 1.0), star_shape(), depth=0.34, bevel=0.09)
+
+
+def icon_challenge():
+    """A mountain top with a flag: the challenge quiz of a lesson."""
+    bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=1.15, depth=1.5, location=(0, 0, 0.75), rotation=(0, 0, math.pi / 4))
+    finish(bpy.context.object, material("rock", PURPLE, 0.45), 0.05, smooth=False)
+    bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=0.42, depth=0.55, location=(0, 0, 1.24), rotation=(0, 0, math.pi / 4))
+    finish(bpy.context.object, material("snow", "#ffffff", 0.4), 0.03, smooth=False)
+    tube(material("pole", GREY, 0.4), [(0, 0, 1.45), (0, 0, 2.15)], 0.05)
+    box(material("flag", ORANGE, 0.35), (0.55, 0.08, 0.34), (0.3, 0, 1.98), bevel=0.04)
+
+
+# One emblem for each level of the way, each showing what the level is about.
+def emblem0():
+    """Start here: one neuron, lit, with its first connections."""
+    wire = material("wire", GREY, 0.4)
+    for x, z in ((-1.0, 1.75), (1.0, 1.75), (-1.0, 0.25), (1.0, 0.25)):
+        tube(wire, [(0, 0, 1.0), (x, 0, z)], 0.07)
+        ball(material("end", TEAL, 0.3), 0.2, (x, 0, z))
+    ball(material("neuron", YELLOW, 0.2), 0.62, (0, -0.05, 1.0))
+
+
+def emblem1():
+    """First models: a line found through dots."""
+    for (x, z), shade in zip(((-0.95, 0.35), (-0.4, 1.0), (0.2, 0.95), (0.75, 1.75), (-0.1, 0.3), (0.95, 1.2)), (ORANGE, TEAL, ORANGE, TEAL, TEAL, ORANGE)):
+        ball(material("dot", shade, 0.3), 0.2, (x, 0, z))
+    tube(material("line", BLUE, 0.3), [(-1.15, -0.1, 0.25), (1.15, -0.1, 1.85)], 0.1)
+
+
+def emblem2():
+    """Pictures: a grid of dots, some of them lit."""
+    lit = {(0, 2), (1, 1), (1, 2), (2, 0), (1, 0)}
+    for i in range(3):
+        for j in range(3):
+            box(material("on" if (i, j) in lit else "off", YELLOW if (i, j) in lit else "#2b6f78", 0.35), (0.6, 0.3, 0.6), (-0.68 + 0.68 * i, 0, 0.32 + 0.68 * j), bevel=0.08)
+
+
+def emblem3():
+    """Language: letters in a speech bubble."""
+    bubble = material("bubble", PURPLE, 0.3)
+    ball(bubble, 1.0, (0, 0, 1.15), squash=(1.15, 0.5, 0.85))
+    bpy.ops.mesh.primitive_cone_add(radius1=0.3, depth=0.7, location=(-0.6, 0, 0.3), rotation=(0, math.radians(205), 0))
+    finish(bpy.context.object, bubble)
+    words(material("ink", "#ffffff", 0.5), "Aa", (0, -0.55, 1.15), 1.05)
+
+
+def emblem4():
+    """Learning by doing: a stick to steer with, and the reward."""
+    box(material("base", "#2b6f78", 0.4), (1.7, 1.0, 0.4), (0, 0, 0.25), bevel=0.12)
+    tube(material("stick", GREY, 0.3), [(0, 0, 0.4), (0.25, 0, 1.45)], 0.11)
+    ball(material("knob", "#e2513b", 0.25), 0.36, (0.3, 0, 1.6))
+    ball(material("button", YELLOW, 0.3), 0.17, (-0.55, -0.3, 0.47), squash=(1, 1, 0.6))
+
+
+def emblem5():
+    """Making new things: a wand that makes a star."""
+    tube(material("wand", "#12282c", 0.35), [(-0.95, 0, 0.2), (0.25, 0, 1.4)], 0.1)
+    tube(material("tip", "#ffffff", 0.3), [(0.1, 0, 1.25), (0.25, 0, 1.4)], 0.11)
+    slab(material("spark", YELLOW, 0.25), (0.6, 0, 1.6), star_shape(0.55, 0.25), depth=0.24, bevel=0.06)
+    for x, z in ((-0.5, 1.7), (1.05, 0.8), (-0.1, 2.0)):
+        ball(material("glint", PINK, 0.3), 0.1, (x, 0, z))
+
+
+def emblem6():
+    """How chatbots work: a question and its answer."""
+    for x, z, shade, flip in ((-0.35, 1.45, TEAL, -1), (0.4, 0.75, ORANGE, 1)):
+        ball(material(f"bubble{flip}", shade, 0.3), 0.75, (x, 0.2 * flip, z), squash=(1.2, 0.45, 0.72))
+        for k in (-1, 0, 1):
+            ball(material("dot", "#ffffff", 0.4), 0.09, (x + 0.3 * k, 0.2 * flip - 0.36, z))
+
+
+def emblem7():
+    """Real projects: a toolbox."""
+    box(material("box", "#e2513b", 0.4), (1.9, 0.95, 0.95), (0, 0, 0.55), bevel=0.1)
+    box(material("lid", "#b93c2a", 0.4), (1.98, 1.02, 0.3), (0, 0, 1.12), bevel=0.08)
+    tube(material("handle", GREY, 0.3), [(-0.45, 0, 1.25), (-0.45, 0, 1.7), (0.45, 0, 1.7), (0.45, 0, 1.25)], 0.09)
+    box(material("clasp", YELLOW, 0.3), (0.32, 0.1, 0.3), (0, -0.5, 0.95), bevel=0.04)
+
+
+ICONS = [icon_streak, icon_bookmark, icon_badges, icon_reminder, icon_ideas, icon_watch, icon_inside, icon_scores, icon_test, icon_tries, icon_quiz, icon_design, icon_settings, icon_lock, icon_star, icon_star_off, icon_challenge, emblem0, emblem1, emblem2, emblem3, emblem4, emblem5, emblem6, emblem7]
 # Props that are not tied to a lesson.
 def prop(name, build, **camera):
     def make():

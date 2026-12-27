@@ -96,6 +96,8 @@ const ICONS = {
   bookmark: require('./assets/icons/bookmark.png'),
   badges: require('./assets/icons/badges.png'),
   reminder: require('./assets/icons/reminder.png'),
+  lock: require('./assets/icons/lock.png'), star: require('./assets/icons/star.png'), starOff: require('./assets/icons/star_off.png'), challenge: require('./assets/icons/challenge.png'),
+  ...Object.fromEntries([require('./assets/icons/emblem0.png'), require('./assets/icons/emblem1.png'), require('./assets/icons/emblem2.png'), require('./assets/icons/emblem3.png'), require('./assets/icons/emblem4.png'), require('./assets/icons/emblem5.png'), require('./assets/icons/emblem6.png'), require('./assets/icons/emblem7.png')].map((picture, level) => [`emblem${level}`, picture])), // one for each level of the way
 };
 export const Icon = ({ name, size, style }) => (
   <Image source={ICONS[name]} style={[{ width: size, height: size }, style]} resizeMode="contain" accessible={false} aria-hidden accessibilityIgnoresInvertColors />

@@ -36,6 +36,10 @@ last 60 keep their moves but drop the practice and study details, to save memory
   points, a score of its own), and the stars of a lesson: one for more than a third right, two for more
   than two thirds, three for all. The next lesson on the way opens when a lesson has the stars chosen
   under Settings, Goals (one unless changed; "All open" takes the locks away).
+- The lessons on the home screen are a path drawn as a small neural network (`Neuron`, `Wire` and
+  `LevelPath` in `Home.js`): a lesson is a neuron, the wire to the next one lights up when it is done,
+  and each level begins with its emblem. The lock, the stars, the challenge flag and the eight emblems
+  are made by `scripts/make_pictures.py` like the other small pictures.
 - `Pager.js`, `core/pages.js`: pages side by side in place of one long page to scroll: tabs at the top,
   arrows and dots at the bottom, a swipe to the side. The home screen and Settings use it.
 - `Shell.js`: the full-screen frame with tabs that every lesson uses.

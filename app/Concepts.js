@@ -269,7 +269,7 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
   useEffect(() => {
     if (!running) return undefined;
     // a title that ends in a question mark needs no full stop after it
-    const text = spoken(`${called && at === 0 ? `${hi('Let us begin.')} ` : called && last ? `${hi('The last idea.')} ` : ''}${concept.term}${/[?!.]$/.test(concept.term) ? '' : '.'} ${concept.say}`), key = `${lesson}-${at}`;
+    const text = spoken(`${called && at === 0 ? `${hi('Let us begin.')} ` : last && concepts.length > 1 ? 'The last idea. ' : ''}${concept.term}${/[?!.]$/.test(concept.term) ? '' : '.'} ${concept.say}`), key = `${lesson}-${at}`;
     const want = wish.current;
     let old = place.current, same = old && old.key === key && old.text === text;
     wish.current = null;
@@ -371,7 +371,7 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
 
   const go = (step) => { setAt((i) => Math.max(0, Math.min(concepts.length - 1, i + step))); };
   latestGo.current = go;
-  const greeting = called && (at === 0 || last) ? hi(at === 0 ? 'Let us begin.' : 'The last idea.') : '', saved = trip.isMarked(lesson, at);
+  const greeting = called && at === 0 ? hi('Let us begin.') : last && concepts.length > 1 ? 'The last idea.' : '', saved = trip.isMarked(lesson, at);
   const pill = { minHeight: 44, minWidth: 48, paddingHorizontal: wide ? 12 : 10, borderRadius: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: wide && !whole ? c.page : c.panel }, label = { color: c.ink, fontSize: 14, fontWeight: '700' };
   const head = (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
