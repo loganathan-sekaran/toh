@@ -93,6 +93,7 @@ const ICONS = {
   design: require('./assets/icons/design.png'),
   settings: require('./assets/icons/settings.png'),
   streak: require('./assets/icons/streak.png'),
+  points: require('./assets/icons/points.png'),
   bookmark: require('./assets/icons/bookmark.png'),
   badges: require('./assets/icons/badges.png'),
   reminder: require('./assets/icons/reminder.png'),

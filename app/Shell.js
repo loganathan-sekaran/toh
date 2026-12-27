@@ -7,6 +7,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, OnScreen } from './Mascot';
+import { Counters } from './Counters';
 import { Rise } from './Motion';
 import { sound } from './sounds';
 import { useWay } from './useWay';
@@ -73,13 +74,13 @@ export function LessonShell({ c, width, height, bottom, room, title, onBack, sta
     </Pressable>
   );
   const heading = <Text accessibilityRole="header" numberOfLines={1} style={{ flex: wide ? undefined : 1, color: c.ink, fontSize: 18, fontWeight: '800', textAlign: wide ? 'left' : 'right', paddingRight: 8, ...(wide ? { paddingLeft: 16, paddingTop: 8 } : {}) }}>{title}</Text>;
-  const rail = wide && <View key="top" style={{ width: RAIL, borderRightWidth: 1, borderColor: c.line, paddingBottom: bottom, backgroundColor: c.page }}>{back}{bar}</View>;
+  const rail = wide && <View key="top" style={{ width: RAIL, borderRightWidth: 1, borderColor: c.line, paddingBottom: bottom, backgroundColor: c.page, zIndex: 20 }}>{back}<Counters c={c} small stacked far={120} />{bar}</View>;
   return (
     <WideFrame.Provider value={wide ? { rail, bottom, edge } : null}>
       <View style={wide ? { flex: 1, flexDirection: 'row' } : { flex: 1, width, alignSelf: 'center' }}>
         {wide
           ? !full && rail
-          : <View key="top" style={{ flexDirection: 'row', alignItems: 'center', height: 48, paddingHorizontal: 8 }}>{back}{heading}</View>}
+          : <View key="top" style={{ flexDirection: 'row', alignItems: 'center', height: 48, paddingHorizontal: 8, zIndex: 20 }}>{back}{heading}<Counters c={c} small far={Math.min(260, Math.round(height * 0.4))} /></View>}
         {wide ? !full && beside && <View key="fixed" style={{ width, paddingBottom: bottom + 8 }}>
           <ScrollView style={{ flex: 1 }}>{heading}{showStage && stage}{!current.quiet && status}</ScrollView>
           {!current.quiet && transport}

@@ -6,6 +6,7 @@ import { Pager } from './Pager';
 import { BADGES, RANKS, bestDay, clock, lastDays, longest, passed, rows, share } from './core/journey';
 import { CONCEPTS } from './concepts';
 import { Icon, Mascot } from './Mascot';
+import { Beat } from './Counters';
 import { Medal } from './Medal';
 import { Prop } from './Prop';
 import { baseOf, gradeOf } from './classes';
@@ -103,7 +104,7 @@ export function Progress({ c, width, bottom, onBack, open, openSettings, openCer
         </View>
         <View style={block}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-            <Prop name="fire" size={64} rounds={streak ? 12 : 0} style={{ opacity: streak ? 1 : 0.35 }} />
+            <Beat on={streak > 0}><Icon name="streak" size={64} style={{ opacity: streak ? 1 : 0.35 }} /></Beat>
             <View style={{ flex: 1 }}>
               <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 22, fontWeight: '800' }}>{streak === 0 ? 'No streak yet' : `${streak} ${streak === 1 ? 'day' : 'days'} in a row`}</Text>
               <Text style={{ color: c.soft, fontSize: 15, lineHeight: 20 }}>{today ? 'Today counts already. Well done.' : streak ? 'Finish an idea walk, a quiz or a training today to keep it.' : 'Finish an idea walk, a quiz or a training to start one.'}</Text>

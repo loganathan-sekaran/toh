@@ -5,7 +5,8 @@ import { AccessibilityInfo, AppState, Text, View } from 'react-native';
 import { Button } from './ui';
 import { useCalm } from './calm';
 import { BADGES, dayName, deserved } from './core/journey';
-import { Mascot } from './Mascot';
+import { Icon, Mascot } from './Mascot';
+import { Beat } from './Counters';
 import { Prop } from './Prop';
 import { Medal } from './Medal';
 import { useName } from './useName';
@@ -82,7 +83,7 @@ export function Celebrate({ c, top, width, onPress }) {
       <View accessible accessibilityRole="header" accessibilityLabel={`${now.title}. ${now.text}`} style={{ width: Math.min(width - 40, 460), alignItems: 'center', gap: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 8 }}>
           <Mascot key={`pico ${now.title}`} pose="cap" size={150} />
-          {now.medal ? <Medal id={now.medal} size={130} /> : <Prop key={`prop ${now.title}`} name={now.prop || 'fire'} size={130} />}
+          {now.medal ? <Medal id={now.medal} size={130} /> : now.prop ? <Prop key={`prop ${now.title}`} name={now.prop} size={130} /> : <Beat><Icon name="streak" size={130} /></Beat>}
         </View>
         <Text style={{ color: c.ink, fontSize: 28, lineHeight: 34, fontWeight: '800', textAlign: 'center', marginTop: 10 }}>{now.title}</Text>
         <Text style={{ color: c.soft, fontSize: 17, lineHeight: 24, textAlign: 'center' }}>{now.text}</Text>

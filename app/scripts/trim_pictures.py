@@ -33,7 +33,8 @@ def trimmed(name, size, pad=0.02):
 for path in sorted(glob.glob(SRC + "*.png")):
     name = os.path.basename(path)[:-4]
     if name.startswith("icon_"):
-        trimmed(name, 96).quantize(96).save(f"assets/icons/{name[5:]}.png", optimize=True)
+        # the counters at the top are also shown large, in a celebration
+        trimmed(name, 192 if name[5:] in ("streak", "points") else 96).quantize(96).save(f"assets/icons/{name[5:]}.png", optimize=True)
     elif name.startswith("badge_"):
         trimmed(name, 200).quantize(128).save(f"assets/badges/{name[6:]}.png", optimize=True)
 # The chess pieces keep their sizes against each other, and all stand on the same line.
