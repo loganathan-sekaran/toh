@@ -1,6 +1,6 @@
 // The stored journey and the ways to change it. See core/journey.js.
 import { useCallback, useMemo } from 'react';
-import { POINTS, answered, askKey, award, dayName, rank, sameMark, streak, toggleMark, total } from './core/journey';
+import { POINTS, placed, unplaced, answered, askKey, award, dayName, rank, sameMark, streak, toggleMark, total } from './core/journey';
 import { sound } from './sounds';
 import { peek, useStored } from './store';
 
@@ -17,9 +17,11 @@ export function useJourney() {
   // An answer to a question: points for a right one, and a wrong one is asked again another day.
   const answer = useCallback((from, right) => change((j) => award({ ...j, missed: answered(j.missed, from, right) }, right ? POINTS.right : 0, dayName(new Date()), askKey(from))), [change]);
   const mark = useCallback((lesson, idea) => { if (!peek('journey').marks.some((m) => sameMark(m, { lesson, idea }))) sound('save'); change((j) => ({ ...j, marks: toggleMark(j.marks, { lesson, idea }) })); }, [change]);
+  const keepPlace = useCallback((lesson, idea, line) => change((j) => placed(j, lesson, idea, line)), [change]);
+  const dropPlace = useCallback((lesson) => change((j) => unplaced(j, lesson)), [change]);
   const made = useCallback(() => change((j) => (j.made ? j : { ...j, made: true })), [change]);
   return useMemo(() => ({
-    journey, change, learned, heard, reread, answer, mark, made, points: total(journey.points), today: journey.points[dayName(new Date())] || 0, rank: rank(total(journey.points)), streak: streak(journey.days, new Date()),
+    journey, change, learned, heard, reread, keepPlace, dropPlace, answer, mark, made, points: total(journey.points), today: journey.points[dayName(new Date())] || 0, rank: rank(total(journey.points)), streak: streak(journey.days, new Date()),
     isMarked: (lesson, idea) => journey.marks.some((m) => sameMark(m, { lesson, idea })),
   }), [journey]);
 }

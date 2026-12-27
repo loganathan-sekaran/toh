@@ -102,7 +102,7 @@ export function Opening({ width, height, onShown, onDone, onGone, c }) {
     const go = () => { if (seen && said) leave(); };
     const done = (pause) => { if (said) return; clearTimeout(guard); guard = setTimeout(() => { said = true; go(); }, pause); };
     const hello = setTimeout(() => {
-      if (!aloud) return;
+      if (!aloud || over.current) return; // skipped with a tap before he began: then he says nothing over the home screen
       // a device without a voice never says that it began or ended, so nothing waits forever
       guard = setTimeout(() => done(0), 5000);
       say(words, settings, { onStart: () => { clearTimeout(guard); guard = setTimeout(() => done(0), 4000 + 300 * words.length); }, onDone: () => done(450), onError: () => done(0) });

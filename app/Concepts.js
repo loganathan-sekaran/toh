@@ -20,6 +20,7 @@ import { WideFrame } from './Shell';
 import { Stage } from './Stage';
 import { scenesFor } from './scenes';
 import { MODELS } from './models';
+import { placeOf } from './core/journey';
 import { isSmall, speedOf, spoken } from './classes';
 import { CONCEPTS } from './concepts';
 import { useName } from './useName';
@@ -220,11 +221,13 @@ const REPEAT_AFTER = 12; // letters into a sentence, about two words
 // 'step' reads the idea on screen and waits, 'paused' is silent.
 export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', jump }) {
   const { called, hi } = useName(), way = useWay(), lesson = way.key(name), concepts = CONCEPTS[lesson], small = isSmall(way.grade);
-  const [at, setAt] = useState(jump ? Math.min(jump.idea, concepts.length - 1) : 0), trip = useJourney();
+  // It opens where it was left: on that page, at that sentence. The place is kept with the journey.
+  const trip = useJourney(), was = useRef(placeOf(trip.journey, lesson, concepts.length)).current;
+  const [at, setAt] = useState(jump ? Math.min(jump.idea, concepts.length - 1) : was.idea);
   const [{ sound, voice, captions, rate: chose }, change] = useStored('settings'), rate = speedOf(chose, way.grade);
   const [mode, setMode] = useState('tour'), [ended, setEnded] = useState(false); // `ended`: he has read the last idea to its end
   // Asked for with the player: { by } a sentence back (-1) or on (1), or the same one again (0), or { to } a sentence of the idea (-1 is its last).
-  const wish = useRef(null), [asked, ask] = useState(0), bar = useRef(null);
+  const wish = useRef(was.line > 0 && (!jump || jump.idea === was.idea) ? { to: was.line } : null), [asked, ask] = useState(0), bar = useRef(null);
   const [foreground, setForeground] = useState(true);
   // Whether this is really to be seen: its tab is the one shown, in the lesson that is open. A hidden
   // tab is not drawn again (see Keep in Shell.js), so `active` alone would stay true behind the quiz
@@ -251,7 +254,7 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
   }, []);
 
   // Sent here from a bookmark or from "continue": go to that idea and wait there.
-  useEffect(() => { if (jump) { setAt(Math.min(jump.idea, concepts.length - 1)); setMode('step'); } }, [jump]);
+  useEffect(() => { if (jump) { const here = placeOf(trip.journey, lesson, concepts.length); if (here.idea === jump.idea && here.line > 0 && at !== jump.idea) wish.current = { to: here.line }; setAt(Math.min(jump.idea, concepts.length - 1)); setMode('step'); } }, [jump]);
   useEffect(() => { if (running) trip.heard(lesson, at); }, [at, running]);
 
   // How far the idea has been read: { key, text, index, done }. A pause, a look at another tab or
@@ -271,7 +274,7 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
       // "Sentence back" works like the same button of a music player: once he is into a sentence it begins
       // that sentence again, and only at its very beginning does it go to the one before. `by: 0` always repeats.
       const into = same && !old.done && now - here > REPEAT_AFTER;
-      const to = 'by' in want ? (want.by === 0 || (want.by < 0 && into) ? here : stopBeside(stops, now, want.by)) : want.to < 0 ? stops[stops.length - 1] : stops[want.to];
+      const to = 'by' in want ? (want.by === 0 || (want.by < 0 && into) ? here : stopBeside(stops, now, want.by)) : want.to < 0 ? stops[stops.length - 1] : stops[Math.min(want.to, stops.length - 1)];
       // before the first sentence comes the last one of the page before
       if (to === -1 && at > 0) { wish.current = { to: -1 }; setAt((i) => i - 1); return undefined; }
       if (to === null && !last) { setAt((i) => i + 1); return undefined; }
@@ -304,7 +307,7 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
       place.current = { key, text, index: 0, done: true };
       trip.reread(lesson, at);
       clearTimeout(timer); clearInterval(ticker); show(null);
-      if (mode === 'tour' && !last) timer = setTimeout(() => setAt((i) => i + 1), 700); else { setMode('paused'); if (last) setEnded(true); }
+      if (mode === 'tour' && !last) timer = setTimeout(() => setAt((i) => i + 1), 700); else { setMode('paused'); if (last) { setEnded(true); trip.dropPlace(lesson); } }
     };
     if (want || from > 0) show(from, false); // the marks go there at once, and wait for the voice
     ticker = setInterval(look, 120);
@@ -336,7 +339,7 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
 
   // a page turns, except for the first idea on opening the lesson
   const turned = useRef(at);
-  useEffect(() => { if (turned.current !== at) { turned.current = at; setEnded(false); if (running) playSound('next'); } }, [at]);
+  useEffect(() => { if (turned.current !== at) { turned.current = at; setEnded(false); keep(at, 0); if (running) playSound('next'); } }, [at]);
 
   // Like a player: the next idea or sentence plays on if he is reading, and waits if he is paused.
   const sentence = (by) => { wish.current = { by }; ask((n) => n + 1); };
@@ -344,10 +347,15 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
   const startAgain = () => { setWhole(false); setMode('tour'); goTo(0, 0); };
   useEffect(() => { const tell = (key) => { if (key === lesson) startAgain(); }; restarts.add(tell); return () => restarts.delete(tell); }, [lesson]);
   // The caption hears each word. The bar is told when a new sentence begins.
+  // Written down only when it changes, not for every word.
+  const kept = useRef(`${was.idea}-${was.line}`);
+  const keep = (idea, line) => { if (!running || kept.current === `${idea}-${line}`) return; kept.current = `${idea}-${line}`; trip.keepPlace(lesson, idea, line); };
   caption.also = (spot) => {
     if (!bar.current || !spot) return;
     const stops = stopsOf(' '.repeat(Math.max(0, spot.length - concept.say.length)) + concept.say, concept.say);
-    bar.current(stops.filter((i) => i <= spot.index).length - 1);
+    const line = stops.filter((i) => i <= spot.index).length - 1;
+    bar.current(line);
+    keep(at, line);
   };
   const pages = useMemo(() => concepts.map((k) => ({ name: k.term, stops: stopsOf(` ${k.say}`, k.say).length })), [concepts]);
   // A swipe to the side turns the page. (Not with a mouse, which marks text that way.)

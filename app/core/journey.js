@@ -4,7 +4,7 @@
 //   journey  { days: { '2026-12-26': 2 }, heard: { maze: 4 }, last: { lesson, idea }, marks: [...], earned: { id: day } }
 //   points   in the journey: { '2026-12-26': 85 }, `missed`: questions to see again, `certified`: { certificate: day }
 //   progress { maze: { right: 5, of: 6 } }        the best quiz of each lesson
-const EMPTY = { days: {}, heard: {}, last: null, marks: [], earned: {}, points: {}, paid: {}, ever: {}, missed: [], certified: {} };
+const EMPTY = { days: {}, heard: {}, last: null, marks: [], earned: {}, points: {}, paid: {}, ever: {}, places: {}, missed: [], certified: {} };
 
 // A day is named by the clock on the learner's wall, not by world time.
 const two = (n) => String(n).padStart(2, '0');
@@ -47,6 +47,13 @@ function rank(sum) {
   return { name: RANKS[k][1], number: k + 1, next: next ? next[1] : null, missing: next ? next[0] - sum : 0, share: next ? (sum - RANKS[k][0]) / (next[0] - RANKS[k][0]) : 1 };
 }
 const bestDay = (points) => Math.max(0, ...Object.values(points));
+// Where a lesson was left: { idea, line }, the page and the sentence on it (0 is its title). Kept for
+// each lesson, so that it opens there again, also after the app was closed or updated.
+const placed = (journey, lesson, idea, line) => { const old = (journey.places || {})[lesson]; return old && old.idea === idea && old.line === line ? journey : { ...journey, places: { ...journey.places, [lesson]: { idea, line } } }; };
+// A lesson that was read to its end begins at the beginning next time.
+const unplaced = (journey, lesson) => { if (!(journey.places || {})[lesson]) return journey; const { [lesson]: gone, ...places } = journey.places; return { ...journey, places }; };
+const placeOf = (journey, lesson, ideas) => { const p = (journey.places || {})[lesson]; return p && Number.isInteger(p.idea) && p.idea >= 0 && p.idea < ideas ? { idea: p.idea, line: Math.max(0, p.line | 0) } : { idea: 0, line: 0 }; };
+
 // Adds points to a day. `once` names something that pays only once a day, such as training
 // the same lesson again and again.
 // What has paid on an earlier day pays half from then on: going over something again is worth a
@@ -134,4 +141,4 @@ const TEXTS = [
 ];
 const clock = (minutes) => `${two(Math.floor(minutes / 60))}:${two(minutes % 60)}`;
 
-module.exports = { EMPTY, BADGES, POINTS, RANKS, answered, askKey, award, half, worth, isPaid, bestDay, rank, rows, total, clock, dayBefore, dayName, deserved, lastDays, longest, passed, reminders, sameMark, share, streak, toggleMark };
+module.exports = { EMPTY, BADGES, POINTS, RANKS, answered, askKey, award, half, worth, placed, unplaced, placeOf, isPaid, bestDay, rank, rows, total, clock, dayBefore, dayName, deserved, lastDays, longest, passed, reminders, sameMark, share, streak, toggleMark };
