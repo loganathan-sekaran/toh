@@ -33,7 +33,13 @@ export async function start({ learner = LEARNER, settings = {}, extra = {}, agai
   return screen;
 }
 
-export const openLesson = async (name) => { await press(screen.getByLabelText(new RegExp(`^${name}`))); await pass(400); };
+// The card of a lesson on the home screen: on the page for today, or else on the page of one of the levels.
+export const cardOf = async (name) => {
+  const card = () => screen.queryByLabelText(name instanceof RegExp ? name : new RegExp(`^${name}`));
+  for (const tab of screen.getAllByRole('tab')) { if (card()) break; await press(tab); }
+  return card();
+};
+export const openLesson = async (name) => { await press(await cardOf(name)); await pass(400); };
 export const tab = async (name) => { await press(screen.getByRole('tab', { name })); await pass(400); };
 export const back = async () => { await press(screen.getByLabelText('Back to lessons')); await pass(600); };
 export const stored = (name) => JSON.parse(AsyncStorage.kept[`ai-tutor:${name}`] || 'null');

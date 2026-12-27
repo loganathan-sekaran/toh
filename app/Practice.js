@@ -28,7 +28,7 @@ const LETTERS = 'ABCD';
 export function Question({ question, picked, chosen = null, onChosen, c, grade, reveal = true }) {
   const { hi } = useName();
   const [settings] = useStored('settings'), here = useContext(OnScreen), answered = picked !== undefined;
-  const auto = canSpeak && settings.sound && (settings.readQuiz === null || settings.readQuiz === undefined ? isEasy(grade) : settings.readQuiz);
+  const auto = canSpeak && settings.sound && settings.readQuiz !== false;
   const read = () => {
     hush();
     const choices = question.options.map((o) => spoken(o.text)).filter(Boolean);

@@ -1,6 +1,6 @@
 // The lab ("Your turn"), the themes, and models that train while you watch.
 import { fireEvent, screen } from '@testing-library/react-native';
-import { nameOf, textOf, openLesson, pass, press, start, stored, tab, tapAll } from './app';
+import { cardOf, nameOf, textOf, openLesson, pass, press, start, stored, tab, tapAll } from './app';
 import { wayFor } from '../path';
 import { create, starter } from '../core/lab';
 
@@ -15,7 +15,7 @@ const button = (name) => screen.queryAllByRole('button').find((b) => (name insta
 test.each([['sentences', 'Make your own sentence model'], ['pictures', 'Make your own picture model'], ['maze', 'Make your own maze']])('the lab: a use case with %s, through its seven steps to a trained model', async (kind, card) => {
   await start({ settings: { sound: false }, extra: { ...DONE, 'ai-tutor:lab': { projects: [project(kind)] } } });
   await pass(3000);
-  await press(screen.getByText(card));
+  await press(await cardOf(card));
   await pass(600);
   await press(button(new RegExp(`^${starter(kind).name}`)) || screen.getByText(starter(kind).name));
   await pass(600);
@@ -42,7 +42,7 @@ test.each([['sentences', 'Make your own sentence model'], ['pictures', 'Make you
 test('the lab: a new use case starts empty, takes the ready-made examples, and can be deleted', async () => {
   await start({ settings: { sound: false }, extra: DONE });
   await pass(3000);
-  await press(screen.getByText('Make your own sentence model'));
+  await press(await cardOf('Make your own sentence model'));
   await pass(600);
   await press(button(/^Sentences/));
   await pass(600);

@@ -1,7 +1,7 @@
 // The welcome: a new learner gives a name, chooses how to hold the phone, a voice and a level, and takes a small test.
 import { fireEvent, screen } from '@testing-library/react-native';
 import * as ScreenOrientation from 'expo-screen-orientation';
-import { heard, pass, press, start, stored } from './app';
+import { heard, pass, press, start, stored, cardOf } from './app';
 
 afterEach(() => { jest.useRealTimers(); });
 
@@ -59,7 +59,7 @@ test('for a child: no name, a class, a rating and no test', async () => {
   expect(stored('learner')).toMatchObject({ grade: '4', name: '', part: 0 });
   await press(screen.getByText('See all lessons first'));
   await pass(800);
-  expect(screen.getByText('What is AI?')).toBeTruthy(); // the name of the basics for the young
+  expect(await cardOf(/^What is AI\?/)).toBeTruthy(); // the name of the basics for the young
   // a child is spoken to more slowly until a speed is chosen
   expect(stored('settings').rate ?? null).toBeNull();
 });

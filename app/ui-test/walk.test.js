@@ -1,6 +1,6 @@
 // Every lesson opens, and every one of its tabs draws, for learners of several kinds.
 import { screen } from '@testing-library/react-native';
-import { LEARNER, back, pass, press, start } from './app';
+import { LEARNER, back, cardOf, pass, press, start } from './app';
 import { wayFor } from '../path';
 
 afterEach(() => { jest.useRealTimers(); });
@@ -12,9 +12,7 @@ async function walk(grade, { train = [] } = {}) {
   await start({ learner: { ...LEARNER, grade, level: grade === 'depth' ? 'depth' : LEARNER.level }, settings: { sound: false } });
   const way = wayFor({ grade, part: 0 }), seen = [];
   for (const lesson of [...way.lessons, ...way.later]) {
-    const card = screen.queryByLabelText(new RegExp(`^${escaped(lesson.name)}\\.`));
-    if (!card) { const more = screen.queryByText(/^Show \d+ lessons for higher classes/); if (more) await press(more); }
-    await press(screen.getByLabelText(new RegExp(`^${escaped(lesson.name)}\\.`)));
+    await press(await cardOf(new RegExp(`^${escaped(lesson.name)}\\.`)));
     await pass(500);
     const tabs = screen.getAllByRole('tab').map(textOf);
     for (const name of tabs) {

@@ -32,12 +32,14 @@ test('he stops when the quiz is opened, and goes on from there when the ideas co
   await speak(2); // the title and the first sentence are done
   heard();
   await tab('Quiz');
-  expect(heard()).toEqual(['(stopped)']);
+  const [stop, ...quiz] = heard();
+  expect(stop).toBe('(stopped)');
+  expect(quiz.every((t) => / A: /.test(t))).toBe(true); // only the first question of the quiz is read now
   // nothing more is said behind the quiz, however long it takes
   await pass(120000);
   expect(heard()).toEqual([]);
   await tab('Ideas');
-  expect(heard()[0]).toBe('Most programs follow rules that a person wrote down.');
+  expect(heard().filter((t) => t !== '(stopped)')[0]).toBe('Most programs follow rules that a person wrote down.'); // the question is cut off first
 });
 
 test('a lesson that was left does not go on reading behind the next one', async () => {
