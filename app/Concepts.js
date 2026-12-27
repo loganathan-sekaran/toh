@@ -13,7 +13,7 @@ import { useStored } from './store';
 import { useJourney } from './useJourney';
 import { Button } from './ui';
 import { GROUPS } from './Plot';
-import { Icon } from './Mascot';
+import { Icon, OnScreen } from './Mascot';
 import { Player } from './Player';
 import { Prop } from './Prop';
 import { WideFrame } from './Shell';
@@ -221,7 +221,10 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
   // Asked for with the player: { by } a sentence back (-1) or on (1), or { to } a sentence of the idea (-1 is its last).
   const wish = useRef(null), [asked, ask] = useState(0), bar = useRef(null);
   const [foreground, setForeground] = useState(true);
-  const running = active && foreground;
+  // Whether this is really to be seen: its tab is the one shown, in the lesson that is open. A hidden
+  // tab is not drawn again (see Keep in Shell.js), so `active` alone would stay true behind the quiz
+  // or behind another lesson, and he would go on reading there.
+  const seen = useContext(OnScreen), running = active && seen && foreground;
   const clock = useClock(running);
   // On its side the scene fills the screen, and the controls lie over it. They go away while he
   // talks, and come back at a touch or when he stops. With a screen reader they always stay.
