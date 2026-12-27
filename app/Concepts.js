@@ -170,7 +170,7 @@ const PICTURES = { flow: Flow, bars: Bars, grid: Grid, cards: Cards, dots: Dots,
 // at a time, with the word being said marked. `whole` shows all the words of the idea instead, to
 // read them in peace. Only this piece is drawn again for each word. `listen` is given a function that
 // takes the place in the spoken text, and whether the voice named the word itself.
-function Caption({ concept, greeting, c, small, easy, listen, whole, wide, foot, side, right, hidden }) {
+function Caption({ concept, greeting, c, small, easy, listen, whole, wide, foot, side, right, hidden, again }) {
   const [spot, setSpot] = useState(null), { term, say: words, see } = concept, [{ caption }] = useStored('settings'), look = captionLook(caption, c.pop);
   // when he has finished, the last sentence stays
   useEffect(() => { setSpot(null); listen.current = (next) => { if (next) setSpot(next); if (listen.also) listen.also(next); }; return () => { listen.current = null; }; }, [concept]);
@@ -197,12 +197,15 @@ function Caption({ concept, greeting, c, small, easy, listen, whole, wide, foot,
   }
   const size = small ? 25 : wide ? 21 : 20;
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: 12 + side, right: 12 + right, bottom: foot, opacity: hidden ? 0 : 1, alignItems: 'center' }}>
+    <View pointerEvents={hidden ? 'none' : 'box-none'} style={{ position: 'absolute', left: 12 + side, right: 12 + right, bottom: foot, opacity: hidden ? 0 : 1, alignItems: 'center' }}>
+      {/* a tap on the words says the sentence again */}
+      <Pressable onPress={again} disabled={hidden} accessibilityRole="button" accessibilityLabel="Say this sentence again" accessibilityHint={sentence ? words.slice(...sentence) : term} style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}>
       <CaptionBox look={look} size={size}>{(text) => (<>
         {!sentence && !!greeting && <Text style={[text, edgeOf(look), { fontSize: 16, lineHeight: 22 }]}>{greeting}</Text>}
         {sentence ? <Text style={text}>{pieces(...sentence)}</Text>
           : <Text accessibilityRole="header" style={[text, edgeOf(look), { fontSize: size + 5, lineHeight: size * 1.6, fontWeight: '800' }]}>{term}</Text>}
       </>)}</CaptionBox>
+      </Pressable>
     </View>
   );
 }
@@ -211,6 +214,8 @@ function Caption({ concept, greeting, c, small, easy, listen, whole, wide, foot,
 const restarts = new Set();
 export const restart = (lesson) => restarts.forEach((tell) => tell(lesson));
 
+const REPEAT_AFTER = 12; // letters into a sentence, about two words
+
 // `mode` is how the walkthrough is running: 'tour' reads each idea and moves on by itself,
 // 'step' reads the idea on screen and waits, 'paused' is silent.
 export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', jump }) {
@@ -218,7 +223,7 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
   const [at, setAt] = useState(jump ? Math.min(jump.idea, concepts.length - 1) : 0), trip = useJourney();
   const [{ sound, voice, captions, rate: chose }, change] = useStored('settings'), rate = speedOf(chose, way.grade);
   const [mode, setMode] = useState('tour'), [ended, setEnded] = useState(false); // `ended`: he has read the last idea to its end
-  // Asked for with the player: { by } a sentence back (-1) or on (1), or { to } a sentence of the idea (-1 is its last).
+  // Asked for with the player: { by } a sentence back (-1) or on (1), or the same one again (0), or { to } a sentence of the idea (-1 is its last).
   const wish = useRef(null), [asked, ask] = useState(0), bar = useRef(null);
   const [foreground, setForeground] = useState(true);
   // Whether this is really to be seen: its tab is the one shown, in the lesson that is open. A hidden
@@ -262,7 +267,11 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
     let old = place.current, same = old && old.key === key && old.text === text;
     wish.current = null;
     if (want) {
-      const stops = stopsOf(text, concept.say), to = want.by ? stopBeside(stops, !same ? 0 : old.done ? text.length : old.index, want.by) : want.to < 0 ? stops[stops.length - 1] : stops[want.to];
+      const stops = stopsOf(text, concept.say), now = !same ? 0 : old.done ? text.length : old.index, here = stopBeside(stops, now, 0);
+      // "Sentence back" works like the same button of a music player: once he is into a sentence it begins
+      // that sentence again, and only at its very beginning does it go to the one before. `by: 0` always repeats.
+      const into = same && !old.done && now - here > REPEAT_AFTER;
+      const to = 'by' in want ? (want.by === 0 || (want.by < 0 && into) ? here : stopBeside(stops, now, want.by)) : want.to < 0 ? stops[stops.length - 1] : stops[want.to];
       // before the first sentence comes the last one of the page before
       if (to === -1 && at > 0) { wish.current = { to: -1 }; setAt((i) => i - 1); return undefined; }
       if (to === null && !last) { setAt((i) => i + 1); return undefined; }
@@ -394,7 +403,7 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
           </View>
         </View>}
         {!!wide && <Pressable key="touch" accessibilityRole="button" onPress={() => (shown ? touch(0) : wake())} accessibilityLabel={shown ? 'Hide the controls' : 'Show the controls'} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, cursor: 'default' }} />}
-        <Caption key="words" concept={concept} greeting={greeting} c={c} small={small} easy={way.easy} listen={caption} whole={whole} wide={!!wide} foot={foot} side={side} right={wide ? wide.edge.right : 0} hidden={(ended || !captions) && !whole} />
+        <Caption key="words" concept={concept} greeting={greeting} c={c} small={small} easy={way.easy} listen={caption} whole={whole} wide={!!wide} foot={foot} side={side} right={wide ? wide.edge.right : 0} hidden={(ended || !captions) && !whole} again={() => sentence(0)} />
         {ended && !whole && (
           <View key="end" pointerEvents="box-none" style={{ position: 'absolute', left: side, right: free.right, top: wide ? 56 : 0, bottom: wide ? 82 + low : 0, alignItems: 'center', justifyContent: 'center', padding: 12 }}>
             <View style={{ width: '100%', maxWidth: 420, borderRadius: 20, backgroundColor: c.page, padding: 16, gap: 10 }}>

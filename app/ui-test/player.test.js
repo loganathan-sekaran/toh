@@ -1,5 +1,5 @@
 // The lesson player: Pico reads only the lesson and the tab that is to be seen.
-import { screen } from '@testing-library/react-native';
+import { act, screen } from '@testing-library/react-native';
 import { back, heard, openLesson, pass, press, speak, start, tab } from './app';
 
 const BASICS = 'Let us begin, Asha. What is AI?', DATA = 'Let us begin, Asha. What is data?';
@@ -102,4 +102,49 @@ test('with the voice off nothing is said, and the pages still turn', async () =>
   await pass(60000);
   expect(heard()).toEqual([]);
   expect(screen.queryByText('1 of 9')).toBeNull();
+});
+
+// He is in the middle of a sentence: the voice has begun it and has said the word at `letter`.
+// Time passes as it would, or the word would come too early to be believed.
+const into = async (letter) => { await act(async () => { global.voice.start(); }); await pass(80 * letter); await act(async () => { global.voice.word(letter); }); await pass(100); };
+
+test('"sentence back" first begins the current sentence again, and only then goes to the one before', async () => {
+  await start();
+  await openLesson('The basics');
+  await speak(2); // the title and the first sentence are done
+  await into(30); // well into "Most programs follow rules that a person wrote down."
+  heard();
+  await press(screen.getByLabelText('Previous sentence'));
+  expect(heard().filter((t) => t !== '(stopped)')[0]).toBe('Most programs follow rules that a person wrote down.');
+  // pressed again at its beginning, it goes to the sentence before
+  await press(screen.getByLabelText('Previous sentence'));
+  expect(heard().filter((t) => t !== '(stopped)')[0]).toBe('Hello, I am Professor Pico.');
+});
+
+test('a tap on the caption says the sentence again, wherever he is in it', async () => {
+  await start();
+  await openLesson('The basics');
+  await speak(2);
+  await into(4);
+  heard();
+  await press(screen.getByLabelText('Say this sentence again'));
+  expect(heard().filter((t) => t !== '(stopped)')[0]).toBe('Most programs follow rules that a person wrote down.');
+  await into(40);
+  await press(screen.getByLabelText('Say this sentence again'));
+  expect(heard().filter((t) => t !== '(stopped)')[0]).toBe('Most programs follow rules that a person wrote down.');
+  // and "next sentence" still goes on
+  await press(screen.getByLabelText('Next sentence'));
+  expect(heard().filter((t) => t !== '(stopped)')[0]).toBe("Much of today's AI is different.");
+});
+
+test('while he waits, "sentence back" also repeats the sentence he stopped in', async () => {
+  await start();
+  await openLesson('The basics');
+  await speak(2);
+  await into(30);
+  await press(screen.getByLabelText('Pause'));
+  heard();
+  await press(screen.getByLabelText('Previous sentence'));
+  await press(screen.getByLabelText('Play'));
+  expect(heard().filter((t) => t !== '(stopped)')[0]).toBe('Most programs follow rules that a person wrote down.');
 });
