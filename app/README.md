@@ -128,9 +128,12 @@ The models and the films are made in Blender:
 - **The screens** (`ui-test/`, run with Jest by `npm run test:screens`): the real app is started with
   stand-ins for the phone's voice, sounds, storage and screen (`ui-test/setup.js`), and is used like a
   learner would: the welcome, every lesson and tab, the player, the quiz, settings, themes, profiles,
-  progress and the lab. About 88% of the screens' lines, and the run fails below 85%.
+  progress and the lab. About 88% of the screens' lines.
 
-`npm run coverage` prints how much each file is covered. `ui-test/player.test.js` holds what the voice
+**The rule.** `npm run check` runs every test and then `scripts/check-coverage.js`. It fails when less than
+85% of the lines of the whole app, or less than 85% of the lines a change adds or alters, are run by a
+test. The same check runs on every pull request, and `CLAUDE.md` at the top of the repository states it.
+`npm run coverage` writes the figures to `coverage/`. `ui-test/player.test.js` holds what the voice
 must never do again: read a lesson behind the quiz or behind another lesson, or start by itself.
 
 ## The models as 3D shapes

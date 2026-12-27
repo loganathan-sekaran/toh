@@ -1,0 +1,28 @@
+# Runs every test of the app on each pull request, and checks the rule for tests: at least 85% of the
+# whole app, and at least 85% of the lines the pull request changes, are run by a test.
+name: Tests
+on:
+  pull_request:
+    paths: ['app/**', '.github/workflows/tests.yml']
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - name: All tests, and how much they cover
+        run: npm run coverage
+      - name: The rule, 85% of the whole app and of the new code
+        run: node scripts/check-coverage.js "origin/${{ github.base_ref }}"
