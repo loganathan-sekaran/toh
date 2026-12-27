@@ -8,7 +8,7 @@ const chain = (list, y, more) => list.flatMap(([on, tone], i) => [dot(14 + 24 * 
 
 module.exports = {
   // Reinforcement learning
-  'Nobody shows the learner the answer.': [...three(3, 0, 0), chip('the answer', 50, 52, { tone: 'grey' }), model('cross', 50, 51, 14, { on: 'nobody' })],
+  'Nobody shows the learner the answer.': [...three(3, 0, 0), chip('the answer', 44, 52, { tone: 'grey' }), model('cross', 69, 51, 13, { on: 'nobody' })],
   'It tries moves, and the only feedback is a cost.': [loop('solving', 34, 28, 54), model('coin', 78, 18, 20, { on: 'feedback', how: 'down' }), chip('costs 1', 78, 42, { tone: 'red', on: 'cost' })],
   'From that alone, it has to work out what is good.': [loop('solving', 26, 30, 44), model('coin', 54, 28, 14), pico('think', 80, 30, 38, { on: 'work', how: 'right' }), model('bulb', 62, 10, 14, { on: 'good' })],
   // The cost of a move
@@ -40,7 +40,7 @@ module.exports = {
   'It begins with one disc and moves up only when it has mastered a size.': [model('tower1', 18, 38, 24, { on: 0 }), model('check', 18, 14, 13, { on: 'up' }), model('tower2', 48, 34, 26, { on: 'up' }), model('check', 48, 10, 13, { id: 'c2', on: 'mastered' }), model('tower3', 80, 30, 28, { on: 'mastered' })],
   'On a large puzzle, a beginner would almost never reach the end, and would have nothing to learn from.': [model('tower5', 16, 34, 28), arrow(46, 34, 30, { tone: 'grey', on: 'beginner', how: 'left' }), model('snail', 40, 22, 18, { on: 'beginner', go: [['reach', { x: 50 }]] }), model('flag', 84, 28, 30), model('cross', 66, 34, 14, { on: 'never' }), chip('nothing learned', 50, 53, { tone: 'red', on: 'nothing', how: 'up' })],
   // Hyperparameters
-  'Some numbers are chosen by the designer, not learned: how big each correction is, how much to practise, how much memory the network has.': [model('writer', 16, 30, 32), ...[['step size', 'correction'], ['practice', 'practise'], ['memory', 'memory']].flatMap(([n, on], i) => [model('knob', 42 + 22 * i, 24, 18, { id: `h${i}`, on, go: [[1, { r: 50 - 50 * i }]] }), text(n, 42 + 22 * i, 41, { size: 4, on })])],
+  'Some numbers are chosen by the designer, not learned: how big each correction is, how much to practise, how much memory the network has.': [model('writer', 16, 30, 32), ...[['step size', 'correction'], ['practice', 'practise'], ['memory', 'memory']].flatMap(([n, on], i) => [model('knob', 42 + 22 * i, 24, 18, { id: `h${i}`, on: ['numbers', 'chosen', 'designer'][i], go: [[on, { r: 50 - 50 * i, beat: 1 }]] }), text(n, 42 + 22 * i, 41, { size: 4, on })])],
   'They are called hyperparameters, and choosing them well is half the work.': [...[0, 1, 2].map((i) => model('knob', 28 + 22 * i, 18, 18, { id: `h${i}`, from: { r: 50 - 50 * i } })), chip('hyperparameters', 50, 37, { tone: 'purple', size: 5.5, on: 'hyperparameters' }), bar(50, 52, 60, 6, { tone: 'orange', on: 'half', from: { v: 0.5 } })],
 
   // ---- the river: Positions and moves
@@ -52,8 +52,8 @@ module.exports = {
   'Only the rules are new.': [loop('machine', 28, 30, 40), model('rules', 72, 28, 36, { on: 'rules', how: 'right' }), chip('new', 88, 12, { tone: 'orange', on: 'new' })],
   // When memory is enough
   'This puzzle has only ten safe positions, and it never grows.': [...Array.from({ length: 10 }, (_, i) => chip(`${i + 1}`, 18 + 16 * (i % 5), 18 + 18 * Math.floor(i / 5), { tone: 'teal', size: 6, on: i / 14 })), model('padlock', 50, 51, 14, { on: 'never' })],
-  'A model that simply remembers the best move for each one learns it almost at once.': [model('shelf', 26, 28, 42), ...bars([['try 1', 0.6, 'learns', 'green'], ['try 2', 0.95, 'almost', 'green'], ['try 3', 1, 'once', 'green']], 60, 26, 15, 32, 10)],
+  'A model that simply remembers the best move for each one learns it almost at once.': [model('shelf', 26, 28, 42), ...bars([['try 1', 0.6, 'remembers', 'green'], ['try 2', 0.95, 'each', 'green'], ['try 3', 1, 'once', 'green']], 60, 26, 15, 32, 10)],
   // Choosing the model
-  'A model that finds rules is worth its extra effort only when the problem is too big to remember, or keeps growing.': [model('bulb', 18, 26, 30), model('shelf', 50, 26, 28, { on: 'remember' }), model('cross', 50, 26, 18, { on: 'remember' }), ...[5, 9, 14].map((s, i) => dot([70, 79, 91][i], 38 - s / 2, 'orange', { id: `g${i}`, size: s, on: ['big', 'keeps', 'growing'][i] }))],
+  'A model that finds rules is worth its extra effort only when the problem is too big to remember, or keeps growing.': [model('bulb', 18, 26, 30, { go: [['worth', { beat: 1 }], ['effort', { beat: 2 }]] }), model('shelf', 50, 26, 28, { on: 'only' }), model('cross', 50, 26, 18, { on: 'remember' }), ...[5, 9, 14].map((s, i) => dot([70, 79, 91][i], 38 - s / 2, 'orange', { id: `g${i}`, size: s, on: ['big', 'keeps', 'growing'][i] }))],
   'Match the model to the problem.': [model('puzzle', 30, 28, 34, { go: [['problem', { x: 39 }]] }), model('puzzle', 74, 28, 34, { id: 'other', on: 'model', how: 'right', go: [['problem', { x: 66 }]] }), model('check', 52, 52, 13, { on: 'problem' })],
 };

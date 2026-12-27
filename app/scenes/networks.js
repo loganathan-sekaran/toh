@@ -30,15 +30,15 @@ module.exports = {
   // Attention and transformers
   'Attention lets every piece of the input look directly at every other piece, and decide which ones matter.': [loop('attention', 50, 30, 58, { rate: 1 }), model('eye', 16, 14, 18, { on: 'look' }), model('gold_star', 86, 16, 14, { on: 'matter' })],
   'Networks built on it are called transformers.': [loop('attention', 28, 20, 34), model('layers', 70, 26, 38, { on: 'built', how: 'down' }), chip('transformer', 70, 53, { tone: 'purple', on: 'transformers', how: 'up' })],
-  'They are the choice for language, and are what large language models are made of.': [model('layers', 28, 28, 38), chip('transformer', 28, 53, { tone: 'purple' }), model('phone', 74, 28, 44, { on: 'language', how: 'right' })],
+  'They are the choice for language, and are what large language models are made of.': [model('layers', 28, 28, 38), chip('transformer', 28, 53, { tone: 'purple' }), chip('language model', 74, 53, { tone: 'blue', on: 'large' }), model('phone', 74, 25, 40, { on: 'language', how: 'right' })],
   // Autoencoder
   'An autoencoder squeezes its input into a few numbers and then rebuilds it.': [model('photo_cat', 14, 28, 24), loop('squeeze', 50, 28, 38), chip('3  7', 50, 53, { tone: 'orange', on: 'numbers' }), model('photo_cat', 86, 28, 24, { id: 'copy', on: 'rebuilds', how: 'fade' })],
-  'It needs no labels.': [model('photo_cat', 34, 28, 36), chip('cat', 74, 28, { tone: 'grey', size: 9 }), model('cross', 74, 28, 26, { on: 'no' })],
+  'It needs no labels.': [model('photo_cat', 34, 28, 36), chip('cat', 74, 20, { tone: 'grey', size: 9, go: [['no', { o: 0.4 }]] }), model('cross', 74, 43, 20, { on: 'no' })],
   'Choose it to compress data, to remove noise, or to spot something unusual, because unusual things rebuild badly.': [model('funnel', 18, 24, 26, { on: 'compress' }), model('photo_dog', 50, 24, 27, { on: 'noise' }), model('gear_cracked', 82, 24, 27, { on: 'unusual' }), ...chips([['compress', 'compress'], ['clean', 'noise'], ['alarm', 'unusual', { tone: 'red' }]], 18, 48, 32, { tone: 'teal' })],
   // Generative networks
   'Some networks make new things.': [loop('machine', 30, 34, 42), model('gold_star', 36, 30, 16, { on: 'make', go: [['new', { x: 70, y: 16, hop: 6 }]] }), model('photo_dog_white', 36, 30, 22, { on: 'new', go: [['things', { x: 84, y: 38, hop: 6 }]] })],
   'In a generative adversarial network, one network produces fakes and another tries to catch them, and each improves the other.': [loop('forging', 50, 26, 78), chip('makes fakes', 20, 53, { tone: 'purple', size: 4.2, on: 'produces' }), chip('catches them', 80, 53, { tone: 'orange', size: 4.2, on: 'catch' }), model('round_again', 50, 51, 14, { on: 'improves', go: [['other', { r: 180 }]] })],
-  'Choose a generative network to create pictures, sound or text.': [model('photo_cat_grey', 18, 28, 30, { on: 'pictures' }), model('speaker', 50, 28, 32, { on: 'sound' }), model('notebook', 82, 28, 32, { on: 'text' })],
+  'Choose a generative network to create pictures, sound or text.': [...[['photo_cat_grey', 'pictures'], ['speaker', 'sound'], ['notebook', 'text']].map(([n, on], i) => model(n, 18 + 32 * i, 24, 30, { on })), chip('generative', 50, 52, { tone: 'purple', size: 5.6, on: 0 })],
   // When not to use a network
   'A network is not always the answer.': [loop('forward', 40, 28, 48), model('question', 80, 28, 34, { on: 'not' })],
   'If the problem is small and fixed, a lookup table can be better.': [model('notebook', 30, 28, 42, { on: 'lookup', how: 'left' }), chip('small and fixed', 72, 20, { tone: 'blue', on: 'small' }), model('check', 72, 42, 20, { on: 'better' })],

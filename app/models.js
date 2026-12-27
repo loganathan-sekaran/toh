@@ -53,6 +53,7 @@ export const MODELS = {
   gamepad: [require('./assets/models/gamepad.png'), 2.046],
   gear: [require('./assets/models/gear.png'), 1.002],
   gear_cracked: [require('./assets/models/gear_cracked.png'), 1.002],
+  girl: [require('./assets/models/girl.png'), 0.743],
   glass: [require('./assets/models/glass.png'), 1.009],
   globe: [require('./assets/models/globe.png'), 0.804],
   goat: [require('./assets/models/goat.png'), 0.779],

@@ -2,7 +2,8 @@
 const { arrow, bar, bars, chip, chips, cloud, dot, grid, line, loop, model, models, panel, pico, text } = require('./kit');
 
 const SEVEN = ['00000000', '01111110', '00000110', '00001100', '00011000', '00110000', '00110000', '00000000'];
-const SMALL = ['0110', '0011', '0010', '0100'];
+// small pictures of a seven, a two, a four and a one
+const DIGITS = [['11111', '00010', '00100', '01000', '01000'], ['01110', '00010', '01110', '01000', '01110'], ['10010', '10010', '11111', '00010', '00010'], ['00100', '01100', '00100', '00100', '01110']];
 const ten = (values, on, y = 28) => values.flatMap((v, i) => [bar(9 + 9.1 * i, y, 6, 34, { id: `d${i}`, up: true, tone: v === Math.max(...values) ? 'green' : 'teal', on, from: { v } }), text(`${i}`, 9 + 9.1 * i, y + 22, { id: `n${i}`, size: 4.4 })]);
 const BELIEF = [0.05, 0.12, 0.05, 0.08, 0.05, 0.03, 0.03, 0.9, 0.05, 0.2];
 const HOUSES = [[18, 44], [30, 36], [42, 34], [55, 24], [68, 21], [80, 11]];
@@ -32,8 +33,8 @@ module.exports = {
   'After a filter has looked everywhere, only the strongest response in each small block is kept.': [grid(['2914', '3126', '1752', '4380'], 30, 28, 40, { numbers: true }), panel(20, 18, 21, 21, { hollow: true, tone: 'orange', on: 'block' }), arrow(59, 28, 9, { tone: 'orange', on: 'strongest', how: 'fade' }), chip('9', 78, 28, { tone: 'orange', size: 13, on: 'kept' })],
   'The picture gets smaller, and small shifts matter less.': [grid(['2914', '3126', '1752', '4380'], 26, 28, 40, { numbers: true }), arrow(56, 28, 9, { tone: 'orange', on: 'gets' }), grid(['96', '78'], 78, 28, 22, { id: 'less', numbers: true, on: 'smaller' }), chip('still the same', 76, 50, { tone: 'green', on: 'less' })],
   // Ten answers at once
-  'The network does not name one digit.': [grid(SEVEN, 14, 28, 22), loop('forward', 48, 28, 42), chip('7', 84, 28, { tone: 'grey', size: 11 }), model('cross', 84, 28, 20, { on: 'not' })],
-  'It gives each of the ten digits a share of belief, and the shares add up to one whole.': [...ten(BELIEF.map((v) => v * 0.62), 'ten'), chip('all together: 1', 50, 57, { tone: 'orange', size: 4, on: 'whole', how: 'up' })],
+  'The network does not name one digit.': [grid(SEVEN, 14, 28, 22), loop('forward', 48, 28, 42), chip('7', 84, 19, { tone: 'grey', size: 10 }), model('cross', 84, 43, 17, { on: 'not' })],
+  'It gives each of the ten digits a share of belief, and the shares add up to one whole.': [...ten(BELIEF.map((v) => v * 0.62), 'ten'), chip('all together: 1', 50, 5, { tone: 'orange', size: 4, on: 'whole', how: 'down' })],
   'The largest share is its answer.': [...ten(BELIEF.map((v) => v * 0.62)), panel(72.7, 32, 10, 48, { hollow: true, tone: 'orange', on: 'largest' }), model('check', 88, 12, 14, { on: 'answer' })],
   // The error, and each correction
   'The error is how far those ten beliefs are from the true label.': [...bars([['belief in 7', 0.55, 0], ['true label', 1, 'true', 'green']], 32, 26, 34, 36, 15), arrow(49, 14, 12, { tone: 'red', turn: 90, on: 'far', how: 'fade' }), chip('error', 86, 26, { tone: 'red', on: 'label' })],
@@ -41,7 +42,7 @@ module.exports = {
   'The size of that step is the learning rate.': [...[0, 1, 2].map((i) => model('knob', 24 + 24 * i, 18, 18, { id: `k${i}`, from: { r: [20, -25, 15][i] } })), model('ruler', 48, 38, 40, { on: 'size' }), chip('learning rate', 48, 53, { tone: 'purple', on: 'learning', how: 'up' })],
   // Batches
   'It does not correct itself after every single picture.': [grid(SEVEN, 26, 28, 30), arrow(50, 28, 10, { tone: 'orange' }), model('wrench', 74, 28, 26), model('cross', 74, 28, 22, { on: 'not' })],
-  'It looks at a small batch, here sixteen, and makes one correction from their average.': [...Array.from({ length: 16 }, (_, i) => grid(SMALL, 12 + 12 * (i % 4), 10 + 13 * Math.floor(i / 4), 9, { id: `s${i}`, on: 0.15 + 0.02 * i })), arrow(62, 29, 10, { tone: 'orange', on: 'makes', how: 'fade' }), model('wrench', 82, 26, 24, { on: 'correction' }), chip('one', 82, 48, { tone: 'orange', on: 'average' })],
+  'It looks at a small batch, here sixteen, and makes one correction from their average.': [...Array.from({ length: 16 }, (_, i) => grid(DIGITS[i % 4], 12 + 12 * (i % 4), 10 + 13 * Math.floor(i / 4), 9, { id: `s${i}`, on: 0.15 + 0.02 * i })), arrow(62, 29, 10, { tone: 'orange', on: 'makes', how: 'fade' }), model('wrench', 82, 26, 24, { on: 'correction' }), chip('one', 82, 48, { tone: 'orange', on: 'average' })],
   'That is steadier.': [...[0, 1, 2, 3].map((i) => line(18 + 21.3 * i, 16, 26, { id: `z${i}`, turn: i % 2 ? -35 : 35, tone: 'grey' })), arrow(50, 42, 72, { tone: 'green', on: 'steadier', how: 'left' })],
   // Accuracy
   'Accuracy is the share of answers it gets right.': [...Array.from({ length: 10 }, (_, i) => model(i === 6 ? 'cross' : 'check', 14 + 8 * i, 16, 8, { id: `a${i}`, on: 0.05 * i })), bar(50, 34, 72, 9, { tone: 'green', on: 'share', from: { v: 0.9 } }), text('accuracy: 9 of 10', 50, 49, { on: 'right' })],
@@ -49,9 +50,9 @@ module.exports = {
   'The share it gets wrong is called the error rate.': [bar(62, 28, 52, 9, { tone: 'green', from: { v: 0.9 } }), panel(86, 28, 7, 13, { hollow: true, tone: 'red', on: 'wrong' }), chip('error rate 10%', 70, 47, { tone: 'red', on: 'error' }), model('cross', 18, 28, 24, { on: 'wrong' })],
   'Guessing among ten digits would score about ten percent.': [loop('dice', 22, 28, 34), bar(68, 28, 48, 9, { tone: 'grey', on: 'score', from: { v: 0.1 } }), chip('10%', 68, 45, { tone: 'grey', size: 7, on: 'percent' })],
   // Overfitting
-  'Given only a few pictures, a network can learn them by heart.': [...[0, 1, 2].map((i) => grid(SMALL, 14 + 16 * i, 28, 13, { id: `s${i}`, on: 'few' })), arrow(62, 28, 9, { tone: 'orange', on: 'learn', how: 'fade' }), model('shelf', 82, 28, 30, { on: 'heart' })],
+  'Given only a few pictures, a network can learn them by heart.': [...[0, 1, 2].map((i) => grid(DIGITS[i], 14 + 16 * i, 28, 13, { id: `s${i}`, on: 'few' })), arrow(62, 28, 9, { tone: 'orange', on: 'learn', how: 'fade' }), model('shelf', 82, 28, 30, { on: 'heart' })],
   'It then scores perfectly on those, and poorly on new ones.': bars([['learned', 1, 'perfectly', 'green'], ['new', 0.3, 'poorly', 'red']], 36, 27, 28, 38, 15),
-  'So always judge by pictures that were held back.': [model('safe', 34, 30, 34), grid(SMALL, 76, 28, 24, { id: 'fresh', on: 'held', how: 'left' }), chip('held back', 76, 50, { tone: 'orange', on: 'back' })],
+  'So always judge by pictures that were held back.': [model('safe', 34, 30, 34), grid(DIGITS[1], 76, 28, 24, { id: 'fresh', on: 'held', how: 'left' }), chip('held back', 76, 50, { tone: 'orange', on: 'back' })],
   // Which mistakes it makes
   'One number cannot say what goes wrong.': [chip('90%', 32, 28, { tone: 'green', size: 12 }), model('question', 72, 28, 34, { on: 'what' })],
   'A confusion table counts, for every digit, what it was mistaken for.': [panel(50, 30, 64, 46, { tone: 'navy' }), text('read as  4   7   9', 54, 13, { size: 4.4, on: 'table' }), ...[['4', '46   0   7'], ['7', '1   49   0'], ['9', '2   1   47']].flatMap(([d, row], i) => [chip(d, 28, 24 + 11 * i, { tone: 'navy', size: 4, on: 'digit' }), text(row, 59, 24 + 11 * i, { size: 5, on: ['counts', 'digit', 'mistaken'][i] })])],
@@ -73,7 +74,7 @@ module.exports = {
   'It multiplies its input by a weight and adds a base amount.': [text('input', 13, 28, { size: 5 }), arrow(27, 28, 10, { tone: 'grey' }), dot(50, 28, 'teal', { size: 26 }), chip('× weight', 50, 22, { tone: 'orange', size: 4.2, on: 'multiplies' }), chip('+ base', 50, 35, { tone: 'purple', size: 4.2, on: 'adds' }), arrow(73, 28, 10, { tone: 'grey', on: 'amount', how: 'fade' }), text('answer', 89, 28, { size: 5, on: 'amount' })],
   'For a house, that means a price for each square metre, plus a starting price.': [model('house', 20, 24, 32), chip('80 × 3', 54, 18, { tone: 'orange', size: 6.5, on: 'metre' }), text('+', 72, 18, { on: 'plus', size: 7 }), chip('10', 83, 18, { tone: 'purple', size: 6.5, on: 'starting' }), model('ruler', 20, 48, 30, { on: 'square' }), chip('= 250', 66, 42, { tone: 'green', size: 8, on: 0.96 })],
   // A neuron draws a line
-  'Because it only multiplies and adds, all its answers lie on one straight line.': [fit({ on: 'line', how: 'fade' }), ...cloud('teal', [[18, 44.3], [34, 36.2], [50, 28], [66, 19.8], [82, 11.7]], 'ans', { size: 4.5, on: 'answers' })],
+  'Because it only multiplies and adds, all its answers lie on one straight line.': [chip('×', 20, 12, { tone: 'orange', size: 8, on: 'multiplies' }), chip('+', 34, 12, { tone: 'purple', size: 8, on: 'adds' }), fit({ on: 'line', how: 'fade' }), ...cloud('teal', [[18, 44.3], [34, 36.2], [50, 28], [66, 19.8], [82, 11.7]], 'ans', { size: 4.5, on: 'answers' })],
   'Learning means tilting and sliding that line until it passes close to the dots.': [loop('fitting', 50, 30, 84)],
   // The error
   'For each house, the miss is the gap between the line and the dot.': [fit(), ...homes(), panel(42, 32.5, 7, 9, { hollow: true, tone: 'red', on: 'gap' }), chip('miss', 56, 46, { tone: 'red', on: 'miss' }), model('house', 86, 46, 14, { on: 0 })],
@@ -109,7 +110,7 @@ module.exports = {
   'Close to the border it is unsure.': [...both(), border(70), dot(51, 27, 'purple', { size: 8, on: 'close' }), chip('0.5 ?', 62, 14, { tone: 'purple', on: 'unsure' })],
   'Far away it is confident.': [...both(), border(70), dot(93, 28, 'orange', { id: 'far', size: 8, on: 'far' }), chip('0.98', 84, 54, { tone: 'green', on: 'confident' })],
   // The XOR problem
-  'Put one group in two opposite corners, and the other group in the other two.': corners().map((a) => ({ ...a, on: a.tone === 'blue' ? 'corners' : 'other', how: 'pop' })),
+  'Put one group in two opposite corners, and the other group in the other two.': corners().map((a) => ({ ...a, on: a.tone === 'blue' ? 'group' : 'group#2', how: 'pop' })),
   'No straight line can split them.': [...corners(), border(0, { go: [['straight', { r: 60 }], ['line', { r: 120 }], ['split', { r: 160 }]] }), model('cross', 51, 30, 18, { on: 'them' })],
   'In nineteen sixty nine this small puzzle showed what a single layer cannot do.': [chip('1969', 24, 20, { tone: 'navy', size: 9, on: 'nineteen' }), model('puzzle', 56, 28, 28, { on: 'puzzle' }), dot(84, 22, 'teal', { size: 14, on: 'single' }), model('cross', 84, 22, 14, { on: 'cannot' }), text('one layer', 84, 40, { size: 4.2, on: 'layer' })],
   // Hidden units
@@ -133,9 +134,9 @@ module.exports = {
   // Features
   'The model never sees a flower.': [model('iris_mid', 24, 28, 38), loop('machine', 74, 30, 40), model('eye', 48, 14, 16), model('cross', 48, 14, 14, { on: 'never' })],
   'It sees four numbers, the length and width of two kinds of leaf.': [loop('measuring', 22, 28, 46), ...[['4.7', 'numbers', 'length'], ['1.4', 'length', 'width'], ['6.1', 'width', 'length'], ['2.9', 'leaf', 'width']].flatMap(([v, on, name], i) => [chip(v, 56 + 26 * (i % 2), 15 + 24 * Math.floor(i / 2), { id: `f${i}`, tone: i < 2 ? 'purple' : 'orange', size: 6, on }), text(name, 56 + 26 * (i % 2), 25 + 24 * Math.floor(i / 2), { id: `n${i}`, size: 3.8, on })])],
-  'The numbers you choose to describe something are called its features.': [model('iris_mid', 18, 24, 32), ...chips([['4.7'], ['1.4'], ['6.1'], ['2.9']], 43, 20, 13, { tone: 'orange', size: 5 }), chip('features', 62, 44, { tone: 'purple', size: 7.5, on: 'features', how: 'up' })],
+  'The numbers you choose to describe something are called its features.': [model('iris_mid', 18, 24, 32), ...chips([['4.7', 'numbers'], ['1.4', 'choose'], ['6.1', 'describe'], ['2.9', 'something']], 43, 20, 13, { tone: 'orange', size: 5 }), chip('features', 62, 44, { tone: 'purple', size: 7.5, on: 'features', how: 'up' })],
   // Good and bad features
-  'Measured by their petals, the three kinds stand almost apart.': [text('by petals', 50, 6), ...cloud('pink', [[14, 24], [20, 30], [16, 36], [23, 38]], 'a', { size: 5 }), ...cloud('blue', [[44, 24], [50, 31], [54, 24], [47, 38]], 'b', { size: 5 }), ...cloud('purple', [[76, 24], [82, 32], [86, 24], [79, 40]], 'c', { size: 5 }), ...[33, 65].map((x, i) => line(x, 32, 34, { id: `cut${i}`, turn: 90, tone: 'grey', on: 'apart', how: 'fade' }))],
+  'Measured by their petals, the three kinds stand almost apart.': [text('by petals', 50, 6), ...cloud('pink', [[14, 24], [20, 30], [16, 36], [23, 38]], 'a', { size: 5 }), ...cloud('blue', [[44, 24], [50, 31], [54, 24], [47, 38]], 'b', { size: 5, on: 'petals' }), ...cloud('purple', [[76, 24], [82, 32], [86, 24], [79, 40]], 'c', { size: 5, on: 'three' }), ...[33, 65].map((x, i) => line(x, 32, 34, { id: `cut${i}`, turn: 90, tone: 'grey', on: 'apart', how: 'fade' }))],
   'Measured by their sepals, two of them are mixed up.': [text('by sepals', 50, 6), ...cloud('pink', [[14, 24], [20, 30], [16, 36], [23, 38]], 'a', { size: 5 }), ...cloud('blue', [[56, 24], [68, 31], [62, 38], [74, 27]], 'b', { size: 5 }), ...cloud('purple', [[60, 30], [66, 22], [72, 38], [57, 41]], 'c', { size: 5 }), panel(65, 32, 30, 32, { hollow: true, tone: 'red', on: 'mixed' })],
   'No model can separate what the measurements do not.': [...cloud('blue', [[28, 22], [40, 29], [34, 36], [46, 25]], 'b', { size: 5 }), ...cloud('purple', [[32, 28], [38, 20], [44, 36], [29, 39]], 'c', { size: 5 }), line(37, 30, 48, { turn: 50, tone: 'navy', on: 'separate', from: { r: 0 }, go: [['measurements', { r: 60 }]] }), model('cross', 78, 28, 26, { on: 'not' })],
   // More than two answers

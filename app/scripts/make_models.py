@@ -58,6 +58,12 @@ def child():
     person(YELLOW, "#4a2c1a", 0.82)
 
 
+def girl():
+    person(PINK, "#7a3b1d", 0.84, long_hair=True)
+    for side in (-1, 1):                       # a bow in the hair
+        ball(material("bow", YELLOW, 0.4), 0.13, (0.3 + 0.12 * side, -0.36, 1.78 - 0.05 * side), (1, 0.55, 0.8))
+
+
 def writer():
     person(BLUE, "#2b2b35", 1.05, "#c98d62", True)
 
@@ -898,7 +904,7 @@ def snake():
     tube(material("tongue", RED, 0.4), [(-0.1, -0.8, 1.72), (-0.1, -1.0, 1.66)], 0.03)
 
 
-MODELS = {f.__name__: f for f in (child, writer, cat, cat_grey, cat_black, dog, dog_white, laptop, rules, knob, machine, speaker, target, dart, exam, gamepad, safe, check, cross, question,
+MODELS = {f.__name__: f for f in (child, girl, writer, cat, cat_grey, cat_black, dog, dog_white, laptop, rules, knob, machine, speaker, target, dart, exam, gamepad, safe, check, cross, question,
                                   bulb, gold_star, flag, round_again, glass, cards, stairs, shades, disc, house, coin, notebook, boat, wolf, goat, horse, cabbage, hay, scales, shelf, book, library, key, padlock, eye, pie, apple, strawberry,
                                   forger, detective, doctor, nurse, shopper, scissors, globe, city, calculator, wrench, stop, hourglass, marble, funnel, phone, envelope, ruler, shop, bag, pit, server,
                                   compass, world_map, clock, puzzle, sun, tree, snail, bus, car, crown, trash, layers, crumbs, valley, broom, spreadsheet, graphics_card, shield, bolt, drop, camera, snake)}

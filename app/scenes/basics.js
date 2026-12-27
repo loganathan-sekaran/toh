@@ -68,12 +68,12 @@ module.exports = {
     chip('dog', 66, 44, { tone: 'blue', size: 8, go: [['answers', { text: 'cat' }]] }),
   ],
   // Training
-  'Training is how the dials get set.': [loop('turning', 50, 24, 56), chip('training', 50, 52, { on: 'training', how: 'up' })],
+  'Training is how the dials get set.': [loop('turning', 50, 24, 56), text('error', 72, 45, { size: 4.2 }), chip('training', 50, 52, { on: 'training', how: 'up' })],
   'The model makes a guess.': [model('photo_cat', 14, 30, 24, { how: 'left' }), loop('machine', 50, 32, 42), chip('dog?', 86, 30, { id: 'guess', tone: 'blue', size: 7, on: 'guess', how: 'fade', from: { x: 72 }, go: [['guess', { x: 86 }]] })],
   'The guess is checked.': [
     model('photo_cat', 24, 28, 28), chip('dog?', 70, 28, { id: 'guess', tone: 'blue', size: 9 }), model('glass', 72, 30, 30, { on: 'guess', how: 'right', off: 0.9 }), model('cross', 88, 42, 16, { on: 'checked' }),
   ],
-  'Each dial is turned a tiny bit to make the guess better.': [loop('turning', 32, 28, 52), model('photo_cat', 78, 17, 20), chip('dog?', 78, 42, { id: 'guess', tone: 'blue', size: 6, go: [['make', { text: 'dog? cat?' }], ['better', { text: 'cat!' }]] })],
+  'Each dial is turned a tiny bit to make the guess better.': [loop('turning', 32, 28, 52), text('error', 52, 48, { size: 4.2 }), model('photo_cat', 78, 17, 20), chip('dog?', 78, 42, { id: 'guess', tone: 'blue', size: 6, go: [['make', { text: 'dog? cat?' }], ['better', { text: 'cat!' }]] })],
   'Then it does that again, thousands of times.': [
     model('round_again', 50, 27, 42, { go: [['again', { r: 180 }], ['thousands', { r: 540 }], ['times', { r: 900 }]] }), text('1', 50, 27, { size: 9, id: 'count', go: [['again', { text: '2' }], ['thousands', { text: '100' }], ['of', { text: '1000' }], ['times', { text: '5000' }]] }),
     text('guess', 14, 27, { size: 5 }), text('check', 86, 16, { size: 5 }), text('turn', 86, 38, { size: 5 }), chip('cat!', 50, 54, { tone: 'green', on: 'times', how: 'up' }),

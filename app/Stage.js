@@ -19,7 +19,7 @@ const AWAY = 26;
 const ENTER = { on: { x: AWAY }, page: { y: 16, s: 0.8 }, pop: { s: 0.3 }, left: { x: -30 }, right: { x: 30 }, up: { y: 22 }, down: { y: -22 }, fade: {}, stamp: { s: 1.9 } };
 
 // What stands on the ground has a soft shadow below it.
-const STANDS = /^(child|writer|cat|dog|laptop|speaker|safe|house|boat|wolf|goat|horse|cabbage|hay|scales|shelf|book|library|forger|detective|doctor|nurse|shopper|globe|city|stop|hourglass|marble|apple|strawberry|shop|bag|pit|server|phone|tree|snail|bus|car|trash|layers|crumbs|flag|stairs|tower\d|padlock|calculator|machine|broom|snake|camera|\w+_(white|black|grey))$/;
+const STANDS = /^(child|girl|writer|cat|dog|laptop|speaker|safe|house|boat|wolf|goat|horse|cabbage|hay|scales|shelf|book|library|forger|detective|doctor|nurse|shopper|globe|city|stop|hourglass|marble|apple|strawberry|shop|bag|pit|server|phone|tree|snail|bus|car|trash|layers|crumbs|flag|stairs|tower\d|padlock|calculator|machine|broom|snake|camera|\w+_(white|black|grey))$/;
 function Shadow({ wide }) {
   return <View style={{ position: 'absolute', bottom: -wide * 0.4, left: wide * 0.1, width: wide * 0.8, height: wide * 0.8, borderRadius: wide, backgroundColor: '#0b2024', opacity: 0.1, transform: [{ scaleY: 0.13 }] }} />;
 }
@@ -66,7 +66,7 @@ function useRound(on, ms, there = false) {
 const HABITS = [
   [/^glass$/, { side: 2.2, up: 1.6, ms: 1500 }], [/^eye$/, { side: 1.5, ms: 1100 }], [/^(wrench|scissors)$/, { rock: 14, ms: 700 }], [/^(gear|sun)$/, { spin: 14 }], [/^round_again$/, { spin: 7 }],
   [/^(bulb|gold_star|speaker)$/, { swell: 0.07, rock: 3, ms: 900 }], [/^question$/, { rock: 7, ms: 1300 }], [/^(boat|scales|flag|key)$/, { rock: 3, ms: 1500 }], [/^snail$/, { side: 3, ms: 2600 }],
-  [/^(car|bus)$/, { up: 0.3, ms: 260 }], [/^(coin|envelope|marble|crown|dart)$/, { up: 1.2, ms: 1000 }], [/^(cat|dog|child|writer|wolf|goat|horse|forger|detective|doctor|nurse|shopper)/, { up: 0.5, rock: 1.6, ms: 1500 }],
+  [/^(car|bus)$/, { up: 0.3, ms: 260 }], [/^(coin|envelope|marble|crown|dart)$/, { up: 1.2, ms: 1000 }], [/^(cat|dog|child|girl|writer|wolf|goat|horse|forger|detective|doctor|nurse|shopper)/, { up: 0.5, rock: 1.6, ms: 1500 }],
   [/^(knob|target|disc|ruler|cross|check|shades|exam|rules|photo_.*|tower\d|puzzle|world_map|gear_cracked|pie)$/, {}],
 ];
 const habitOf = (name) => (HABITS.find(([who]) => who.test(name)) || [0, { up: 0.6, ms: 1800 }])[1];
