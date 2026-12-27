@@ -46,8 +46,14 @@ export function Question({ question, picked, chosen = null, onChosen, c, grade, 
     <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
         <Text accessibilityRole="header" style={{ flex: 1, color: c.ink, fontSize: big ? 23 : 18, lineHeight: big ? 31 : 25, fontWeight: '800' }}>{question.ask}</Text>
-        {canSpeak && <Pressable onPress={read} accessibilityRole="button" accessibilityLabel="Read it to me" style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: c.panel, opacity: pressed ? 0.7 : 1 })}><Image source={MODELS.speaker[0]} style={{ width: 28 * Math.min(1, MODELS.speaker[1]), height: 28 / Math.max(1, MODELS.speaker[1]) }} accessibilityIgnoresInvertColors /></Pressable>}
       </View>
+      {canSpeak && (
+        <Pressable onPress={read} accessibilityRole="button" accessibilityLabel="Read aloud" accessibilityHint={answered ? 'Reads the verdict and its reason' : 'Reads the question and its answers'}
+          style={({ pressed }) => ({ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, borderRadius: 22, paddingHorizontal: 14, marginTop: 8, backgroundColor: c.panel, borderWidth: 1.5, borderColor: c.accent, opacity: pressed ? 0.7 : 1 })}>
+          <Image source={MODELS.speaker[0]} style={{ width: 26 * Math.min(1, MODELS.speaker[1]), height: 26 / Math.max(1, MODELS.speaker[1]) }} accessibilityIgnoresInvertColors />
+          <Text style={{ color: c.accent, fontSize: big ? 17 : 15, fontWeight: '800' }}>Read aloud</Text>
+        </Pressable>
+      )}
       <View accessibilityRole="radiogroup" style={{ gap: 8, marginTop: 12 }}>
         {question.options.map((option, i) => {
           const mine = answered ? picked === i : chosen === i, right = option.right && (reveal || mine), show = answered && (mine || right);

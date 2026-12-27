@@ -58,6 +58,7 @@ test('the lab: a new use case starts empty, takes the ready-made examples, and c
 test('themes: each one can be chosen, and one of your own can be made and changed', async () => {
   await start({ settings: { sound: false } });
   await press(screen.getByText('Settings'));
+  await press(screen.getByLabelText('Look settings'));
   await press(screen.getByText(/Choose another theme/));
   await pass(500);
   await press(screen.getByText('Ocean'));
