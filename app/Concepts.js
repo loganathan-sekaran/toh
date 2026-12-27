@@ -352,6 +352,10 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
   const goTo = (idea, to) => { wish.current = { to }; setAt(idea); ask((n) => n + 1); };
   const startAgain = () => { setWhole(false); setMode('tour'); goTo(0, 0); };
   useEffect(() => { const tell = (key) => { if (key === lesson) startAgain(); }; restarts.add(tell); return () => restarts.delete(tell); }, [lesson]);
+  // A lesson that was read to its end and then left begins again when the lesson is opened once more: it does
+  // not stand at its last page saying that it is finished.
+  const inView = !!active, wasInView = useRef(inView);
+  useEffect(() => { if (inView && !wasInView.current && ended) startAgain(); wasInView.current = inView; }, [inView]);
   // The caption hears each word. The bar is told when a new sentence begins.
   // Written down only when it changes, not for every word.
   const kept = useRef(`${was.idea}-${was.line}`);
