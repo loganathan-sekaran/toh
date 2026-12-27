@@ -19,7 +19,8 @@ from mathutils import Matrix  # noqa: E402
 
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 MOVING = "--moving" in args
-args = [a for a in args if a != "--moving"]
+SHAPES = "--shapes" in args  # write the 3D shape of each model, as a .glb file, and no picture
+args = [a for a in args if a not in ("--moving", "--shapes")]
 FRAMES = 24
 T = None        # the moment in the loop, from 0 to 1, or None for a still picture
 
@@ -148,6 +149,12 @@ def light_and_camera(scene, target=(0, 0, 0.6), distance=9.0, height=4.2, lens=6
         lamp.data.energy, lamp.data.size = power, size
         aim_at = lamp.constraints.new("TRACK_TO")
         aim_at.target, aim_at.track_axis, aim_at.up_axis = aim, "TRACK_NEGATIVE_Z", "UP_Y"
+
+
+def save_shape(name):
+    """Writes what stands in the scene as NAME.glb, with its colours, for use in other programs."""
+    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, name + ".glb"), export_format="GLB", export_apply=True, export_cameras=False, export_lights=False, export_yup=True)
+    print("WROTE", os.path.join(OUT, name + ".glb"), flush=True)
 
 
 def render(scene, name):
@@ -842,6 +849,8 @@ def prop(name, build, **camera):
     def make():
         scene = new_scene()
         build()
+        if SHAPES:
+            return save_shape(name)
         light_and_camera(scene, **{**dict(target=(0, 0, 1.1), distance=8.5, height=2.6, side=-1.8, lens=70), **camera})
         render(scene, name)
     return make

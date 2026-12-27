@@ -2,10 +2,12 @@
 
     /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P scripts/make_models.py -- OUT_DIR [name ...]
     ... -- OUT_DIR --moving [name ...]
+    ... -- OUT_DIR --shapes [name ...]
 
 The first writes one transparent picture of each model into OUT_DIR. The second writes, for the
-models in FILMS, the 24 pictures of a loop into OUT_DIR. trim_models.py turns them into the files
-of the app. Shapes, light and colours are those of make_pictures.py.
+models in FILMS, the 24 pictures of a loop into OUT_DIR. The third writes the 3D shape of each
+model as a .glb file, which other programs can open. Those are kept in models3d/.
+trim_models.py turns the pictures into the files of the app. Shapes, light and colours are those of make_pictures.py.
 """
 import math
 import os
@@ -847,6 +849,9 @@ if __name__ == "__main__":
             P.T = k / P.FRAMES if P.MOVING else None
             scene = P.new_scene(size=480 if P.MOVING else 900)
             source[name]()
+            if P.SHAPES:
+                P.save_shape(name)
+                break
             P.light_and_camera(scene, target=(0, 0, 1.15), distance=10.5, height=1.15 if name == "knob" else 2.4, side=side, lens=70)
             P.render(scene, name)
         print("DONE", name, flush=True)
