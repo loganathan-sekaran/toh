@@ -62,6 +62,7 @@ test('a wrong answer does not show the right one, and comes again at the end wit
   await press(screen.getByText('See my score'));
   await pass(3000);
   expect(screen.getByText('5 of 6 correct, Asha')).toBeTruthy();
+  expect(screen.getByLabelText('Your score: 5 of 6')).toBeTruthy(); // large, in the middle
   expect(screen.getByText(/On the second try you got 1 of 1/)).toBeTruthy();
   expect(stored('progress').basics).toEqual({ right: 5, of: 6 });
   // passed with one mistake: the next lesson is offered
