@@ -63,3 +63,25 @@ test('a child has a page for the lessons of higher classes, and bookmarks get a 
   expect(chosen()).toBe('Bookmarks');
   expect(screen.getAllByText(/The basics/).length).toBeGreaterThan(0);
 });
+
+test('a lesson whose quiz was taken stays done, also while it is read again or its quiz is taken again', async () => {
+  const { back, openLesson, tab } = require('./app');
+  await start({ settings: { sound: false }, extra: { 'ai-tutor:progress': { basics: { right: 6, of: 6 }, data: { right: 3, of: 6 } }, 'ai-tutor:journey': { heard: { basics: 9, data: 9 } } } });
+  const label = async (name) => (await cardOf(name)).props.accessibilityLabel;
+  // done with any finished quiz, and the best score is shown with it
+  expect(await label('The basics')).toMatch(/Done, quiz 6 of 6\.$/);
+  expect(await label('Data and datasets')).toMatch(/Done, quiz 3 of 6\.$/);
+  // read again up to its third sentence, and left
+  await openLesson('The basics');
+  await press(screen.getByLabelText('Next sentence'));
+  await press(screen.getByLabelText('Next sentence'));
+  await pass(500);
+  await back();
+  expect(await label('The basics')).toMatch(/Done, quiz 6 of 6\. Reading it again: idea 1 of 9\.$/);
+  expect(screen.queryByText('In progress')).toBeNull();
+  // left in its quiz
+  await openLesson('The basics');
+  await tab('Quiz');
+  await back();
+  expect(await label('The basics')).toMatch(/Done, quiz 6 of 6\. Taking the quiz again\.$/);
+});
