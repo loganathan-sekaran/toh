@@ -1,0 +1,17 @@
+// Whether the learner is in the middle of something that should not be interrupted: a quiz that is
+// under way, or a lesson that is being read. A celebration waits until that is over (see Celebrate.js).
+import { useEffect, useSyncExternalStore } from 'react';
+
+let busy = 0;
+const listeners = new Set(), tell = () => listeners.forEach((l) => l());
+const subscribe = (l) => { listeners.add(l); return () => listeners.delete(l); };
+
+// Says that this part of the screen is busy for as long as `on` holds.
+export function useBusy(on) {
+  useEffect(() => {
+    if (!on) return undefined;
+    busy++; tell();
+    return () => { busy--; tell(); };
+  }, [on]);
+}
+export const useCalm = () => useSyncExternalStore(subscribe, () => busy === 0, () => true);

@@ -4,6 +4,7 @@ import { Bar } from './Motion';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { MODELS } from './models';
+import { useBusy } from './calm';
 import { CONCEPTS } from './concepts';
 import { buildChallenge, buildMix, buildRound, hasChallenge, hasMore } from './practice';
 import { challenged } from './core/journey';
@@ -138,6 +139,7 @@ export function Practice({ lesson: name, c, toIdeas, active, onOver }) {
   // A quiz that is left in the middle is not kept: it begins again when the lesson is opened once more.
   useEffect(() => { if (active === false) { if (!over && (answers.length > 0 || chosen !== null)) again(); else setLooking(null); } }, [active]);
   useEffect(() => { if (over && onOver) onOver(); }, [over]);
+  useBusy(here && active !== false && !over && (answers.length > 0 || chosen !== null)); // no celebration in the middle of a quiz
 
   const perfectPaid = useRef(0); // the points this round brings for being perfect
   // A finished round is remembered if it is the best so far.

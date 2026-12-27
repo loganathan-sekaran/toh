@@ -6,7 +6,16 @@ import App from '../App';
 export const LEARNER = { name: 'Asha', asked: true, voiced: true, turned: true, level: 'some', grade: 'none', rating: 5, part: 0 };
 
 // Lets time pass, with everything that is due in it.
-export const pass = async (ms) => { await act(async () => { jest.advanceTimersByTime(ms); }); };
+// A celebration (a badge, a goal, a rank) is a screen of its own that waits for "Continue". The tests tap it
+// away as soon as it shows, as a learner would, except where `global.celebrations` is 'keep': celebrate.test.js
+// looks at them.
+export const pass = async (ms) => {
+  await act(async () => { jest.advanceTimersByTime(ms); });
+  for (let k = 0; k < 12 && global.celebrations !== 'keep' && screen.queryByText('See my progress') && screen.queryByText('Continue'); k++) {
+    await fireEvent.press(screen.getByText('Continue'));
+    await act(async () => { jest.advanceTimersByTime(50); });
+  }
+};
 export const press = async (element) => { await fireEvent.press(element); await pass(50); };
 // What the voice has been given since the last call, without the marks for a stop.
 let read = 0;
