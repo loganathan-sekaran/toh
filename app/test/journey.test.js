@@ -158,3 +158,19 @@ test('after a quiz the way goes on with the next lesson that is not passed', () 
   assert.equal(nextAfter(way, keys[keys.length - 1], { [way.key(keys[0])]: full }).key, keys[1], 'after the last, one that was left out');
   assert.equal(nextAfter(way, keys[0], Object.fromEntries(keys.map((k) => [way.key(k), full]))), null);
 });
+
+test('the place inside a lesson is kept for each lesson, and forgotten when it was read to the end', () => {
+  const { placed, unplaced, placeOf, EMPTY: none } = require('../core/journey');
+  let j = placed(none, 'maze', 2, 3);
+  assert.deepEqual(placeOf(j, 'maze', 6), { idea: 2, line: 3 });
+  assert.equal(placed(j, 'maze', 2, 3), j, 'nothing changes, nothing is written');
+  assert.deepEqual(placeOf(j, 'line', 6), { idea: 0, line: 0 }, 'another lesson begins at its beginning');
+  assert.deepEqual(placeOf(j, 'maze', 2), { idea: 0, line: 0 }, 'a place beyond a shorter lesson is not used');
+  assert.deepEqual(placeOf({ ...none, places: { maze: { idea: 'x' } } }, 'maze', 6), { idea: 0, line: 0 });
+  const { places, ...old } = none; // saved before places were kept
+  assert.deepEqual(placeOf(old, 'maze', 6), { idea: 0, line: 0 });
+  assert.deepEqual(placeOf(placed(old, 'maze', 1, 0), 'maze', 6), { idea: 1, line: 0 });
+  j = unplaced(placed(j, 'line', 1, 1), 'maze');
+  assert.deepEqual(j.places, { line: { idea: 1, line: 1 } });
+  assert.equal(unplaced(j, 'maze'), j);
+});

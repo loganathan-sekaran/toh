@@ -14,9 +14,11 @@ export const heard = () => { const fresh = global.voice.said.slice(read); read =
 // Lets the voice finish `n` of the things it was given, one after the other.
 export const speak = async (n = 1) => { for (let i = 0; i < n; i++) { await act(async () => { global.voice.finish(); }); await pass(20); } };
 
-export async function start({ learner = LEARNER, settings = {}, extra = {} } = {}) {
+// `again` starts the app once more with everything it has kept, as after closing it or installing an update.
+export async function start({ learner = LEARNER, settings = {}, extra = {}, again = false } = {}) {
   jest.useFakeTimers();
   global.voice.reset(); read = 0;
+  if (again) { await screen.unmount(); await pass(50); await render(<App />); await pass(100); const first = screen.queryByLabelText(/^Easy Learn AI\./); if (first) await press(first); await pass(1000); heard(); return screen; }
   for (const key of Object.keys(AsyncStorage.kept)) delete AsyncStorage.kept[key];
   const keep = { 'ai-tutor:met': { times: 3 }, 'ai-tutor:settings': { sound: true, effects: 'off', ...settings }, ...extra };
   if (learner) keep['ai-tutor:learner'] = learner;
