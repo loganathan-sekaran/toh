@@ -15,7 +15,8 @@ const WANTS = ['', 'one star', 'two stars', 'three stars'];
 // Gives what is open (`open.quiz`, `.labs`, `.deep`, `.hard`), what is done, and the steps in their
 // order: { key, state, note }, where `state` is 'done', 'now' (the one step to take next), 'open' or
 // 'locked', and `note` says how the step stands or what opens it.
-function flowOf({ read = false, quiz = null, need = 1, labs = [], labBest = {}, challenge = false, challengeBest = null }) {
+// `free`       everything is open, whatever was done: the testing mode
+function flowOf({ read = false, quiz = null, need = 1, labs = [], labBest = {}, challenge = false, challengeBest = null, free = false }) {
   const strict = needOf(need) > 0, wants = WANTS[needOf(need)];
   const regular = labs.filter((lab) => !lab.hard), hard = labs.filter((lab) => lab.hard);
   const quizDone = strict ? enough(quiz, need) : !!quiz, labsDone = regular.every((lab) => labPassed(labBest[lab.id])), labsPassed = regular.filter((lab) => labPassed(labBest[lab.id])).length;
@@ -25,6 +26,7 @@ function flowOf({ read = false, quiz = null, need = 1, labs = [], labBest = {}, 
     deep: challenge && (!strict || (read && quizDone && labsDone)),
     hard: hard.length > 0 && labsDone && (!strict || (read && quizDone)),
   };
+  if (free) Object.assign(open, { quiz: true, labs: regular.length > 0, deep: challenge, hard: hard.length > 0 });
   const steps = [{ key: 'lesson', state: read ? 'done' : 'now', note: read ? 'Read to its end.' : 'Read it to its end: then the quiz opens.' }];
   steps.push({ key: 'quiz', state: !open.quiz ? 'locked' : quizDone ? 'done' : 'now',
     note: !open.quiz ? 'Opens when the lesson is read to its end.' : quiz ? `Best: ${quiz.right} of ${quiz.of}, ${starsOf(quiz)} of 3 stars.${quizDone ? '' : ` It needs ${wants}.`}` : strict ? `It needs ${wants} to go on.` : 'Not taken yet.' });

@@ -38,7 +38,7 @@ export async function start({ learner = LEARNER, settings = {}, extra = {}, agai
   for (const key of Object.keys(AsyncStorage.kept)) delete AsyncStorage.kept[key];
   // every lesson is open in the tests, unless one asks for stars: most of them open a lesson in the middle of the way
   // and every lesson counts as read to its end, so that its quiz is open: flow.test.js looks at the order of a lesson
-  const keep = { 'ai-tutor:met': { times: 3 }, 'ai-tutor:settings': { sound: true, effects: 'off', stars: 0, ...settings }, 'ai-tutor:reads': { done: Object.fromEntries(LESSON_KEYS.map((key) => [key, true])) }, ...extra };
+  const keep = { 'ai-tutor:met': { times: 3 }, 'ai-tutor:settings': { sound: true, effects: 'off', stars: 0, testing: false, ...settings }, 'ai-tutor:reads': { done: Object.fromEntries(LESSON_KEYS.map((key) => [key, true])) }, ...extra };
   if (learner) keep['ai-tutor:learner'] = learner;
   for (const [key, value] of Object.entries(keep)) AsyncStorage.kept[key] = JSON.stringify(value);
   await render(<App />);

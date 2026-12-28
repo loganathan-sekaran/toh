@@ -157,3 +157,9 @@ test('the section and layer at the top of the Network stay named in a bar while 
   await press(screen.getByLabelText('Today'));
   expect(screen.queryByLabelText(/^You are in:/)).toBeNull();
 });
+
+test('the pages of the home screen have a picture on their tabs', async () => {
+  await start({ settings: { sound: false }, extra: { 'ai-tutor:journey': { marks: [{ lesson: 'basics', idea: 1 }] } } });
+  const pictures = (node) => (node.type === 'Image' ? 1 : 0) + (node.children || []).filter((child) => typeof child !== 'string').reduce((sum, child) => sum + pictures(child), 0);
+  for (const name of ['Today', 'The network: all lessons, layer by layer', 'Bookmarks']) expect(pictures(screen.getByRole('tab', { name }))).toBe(1);
+});

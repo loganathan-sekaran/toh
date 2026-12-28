@@ -9,6 +9,8 @@ const starsOf = (best) => (!best || !best.of ? 0 : best.right >= best.of ? 3 : 3
 // How many stars a lesson needs before the next one opens, as chosen in Settings: 1 unless something
 // else is chosen, 2 or 3 for those who want it stricter, and 0 for those who want every lesson open.
 const needOf = (setting) => (setting === 0 || setting === 2 || setting === 3 ? setting : 1);
+// The stars that are asked for just now: none while the testing mode is on, which opens everything.
+const askedOf = (settings) => (settings && settings.testing ? 0 : needOf(settings ? settings.stars : 1));
 // Whether a lesson has what the next one asks for. Its quiz must have been taken in any case.
 const enough = (best, need) => !!best && starsOf(best) >= needOf(need);
 
@@ -44,4 +46,4 @@ const shineOf = (n) => SHINE[n >= 0 && n <= 3 ? Math.floor(n) : 0];
 const adviceOf = (n, easy) => (n === 1 ? (easy ? 'One star. Hear the story again, or play once more, and you can get more stars.' : 'One star. Take the lesson again, or try the quiz once more, to get more stars.')
   : n === 2 ? (easy ? 'Two stars. Play once more for the third star.' : 'Two stars. One more try can bring the third star.') : null);
 
-module.exports = { adviceOf, enough, lockedOf, needOf, shineOf, starsOf, starsText };
+module.exports = { askedOf, adviceOf, enough, lockedOf, needOf, shineOf, starsOf, starsText };

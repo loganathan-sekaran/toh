@@ -15,7 +15,7 @@ const toLabs = async (lesson, more = {}) => {
 async function answerCard(task, right) {
   const card = task.cards.find((c) => screen.queryByText(c.text));
   const bin = right ? card.bin : (card.bin + 1) % task.bins.length;
-  await press(screen.getByRole('radio', { name: task.bins[bin] }));
+  await press(screen.getByRole('radio', { name: new RegExp(`^[A-H]: ${task.bins[bin]}$`) }));
   return card;
 }
 
@@ -34,7 +34,7 @@ test('the cleanup lab goes through a table row by row, and a run with every row 
     expect(screen.getByLabelText(new RegExp(`^Row ${k + 1}: Name ${table.cards[k].cells[0]}`))).toBeTruthy();
     // nothing goes on before a decision
     expect(screen.getByText(k < table.cards.length - 1 ? 'Next ›' : 'See my accuracy')).toBeTruthy();
-    await press(screen.getByRole('radio', { name: table.bins[table.cards[k].bin] }));
+    await press(screen.getByRole('radio', { name: new RegExp(`^[A-H]: ${table.bins[table.cards[k].bin]}$`) }));
     expect(screen.getByText('✓ Right.')).toBeTruthy();
     expect(screen.getByText(table.cards[k].why)).toBeTruthy();
     await press(screen.getByText(k < table.cards.length - 1 ? 'Next ›' : 'See my accuracy'));
@@ -70,7 +70,7 @@ test('a wrong decision is told with the right bin and its reason, only the first
       expect(screen.getByText(`✕ Not quite. It belongs in: ${task.bins[card.bin]}`)).toBeTruthy();
       expect(screen.getByText(card.why)).toBeTruthy();
       // a second press changes nothing
-      await press(screen.getByRole('radio', { name: `${task.bins[card.bin]}, right` }));
+      await press(screen.getByRole('radio', { name: new RegExp(`^[A-H]: ${task.bins[card.bin]}, right$`) }));
     }
     await press(screen.getByText(k < task.cards.length - 1 ? 'Next ›' : 'See my accuracy'));
   }
@@ -100,9 +100,9 @@ test('an order lab asks for what comes next, and "All labs" leaves a run', async
     expect(screen.getByText(`Step ${k + 1} of ${task.steps.length}`)).toBeTruthy();
     if (k === 0) {
       // a wrong step first
-      await press(screen.getByRole('radio', { name: task.steps[3] }));
+      await press(screen.getByRole('radio', { name: new RegExp(`^[A-H]: ${task.steps[3]}$`) }));
       expect(screen.getByText(`✕ Not yet. Next comes: ${task.steps[0]}`)).toBeTruthy();
-    } else await press(screen.getByRole('radio', { name: task.steps[k] }));
+    } else await press(screen.getByRole('radio', { name: new RegExp(`^[A-H]: ${task.steps[k]}$`) }));
     await press(screen.getByText(k < task.steps.length - 1 ? 'Next ›' : 'See my accuracy'));
   }
   expect(screen.getByLabelText('Accuracy: 87 percent. 7 of 8 right')).toBeTruthy();
@@ -136,7 +136,7 @@ test('an advanced lab opens after the regular labs, is marked as such and pays d
   expect(table.hard).toBe(true);
   expect(screen.getByText('Advanced lab: Weather records')).toBeTruthy();
   for (let k = 0; k < table.cards.length; k++) {
-    await press(screen.getByRole('radio', { name: table.bins[k === 0 ? (table.cards[k].bin + 1) % 3 : table.cards[k].bin] })); // the first row wrongly
+    await press(screen.getByRole('radio', { name: new RegExp(`^[A-H]: ${table.bins[k === 0 ? (table.cards[k].bin + 1) % 3 : table.cards[k].bin]}$`) })); // the first row wrongly
     await press(screen.getByText(k < table.cards.length - 1 ? 'Next ›' : 'See my accuracy'));
   }
   expect(screen.getByLabelText('Accuracy: 90 percent. 9 of 10 right')).toBeTruthy();
@@ -173,3 +173,38 @@ test('the next lesson waits for two stars in a lab: the quiz says so and leads t
   expect((await cardOf(/^Data and datasets\./)).props.accessibilityState.disabled).toBe(false);
 });
 
+
+test('a lab is read aloud like a quiz: the task and its lettered choices, then the verdict and its reason', async () => {
+  const { heard } = require('./app');
+  await start({ settings: { sound: true, effects: 'off', stars: 0 } });
+  await openLesson('Rules or learning?');
+  await tab('Lab');
+  heard();
+  await press(screen.getByLabelText(/^Lab 1: Which fits the job\?/));
+  await pass(600);
+  const task = lab('rules', 0), card = task.cards.find((c) => screen.queryByText(c.text));
+  // the same speaker and speed buttons as in a quiz
+  expect(screen.getByTestId('read-speaking')).toBeTruthy();
+  expect(screen.getByTestId('read-speed')).toBeTruthy();
+  const first = heard().filter((t) => t !== '(stopped)').pop();
+  expect(first).toContain(task.ask);
+  expect(first).toContain(card.text);
+  expect(first).toContain(`A: ${task.bins[0]}. B: ${task.bins[1]}.`);
+  // the choices carry their letters
+  await press(screen.getByRole('radio', { name: `B: ${task.bins[1]}` }));
+  await pass(800);
+  const verdict = heard().filter((t) => t !== '(stopped)').pop();
+  expect(verdict).toMatch(card.bin === 1 ? /^Right\. / : /^Not quite\. It belongs in: /);
+  expect(verdict).toContain(card.why);
+  // stopping him here holds for the rest of the lab, as in a quiz
+  await press(screen.getByText('Next ›'));
+  await pass(600);
+  await press(screen.getByTestId('read-speaking'));
+  expect(stored('settings').readQuiz).toBe(false);
+  heard();
+  await press(screen.getByRole('radio', { name: `A: ${task.bins[0]}` }));
+  await press(screen.getByText('Next ›'));
+  await pass(1500);
+  expect(heard().filter((t) => t !== '(stopped)')).toEqual([]);
+  expect(screen.getByTestId('read-off')).toBeTruthy();
+});

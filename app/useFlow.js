@@ -2,6 +2,7 @@
 // (see core/flow.js). `lesson` is the lesson's own key, the same in every class.
 import { CONCEPTS } from './concepts';
 import { flowOf } from './core/flow';
+import { askedOf } from './core/stars';
 import { labsOf } from './labs';
 import { hasChallenge } from './practice';
 import { useStored } from './store';
@@ -15,5 +16,5 @@ export function useFlow(lesson) {
   // Read to its end: marked when the last idea was read, and taken as read where its quiz was taken
   // or all its ideas were heard before this was kept.
   const read = !!reads.done[lesson] || !!progress[key] || (ideas.length > 0 && (journey.heard[key] || 0) >= ideas.length) || ideas.length === 0;
-  return flowOf({ read, quiz: progress[key], need: settings.stars, labs: way.easy ? [] : labsOf(lesson), labBest: labs.best, challenge: hasChallenge(way, lesson), challengeBest: challenges.best[key] });
+  return flowOf({ read, quiz: progress[key], need: askedOf(settings), free: !!settings.testing, labs: way.easy ? [] : labsOf(lesson), labBest: labs.best, challenge: hasChallenge(way, lesson), challengeBest: challenges.best[key] });
 }
