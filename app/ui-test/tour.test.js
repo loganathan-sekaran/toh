@@ -81,6 +81,21 @@ test('"Start it muted" goes through the whole tour without a word: pages, contro
   for (let k = 0; k < STEPS.length; k++) {
     expect(screen.getByText(STEPS[k].title)).toBeTruthy();
     expect(screen.getByText(STEPS[k].text)).toBeTruthy();
+    // every page has a scene for what is said, as a lesson has
+    expect(screen.getByTestId('tour-scene')).toBeTruthy();
+    if (k === 0) {
+      // in silence the page is gone through all the same: the title first, then sentence by sentence
+      await pass(400);
+      expect(screen.getByTestId('tour-title-read')).toBeTruthy();
+      await pass(2500);
+      expect(screen.queryByTestId('tour-title-read')).toBeNull();
+      expect(STEPS[0].text).toContain(textOf(screen.getByTestId('tour-word')));
+      for (const part of screen.getAllByTestId('tour-sentence')) expect(STEPS[0].text).toContain(textOf(part));
+      // and when its time is over the marks go
+      await pass(60000);
+      expect(screen.queryByTestId('tour-word')).toBeNull();
+      expect(screen.queryByTestId('tour-sentence')).toBeNull();
+    }
     await press(screen.getByText('Next ›'));
   }
   for (let k = 0; k < GUIDE.length; k++) {

@@ -10,7 +10,8 @@ const { SCENES, scenesFor } = require('../scenes');
 const files = (folder) => fs.readdirSync(path.join(__dirname, '../assets', folder)).map((f) => f.replace(/\.\w+$/, ''));
 const KNOWN = { model: [...files('models'), ...files('chess')], loop: files('films'), pico: files('mascot') };
 const DONE = Object.keys(CONCEPTS); // the lessons that have a scene for every sentence: all of them, in every class
-const said = Object.values(CONCEPTS).flat().map((idea) => idea.say);
+// what he says in the lessons, and on the pages of the tour
+const said = [...Object.values(CONCEPTS).flat().map((idea) => idea.say), ...require('../core/tour').STOPS.filter((stop) => stop.kind !== 'spot').map((stop) => stop.text)];
 
 test('every sentence of a finished lesson has a scene, and every scene has its sentence', () => {
   for (const lesson of DONE) for (const { term, say } of CONCEPTS[lesson]) assert.ok(scenesFor(say), `${lesson}, ${term}`);

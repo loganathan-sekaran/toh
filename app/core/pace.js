@@ -7,6 +7,8 @@ const paces = {}, spans = {}; // milliseconds a letter for each voice and speed,
 const forget = () => { for (const all of [paces, spans]) for (const key of Object.keys(all)) delete all[key]; };
 const TAIL = 200; // the silence at the end of a piece
 const SLACK = 500; // how far ahead a call may be before it counts as early
+const LEAD = 120; // a voice is heard a moment after the device says that it began
+const STALL = 2.5, LATE = 400; // a word may take this many times its usual length, and this much more, before its call counts as missing
 
 // Follows one reading of `text` from the letter `from`. `letter` is the usual time for a letter.
 // `voice` names the voice and its speed, which it learns the pace of. Times are in milliseconds.
@@ -15,7 +17,7 @@ function follow({ text, from, letter, voice }) {
   const key = `${voice}|${text}`, known = spans[key] || {}, pace = () => paces[voice] || letter;
   const words = [...text.matchAll(/\S+/g)].map((m) => m.index).filter((i) => i >= from), took = [];
   if (words[0] !== from) words.unshift(from);
-  let began = null, heard = null, early = false, ended = false;
+  let began = null, heard = null, early = false, ended = false, last = null;
   const size = (a, b) => b - a + COMMA * (text.slice(a, b).match(/[,;:](?=\s)/g) || []).length;
   const length = (k) => { const end = k + 1 < words.length ? words[k + 1] : text.length; return known[words[k]] || size(words[k], end) * pace(); };
   return {
@@ -32,14 +34,32 @@ function follow({ text, from, letter, voice }) {
       for (let k = 0; k < words.length && words[k] < place; k++) { due += length(k); sure = sure && known[words[k]] !== undefined; }
       // where the time of every word is known, a call can be judged closely
       if (due - passed > SLACK + (sure ? 0.1 : 0.38) * due) { early = true; return; }
+      if (place === undefined || (heard && place < heard.place)) return; // a call that points nowhere, or back behind the last one
       heard = { place, at: now }; took.push([place, now]);
     },
     // The place now: { index, exact }. `exact` when the word is certain, and not just the sentence.
+    // The place never goes back within one reading: a mark that jumped back and forth would be worse
+    // than one that waits a moment for the voice.
     at(now) {
+      const spot = this.guess(now);
+      if (!spot) return last === null ? null : { index: last, exact: false };
+      if (last !== null && spot.index < last) return { index: last, exact: false };
+      last = spot.index;
+      return spot;
+    },
+    guess(now) {
       if (began === null) return null;
-      if (heard && !early) return { index: heard.place, exact: true };
-      let left = now - began, exact = early;
-      if (!early && left < 500) return null; // give the first call a moment
+      if (heard && !early) {
+        // The device calls the words. Some call only a few of them, or stop: when the next call is long
+        // overdue, the clock goes on from the last word that was called.
+        const k = words.indexOf(heard.place);
+        let left = now - heard.at - STALL * length(k) - LATE;
+        if (left < 0 || k < 0) return { index: heard.place, exact: true };
+        for (let n = k + 1; n < words.length; n++) { const time = length(n); if (left < time) return { index: words[n], exact: false }; left -= time; }
+        return { index: words[words.length - 1], exact: false };
+      }
+      let left = now - began - LEAD, exact = early;
+      if (!early && now - began < 500) return null; // give the first call a moment
       for (let k = 0; k < words.length; k++) {
         const time = length(k);
         exact = exact && known[words[k]] !== undefined;
