@@ -40,6 +40,8 @@ import { Profiles } from './Profiles';
 import { Themes } from './Themes';
 import { Welcome } from './Welcome';
 import { Tour } from './Tour';
+import { LabTab } from './LabTab';
+import { hasLab } from './labs';
 import { due } from './core/tour';
 import { Certificate } from './Certificate';
 import { canSpeak } from './narrator';
@@ -629,7 +631,9 @@ function ClassLesson({ c, width, height, room, bottom, active, onBack, lesson, t
     { key: 'ideas', label: 'Ideas', quiet: true, fill: true, render: () => (
       <Concepts lesson={lesson} jump={jump} c={c} active={active && tab === 'ideas'} onFinish={() => setTab('quiz')} finish="Take the quiz" />
     ) },
-    { key: 'quiz', label: 'Quiz', quiet: true, alone: true, fill: true, render: () => <Practice lesson={lesson} c={c} active={active} onOver={quizOver} toIdeas={() => setTab('ideas')} /> },
+    { key: 'quiz', label: 'Quiz', quiet: true, alone: true, fill: true, render: () => <Practice lesson={lesson} c={c} active={active} onOver={quizOver} toIdeas={() => setTab('ideas')} toLab={() => setTab('lab')} /> },
+    // hands-on labs, where the lesson has some. The youngest classes keep to the story and the quiz.
+    ...(hasLab(lesson) && !way.easy ? [{ key: 'lab', label: 'Lab', quiet: true, alone: true, fill: true, render: () => <LabTab lesson={lesson} c={c} bottom={0} /> }] : []),
   ];
   return <LessonShell room={room} c={c} width={width} height={height} bottom={bottom} title={way.title(lesson, title)} onBack={onBack} tabs={tabs} tab={tab} setTab={setTab} />;
 }

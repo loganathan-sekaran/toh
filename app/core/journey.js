@@ -90,6 +90,8 @@ function share(lesson, ideas, journey, progress) {
   return 0.5 * heard + (passed(best) ? 0.5 : best ? 0.5 * Math.min(0.8, best.right / best.of) : 0);
 }
 
+const { LAB_BADGES, labBadges } = require('./labs');
+
 const BADGES = [
   { id: 'first', name: 'First step', how: 'Finish your first quiz.' },
   { id: 'perfect', name: 'Full marks', how: 'Get every answer of a quiz right.' },
@@ -113,6 +115,7 @@ const BADGES = [
   { id: 'challenge5', name: 'Deep diver', how: 'Pass the deep dive quiz of 5 lessons.' },
   { id: 'challengeDays', name: 'Deep dive streak', how: 'Take a deep dive quiz on 3 days in a row.' },
   { id: 'challengeAll', name: 'Deep network', how: 'Pass the deep dive quiz of every lesson that has one.' },
+  ...LAB_BADGES,
 ];
 // Which badges the stored data deserves. `lessons` is [{ key, level, hard }], where `hard` says that the
 // lesson has a challenge quiz. `more` holds the challenge quizzes taken ({ best: { lesson: { right, of } },
@@ -135,6 +138,8 @@ function deserved(journey, progress, lessons, more = {}) {
   if (won >= 5) got.add('challenge5');
   if (longest(hardDays) >= 3) got.add('challengeDays');
   if (offered.length > 0 && offered.every((l) => passed(hard[l.key]))) got.add('challengeAll');
+  // the labs: `more.labs` is { best, ids, hard }, the best runs, the names of the labs on this learner's way, and the advanced ones among them
+  if (more.labs) for (const id of labBadges(more.labs.best, more.labs.ids, more.labs.hard)) got.add(id);
   return BADGES.filter((b) => got.has(b.id)).map((b) => b.id);
 }
 

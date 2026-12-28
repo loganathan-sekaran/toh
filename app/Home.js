@@ -3,6 +3,8 @@ import { APP } from './core/names';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Counters } from './Counters';
+import { ready as labReady, standing as labStanding } from './core/labs';
+import { labsOf } from './labs';
 import { MuteButton } from './Mute';
 import { Pager } from './Pager';
 import { Icon, Mascot, OnScreen } from './Mascot';
@@ -41,15 +43,15 @@ function useInView() {
 // has to get its stars first.
 const STARS = ['☆☆☆', '★☆☆', '★★☆', '★★★'];
 // How a lesson stands, in the words of its card and of a screen reader.
-function standing({ lesson, best, going, far = 0, next, skipped, again, need = 1, hard, lockedBy }) {
-  const stars = starsOf(best), done = enough(best, need), wants = need === 1 ? '1 star' : `${need} stars`;
-  const state = lockedBy ? `Locked: needs ${wants} in "${lockedBy}"` : best ? `${done ? '✓ Done · ' : ''}${STARS[stars]} · quiz ${best.right} of ${best.of}${done ? '' : ` · needs ${wants}`}` : going || far > 0 ? 'In progress' : next ? 'Up next' : skipped ? 'You may skip this one' : null;
-  const said = lockedBy ? state : best ? `${done ? 'Done, ' : ''}${starsText(stars)}, quiz ${best.right} of ${best.of}${done ? '' : `, needs ${wants}`}` : state;
-  const label = `${lesson.name}. ${lesson.kind ? `${lesson.kind}. ` : ''}${lesson.about}${said ? ` ${said}.` : ''}${hard ? ` Deep dive quiz ${hard.right} of ${hard.of}.` : ''}${best && again ? ` ${again}.` : ''}`;
+function standing({ lesson, best, going, far = 0, next, skipped, again, need = 1, hard, lockedBy, lab, owes = false, gateLab = false }) {
+  const stars = starsOf(best), reached = enough(best, need), done = reached && !owes, wants = need === 1 ? '1 star' : `${need} stars`;
+  const state = lockedBy ? (gateLab ? `Locked: needs 2 stars in a lab of "${lockedBy}"` : `Locked: needs ${wants} in "${lockedBy}"`) : best ? `${done ? '✓ Done · ' : ''}${STARS[stars]} · quiz ${best.right} of ${best.of}${reached ? (owes ? ' · needs 2 stars in a lab' : '') : ` · needs ${wants}`}` : going || far > 0 ? 'In progress' : next ? 'Up next' : skipped ? 'You may skip this one' : null;
+  const said = lockedBy ? state : best ? `${done ? 'Done, ' : ''}${starsText(stars)}, quiz ${best.right} of ${best.of}${reached ? (owes ? ', needs 2 stars in a lab' : '') : `, needs ${wants}`}` : state;
+  const label = `${lesson.name}. ${lesson.kind ? `${lesson.kind}. ` : ''}${lesson.about}${said ? ` ${said}.` : ''}${hard ? ` Deep dive quiz ${hard.right} of ${hard.of}.` : ''}${lab && lab.tried ? ` Labs passed: ${lab.passed} of ${lab.of}.` : ''}${best && again ? ` ${again}.` : ''}`;
   return { stars, done, state, label };
 }
 function Card(given) {
-  const { lesson, best, far = 0, next, again, hard, lockedBy, open, c } = given, { done, state, label } = standing(given), [ref, seen] = useInView();
+  const { lesson, best, far = 0, next, again, hard, lockedBy, open, c, lab } = given, { done, state, label } = standing(given), [ref, seen] = useInView();
   return (
     <Pressable ref={ref} onPress={() => open(lesson.key)} disabled={!!lockedBy} accessibilityRole="button" accessibilityState={{ disabled: !!lockedBy }} accessibilityLabel={label}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10, borderRadius: 16, overflow: 'hidden', backgroundColor: c.panel, borderWidth: 2, borderColor: next ? c.accent : c.panel, opacity: lockedBy ? 0.55 : pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
@@ -61,6 +63,7 @@ function Card(given) {
         <Text numberOfLines={2} style={{ color: c.ink, fontSize: 18, lineHeight: 22, fontWeight: '800' }}>{lesson.name}</Text>
         <Text numberOfLines={2} style={{ color: c.soft, fontSize: 14, lineHeight: 18, marginTop: 1 }}>{lesson.about}</Text>
         {!!hard && <Text style={{ color: c.ink, fontSize: 13, lineHeight: 17, fontWeight: '700', marginTop: 3 }}>Deep dive quiz {hard.right} of {hard.of}</Text>}
+        {!!lab && lab.tried > 0 && <Text style={{ color: c.ink, fontSize: 13, lineHeight: 17, fontWeight: '700', marginTop: 3 }}>Labs passed: {lab.passed} of {lab.of}</Text>}
         {!!best && !!again && <Text style={{ color: c.accent, fontSize: 13, lineHeight: 17, fontWeight: '700', marginTop: 3 }}>{again}</Text>}
         {far > 0 && !best && !lockedBy && <View style={{ marginTop: 7 }}><Bar value={far} c={c} height={7} back={c.line} /></View>}
       </View>
@@ -122,7 +125,7 @@ function LevelPath({ level, index, cards, width, done, c }) {
         </View>
       </View>
       <View style={{ width, height: STEP * cards.length + 10, marginTop: 14 }}>
-        {cards.slice(1).map((g, i) => <Wire key={g.lesson.key} from={spots[i]} to={spots[i + 1]} lit={enough(cards[i].best, g.need)} c={c} />)}
+        {cards.slice(1).map((g, i) => <Wire key={g.lesson.key} from={spots[i]} to={spots[i + 1]} lit={enough(cards[i].best, g.need) && !cards[i].owes} c={c} />)}
         {cards.map((g, i) => <Neuron key={g.lesson.key} given={g} at={spots[i]} c={c} />)}
       </View>
     </View>
@@ -140,20 +143,23 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
     clearTimeout(wait.current); wait.current = setTimeout(() => watchers.forEach((look) => look()), 90);
   };
   const turns = useTurns();
-  const { journey, streak, points, today, rank } = useJourney(), [{ goal, stars }] = useStored('settings'), [challenges] = useStored('challenges'), all = overall(way, journey, progress), badges = Object.keys(journey.earned).length;
+  const { journey, streak, points, today, rank } = useJourney(), [{ goal, stars }] = useStored('settings'), [challenges] = useStored('challenges'), [labs] = useStored('labs'), all = overall(way, journey, progress), badges = Object.keys(journey.earned).length;
   // Only worth continuing if the ideas were left in the middle.
   const last = journey.last && gradeOf(journey.last.lesson) === way.grade && CONCEPTS[journey.last.lesson] && journey.last.idea > 0 && journey.last.idea < CONCEPTS[journey.last.lesson].length - 1 ? journey.last : null;
   const quiz = !!last && inQuiz(journey, baseOf(last.lesson)); // it was left while its quiz was open
   // What comes next is the first lesson without the stars that are asked for. What follows it is locked
   // until then, except lessons that were taken before (see core/stars.js).
-  const order = way.lessons, need = needOf(stars), { locked, gate } = lockedOf(order.map((l) => ({ key: way.key(l.key) })), progress, need, way.start);
-  const open_ = (l) => !enough(progress[way.key(l.key)], need), next = (gate && order.find((l) => way.key(l.key) === gate.key)) || order.find(open_);
+  // A lesson with labs also asks for two stars in one of them, where stars are asked for at all.
+  const owes = (l) => !way.easy && needOf(stars) > 0 && !labReady(labs.best, labsOf(l.key).map((lab) => lab.id));
+  const finished = (l) => enough(progress[way.key(l.key)], needOf(stars)) && !owes(l);
+  const order = way.lessons, need = needOf(stars), { locked, gate } = lockedOf(order.map((l) => ({ key: way.key(l.key), ready: !owes(l) })), progress, need, way.start);
+  const open_ = (l) => !finished(l), next = (gate && order.find((l) => way.key(l.key) === gate.key)) || order.find(open_);
   const missed = journey.missed.filter((m) => gradeOf(m.lesson) === way.grade).length;
   // Where a lesson is being gone through once more: at one of its ideas, or in its quiz.
   const again = (lesson) => { const at = (journey.places || {})[way.key(lesson.key)], ideas = CONCEPTS[way.key(lesson.key)]; return inQuiz(journey, lesson.key) ? 'Taking the quiz again' : at && ideas && at.idea < ideas.length && (at.idea > 0 || at.line > 0) ? `Reading it again: idea ${at.idea + 1} of ${ideas.length}` : null; };
-  const given = (lesson) => ({ lesson, need, hard: challenges.best[way.key(lesson.key)], lockedBy: locked.has(way.key(lesson.key)) && next ? next.name : null, again: again(lesson), best: progress[way.key(lesson.key)], going: started.includes(way.key(lesson.key)), far: lessonShare(way.key(lesson.key), journey, progress), next: lesson === next, skipped: order.indexOf(lesson) >= 0 && order.indexOf(lesson) < way.start, open, c });
+  const given = (lesson) => ({ lesson, need, owes: owes(lesson), gateLab: !!next && enough(progress[way.key(next.key)], need) && owes(next), lab: way.easy ? null : labStanding(labs.best, labsOf(lesson.key).map((l) => l.id)), hard: challenges.best[way.key(lesson.key)], lockedBy: locked.has(way.key(lesson.key)) && next ? next.name : null, again: again(lesson), best: progress[way.key(lesson.key)], going: started.includes(way.key(lesson.key)), far: lessonShare(way.key(lesson.key), journey, progress), next: lesson === next, skipped: order.indexOf(lesson) >= 0 && order.indexOf(lesson) < way.start, open, c });
   const card = (lesson) => <Card key={lesson.key} {...given(lesson)} />;
-  const done = order.filter((l) => enough(progress[way.key(l.key)], need)).length;
+  const done = order.filter(finished).length;
   const { width: across, height: tall } = useWindowDimensions(), wide = across >= 640 && across > tall;
   // One page for today, one for each level, and one for what was saved or comes later: moved sideways, not scrolled.
   const levels = way.levels.map((level, i) => ({ level, i, lessons: order.filter((l) => l.level === i) })).filter((l) => l.lessons.length > 0);
@@ -251,7 +257,7 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
                   <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>{sectionOf(i).about}</Text>
                 </View>
               )}
-              <LevelPath level={level} index={i} cards={lessons.map(given)} width={pathWidth} done={lessons.filter((l) => enough(progress[way.key(l.key)], need)).length} c={c} />
+              <LevelPath level={level} index={i} cards={lessons.map(given)} width={pathWidth} done={lessons.filter(finished).length} c={c} />
               {turns.filter((t) => t.level === i).map((t) => <Card key={t.kind} lesson={{ key: 'lab', name: t.name, kind: 'Your turn', about: t.about }} open={open} c={c} />)}
             </View>
           ))}

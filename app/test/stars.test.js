@@ -88,3 +88,20 @@ test('one star asks for the lesson or the quiz again, two stars for one more try
   assert.equal(adviceOf(3), null);
   assert.equal(adviceOf(0), null);
 });
+
+test('a lesson that still owes its lab holds the way like one without its stars', () => {
+  const lessons = [{ key: 'a', ready: true }, { key: 'b', ready: false }, { key: 'c' }, { key: 'd' }], full = { right: 6, of: 6 };
+  let r = lockedOf(lessons, { a: full, b: full }, 1);
+  assert.equal(r.gate.key, 'b');
+  assert.deepEqual([...r.locked], ['c', 'd']);
+  // what was taken before stays open
+  r = lockedOf(lessons, { a: full, b: full, c: full }, 1);
+  assert.deepEqual([...r.locked], ['d']);
+  // with every lesson open in Settings, nothing is locked
+  r = lockedOf(lessons, { a: full, b: full }, 0);
+  assert.equal(r.locked.size, 0);
+  // once the lab is done, the way goes on
+  r = lockedOf(lessons.map((l) => ({ ...l, ready: true })), { a: full, b: full }, 1);
+  assert.equal(r.gate.key, 'c');
+  assert.equal(r.locked.size, 1);
+});

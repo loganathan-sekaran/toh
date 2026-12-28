@@ -88,6 +88,7 @@ const ICONS = {
   inside: require('./assets/icons/inside.png'),
   scores: require('./assets/icons/scores.png'),
   test: require('./assets/icons/test.png'),
+  lab: require('./assets/icons/test.png'), // the Lab tab of a lesson and its results
   attempts: require('./assets/icons/tries.png'),
   quiz: require('./assets/icons/quiz.png'),
   design: require('./assets/icons/design.png'),

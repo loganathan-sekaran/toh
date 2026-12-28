@@ -991,6 +991,23 @@ def chip_with(text):
     return sign
 
 
+FLASK = [(-0.16, 0.66), (0.16, 0.66), (0.16, 0.2), (0.6, -0.5), (0.5, -0.64), (-0.5, -0.64), (-0.6, -0.5), (-0.16, 0.2)]
+
+
+def flask_with(mark):
+    """The sign of a lab badge: a flask, with a number, a star or a tick on it."""
+    def sign():
+        slab(material("flask", "#ffffff", 0.3), (0, -0.2, 1.02), FLASK, 0.14, 0.04)
+        box(material("rim", "#ffffff", 0.3), (0.5, 0.16, 0.1), (0, -0.2, 1.7), bevel=0.03)
+        if mark == "star":
+            star(material("mark", "#ffb300", 0.3), (0, -0.32, 0.78), 0.3, 0.08)
+        elif mark == "tick":
+            tube(material("mark", "#1f8a5b", 0.4), [(-0.24, -0.32, 0.8), (-0.06, -0.32, 0.62), (0.26, -0.32, 0.98)], 0.075)
+        else:
+            words(material("mark", "#12282c", 0.5), mark, (0, -0.3, 0.76), 0.5 if len(mark) == 1 else 0.36 if len(mark) == 2 else 0.27)
+    return sign
+
+
 def cap_sign():
     m = material("cap", "#ffffff", 0.5)
     slab(m, (0, -0.2, 0.86), [(-0.4, 0.16), (0.4, 0.16), (0.4, -0.22), (0, -0.36), (-0.4, -0.22)], 0.16)
@@ -1011,6 +1028,8 @@ BADGES = {
     "maker": medal("#7a4fd0", lambda: (tube(material("sign", "#ffffff", 0.35), [(-0.28, -0.24, 0.62), (0.2, -0.24, 1.26)], 0.1), tube(material("sign", "#ffffff", 0.35), [(0.32 + 0.2 * math.cos(a), -0.24, 1.42 + 0.2 * math.sin(a)) for a in (math.radians(d) for d in range(75, 380, 15))], 0.085))),
     "reader": medal("#c0392b", lambda: ribbon_mark(material("sign", "#ffffff", 0.35), (0, -0.2, 1.0), 0.6, 1.0)),
     "all": medal("#24356b", cap_sign),
+    "lab1": medal("#12a594", flask_with("1"), "#d7dee4"), "lab5": medal("#2f7de1", flask_with("5")), "labSharp": medal("#e0457b", flask_with("star")), "labAll": medal("#5b2bb0", flask_with("tick")),
+    "labLeap": medal("#24356b", flask_with("x2")), "labMaster": medal("#b4530a", flask_with("PRO")),
 }
 
 def icon_lock():

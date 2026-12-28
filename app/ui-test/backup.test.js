@@ -53,5 +53,5 @@ test('a backup is saved as a file, and restored into an app that has nothing', a
   // and the home screen shows it at once
   await press(screen.getByLabelText('Back to lessons'));
   await pass(600);
-  expect((await cardOf(/^The basics\./)).props.accessibilityLabel).toMatch(/Done, 3 of 3 stars, quiz 6 of 6\. Deep dive quiz 4 of 5\.$/);
+  expect((await cardOf(/^The basics\./)).props.accessibilityLabel).toMatch(/Done, 3 of 3 stars, quiz 6 of 6\. Deep dive quiz 4 of 5\.( Labs passed: \d of \d\.)?$/);
 });

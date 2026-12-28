@@ -9,6 +9,8 @@ import { buildChallenge, buildMix, buildRound, hasChallenge, hasMore } from './p
 import { challenged } from './core/journey';
 import { adviceOf, enough, needOf, starsOf } from './core/stars';
 import { Stars } from './Stars';
+import { ready as labReady } from './core/labs';
+import { labsOf } from './labs';
 import { POINTS, askKey, dayName, worth } from './core/journey';
 import { dayText, ideasToRead, kept, missed as missedIn, sound as shown, wasRight } from './core/review';
 import { Button, Heading, styles } from './ui';
@@ -108,7 +110,7 @@ export function Question({ question, picked, chosen = null, onChosen, c, grade, 
 }
 
 // `lesson` is a lesson's key, or 'mix' for the daily mix from all lessons practised so far.
-export function Practice({ lesson: name, c, toIdeas, active, onOver }) {
+export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
   const { called, hi } = useName(), way = useWay(), mix = name === 'mix', lesson = mix ? name : way.key(name);
   const { journey, learned, answer } = useJourney(), [progress, change] = useStored('progress');
   // The last quiz of this lesson is kept, to look at again. `looking` is the question shown of it, or null.
@@ -160,7 +162,9 @@ export function Practice({ lesson: name, c, toIdeas, active, onOver }) {
   // The next lesson opens when this one has the stars that are asked for (see core/stars.js).
   const score = { right: round.filter((question, i) => answers[i] !== undefined && question.options[answers[i]].right).length, of: round.length }, need = needOf(settings.stars);
   const good = over && !hard && (mix ? passed(score) : enough(score, need) || enough(progress[lesson], need));
-  const following = good && !mix && openLesson ? nextAfter(way, name, progress) : null;
+  // A lesson with labs also asks for two stars in one of them before the next lesson opens.
+  const [labs] = useStored('labs'), owesLab = !mix && !way.easy && need > 0 && !labReady(labs.best, labsOf(name).map((lab) => lab.id));
+  const following = good && !mix && !owesLab && openLesson ? nextAfter(way, name, progress) : null;
   const offered = !mix && hasChallenge(way, lesson) && (starsOf(progress[lesson]) >= 1 || (over && !hard && starsOf(score) >= 1)); // the challenge is open
   useEffect(() => {
     if (!good || !following || !here || !settings.sound || !canSpeak) return undefined;
@@ -250,9 +254,11 @@ export function Practice({ lesson: name, c, toIdeas, active, onOver }) {
         {!mix && !hard && !good && <Text style={{ color: c.ink, fontSize: 15, lineHeight: 21, fontWeight: '700', marginTop: 10 }}>The next lesson opens with {need === 1 ? 'one star' : need === 2 ? 'two stars' : 'three stars'}: {need === 3 ? 'every answer right' : need === 2 ? 'more than two thirds right' : 'more than a third right'}. Take the quiz again when you are ready.</Text>}
         {!mix && !hard && good && !!adviceOf(starsOf(score), way.easy) && <Text style={{ color: c.ink, fontSize: 16, lineHeight: 22, fontWeight: '800', marginTop: 10 }}>{adviceOf(starsOf(score), way.easy)}</Text>}
         {!mix && !hard && good && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 10 }}>You can take the quiz again at any time, for more stars and more points. Your best score stays.</Text>}
+        {!hard && good && owesLab && <Text style={{ color: c.ink, fontSize: 16, lineHeight: 22, fontWeight: '800', marginTop: 10 }}>Now the lab: the next lesson opens when one lab of this lesson has two stars.</Text>}
         {hard && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 10 }}>The deep dive quiz pays double and has a score of its own. It changes nothing about the lesson's quiz.</Text>}
         <View style={[styles.buttons, { flexWrap: 'wrap' }]}>
-          <Button c={c} main={!good || !following || (!mix && !hard && starsOf(score) === 1)} title={hard ? 'Take the deep dive again' : way.easy ? 'Play again' : mix ? 'Another mix' : 'Take the quiz again'} onPress={() => again()} />
+          <Button c={c} main={!good || (!following && !owesLab) || (!mix && !hard && starsOf(score) === 1)} title={hard ? 'Take the deep dive again' : way.easy ? 'Play again' : mix ? 'Another mix' : 'Take the quiz again'} onPress={() => again()} />
+          {!hard && owesLab && !!toLab && <Button c={c} main={good} title="Go to the labs" onPress={toLab} />}
           {hard && <Button c={c} title="Back to the lesson quiz" onPress={() => again(false)} />}
           {!hard && offered && <Button c={c} title="Take the deep dive quiz" onPress={() => again(true)} />}
           {seen && !hard && <Button c={c} title={way.easy ? 'See my answers' : 'Review my answers'} onPress={() => setLooking(missedIn(seen)[0] || 0)} />}

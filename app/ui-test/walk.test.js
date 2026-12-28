@@ -30,7 +30,7 @@ test('someone with some experience: every lesson and every tab', async () => {
   const seen = await walk('none', { train: ['Watch'] });
   expect(seen.length).toBe(wayFor({ grade: 'none', part: 0 }).lessons.length);
   expect(seen.length).toBeGreaterThanOrEqual(28);
-  expect(seen).toContain('basics: Ideas Quiz');
+  expect(seen).toContain('basics: Ideas Quiz Lab');
   expect(seen.find((s) => s.startsWith('digits'))).toBe('digits: Ideas Watch Inside Scores Test Quiz Design');
   expect(seen.find((s) => s.startsWith('hanoi'))).toBe('hanoi: Ideas Watch Inside Scores Tries Quiz Design');
 }, 240000);
