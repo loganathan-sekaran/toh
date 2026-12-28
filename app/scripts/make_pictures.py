@@ -768,6 +768,11 @@ def speaker(shade):
     finish(bpy.context.object, m, 0.05)
 
 
+def icon_speaker():
+    """A loudspeaker that is silent just now: read aloud is on, and waits to be asked."""
+    speaker(BLUE)
+
+
 def icon_voice():
     """A loudspeaker with its waves: the voice, and sound that is on."""
     speaker(BLUE)
@@ -1133,7 +1138,7 @@ def emblem7():
     box(material("clasp", YELLOW, 0.3), (0.32, 0.1, 0.3), (0, -0.5, 0.95), bevel=0.04)
 
 
-ICONS = [icon_streak, icon_points, icon_you, icon_profiles, icon_goals, icon_look, icon_colours, icon_captions, icon_voice, icon_mute, icon_sounds, icon_backup, icon_cloud, icon_motion, icon_turn, icon_screen, icon_name, icon_bookmark, icon_badges, icon_reminder, icon_ideas, icon_watch, icon_inside, icon_scores, icon_test, icon_tries, icon_quiz, icon_design, icon_settings, icon_lock, icon_star, icon_star_off, icon_challenge, emblem0, emblem1, emblem2, emblem3, emblem4, emblem5, emblem6, emblem7]
+ICONS = [icon_streak, icon_points, icon_you, icon_profiles, icon_goals, icon_look, icon_colours, icon_captions, icon_speaker, icon_voice, icon_mute, icon_sounds, icon_backup, icon_cloud, icon_motion, icon_turn, icon_screen, icon_name, icon_bookmark, icon_badges, icon_reminder, icon_ideas, icon_watch, icon_inside, icon_scores, icon_test, icon_tries, icon_quiz, icon_design, icon_settings, icon_lock, icon_star, icon_star_off, icon_challenge, emblem0, emblem1, emblem2, emblem3, emblem4, emblem5, emblem6, emblem7]
 # Props that are not tied to a lesson.
 def prop(name, build, **camera):
     def make():

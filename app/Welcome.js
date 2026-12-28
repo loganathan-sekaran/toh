@@ -246,8 +246,7 @@ export function Welcome({ width, height, bottom, onDone, onClose, again, nameOnl
 
         {step === 'test' && round[at] && (
           <Rise key={at} when style={{ marginTop: 14, backgroundColor: LIGHT.page, borderRadius: 20, padding: 14 }}>
-            <Text style={{ color: LIGHT.soft, fontSize: 14, fontWeight: '700' }}>Question {at + 1} of {round.length}</Text>
-            <Question grade={grade} question={round[at]} picked={answers[at]} chosen={choice} onChosen={setChoice} c={LIGHT} />
+            <Question label={`Question ${at + 1} of ${round.length}`} grade={grade} question={round[at]} picked={answers[at]} chosen={choice} onChosen={setChoice} c={LIGHT} />
             {answers[at] === undefined && choice !== null && <Big title={`Check answer ${'ABCD'[choice]}`} onPress={() => setAnswers((list) => { if (list[at] !== undefined) return list; const copy = list.slice(); copy[at] = choice; return copy; })} />}
             {answers[at] !== undefined && <Big title={at === round.length - 1 ? 'See where I begin' : 'Next question'} onPress={next} />}
             {answers[at] === undefined && <Pressable onPress={skip} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center', marginTop: 8 }}><Text style={{ color: LIGHT.accent, fontSize: 15, fontWeight: '700' }}>Skip the test</Text></Pressable>}

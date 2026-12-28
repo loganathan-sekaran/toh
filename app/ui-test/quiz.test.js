@@ -178,33 +178,61 @@ test('a perfect quiz opens the next lesson from its card', async () => {
   expect(screen.getByText('Data and datasets')).toBeTruthy();
 });
 
-test('the speaker button reads the question and its lettered answers, begins again, and can be stopped', async () => {
+test('one speaker button: it reads the question and its lettered answers, and a press while he reads stops him', async () => {
   await toQuiz(); // the voice is off for the lessons, and the button still works
   const { heard, speak } = require('./app');
   heard();
+  // silent: a plain speaker, and there is no second button
+  expect(screen.getByTestId('read-idle')).toBeTruthy();
+  expect(screen.queryByText('Stop reading')).toBeNull();
   await press(screen.getByLabelText('Read aloud'));
   const [first] = heard().filter((t) => t !== '(stopped)');
   expect(first).toMatch(/\? A: .+ B: .+ C: /);
-  // while he reads, the button begins again from the start, and another one stops him
+  // while he reads, the same button shows that, and a press stops him
+  expect(screen.getByTestId('read-speaking')).toBeTruthy();
   expect(screen.queryByLabelText('Read aloud')).toBeNull();
-  await press(screen.getByLabelText('Read again from the start'));
-  expect(heard()).toEqual(['(stopped)', first]);
-  await press(screen.getByLabelText('Stop reading'));
+  await press(screen.getByLabelText(/^Reading aloud\. Stop/));
   expect(heard()).toEqual(['(stopped)']);
-  expect(screen.queryByLabelText('Stop reading')).toBeNull(); // nothing to stop any more
+  expect(screen.getByTestId('read-off')).toBeTruthy();
+  expect(stored('settings').readQuiz).toBe(false);
   await pass(5000);
   expect(heard()).toEqual([]); // and he stays quiet
-  // read once more, to its end: then there is nothing to stop either
-  await press(screen.getByLabelText('Read aloud'));
+  // a press on the crossed-out speaker turns it on again and reads this question
+  await press(screen.getByLabelText(/^Read aloud is off for all questions\. Turn it on/));
   expect(heard()).toEqual([first]);
+  expect(stored('settings').readQuiz).toBe(true);
+  // read to its end: the plain speaker again
   await speak();
-  expect(screen.queryByLabelText('Stop reading')).toBeNull();
-  expect(screen.getByLabelText('Read aloud')).toBeTruthy();
+  expect(screen.getByTestId('read-idle')).toBeTruthy();
   // after Check it reads the verdict
   await answer(true); await check();
   heard();
   await press(screen.getByLabelText('Read aloud'));
   expect(heard().filter((t) => t !== '(stopped)')[0]).toMatch(/^Correct\. /); // without the name: it would be said for every answer
+});
+
+test('stopping him in the middle of a quiz stops read aloud for all the questions that follow, until it is turned on again', async () => {
+  const { heard, start: begin } = require('./app');
+  await begin({ settings: { sound: true } });
+  await openLesson('The basics'); await tab('Quiz'); await pass(1500);
+  // the first question is read by itself, and the button shows that he is reading
+  expect(heard().filter((t) => / A: /.test(t)).length).toBe(1);
+  expect(screen.getByTestId('read-speaking')).toBeTruthy();
+  await press(screen.getByTestId('read-speaking'));
+  expect(screen.getByTestId('read-off')).toBeTruthy();
+  heard();
+  // the verdict and the next questions are not read: nobody has to stop him again each time
+  await answer(true); await check(); await pass(1500);
+  await press(screen.getByText('Next question')); await pass(1500);
+  expect(screen.getByText('Question 2 of 6')).toBeTruthy();
+  expect(heard().filter((t) => / A: |Correct\./.test(t))).toEqual([]);
+  expect(screen.getByTestId('read-off')).toBeTruthy();
+  // turned on again in the middle of the quiz: this question is read, and the next one by itself
+  await press(screen.getByTestId('read-off'));
+  expect(heard().filter((t) => / A: /.test(t)).length).toBe(1);
+  await answer(true); await check(); await pass(1500);
+  await press(screen.getByText('Next question')); await pass(1500);
+  expect(heard().filter((t) => / A: /.test(t)).length).toBe(1);
 });
 
 test('questions are read by themselves for everyone, until the setting turns that off', async () => {
