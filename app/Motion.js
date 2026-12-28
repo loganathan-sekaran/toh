@@ -6,6 +6,7 @@ import { Animated, Easing, Platform, Pressable, Text, View } from 'react-native'
 import { Mascot, OnScreen, useMayMove } from './Mascot';
 import { hush, say } from './narrator';
 import { Prop } from './Prop';
+import { greets } from './core/mute';
 import { APP } from './core/names';
 import { sound, soundsOn } from './sounds';
 import { useName } from './useName';
@@ -97,7 +98,7 @@ export function Opening({ width, height, onShown, onDone, onGone, c }) {
     // The home screen comes when the picture has been seen and he has finished his greeting,
     // however long the name and however slow the voice. A browser speaks only after the first
     // tap, so there the bubble has to do.
-    const words = [hello1, hello2].filter(Boolean).join(' '), aloud = settings.sound && Platform.OS !== 'web';
+    const words = [hello1, hello2].filter(Boolean).join(' '), aloud = greets(settings) && Platform.OS !== 'web';
     let seen = false, said = !aloud, guard = null;
     const go = () => { if (seen && said) leave(); };
     const done = (pause) => { if (said) return; clearTimeout(guard); guard = setTimeout(() => { said = true; go(); }, pause); };

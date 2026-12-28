@@ -2,8 +2,7 @@
 // answer, a score at the end, and as many rounds as you like.
 import { Bar } from './Motion';
 import { useContext, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Image, Pressable, ScrollView, Text, View } from 'react-native';
-import { MODELS } from './models';
+import { AccessibilityInfo, Pressable, ScrollView, Text, View } from 'react-native';
 import { useBusy } from './calm';
 import { CONCEPTS } from './concepts';
 import { buildChallenge, buildMix, buildRound, hasChallenge, hasMore } from './practice';
@@ -13,7 +12,7 @@ import { Stars } from './Stars';
 import { POINTS, askKey, dayName, worth } from './core/journey';
 import { dayText, ideasToRead, kept, missed as missedIn, sound as shown, wasRight } from './core/review';
 import { Button, Heading, styles } from './ui';
-import { Mascot, OnScreen } from './Mascot';
+import { Icon, Mascot, OnScreen } from './Mascot';
 import { gradeOf, isEasy, isSmall, questionsIn, spoken } from './classes';
 import { canSpeak, hush, say } from './narrator';
 import { useName } from './useName';
@@ -66,7 +65,7 @@ export function Question({ question, picked, chosen = null, onChosen, c, grade, 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
           <Pressable onPress={read} accessibilityRole="button" accessibilityLabel={reading ? 'Read again from the start' : 'Read aloud'} accessibilityHint={answered ? 'Reads the verdict and its reason' : 'Reads the question and its answers'}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, borderRadius: 22, paddingHorizontal: 14, backgroundColor: c.panel, borderWidth: 1.5, borderColor: c.accent, opacity: pressed ? 0.7 : 1 })}>
-            <Image source={MODELS.speaker[0]} style={{ width: 26 * Math.min(1, MODELS.speaker[1]), height: 26 / Math.max(1, MODELS.speaker[1]) }} accessibilityIgnoresInvertColors />
+            <Icon name="voice" size={22} />
             <Text style={{ color: c.accent, fontSize: big ? 17 : 15, fontWeight: '800' }}>{reading ? 'Read again' : 'Read aloud'}</Text>
           </Pressable>
           {reading && (
