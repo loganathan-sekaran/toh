@@ -31,13 +31,22 @@ const sizeOf = (task) => (task.kind === 'order' ? task.steps.length : task.kind 
 // Whether an answer is right: the bin of a card, or the step that comes at this place.
 const isRight = (task, item, answer) => (task.kind === 'order' ? answer === item : task.cards[item].bin === answer);
 
+// What was missed in a run of cards or steps, for its result: each with where it belongs, and why.
+function missed(task, steps, answers) {
+  return steps.filter((item, k) => !isRight(task, item, answers[k])).map((item) => {
+    if (task.kind === 'order') return { row: item, ok: false, text: `Step ${item + 1}: ${task.steps[item]}` };
+    const card = task.cards[item];
+    return { row: item, ok: false, text: `${card.text}${/[.?!)"]$/.test(card.text) ? '' : ':'} ${task.bins[card.bin]}. ${card.why}` };
+  });
+}
+
 // Accuracy in whole percent, never rounded up to something that was not reached.
 const accuracy = (score) => (!score || !score.of ? 0 : Math.floor((100 * score.right) / score.of));
 // A lab earns stars as a quiz does: one for more than a third right, two for more than two thirds,
 // three for every decision right. It is passed with two stars.
 const PASS = 2;
 const labPassed = (score) => starsOf(score) >= PASS;
-const verdict = (score) => (starsOf(score) === 3 ? 'Every decision was right. Well trained.' : accuracy(score) >= 90 ? 'Very accurate. One or two slips.' : labPassed(score) ? 'A good fit. Look at what you missed and run it again.' : 'Still underfitting. Read the reasons, then run the lab again.');
+const verdict = (score) => (starsOf(score) === 3 ? 'Every decision was right. Well trained.' : accuracy(score) >= 90 ? 'Very accurate. One or two slips.' : labPassed(score) ? 'A good fit. Look at what you missed and run it again.' : 'Still underfitting: it has learned too little so far. Read the reasons, then run the lab again.');
 // The better of two runs stays: the higher accuracy.
 const better = (old, fresh) => (!old || accuracy(fresh) > accuracy(old) || (accuracy(fresh) === accuracy(old) && fresh.of > old.of) ? fresh : old);
 // Points for a run: a few for each right decision, and double in an advanced lab. A lab pays once a day.
@@ -74,4 +83,4 @@ const hardOpen = (best = {}, labs = []) => labs.filter((lab) => !lab.hard).every
 // How the labs of one lesson stand, for its card: how many there are and how many are passed.
 const standing = (best = {}, ids = []) => ({ of: ids.length, passed: ids.filter((id) => labPassed(best[id])).length, tried: ids.filter((id) => best[id]).length });
 
-module.exports = { HANDS_ON, hardOpen, LAB_BADGES, LAB_POINTS, PASS, accuracy, better, isRight, labBadges, labPassed, offered, plan, pointsFor, ready, shuffled, sizeOf, standing, verdict };
+module.exports = { HANDS_ON, hardOpen, LAB_BADGES, LAB_POINTS, PASS, accuracy, better, isRight, labBadges, labPassed, missed, offered, plan, pointsFor, ready, shuffled, sizeOf, standing, verdict };

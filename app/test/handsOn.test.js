@@ -26,7 +26,7 @@ test('a table cleaned by hand: exactly what each row needed counts, and touching
   // a good row touched takes one right one away, and never below nothing
   score = fixScore(pupils, { ...perfect(pupils), 0: { act: 'remove' } });
   assert.deepEqual([score.right, score.found, score.spoiled], [5, 6, 1]);
-  assert.match(score.notes.find((n) => n.row === 0).text, /Row 1 was fine/);
+  assert.match(score.notes.find((n) => n.row === 0).text, /Row 1 \(Asha\) was fine/);
   assert.equal(fixScore(pupils, { 0: { act: 'remove' }, 6: { act: 'remove' }, 8: { act: 'remove' } }).right, 0);
 });
 
@@ -220,7 +220,19 @@ test('everything needed to put a table right is shown with it, before the result
       if (/register|record/.test(card.why)) assert.match(facts, /register|record/);
     });
   }
+  // a value that differs only in its capital letters or spaces is right for a reader: it has to be said that a computer sees another one
+  for (const task of tables) if (task.cards.some((card) => card.bin === 1 && card.to.toLowerCase() === card.cells[card.at].trim().toLowerCase())) assert.match(task.facts.join(' '), /To a computer/, task.title);
   // two rows for the same day and town have to be the same row twice, or nobody could tell which one is right
   const weather = tables.find((task) => task.title === 'Weather records'), spots = weather.cards.filter((card) => card.bin !== 2).map((card) => { const cells = card.cells.slice(); if (card.bin === 1) cells[card.at] = card.to; return `${cells[0]} ${cells[1]}`; });
   assert.equal(new Set(spots).size, spots.length);
+});
+
+test('the result names the value it speaks of, because the table is not in view there', () => {
+  const texts = fixScore(pupils, {}).notes.map((n) => n.text);
+  assert.ok(texts.includes('Row 6 (Divya, Sex: Girl): missed. It has a capital G, and the other rows say girl. A computer would count Girl and girl as two different groups.'));
+  assert.ok(texts.some((text) => text.startsWith('Row 2 (Ravi, Height (cm): 1.50 (m)): missed.')));
+  assert.ok(texts.some((text) => text.startsWith('Row 3 (Meena): missed.')));
+  // where the first value is the wrong one, it is named once
+  const weather = LABS.cleaning.tasks.find((task) => task.title === 'Weather records');
+  assert.ok(fixScore(weather, {}).notes.some((n) => n.text.startsWith('Row 2 (01/03/2024): missed.')));
 });

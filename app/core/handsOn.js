@@ -38,12 +38,14 @@ const isNumeric = (task, col) => task.cards.every((card) => /^-?[\d.]*$/.test(ca
 function fixScore(task, acts = {}) {
   const notes = [];
   let right = 0, wrong = 0;
+  // the table is not on the screen of the result: a row is named by its first value, and by the one that was wrong
+  const nameOf = (card, row) => `Row ${row + 1} (${[card.cells[0], ...(card.bin === FIX && card.at > 0 ? [`${task.columns[card.at]}: ${shownValue(card, card.at, card.cells[card.at])}`] : [])].join(', ')})`;
   task.cards.forEach((card, row) => {
     const did = acts[row];
-    if (card.bin === KEEP) { if (did) { wrong++; notes.push({ row, ok: false, text: `Row ${row + 1} was fine. ${card.why}` }); } return; }
+    if (card.bin === KEEP) { if (did) { wrong++; notes.push({ row, ok: false, text: `${nameOf(card, row)} was fine. ${card.why}` }); } return; }
     const ok = !!did && (card.bin === REMOVE ? did.act === 'remove' : did.act === 'fix' && did.col === card.at && rightValue(card, did.value));
     if (ok) right++;
-    notes.push({ row, ok, text: `Row ${row + 1}: ${ok ? '' : !did ? 'missed. ' : card.bin === REMOVE ? 'this row had to go. ' : did.act === 'remove' ? 'this could be corrected. ' : did.col !== card.at ? 'another value was wrong. ' : `you wrote "${did.value}", and "${card.to}" is right. `}${card.why}` });
+    notes.push({ row, ok, text: `${nameOf(card, row)}: ${ok ? '' : !did ? 'missed. ' : card.bin === REMOVE ? 'this row had to go. ' : did.act === 'remove' ? 'this could be corrected. ' : did.col !== card.at ? 'another value was wrong. ' : `you wrote "${did.value}", and "${card.to}" is right. `}${card.why}` });
   });
   const of = task.cards.filter((card) => card.bin !== KEEP).length;
   return { right: Math.max(0, right - wrong), of, notes, found: right, spoiled: wrong };

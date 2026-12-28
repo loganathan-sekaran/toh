@@ -1,6 +1,6 @@
 // The Lab tab of a lesson: several labs, each done by hand and scored by its accuracy.
 import { fireEvent, screen } from '@testing-library/react-native';
-import { LEARNER, back, cardOf, openLesson, pass, press, start, stored, tab } from './app';
+import { LEARNER, back, cardOf, heard, openLesson, pass, press, start, stored, tab } from './app';
 import { LABS } from '../labs';
 
 afterEach(() => { jest.useRealTimers(); });
@@ -52,7 +52,7 @@ test('a table is cleaned by hand: find what is wrong, correct or remove it, and 
   // a value is tapped, and then it is said what to do with it
   // everything that is needed is said before, not only in the result: the unit, and what else is known
   expect(screen.getByText('Good to know')).toBeTruthy();
-  for (const fact of lab('cleaning', 0).facts) expect(screen.getByText(`•  ${fact}`)).toBeTruthy();
+  for (const fact of lab('cleaning', 0).facts) expect(screen.getByText(fact)).toBeTruthy();
   expect(screen.getByText('1.50 (m)')).toBeTruthy();
   await press(screen.getByLabelText('Row 2, Height (cm): 1.50 (m)'));
   expect(screen.getByText('Row 2, Height (cm): 1.50 (m)')).toBeTruthy();
@@ -116,9 +116,9 @@ test('a table cleaned badly says row by row what was missed and what was spoiled
   await press(screen.getByText('Remove the row'));
   await press(screen.getByText('The table is clean: train on it'));
   expect(screen.getByLabelText('Accuracy: 0 percent. 0 of 6 right')).toBeTruthy();
-  expect(screen.getByText(/Row 1 was fine\./)).toBeTruthy();
-  expect(screen.getByText(/Row 2: this could be corrected\./)).toBeTruthy();
-  expect(screen.getByText(/Row 3: missed\./)).toBeTruthy();
+  expect(screen.getByText(/Row 1 \(Asha\) was fine\./)).toBeTruthy();
+  expect(screen.getByText(/Row 2 \(Ravi, Height \(cm\): 1\.50 \(m\)\): this could be corrected\./)).toBeTruthy();
+  expect(screen.getByText(/Row 3 \(Meena\): missed\./)).toBeTruthy();
   // run again: the table is as it was
   await press(screen.getByText('Run this lab again'));
   await press(screen.getByLabelText('Start over'));
@@ -195,6 +195,9 @@ test('a wrong decision is told with the right bin and its reason, only the first
   }
   expect(screen.getByLabelText('Accuracy: 60 percent. 6 of 10 right')).toBeTruthy();
   expect(screen.getByText(/Still underfitting/)).toBeTruthy();
+  // what was missed is listed with its reason, and what was right is not
+  expect(screen.getByText('What you missed')).toBeTruthy();
+  expect(task.cards.filter((card) => screen.queryByText(new RegExp(`${card.why.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`))).length).toBe(4);
   expect(screen.getByText(/A lab is passed with two stars: more than two thirds right\./)).toBeTruthy();
   expect(stored('labs').best['rules:1']).toEqual({ right: 6, of: 10 });
   // once more, all right: it pays nothing more today, and the better run stays
@@ -535,4 +538,20 @@ test('a tap in a lab leaves alone what the home screen and the quiz listen to, s
   await press(screen.getByLabelText('Undo'));
   expect(stored('drafts').work['cleaning:0']).toBeTruthy();
   names.forEach((name, k) => expect(peek(name)).toBe(before[k]));
+});
+
+test('a card lab says what its words mean before the answer, and reads that aloud with the first card only', async () => {
+  await toLabs('The basics', { settings: { sound: true, readQuiz: true, stars: 0 } });
+  const task = lab('basics', 2);
+  heard();
+  await press(screen.getByLabelText(/^Lab 3: Three ways to learn/)); await pass(600);
+  for (const fact of task.facts) expect(screen.getByText(fact)).toBeTruthy();
+  expect(heard().join(' ')).toContain(task.facts[0]);
+  await answerCard(task, true); await pass(600); heard();
+  expect(screen.queryByText(task.facts[0])).toBeNull(); // the verdict has the room
+  await press(screen.getByText('Next ›')); await pass(600);
+  expect(screen.getByText(task.facts[0])).toBeTruthy();
+  const next = heard().join(' ');
+  expect(next).toContain(task.ask);
+  expect(next).not.toContain(task.facts[0]);
 });

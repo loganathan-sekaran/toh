@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { LABS, hasLab, labsOf, ACTS } = require('../labs');
-const { HANDS_ON, LAB_BADGES, PASS, accuracy, better, isRight, labBadges, labPassed, offered, plan, pointsFor, ready, shuffled, sizeOf, standing, verdict } = require('../core/labs');
+const { HANDS_ON, LAB_BADGES, PASS, accuracy, better, isRight, labBadges, labPassed, missed, offered, plan, pointsFor, ready, shuffled, sizeOf, standing, verdict } = require('../core/labs');
 
 test('every lab is well formed: bins that are all used, cards with a reason, texts that fit a phone', () => {
   assert.ok(Object.keys(LABS).length >= 10);
@@ -196,4 +196,29 @@ test('the advanced labs of a lesson open when its regular labs are passed', () =
   assert.equal(hardOpen({ 'a:0': ok, 'a:1': low }, labs), false);
   assert.equal(hardOpen({ 'a:0': ok, 'a:1': ok }, labs), true);
   assert.equal(hardOpen(undefined, undefined), true);
+});
+
+test('the result of cards and steps says what was missed, where it belongs and why', () => {
+  const cards = LABS.basics.tasks[2];
+  assert.deepEqual(missed(cards, [1, 0], [1, 0]), []);
+  assert.deepEqual(missed(cards, [1, 0], [2, 0]), [{ row: 1, ok: false, text: 'Grouping shoppers who buy alike, with no groups given: Unsupervised. There are no labels. The model finds the groups itself.' }]);
+  // a card that ends its own sentence gets no colon
+  assert.equal(missed(LABS.prompts.tasks[1], [0], [0])[0].text, '"Tell me about animals." Too vague. Which animals, how much, and for whom? It has to guess.');
+  assert.deepEqual(missed(LABS.tools.tasks[2], [0, 1], [0, 4]), [{ row: 1, ok: false, text: 'Step 2: Load the table with pandas' }]);
+});
+
+test('words that a lesson never explains are explained in its lab', () => {
+  const { CONCEPTS } = require('../concepts'), { IDEAS } = require('../courses');
+  const textOf = (o) => (typeof o === 'string' ? o : o && typeof o === 'object' ? Object.values(o).map(textOf).join(' ') : '');
+  const TERMS = ['supervised', 'unsupervised', 'reinforcement', 'loss', 'learning rate', 'leak', 'overfitting', 'stale', 'probability', 'autoencoder', 'convolutional', 'recurrent', 'transformer', 'validation', 'feature', 'baseline', 'bias', 'flag', 'scikit-learn', 'pandas', 'pytorch', 'git', 'accuracy'];
+  for (const [key, lab] of Object.entries(LABS)) {
+    const lesson = textOf(IDEAS[key] || CONCEPTS[key]).toLowerCase();
+    assert.ok(lesson.length > 500, key);
+    for (const task of lab.tasks) {
+      const facts = (task.facts || []).join(' ').toLowerCase();
+      for (const fact of task.facts || []) assert.ok(fact.length <= 130, fact);
+      const asked = textOf([task.ask, task.bins, (task.cards || []).map((card) => card.text), task.steps]).toLowerCase();
+      for (const term of TERMS) if (new RegExp(`\\b${term}`).test(asked)) assert.ok(new RegExp(`\\b${term}`).test(lesson) || facts.includes(term), `${key}, ${task.title}: "${term}" is never explained`);
+    }
+  }
 });
