@@ -24,6 +24,25 @@ test('every lab is well formed: bins that are all used, cards with a reason, tex
         continue;
       }
       if (task.kind === 'tune') { assert.ok(task.why.length <= 190); continue; }
+      if (task.kind === 'pairs') {
+        assert.ok(task.pairs.length >= 5 && task.pairs.length <= 7, task.title);
+        assert.equal(new Set(task.pairs.map((p) => p.left)).size, task.pairs.length);
+        assert.equal(new Set(task.pairs.map((p) => p.right)).size, task.pairs.length);
+        for (const pair of task.pairs) assert.ok(pair.left.length <= 16 && pair.right.length <= 40 && pair.why.length >= 15 && pair.why.length <= 120, pair.left);
+        continue;
+      }
+      if (task.kind === 'build') {
+        for (const part of task.parts) assert.ok(part.text.length <= 50 && part.why.length >= 15 && part.why.length <= 120, part.text);
+        for (const reply of task.replies) assert.ok(reply.length <= 220, reply);
+        continue;
+      }
+      if (task.kind === 'teach') {
+        assert.equal(task.groups.length, 2);
+        assert.ok(task.items.length >= 6 && task.test.length >= 5 && task.why.length <= 190);
+        for (const label of [0, 1]) assert.ok(task.items.filter((item) => item.label === label).length >= 3 && task.test.filter((item) => item.label === label).length >= 2);
+        continue;
+      }
+      if (task.kind === 'balance') { assert.equal(task.names.length, 2); assert.ok(task.why.length <= 190); continue; }
       if (task.kind === 'fix') {
         // a table to clean: rows to keep, to correct and to remove, each with its reason
         for (const what of [0, 1, 2]) assert.ok(task.cards.some((card) => card.bin === what), `${key}: ${task.title} has no row of kind ${what}`);
@@ -78,19 +97,21 @@ test('a run of cards asks for every card and every step once, cards mixed by the
   const cards = LABS.rules.tasks[1];
   assert.deepEqual(plan(cards, 3), plan(cards, 3));
   assert.notDeepEqual(plan(cards, 3), plan(cards, 4));
-  assert.deepEqual(plan(LABS.project.tasks[0], 3), LABS.project.tasks[0].steps.map((_, k) => k)); // the places of an order, one after the other
+  assert.deepEqual(plan(LABS.project.tasks[1], 3), LABS.project.tasks[1].steps.map((_, k) => k)); // the places of an order, one after the other
   assert.deepEqual(shuffled([1, 2, 3, 4, 5], 9).sort(), [1, 2, 3, 4, 5]);
   assert.deepEqual(labsOf('digits'), []);
   // the labs of the app are of several kinds, and three of them are done by hand, not answered
   const kinds = new Set(Object.values(LABS).flatMap((lab) => lab.tasks.map((task) => task.kind)));
-  assert.deepEqual([...kinds].sort(), ['fix', 'line', 'order', 'sort', 'tune']);
-  assert.deepEqual(HANDS_ON, ['fix', 'line', 'tune']);
+  assert.deepEqual([...kinds].sort(), ['balance', 'build', 'fix', 'line', 'order', 'pairs', 'sort', 'teach', 'tune']);
+  assert.deepEqual(HANDS_ON, ['fix', 'line', 'tune', 'pairs', 'build', 'teach', 'balance']);
+  // and every lesson begins with one that is done by hand
+  for (const [key, lab] of Object.entries(LABS)) assert.ok(HANDS_ON.includes(lab.tasks[0].kind), key);
   assert.equal(sizeOf(LABS.numbers.tasks[0]), 10);
   assert.equal(sizeOf(LABS.basics.tasks[0]), LABS.basics.tasks[0].test.length);
 });
 
 test('the steps of an order task are offered mixed, and the right one is the one whose turn it is', () => {
-  const task = LABS.project.tasks[0];
+  const task = LABS.project.tasks[1];
   for (const seed of [1, 2, 3, 4, 5]) {
     const mix = offered(task, seed);
     assert.deepEqual(mix.slice().sort((a, b) => a - b), task.steps.map((_, k) => k));

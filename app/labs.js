@@ -3,9 +3,13 @@
 //   fix     a table is cleaned by hand: find what is wrong, correct a value or remove a row
 //   line    a line is moved between two groups of dots, and then meets new dots
 //   tune    a learning rate is set, and a real descent shows what it does
+//   pairs   things that belong together are joined
+//   build   something is put together from parts, and what comes back depends on the parts
+//   teach   sentences are labelled, and a small model really learns from those labels
+//   balance ten examples are taken from two groups, and a model is tried on both
 //   sort    cards are put into bins, one after the other
 //   order   steps are put into their order, by tapping what comes next
-// The first three are worked out, not picked from answers (see core/handsOn.js).
+// All but the last two are done by hand and worked out, not picked from answers (see core/handsOn.js).
 // Each card says where it belongs (`bin`, a number) and why, which is shown after the answer.
 // The score of a lab is its accuracy: the share of first answers that were right. See core/labs.js.
 // A lab is known by its lesson and its number there: `cleaning:0`. A lab marked `hard` is an advanced one:
@@ -20,6 +24,15 @@ const fix = (title, ask, columns, rows, more = {}) => ({ kind: 'fix', title, ask
 // `train` dots and then meets the `test` dots.
 const line = (title, ask, axes, groups, train, test, why, more = {}) => ({ kind: 'line', title, ask, axes, groups, train: train.map(([x, y, group]) => ({ x, y, group })), test: test.map(([x, y, group]) => ({ x, y, group })), why, ...more });
 const tune = (title, ask, why, more = {}) => ({ kind: 'tune', title, ask, why, ...more });
+// Things that belong together, to be joined: [left, right, why].
+const pairs = (title, ask, list, more = {}) => ({ kind: 'pairs', title, ask, pairs: list.map(([left, right, why]) => ({ left, right, why })), ...more });
+// Something to put together from `slots` parts: [text, whether it belongs, why]. `replies` are what comes
+// back for a poor, a middling and a good result.
+const build = (title, ask, slots, parts, replies, more = {}) => ({ kind: 'build', title, ask, slots, parts: parts.map(([text, good, why]) => ({ text, good, why })), replies, ...more });
+// Sentences to label, and then a small model learns from those labels: [text, label]. It is tried on `test`.
+const teach = (title, ask, groups, items, test, why, more = {}) => ({ kind: 'teach', title, ask, groups, items: items.map(([text, label]) => ({ text, label })), test: test.map(([text, label]) => ({ text, label })), why, ...more });
+// Ten examples to take from two groups of people, for a model that is then tried on both: dots are [x, y, answer].
+const balance = (title, ask, names, a, b, testA, testB, why, more = {}) => ({ kind: 'balance', title, ask, names, budget: 10, a, b, testA, testB, why, ...more });
 const KEEP = 0, FIX = 1, REMOVE = 2, ACTS = ['Keep', 'Fix', 'Remove'];
 
 const LABS = {
@@ -47,7 +60,15 @@ const LABS = {
       ['Sorting news stories into topics nobody named', 1, 'No story has a label. Similar stories end up together.'],
     ]),
   ] },
-  around: { title: 'Spot the AI around you', intro: 'Say what kind of job the AI is doing in each case.', tasks: [
+  around: { title: 'Spot the AI around you', intro: 'Join things you use with the AI in them, then name its job.', tasks: [
+    pairs('Which AI is behind it?', 'Join each thing you use with what the AI in it does.', [
+      ['A map app', 'Predicts when you will arrive', 'It estimates the time from the traffic so far.'],
+      ['A camera', 'Finds the faces in the picture', 'It recognises what is in the picture, to focus on it.'],
+      ['A video app', 'Picks what you may like next', 'It recommends from what you and others like you watched.'],
+      ['A keyboard', 'Guesses your next word', 'It learned which word often follows which.'],
+      ['A mail app', 'Sorts out the spam', 'It learned from mails that people marked as spam.'],
+      ['A translator', 'Turns one language into another', 'It learned from many texts that exist in both languages.'],
+    ]),
     sort('What is it doing?', 'Which job is the AI doing here?', ['Recognising', 'Predicting', 'Recommending', 'Creating'], [
       ['A camera that finds the faces in a picture', 0, 'It says what is in the picture: that is recognising.'],
       ['A weather app saying rain is likely tomorrow', 1, 'It estimates something that has not happened yet.'],
@@ -117,7 +138,21 @@ const LABS = {
       ['Flagging all 100 mails would make a better filter', 1, 'It would catch all spam and bury 90 good mails with it.'],
     ], { hard: true }),
   ] },
-  prompts: { title: 'Write a better prompt', intro: 'Judge prompts, then put a good one together.', tasks: [
+  prompts: { title: 'Write a better prompt', intro: 'Build a prompt from parts and see what comes back, then judge prompts.', tasks: [
+    build('Build a prompt', 'You want a birthday message for your grandmother. Put a prompt together from four parts.', 4, [
+      ['Write a birthday message', true, 'It says what you want done.'],
+      ['for my grandmother, who loves her garden', true, 'It says who it is for, and something to make it hers.'],
+      ['in four warm sentences', true, 'It says how long, and in what tone.'],
+      ['and end with a wish for her roses', true, 'A detail only you can give makes the answer yours.'],
+      ['Make it good', false, 'Good in what way? It has to guess.'],
+      ['You know what I mean', false, 'It does not. It has only the words you type.'],
+      ['Write something nice', false, 'Something about what, and for whom?'],
+      ['Quickly please', false, 'A chatbot is as fast as it is. This tells it nothing.'],
+    ], [
+      'Happy birthday! I hope you have a great day and that all your wishes come true.',
+      'Happy birthday, Grandma! I hope your day is as lovely as you are. Have a wonderful time.',
+      'Happy birthday, dear Grandma! Your garden shows how much love you put into everything. Thank you for all you have grown, flowers and family alike. May your roses bloom brighter than ever this year.',
+    ]),
     sort('Clear or vague?', 'Will a chatbot know what you want from this?', ['Clear', 'Too vague'], [
       ['"Tell me about animals."', 1, 'Which animals, how much, and for whom? It has to guess.'],
       ['"Explain photosynthesis to a ten-year-old in five sentences."', 0, 'It names the topic, the reader and the length.'],
@@ -141,7 +176,13 @@ const LABS = {
       ['"In three polite sentences, decline the invitation below."', 3, 'Task, tone, length and material are all given.'],
     ], { hard: true }),
   ] },
-  data: { title: 'Look at a dataset', intro: 'Name the kinds of data, the parts of an example, and the three splits.', tasks: [
+  data: { title: 'Look at a dataset', intro: 'Label data and teach a model with it, then look closer at datasets.', tasks: [
+    teach('Label the data, then teach', 'Label each review as happy or unhappy. A small model learns from your labels and is tried on new reviews.', ['Unhappy', 'Happy'], [
+      ['I love this phone, it is great', 1], ['Terrible battery, I want my money back', 0], ['Great camera and a lovely screen', 1], ['It broke after a week, very bad', 0],
+      ['Fast delivery and it works great', 1], ['Bad sound and a terrible screen', 0], ['Lovely colour, I love it', 1], ['The worst phone, it broke twice', 0],
+    ], [
+      ['A great phone, I love the camera', 1], ['Very bad, it broke', 0], ['Lovely and fast', 1], ['Terrible, the worst battery', 0], ['It works great', 1], ['Bad screen, I want my money back', 0],
+    ], 'The model only counted which words came with which label. Good labels gave it good counts. A wrong label teaches it a wrong word, and it cannot know.'),
     sort('What kind of data?', 'What kind of data is this?', ['Table', 'Text', 'Picture', 'Sound'], [
       ['Heights and weights of a class, one row per child', 0, 'Rows and columns of values: a table.'],
       ['Ten thousand customer reviews', 1, 'Words in sentences.'],
@@ -218,7 +259,15 @@ const LABS = {
       [['2024-03-05', 'Madurai', '', '4'], FIX, 'A feature is missing but the rain is there. The usual value for that city and day goes in, with a note.', 2, '33'],
     ], { hard: true }),
   ] },
-  networks: { title: 'Which network for which data?', intro: 'Many different cases. Choose the kind of network, or none, that suits each.', tasks: [
+  networks: { title: 'Which network for which data?', intro: 'Match networks to jobs, then choose one for many different cases.', tasks: [
+    pairs('Match the network to its job', 'Join each kind of network with the job it suits best.', [
+      ['Dense', 'A price from ten numbers', 'A few numbers with no order or neighbours.'],
+      ['Convolutional', 'Cracks in photos of a bridge', 'One filter finds the same shape anywhere in a picture.'],
+      ['Recurrent', 'Tomorrow from the last thirty days', 'A sequence in time, read step by step with a memory.'],
+      ['Transformer', 'A summary of a long report', 'Attention links words that are far apart.'],
+      ['Autoencoder', 'Pictures squeezed into a few numbers', 'It learns a small code, and how to unpack it.'],
+      ['Generative', 'New faces that belong to nobody', 'It makes new examples that look like its data.'],
+    ]),
     sort('Pick the network', 'Which kind of network suits this best?', ['Dense', 'Convolutional', 'Recurrent', 'Transformer'], [
       ['Predict a house price from ten numbers about the house', 0, 'A few numbers with no order or neighbours: a dense network is enough.'],
       ['Tell ripe from unripe fruit in photos', 1, 'Pictures have neighbouring pixels. Filters find edges and colours anywhere.'],
@@ -257,7 +306,22 @@ const LABS = {
       ['Compare two contracts and list what differs', 2, 'It has to relate each clause of one text to the other.'],
     ], { hard: true }),
   ] },
-  project: { title: 'Run a project', intro: 'Put the steps of a real project in order, then catch the mistakes.', tasks: [
+  project: { title: 'Run a project', intro: 'Pack what a project needs, put its steps in order, and catch mistakes.', tasks: [
+    build('Pack for a project', 'You start a project to sort customer mails. Choose the five things it needs.', 5, [
+      ['A clear question the model shall answer', true, 'Without it, nobody knows which data or which score matters.'],
+      ['Mails that people have sorted already', true, 'These are the examples it learns from.'],
+      ['A test set that stays locked away', true, 'It gives the one honest score at the end.'],
+      ['A simple baseline to beat', true, 'It shows whether the clever model is worth it.'],
+      ['A plan to watch it after it goes to work', true, 'Mails change, and a model goes stale.'],
+      ['The biggest model there is', false, 'Bigger is not better with little data. Start small.'],
+      ['Only the best of twenty runs', false, 'That is luck presented as skill.'],
+      ['The test set, to tune the settings', false, 'A test set that was used for choosing no longer tells the truth.'],
+      ['Data that nobody has looked at', false, 'A model believes its data completely, wrong labels and all.'],
+    ], [
+      'The project looks finished after a week, and fails with the first real mails.',
+      'The model works, but nobody can say how well, or whether it still works next month.',
+      'The model beats the baseline on mails it has never seen, and somebody will notice when it slips.',
+    ]),
     order('From idea to working model', 'What comes next in a real project?', ['Say exactly what question the model shall answer', 'Find or collect the data', 'Clean the data and split it', 'Build a simple baseline', 'Train a real model and compare', 'Look at the mistakes it makes', 'Run the final test once', 'Put it to work and keep watch'],
       'The question comes before the data, a baseline before the big model, and the final test only once, just before it goes to work.'),
     sort('Sound step or mistake?', 'Is this a sound way to work?', ['Sound', 'A mistake'], [
@@ -279,7 +343,15 @@ const LABS = {
       ['A fashion model that still suggests the styles of ten years ago', 3, 'Its data is old, and taste has changed.'],
     ], { hard: true }),
   ] },
-  tools: { title: 'Pick the tool', intro: 'Match each job to the tool that is made for it.', tasks: [
+  tools: { title: 'Pick the tool', intro: 'Join each tool with its job, then pick tools for tasks.', tasks: [
+    pairs('The right tool for the job', 'Join each tool with what it is made for.', [
+      ['pandas', 'Tables: load, filter, clean', 'pandas is the tool for data in rows and columns.'],
+      ['scikit-learn', 'Classic models in a few lines', 'It has trees, lines and neighbours, and the scores to judge them.'],
+      ['PyTorch', 'Deep networks on a graphics card', 'It computes the gradients that training a network needs.'],
+      ['A notebook', 'Code, results and notes together', 'Each piece of code shows its result right under it.'],
+      ['Git', 'Every version of your work', 'It remembers what changed, when, and by whom.'],
+      ['NumPy', 'Fast arithmetic on grids of numbers', 'Nearly every other tool is built on it.'],
+    ]),
     sort('Which tool?', 'Which tool would you reach for?', ['pandas', 'scikit-learn', 'PyTorch or Keras', 'Git'], [
       ['Load a spreadsheet and drop the empty rows', 0, 'pandas is made for tables: loading, filtering and cleaning.'],
       ['Train a decision tree on a small table', 1, 'scikit-learn has the classic models, each in a few lines.'],
@@ -293,7 +365,13 @@ const LABS = {
     order('A first project in Python', 'You want to train your first model on a table. What comes next?', ['Open a notebook', 'Load the table with pandas', 'Look at the data and clean it', 'Split it into training and test', 'Train a model with scikit-learn', 'Measure its accuracy on the test part', 'Save your work with Git'],
       'Load, look and clean before any training. Split before training, measure on the test part, and save the version that worked.'),
   ] },
-  trust: { title: 'Fair, safe and honest', intro: 'Name the problem in each case, then judge what to do.', tasks: [
+  trust: { title: 'Fair, safe and honest', intro: 'Mix data fairly for two groups, then name problems and judge what to do.', tasks: [
+    balance('A fair mix', 'A voice model can learn from ten recordings. Choose how many come from each of two accents, so that it works for both.', ['Accent A', 'Accent B'],
+      [[0.16, 0.31, 0], [0.32, 0.67, 1], [0.16, 0.27, 0], [0.28, 0.82, 1], [0.16, 0.16, 0], [0.3, 0.76, 1], [0.36, 0.37, 0], [0.24, 0.7, 1], [0.43, 0.25, 0], [0.2, 0.62, 1]],
+      [[0.76, 0.73, 0], [0.73, 0.27, 1], [0.77, 0.78, 0], [0.83, 0.3, 1], [0.62, 0.78, 0], [0.65, 0.26, 1], [0.65, 0.72, 0], [0.7, 0.3, 1], [0.98, 0.72, 0], [0.81, 0.16, 1]],
+      [[0.23, 0.34, 0], [0.24, 0.75, 1], [0.26, 0.19, 0], [0.29, 0.65, 1], [0.38, 0.23, 0], [0.3, 0.72, 1], [0.32, 0.23, 0], [0.32, 0.71, 1], [0.34, 0.34, 0], [0.26, 0.65, 1]],
+      [[0.8, 0.76, 0], [0.86, 0.25, 1], [0.79, 0.77, 0], [0.77, 0.3, 1], [0.76, 0.67, 0], [0.68, 0.24, 1], [0.79, 0.86, 0], [0.82, 0.37, 1], [0.8, 0.78, 0], [0.76, 0.35, 1]],
+      'A model can only know the people it has heard. Trained on one accent alone, it fails the other completely, and its overall score still looks fine.'),
     sort('What went wrong?', 'What is the problem here?', ['Bias', 'Privacy', 'Made-up answer', 'Fake'], [
       ['A hiring model prefers men because past hires were mostly men', 0, 'It learned an unfair habit from its data.'],
       ['An app keeps recordings of children without asking', 1, 'Data about people needs their consent, and children need extra care.'],

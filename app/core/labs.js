@@ -26,8 +26,8 @@ function offered(task, seed = 1) {
 }
 // How much there is to get right in a lab: its cards or steps, the rows of a table that need something,
 // the new dots a line is tried on, or the ten points of a tuning.
-const HANDS_ON = ['fix', 'line', 'tune'];
-const sizeOf = (task) => (task.kind === 'order' ? task.steps.length : task.kind === 'fix' ? task.cards.filter((card) => card.bin !== 0).length : task.kind === 'line' ? task.test.length : task.kind === 'tune' ? 10 : task.cards.length);
+const HANDS_ON = ['fix', 'line', 'tune', 'pairs', 'build', 'teach', 'balance'];
+const sizeOf = (task) => (task.kind === 'order' ? task.steps.length : task.kind === 'fix' ? task.cards.filter((card) => card.bin !== 0).length : task.kind === 'line' ? task.test.length : task.kind === 'tune' ? 10 : task.kind === 'pairs' ? task.pairs.length : task.kind === 'build' ? task.slots : task.kind === 'teach' ? task.test.length : task.kind === 'balance' ? task.testA.length : task.cards.length);
 // Whether an answer is right: the bin of a card, or the step that comes at this place.
 const isRight = (task, item, answer) => (task.kind === 'order' ? answer === item : task.cards[item].bin === answer);
 

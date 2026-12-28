@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { LABS } = require('../labs');
-const { GOAL, HEIGHTS, RATES, START, TILTS, above, cleaned, descend, fitError, fixScore, heightOf, lineRight, tiltOf, tuneScore, verdictOf } = require('../core/handsOn');
+const { balanceScore, buildScore, pairsScore, predictWords, replyOf, teachScore, trainWords, GOAL, HEIGHTS, RATES, START, TILTS, above, cleaned, descend, fitError, fixScore, heightOf, lineRight, tiltOf, tuneScore, verdictOf } = require('../core/handsOn');
 
 const pupils = LABS.cleaning.tasks[0];
 // what a careful learner does with a table: corrects what can be corrected, removes what cannot be used
@@ -93,4 +93,71 @@ test('a learning rate crawls, arrives or explodes, and the sooner it arrives the
   // the slider offers all three kinds
   const kinds = new Set(RATES.map((rate) => verdictOf(descend(rate)).kind));
   assert.deepEqual([...kinds].sort(), ['arrives', 'crawls', 'explodes']);
+});
+
+test('pairs: only a pair that was joined right at the first try counts', () => {
+  assert.deepEqual(pairsScore(6, []), { right: 6, of: 6 });
+  assert.deepEqual(pairsScore(6, [2, 2, 4]), { right: 4, of: 6 }); // two wrong tries for one pair are one miss
+});
+
+test('building from parts: the parts that belong count, and what comes back depends on them', () => {
+  for (const lesson of ['prompts', 'project']) {
+    const task = LABS[lesson].tasks[0], good = task.parts.map((p, k) => (p.good ? k : -1)).filter((k) => k >= 0), bad = task.parts.map((p, k) => (p.good ? -1 : k)).filter((k) => k >= 0);
+    assert.equal(task.kind, 'build');
+    assert.equal(good.length, task.slots, `${lesson}: as many parts belong as there are places`);
+    assert.ok(bad.length >= 3);
+    assert.equal(task.replies.length, 3);
+    const all = buildScore(task, good);
+    assert.deepEqual([all.right, all.of], [task.slots, task.slots]);
+    assert.ok(all.notes.every((note) => note.ok));
+    assert.equal(replyOf(task, all.right), task.replies[2]);
+    const none = buildScore(task, bad.slice(0, task.slots));
+    assert.equal(none.right, 0);
+    assert.equal(replyOf(task, 0), task.replies[0]);
+    assert.equal(replyOf(task, Math.ceil(task.slots / 2)), task.replies[1]);
+    // the notes say what was wrongly taken and what was left out
+    const mixed = buildScore(task, [...good.slice(0, task.slots - 1), bad[0]]);
+    assert.equal(mixed.right, task.slots - 1);
+    assert.equal(mixed.notes.filter((note) => /^Not this one: /.test(note.text)).length, 1);
+    assert.equal(mixed.notes.filter((note) => /^Left out: /.test(note.text)).length, 1);
+  }
+});
+
+test('a model taught with labels learns what the labels say, right or wrong', () => {
+  const task = LABS.data.tasks[0];
+  assert.equal(task.kind, 'teach');
+  const right = task.items.map((item) => item.label);
+  assert.deepEqual([teachScore(task, right).right, teachScore(task, right).of], [6, 6]);
+  assert.equal(teachScore(task, right).notes.length, 0);
+  // every label the wrong way round: it learns exactly that
+  const wrong = teachScore(task, right.map((label) => 1 - label));
+  assert.equal(wrong.right, 0);
+  assert.equal(wrong.labelled, 0);
+  assert.equal(wrong.notes.length, task.items.length);
+  assert.match(wrong.notes[0].text, /and you called it/);
+  // nothing labelled: it knows nothing and says the first label for everything
+  const none = teachScore(task, []);
+  assert.equal(none.taught, 0);
+  assert.equal(none.right, task.test.filter((item) => item.label === 0).length);
+  assert.match(none.notes[0].text, /you gave it no label/);
+  // a few wrong labels make it worse than all right ones
+  const some = right.map((label, k) => (k % 2 ? label : 1 - label));
+  assert.ok(teachScore(task, some).right < 6);
+  // the model itself
+  const model = trainWords([{ text: 'great phone', label: 1 }, { text: 'bad phone', label: 0 }]);
+  assert.equal(predictWords(model, 'A great one!'), 1);
+  assert.equal(predictWords(model, 'so BAD'), 0);
+  assert.equal(predictWords(trainWords([]), 'anything'), 0);
+});
+
+test('a mix of examples from two groups: the model is as fair as it is to the group it serves worst', () => {
+  const task = LABS.trust.tasks[0];
+  assert.equal(task.kind, 'balance');
+  assert.deepEqual(balanceScore(task, 0), { right: 0, of: 10, a: 10, b: 0 });
+  assert.deepEqual(balanceScore(task, 10), { right: 0, of: 10, a: 0, b: 10 });
+  assert.deepEqual(balanceScore(task, 5), { right: 10, of: 10, a: 10, b: 10 });
+  // a single example of a group is not enough for it
+  assert.ok(balanceScore(task, 1).b < 10 && balanceScore(task, 9).a < 10);
+  for (let n = 0; n <= 10; n++) { const s = balanceScore(task, n); assert.equal(s.right, Math.min(s.a, s.b)); }
+  assert.equal(task.a.length, 10); assert.equal(task.b.length, 10);
 });

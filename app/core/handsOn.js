@@ -76,4 +76,62 @@ function verdictOf(losses) {
 // A lab of ten points: the sooner the goal is reached, the more.
 const tuneScore = (losses) => { const { reached } = verdictOf(losses); return { right: reached === null ? (verdictOf(losses).kind === 'explodes' ? 0 : 2) : reached <= 2 ? 10 : reached <= 5 ? 8 : reached <= 10 ? 6 : 4, of: 10 }; };
 
-module.exports = { FIX, GOAL, HEIGHTS, KEEP, RATES, REMOVE, START, TILTS, above, cleaned, descend, fitError, fixScore, heightOf, lineRight, tiltOf, tuneScore, verdictOf };
+// ---- pairs. Things that belong together are joined: `misses` are the numbers of the pairs that were
+// joined wrongly at least once. A pair counts when it was joined right at the first try.
+const pairsScore = (count, misses) => ({ right: count - new Set(misses).size, of: count });
+
+// ---- build. Something is put together from parts, `slots` of them. Each part is { text, good, why }.
+// What counts is how many of the chosen parts belong.
+function buildScore(task, chosen) {
+  const right = chosen.filter((k) => task.parts[k].good).length;
+  const notes = task.parts.map((part, k) => ({ k, part })).filter(({ k, part }) => chosen.includes(k) || part.good)
+    .map(({ k, part }) => ({ row: k, ok: chosen.includes(k) && part.good, text: `${chosen.includes(k) ? (part.good ? '' : 'Not this one: ') : 'Left out: '}"${part.text}". ${part.why}` }));
+  return { right, of: task.slots, notes };
+}
+// What comes back for what was built: the best answer when every part belongs, a middling one for half and more.
+const replyOf = (task, right) => task.replies[right >= task.slots ? 2 : right * 2 >= task.slots ? 1 : 0];
+
+// ---- teach. The learner labels sentences, and a small model is trained on those labels: it counts how
+// often each word comes with each label. Then it is tried on sentences it has not seen.
+const wordsOf = (text) => text.toLowerCase().match(/[a-z']+/g) || [];
+function trainWords(examples, labels = 2) {
+  const counts = Array.from({ length: labels }, () => ({})), totals = Array(labels).fill(0), seen = Array(labels).fill(0);
+  for (const { text, label } of examples) { seen[label]++; for (const word of wordsOf(text)) { counts[label][word] = (counts[label][word] || 0) + 1; totals[label]++; } }
+  return { counts, totals, seen };
+}
+// The label the model gives a sentence: the one whose words it has seen there most, weighed against how
+// many words it knows of each label. Words it never saw count a little for every label. With nothing
+// learned it says the first label.
+function predictWords(model, text) {
+  const size = new Set(model.counts.flatMap((c) => Object.keys(c))).size + 1;
+  let best = 0, top = -Infinity;
+  model.counts.forEach((count, label) => {
+    if (!model.seen[label]) return;
+    let score = Math.log(model.seen[label]);
+    for (const word of wordsOf(text)) score += Math.log(((count[word] || 0) + 1) / (model.totals[label] + size));
+    if (score > top) { top = score; best = label; }
+  });
+  return best;
+}
+// `given` are the labels the learner gave, one for each item (undefined where none was given).
+function teachScore(task, given) {
+  const taught = task.items.map((item, k) => ({ text: item.text, label: given[k] })).filter((e) => e.label !== undefined);
+  const model = trainWords(taught, task.groups.length);
+  const right = task.test.filter((item) => predictWords(model, item.text) === item.label).length;
+  const notes = task.items.map((item, k) => ({ row: k, ok: given[k] === item.label, text: `"${item.text}" is ${task.groups[item.label].toLowerCase()}${given[k] === undefined ? ', and you gave it no label' : given[k] === item.label ? '' : `, and you called it ${task.groups[given[k]].toLowerCase()}`}.` })).filter((note) => !note.ok);
+  return { right, of: task.test.length, notes, taught: taught.length, labelled: task.items.filter((item, k) => given[k] === item.label).length };
+}
+
+// ---- balance. A model learns from ten examples, some from each of two groups of people, and is then
+// tried on both groups. It is the simplest model there is: it answers like the nearest example it knows.
+// A dot is [x, y, answer]. With `fromB` examples of group B, the rest are of group A.
+const nearest = (known, dot) => known.reduce((best, k) => ((k[0] - dot[0]) ** 2 + (k[1] - dot[1]) ** 2 < (best[0] - dot[0]) ** 2 + (best[1] - dot[1]) ** 2 ? k : best))[2];
+function balanceScore(task, fromB) {
+  const known = [...task.a.slice(0, task.budget - fromB), ...task.b.slice(0, fromB)];
+  const got = (test) => test.filter((dot) => nearest(known, dot) === dot[2]).length;
+  const a = got(task.testA), b = got(task.testB);
+  // a model is as fair as it is to the group it serves worst
+  return { right: Math.min(a, b), of: task.testA.length, a, b };
+}
+
+module.exports = { balanceScore, buildScore, pairsScore, predictWords, replyOf, teachScore, trainWords, FIX, GOAL, HEIGHTS, KEEP, RATES, REMOVE, START, TILTS, above, cleaned, descend, fitError, fixScore, heightOf, lineRight, tiltOf, tuneScore, verdictOf };

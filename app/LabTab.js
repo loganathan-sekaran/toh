@@ -20,10 +20,10 @@ import { OpenLesson } from './Shell';
 import { useWay } from './useWay';
 import { Button, Heading } from './ui';
 
-const KIND = { fix: 'Clean the table by hand', line: 'Move the line', tune: 'Set it by hand', sort: 'Sort the cards', order: 'Put in order' };
+const KIND = { fix: 'Clean the table by hand', line: 'Move the line', tune: 'Set it by hand', pairs: 'Join the pairs', build: 'Build it from parts', teach: 'Label and teach', balance: 'Choose the mix', sort: 'Sort the cards', order: 'Put in order' };
 const kindOf = (lab) => lab.kind;
 // how much there is to it, in its own words
-const sizeText = (lab) => (lab.kind === 'fix' ? `${lab.cards.length} rows` : lab.kind === 'line' ? `${lab.train.length} dots` : lab.kind === 'tune' ? '20 steps' : `${sizeOf(lab)} ${lab.kind === 'order' ? 'steps' : 'cards'}`);
+const sizeText = (lab) => (lab.kind === 'fix' ? `${lab.cards.length} rows` : lab.kind === 'line' ? `${lab.train.length} dots` : lab.kind === 'tune' ? '20 steps' : lab.kind === 'pairs' ? `${lab.pairs.length} pairs` : lab.kind === 'build' ? `${lab.parts.length} parts` : lab.kind === 'teach' ? `${lab.items.length} sentences` : lab.kind === 'balance' ? `${lab.budget} examples` : `${sizeOf(lab)} ${lab.kind === 'order' ? 'steps' : 'cards'}`);
 
 // After its result a run leads on: `onNext` to the next lab that is still to do, `onward` to what comes after
 // the labs when they are all done ({ title, go }), `onHard` to an advanced lab, and `onHome` back to the lessons.
@@ -108,7 +108,7 @@ function Run({ lab, number, count, c, best, onDone, onLeave, onNext, onward, onH
             <Text accessibilityRole="header" style={{ flex: 1, color: c.ink, fontSize: 16, lineHeight: 22, fontWeight: '700' }}>{lab.ask}</Text>
             {buttons}
           </View>
-          <HandsOn key={attempt} lab={lab} c={c} width={Math.min(width, 720)} onDone={finished} />
+          <HandsOn key={attempt} lab={lab} c={c} width={Math.min(width, 720)} onDone={finished} seed={attempt} />
         </ScrollView>
       </View>
     );

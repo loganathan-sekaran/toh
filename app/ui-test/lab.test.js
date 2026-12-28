@@ -186,8 +186,8 @@ test('a wrong decision is told with the right bin and its reason, only the first
 
 test('an order lab asks for what comes next, and "All labs" leaves a run', async () => {
   await toLabs('From idea to working model');
-  await press(screen.getByLabelText(/^Lab 1: From idea to working model\. Put in order, 8 steps\./));
-  const task = lab('project', 0);
+  await press(screen.getByLabelText(/^Lab 2: From idea to working model\. Put in order, 8 steps\./));
+  const task = lab('project', 1);
   for (let k = 0; k < task.steps.length; k++) {
     expect(screen.getByText(`Step ${k + 1} of ${task.steps.length}`)).toBeTruthy();
     if (k === 0) {
@@ -201,11 +201,11 @@ test('an order lab asks for what comes next, and "All labs" leaves a run', async
   expect(screen.getByText(task.why)).toBeTruthy();
   await press(screen.getByText('Next lab ›'));
   // a run that is left in the middle counts for nothing
-  expect(screen.getByText('Lab 2 of 3: Sound step or mistake?')).toBeTruthy();
-  await answerCard(lab('project', 1), true);
+  expect(screen.getByText('Lab 3 of 4: Sound step or mistake?')).toBeTruthy();
+  await answerCard(lab('project', 2), true);
   await press(screen.getByLabelText('Back to the labs of this lesson'));
-  expect(stored('labs').best['project:1']).toBeUndefined();
-  expect(screen.getByText(/1 of 3 passed\.$/)).toBeTruthy();
+  expect(stored('labs').best['project:2']).toBeUndefined();
+  expect(screen.getByText(/1 of 4 passed\.$/)).toBeTruthy();
 });
 
 test('the labs have their own badges, and the youngest classes have no Lab tab', async () => {
@@ -339,4 +339,87 @@ test('while a regular lab is still to pass, the result leads to that lab, also w
   expect(screen.queryByText(/^Next lesson: /)).toBeNull();
   await press(screen.getByText('Next lab ›'));
   expect(screen.getByText('Lab 1 of 3: Teach it to tell ripe from unripe')).toBeTruthy(); // the one that is left
+});
+
+test('pairs are joined by hand: a wrong pair is told, and only pairs joined at the first try count', async () => {
+  await toLabs('AI around you');
+  await press(screen.getByLabelText(/^Lab 1: Which AI is behind it\?\. Join the pairs, 6 pairs\./));
+  const task = lab('around', 0);
+  expect(screen.getByText(/Tap one on the left, then its partner on the right\. 0 of 6 joined\./)).toBeTruthy();
+  // nothing is joined before something on the left is picked
+  expect(screen.getByLabelText(task.pairs[0].right).props.accessibilityState.disabled).toBe(true);
+  // a wrong partner first
+  await press(screen.getByLabelText(task.pairs[0].left));
+  await press(screen.getByLabelText(task.pairs[1].right));
+  expect(screen.getByText(/^✕ That is not what a map app does\. Try another\. 0 of 6 joined\./)).toBeTruthy();
+  await press(screen.getByLabelText(task.pairs[0].right));
+  expect(screen.getByLabelText(`${task.pairs[0].left}, joined`)).toBeTruthy();
+  expect(screen.getByText(new RegExp(`^✓ ${task.pairs[0].why.replace(/[.]/g, '\\.')} 1 of 6 joined\\.`))).toBeTruthy();
+  for (let k = 1; k < task.pairs.length; k++) { await press(screen.getByLabelText(task.pairs[k].left)); await press(screen.getByLabelText(task.pairs[k].right)); }
+  expect(screen.getByLabelText('Accuracy: 83 percent. 5 of 6 right')).toBeTruthy();
+  expect(screen.getByText(new RegExp(`${task.pairs[0].left}: `))).toBeTruthy(); // the one that was missed is said again, with its reason
+  expect(stored('labs').best['around:0']).toEqual({ right: 5, of: 6 });
+});
+
+test('a prompt is built from parts, and what comes back depends on the parts that were chosen', async () => {
+  await toLabs('Talking to a chatbot');
+  await press(screen.getByLabelText(/^Lab 1: Build a prompt\. Build it from parts, 8 parts\./));
+  const task = lab('prompts', 0), good = task.parts.filter((p) => p.good), bad = task.parts.filter((p) => !p.good);
+  expect(screen.getByText('Choose 4 more')).toBeTruthy();
+  // three that belong and one that does not
+  for (const part of [...good.slice(0, 3), bad[0]]) await press(screen.getByRole('checkbox', { name: part.text }));
+  expect(screen.getByText('4 of 4 parts')).toBeTruthy();
+  // a fifth cannot be added, and one can be taken out again
+  await press(screen.getByRole('checkbox', { name: good[3].text }));
+  expect(screen.getByRole('checkbox', { name: good[3].text }).props.accessibilityState.checked).toBe(false);
+  await press(screen.getByText('Send it'));
+  expect(screen.getByLabelText('Accuracy: 75 percent. 3 of 4 right')).toBeTruthy();
+  expect(screen.getByText(`What came back: "${task.replies[1]}"`)).toBeTruthy();
+  expect(screen.getByText(new RegExp(`Not this one: "${bad[0].text}"\\.`))).toBeTruthy();
+  expect(screen.getByText(new RegExp(`Left out: "${good[3].text.replace(/[.]/g, '\\.')}"\\.`))).toBeTruthy();
+  // again, with the four that belong: the best answer comes back
+  await press(screen.getByText('Run this lab again'));
+  for (const part of good) await press(screen.getByRole('checkbox', { name: part.text }));
+  await press(screen.getByText('Send it'));
+  expect(screen.getByLabelText('Accuracy: 100 percent. 4 of 4 right')).toBeTruthy();
+  expect(screen.getByText(`What came back: "${task.replies[2]}"`)).toBeTruthy();
+});
+
+test('sentences are labelled by hand, and a model that really learns from the labels is tried on new ones', async () => {
+  await toLabs('Data and datasets');
+  await press(screen.getByLabelText(/^Lab 1: Label the data, then teach\. Label and teach, 8 sentences\./));
+  const task = lab('data', 0);
+  expect(screen.getByText('0 of 8 labelled. What has no label teaches nothing.')).toBeTruthy();
+  // every label the wrong way round: the model learns exactly that
+  for (const item of task.items) await press(screen.getByLabelText(`${task.groups[1 - item.label]}: ${item.text}`));
+  await press(screen.getByText('Teach the model with these labels'));
+  expect(screen.getByLabelText('Accuracy: 0 percent. 0 of 6 right')).toBeTruthy();
+  expect(screen.getByText('You labelled 0 of 8 as they are. The model you taught got 0 of 6 new ones right.')).toBeTruthy();
+  // labelled as they are, it gets the new ones right
+  await press(screen.getByText('Run this lab again'));
+  for (const item of task.items) await press(screen.getByLabelText(`${task.groups[item.label]}: ${item.text}`));
+  expect(screen.getByText('8 of 8 labelled. What has no label teaches nothing.')).toBeTruthy();
+  await press(screen.getByText('Teach the model with these labels'));
+  expect(screen.getByLabelText('Accuracy: 100 percent. 6 of 6 right')).toBeTruthy();
+  expect(screen.getByText(task.why)).toBeTruthy();
+});
+
+test('a mix of examples is chosen for two groups, and the model is as fair as it is to the group it serves worst', async () => {
+  const { fireEvent } = require('@testing-library/react-native');
+  await toLabs('Fair, safe and honest AI');
+  await press(screen.getByLabelText(/^Lab 1: A fair mix\. Choose the mix, 10 examples\./));
+  // as it begins, all ten are of one accent: perfect for that one, useless for the other
+  expect(screen.getByText('10 from Accent A, 0 from Accent B')).toBeTruthy();
+  expect(screen.getByText('10 of 10 right')).toBeTruthy();
+  expect(screen.getByText('0 of 10 right')).toBeTruthy();
+  await press(screen.getByText('Train it with this mix'));
+  expect(screen.getByLabelText('Accuracy: 0 percent. 0 of 10 right')).toBeTruthy();
+  expect(screen.getByText(/the model got 10 of 10 right for the one and 0 of 10 for the other/)).toBeTruthy();
+  // with some of each, it works for both
+  await press(screen.getByText('Run this lab again'));
+  for (let k = 0; k < 5; k++) await fireEvent(screen.getByLabelText('Recordings from Accent B'), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+  expect(screen.getByText('5 from Accent A, 5 from Accent B')).toBeTruthy();
+  expect(screen.getAllByText('10 of 10 right').length).toBe(2);
+  await press(screen.getByText('Train it with this mix'));
+  expect(screen.getByLabelText('Accuracy: 100 percent. 10 of 10 right')).toBeTruthy();
 });
