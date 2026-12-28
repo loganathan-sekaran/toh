@@ -29,7 +29,7 @@ import { MuteButton } from './Mute';
 // The groups of settings, side by side (see Pager.js). Each is short enough for most phones to show it whole.
 // Each group has a picture of its own on its tab, and so has each thing that is set.
 const GROUPS = [['you', 'You'], ['goals', 'Goals'], ['look', 'Look'], ['captions', 'Captions'], ['colours', 'Colours'], ['voice', 'Voice'], ['sounds', 'Sounds'], ['backup', 'Backup']];
-const PICTURE = { 'Profiles': 'profiles', 'Sharing this app?': 'profiles', 'Your name': 'name', 'Your level': 'scores', 'Tour of the app': 'ideas', 'Daily goal': 'goals', 'Stars to go on': 'star', 'Theme': 'look', 'Movement': 'motion', 'Portrait or landscape': 'turn', 'Screen': 'screen', 'Captions': 'captions', 'Caption colours': 'colours', 'Quiz questions': 'quiz', 'When the app opens': 'voice', 'Backup': 'backup', 'Google Drive': 'cloud', 'Music and sounds': 'sounds', 'Mute everything': 'mute' };
+const PICTURE = { 'Profiles': 'profiles', 'Sharing this app?': 'profiles', 'Your name': 'name', 'Your level': 'scores', 'Tour of the app': 'ideas', 'Daily goal': 'goals', 'Stars to go on': 'star', 'Testing mode': 'test', 'Theme': 'look', 'Movement': 'motion', 'Portrait or landscape': 'turn', 'Screen': 'screen', 'Captions': 'captions', 'Caption colours': 'colours', 'Quiz questions': 'quiz', 'When the app opens': 'voice', 'Backup': 'backup', 'Google Drive': 'cloud', 'Music and sounds': 'sounds', 'Mute everything': 'mute' };
 // The heading of one thing that is set, with its picture.
 const Titled = ({ c, children }) => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>{!!PICTURE[children] && <Icon name={PICTURE[children]} size={30} />}<View style={{ flexShrink: 1 }}><Heading c={c}>{children}</Heading></View></View>;
 
@@ -108,7 +108,9 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
         <View style={styles.block}>
           <Titled c={c}>Tour of the app</Titled>
           <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>A few short pages on what is in the app and where its buttons are.</Text>
-          <View style={{ flexDirection: 'row', marginTop: 10 }}><Button c={c} title="Take the tour" onPress={openTour} /></View>
+          <Pressable onPress={openTour} accessibilityRole="button" style={({ pressed }) => ({ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, borderRadius: 14, paddingLeft: 10, paddingRight: 16, marginTop: 10, backgroundColor: c.panel, opacity: pressed ? 0.75 : 1 })}>
+            <Mascot pose="point" size={36} /><Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>Take the tour</Text>
+          </Pressable>
         </View>
         </Part>
       </>
@@ -127,6 +129,13 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
         </View>
         <View accessibilityLabel="Stars needed to go on"><Segments options={{ 0: 'All open', 1: '★', 2: '★★', 3: '★★★' }} value={String(needOf(settings.stars))} onChange={(v) => change({ stars: Number(v) })} c={c} /></View>
 
+        </Part>
+        <Part>
+        <View style={styles.block}>
+          <Titled c={c}>Testing mode</Titled>
+          <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>For trying the app out: every lesson, quiz and lab is open at once, also the advanced ones, whatever was done before. Scores, stars and badges are still earned as usual. Turn it off to follow the order of the lessons.</Text>
+        </View>
+        <View accessibilityLabel="Testing mode"><Segments options={{ on: 'On: all open', off: 'Off' }} value={settings.testing ? 'on' : 'off'} onChange={(v) => change({ testing: v === 'on' })} c={c} /></View>
         </Part>
         <Part>
         <View style={styles.block}>

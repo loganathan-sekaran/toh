@@ -347,3 +347,20 @@ test('after a quiz with its stars, a lesson whose labs are not done sends the le
   await pass(400);
   expect(screen.getByText('Is it AI, and how does it learn?')).toBeTruthy();
 });
+
+test('the speed button next to the speaker changes how fast he reads, and begins again at the new speed', async () => {
+  await toQuiz();
+  const { heard } = require('./app');
+  expect(screen.getByLabelText('Reading speed: 1×. Change it')).toBeTruthy();
+  await press(screen.getByTestId('read-speed'));
+  expect(stored('settings').rate).toBe('faster');
+  expect(screen.getByLabelText('Reading speed: 1.25×. Change it')).toBeTruthy();
+  // while he reads, a change of speed begins the question again
+  heard();
+  await press(screen.getByTestId('read-idle'));
+  const [first] = heard().filter((t) => t !== '(stopped)');
+  await press(screen.getByTestId('read-speed'));
+  expect(stored('settings').rate).toBe('quick');
+  expect(heard()).toEqual(['(stopped)', first]);
+  expect(screen.getByTestId('read-speaking')).toBeTruthy();
+});

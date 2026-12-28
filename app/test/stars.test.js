@@ -105,3 +105,11 @@ test('a lesson that still owes its lab holds the way like one without its stars'
   assert.equal(r.gate.key, 'c');
   assert.equal(r.locked.size, 1);
 });
+
+test('testing mode asks for no stars, whatever is chosen', () => {
+  const { askedOf } = require('../core/stars');
+  assert.equal(askedOf({ stars: 2 }), 2);
+  assert.equal(askedOf({ stars: 2, testing: true }), 0);
+  assert.equal(askedOf({ testing: false }), 1);
+  assert.equal(askedOf(undefined), 1);
+});

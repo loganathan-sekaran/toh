@@ -7,10 +7,9 @@ import { useBusy } from './calm';
 import { CONCEPTS } from './concepts';
 import { buildChallenge, buildMix, buildRound, hasChallenge, hasMore } from './practice';
 import { challenged } from './core/journey';
-import { adviceOf, enough, needOf, starsOf, starsText } from './core/stars';
+import { adviceOf, askedOf, enough, starsOf, starsText } from './core/stars';
 import { Stars } from './Stars';
-import { Beat } from './Counters';
-import { LOOK, pressed, stateOf } from './core/readAloud';
+import { useReadAloud } from './ReadAloud';
 import { onAsk, taken } from './asks';
 import { useFlow } from './useFlow';
 import { labPassed, ready as labReady } from './core/labs';
@@ -41,31 +40,15 @@ const LETTERS = 'ABCD';
 // before the line, `note` under it, and `between` between the line and the question.
 export function Question({ question, picked, chosen = null, onChosen, c, grade, reveal = true, quiet = false, explain = null, label, lead = null, note = null, between = null }) {
   const { hi } = useName();
-  const [settings, change] = useStored('settings'), here = useContext(OnScreen), answered = picked !== undefined;
-  const on = settings.readQuiz !== false, auto = canSpeak && settings.sound && on && !quiet; // a quiz that is looked at again is read only when asked
-  // Whether he is reading just now.
-  const [reading, setReading] = useState(false), turn = useRef(0);
-  const speak = (text) => {
-    hush();
-    const mine = ++turn.current, over = () => { if (turn.current === mine) setReading(false); };
-    setReading(true);
-    say(text, settings, { onDone: over, onError: over });
-  };
-  const stop = () => { turn.current++; hush(); setReading(false); };
-  const read = () => {
+  const answered = picked !== undefined;
+  // What is read: the question and its lettered answers, and after Check the verdict and its reason.
+  const words = () => {
     const choices = question.options.map((o) => spoken(o.text)).filter(Boolean);
-    speak(answered ? `${question.options[picked].right ? 'Correct.' : 'Not quite.'} ${spoken(question.options[picked].why)}` : `${spoken(question.ask)} ${choices.length === question.options.length ? choices.map((text, i) => `${LETTERS[i]}: ${text}${/[.?!]$/.test(text) ? '' : '.'}`).join(' ') : ''}`);
+    return answered ? `${question.options[picked].right ? 'Correct.' : 'Not quite.'} ${spoken(question.options[picked].why)}` : `${spoken(question.ask)} ${choices.length === question.options.length ? choices.map((text, i) => `${LETTERS[i]}: ${text}${/[.?!]$/.test(text) ? '' : '.'}`).join(' ') : ''}`;
   };
-  useEffect(() => {
-    if (!auto || !here) return undefined;
-    // the sound for the answer first, then his words
-    const timer = setTimeout(read, answered && soundsOn() ? 650 : 0);
-    return () => { clearTimeout(timer); stop(); };
-  }, [question, answered, here, auto]);
+  // the sound for the answer first, then his words. A quiz that is looked at again is read only when asked
+  const { buttons, speak, auto } = useReadAloud({ text: words, when: [question, answered], c, grade, quiet, wait: answered && soundsOn() ? 650 : 0, hint: answered ? 'Reads the verdict and its reason' : 'Reads the question and its answers' });
   useEffect(() => { if (answered && !quiet) sound(question.options[picked].right ? 'right' : 'wrong'); }, [answered]);
-  // The one button: it reads, or stops him and turns read aloud off for the questions that follow, or turns it on again.
-  const state = stateOf({ on, reading }), look = LOOK[state];
-  const press = () => { const does = pressed(state); if (does.stop) stop(); if (does.set !== undefined) change({ readQuiz: does.set }); if (does.read && !(does.set && settings.sound && !quiet)) read(); }; // turned on with the voice on, it begins by itself
   const big = isSmall(grade);
   return (
     <>
@@ -75,13 +58,8 @@ export function Question({ question, picked, chosen = null, onChosen, c, grade, 
           <Text style={{ color: c.soft, fontSize: 14, fontWeight: '700' }}>{label}</Text>
           {note}
         </View>
-        {/* one round button with three states, shown by its picture alone: see core/readAloud.js */}
-        {canSpeak && (
-          <Pressable onPress={press} accessibilityRole="button" accessibilityLabel={look.label} accessibilityHint={answered ? 'Reads the verdict and its reason' : 'Reads the question and its answers'} testID={`read-${state}`}
-            style={({ pressed: down }) => ({ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: state === 'speaking' ? c.pop : c.panel, borderWidth: 1.5, borderColor: state === 'off' ? c.line : c.accent, opacity: down ? 0.7 : 1 })}>
-            <Beat on={state === 'speaking'}><Icon name={look.icon} size={26} /></Beat>
-          </Pressable>
-        )}
+        {/* the speed, and the one speaker button with its three states: see ReadAloud.js */}
+        {buttons}
       </View>
       {between}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
@@ -170,7 +148,7 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
 
   // When the quiz is over, the way goes on with the next lesson.
   // The next lesson opens when this one has the stars that are asked for (see core/stars.js).
-  const score = { right: round.filter((question, i) => answers[i] !== undefined && question.options[answers[i]].right).length, of: round.length }, need = needOf(settings.stars);
+  const score = { right: round.filter((question, i) => answers[i] !== undefined && question.options[answers[i]].right).length, of: round.length }, need = askedOf(settings);
   const good = over && !hard && (mix ? passed(score) : enough(score, need) || enough(progress[lesson], need));
   // A lesson with labs also asks for two stars in one of them before the next lesson opens.
   const [labs] = useStored('labs'), labIds = labsOf(name).map((lab) => lab.id), owesLab = !mix && !way.easy && need > 0 && !labReady(labs.best, labIds);

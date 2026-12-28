@@ -66,3 +66,11 @@ test('where every lesson is open, nothing in a lesson is locked but the advanced
   assert.match(flow.steps[1].note, /Not taken yet/);
   assert.equal(flowOf({ need: 0, labs, labBest: { 'a:0': ok, 'a:1': ok } }).open.hard, true);
 });
+
+test('in testing mode everything is open at once, also the advanced lab and the deep dive', () => {
+  const flow = flowOf({ free: true, need: 0, labs, challenge: true });
+  assert.deepEqual(flow.open, { quiz: true, labs: true, deep: true, hard: true });
+  assert.equal(flow.steps.some((step) => step.state === 'locked'), false);
+  // a lesson without labs or a deep dive gets none from it
+  assert.deepEqual(flowOf({ free: true, need: 0 }).open, { quiz: true, labs: false, deep: false, hard: false });
+});

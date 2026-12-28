@@ -147,7 +147,7 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
   const turns = useTurns();
   const muteSpot = useSpot('mute'), settingsSpot = useSpot('settings'), progressSpot = useSpot('progress'), nextSpot = useSpot('next'), pagesSpot = useSpot('pages'), viewSpot = useSpot('home-view'), mover = useRef(null), guiding = useGuiding();
   useMover('home', mover);
-  const { journey, streak, points, today, rank } = useJourney(), [{ goal, stars }] = useStored('settings'), [challenges] = useStored('challenges'), [labs] = useStored('labs'), all = overall(way, journey, progress), badges = Object.keys(journey.earned).length;
+  const { journey, streak, points, today, rank } = useJourney(), [{ goal, stars: chosen, testing }] = useStored('settings'), stars = testing ? 0 : chosen, [challenges] = useStored('challenges'), [labs] = useStored('labs'), all = overall(way, journey, progress), badges = Object.keys(journey.earned).length;
   // Only worth continuing if the ideas were left in the middle.
   const last = journey.last && gradeOf(journey.last.lesson) === way.grade && CONCEPTS[journey.last.lesson] && journey.last.idea > 0 && journey.last.idea < CONCEPTS[journey.last.lesson].length - 1 ? journey.last : null;
   const quiz = !!last && inQuiz(journey, baseOf(last.lesson)); // it was left while its quiz was open
@@ -167,8 +167,9 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
   const { width: across, height: tall } = useWindowDimensions(), wide = across >= 640 && across > tall;
   // One page for today, one for each level, and one for what was saved or comes later: moved sideways, not scrolled.
   const levels = way.levels.map((level, i) => ({ level, i, lessons: order.filter((l) => l.level === i) })).filter((l) => l.lessons.length > 0);
-  const pages = [['today', 'Today', 'Today'], ['path', 'Network', 'The network: all lessons, layer by layer'],
-    ...(way.later.length > 0 ? [['later', 'Later', `${way.later.length} lessons for higher classes`]] : []), ...(journey.marks.length > 0 ? [['saved', 'Saved', 'Bookmarks']] : [])];
+  // each page has its picture on its tab
+  const pages = [['today', 'Today', 'Today', 'goals'], ['path', 'Network', 'The network: all lessons, layer by layer', 'inside'],
+    ...(way.later.length > 0 ? [['later', 'Later', `${way.later.length} lessons for higher classes`, 'challenge']] : []), ...(journey.marks.length > 0 ? [['saved', 'Saved', 'Bookmarks', 'bookmark']] : [])];
   // the layer named in the bar: where the page is scrolled to, and before any scrolling the one of the lesson to go on with
   const pinnedAt = levels.find(({ i }) => String(i) === String(here)) || levels.find(({ i }) => next && i === next.level) || levels[0];
   // Where the lesson to go on with stands on the path, so that the page opens there.
@@ -203,6 +204,13 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
         </View>
       </View>
       <Counters c={c} spot="counters" onPress={openProgress} far={200} style={{ width: Math.min(width, 520), alignSelf: 'center', paddingHorizontal: 16, minHeight: 44, marginBottom: 4 }} />
+      {/* said for as long as it is on, so that nobody takes an open app for the real order of things */}
+      {!!testing && (
+        <Pressable onPress={openSettings} accessibilityRole="button" accessibilityLabel="Testing mode is on: everything is open. Change it in Settings" style={{ width: Math.min(width, 520), alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, minHeight: 36, marginBottom: 4 }}>
+          <Icon name="test" size={22} />
+          <Text style={{ flex: 1, color: c.soft, fontSize: 13, lineHeight: 18, fontWeight: '700' }}>Testing mode: everything is open. Settings, Goals turns it off.</Text>
+        </Pressable>
+      )}
       <Pager tabsRef={pagesSpot} bodyRef={viewSpot} control={mover} pinned={page === 'path' && pinnedAt ? (
         <View accessible accessibilityLabel={`You are in: ${sectionOf(pinnedAt.i).name}, ${pinnedAt.level.name}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 6, backgroundColor: c.accent }}>
           <Icon name={`emblem${pinnedAt.i % 8}`} size={26} />
