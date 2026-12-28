@@ -18,7 +18,7 @@ import { useJourney } from './useJourney';
 import { nextAfter } from './path';
 import { OpenLesson } from './Shell';
 import { useWay } from './useWay';
-import { cardsOf, forget, keepCards } from './useWork';
+import { cardsOf, draftOf, forget, keepCards } from './useWork';
 import { Button, Heading } from './ui';
 
 const KIND = { fix: 'Clean the table by hand', line: 'Move the line', tune: 'Set it by hand', pairs: 'Join the pairs', build: 'Build it from parts', teach: 'Label and teach', balance: 'Choose the mix', sort: 'Sort the cards', order: 'Put in order' };
@@ -31,7 +31,7 @@ const sizeText = (lab) => (lab.kind === 'fix' ? `${lab.cards.length} rows` : lab
 function Run({ lab, number, count, c, best, onDone, onLeave, onNext, onward, onHard, onHome, bottom }) {
   const hands = HANDS_ON.includes(lab.kind), { width } = useWindowDimensions(); // done by hand, and scored by what comes of it: see HandsOn.js
   // what was answered before is there again, when the lab was left in the middle
-  const [, keep] = useStored('labs'), before = useRef(hands ? null : cardsOf(lab.id)).current;
+  const before = useRef(hands ? null : cardsOf(lab.id)).current;
   const [attempt, setAttempt] = useState(before ? before.attempt : 1), steps = hands ? [] : plan(lab, attempt), mix = lab.kind === 'order' ? offered(lab, attempt) : null;
   const resumed = !!before && before.at < steps.length && before.answers.length <= before.at + 1;
   const [at, setAt] = useState(resumed ? before.at : 0), [answers, setAnswers] = useState(resumed ? before.answers : []), [score, setScore] = useState(null), [paid, setPaid] = useState(0), [notes, setNotes] = useState([]), [said, setSaid] = useState(null);
@@ -48,12 +48,12 @@ function Run({ lab, number, count, c, best, onDone, onLeave, onNext, onward, onH
     const done = { right: steps.filter((n, k) => isRight(lab, n, answers[k])).length, of: sizeOf(lab) };
     setScore(done); setPaid(onDone(done));
   };
-  useEffect(() => { if (!hands && !score && answers.length > 0) keepCards(keep, lab.id, { attempt, at, answers }); }, [attempt, at, answers]);
+  useEffect(() => { if (!hands && !score && answers.length > 0) keepCards(lab.id, { attempt, at, answers }); }, [attempt, at, answers]);
   // The result of joined pairs and of cards ends that run. Other work stays, to be gone on with.
   const lasting = hands && lab.kind !== 'pairs';
-  useEffect(() => { if (score && !lasting) forget(keep, lab.id); }, [score]);
+  useEffect(() => { if (score && !lasting) forget(lab.id); }, [score]);
   const back = () => { setScore(null); setNotes([]); setSaid(null); };
-  const again = () => { forget(keep, lab.id); setAttempt(attempt + 1); setAt(0); setAnswers([]); setScore(null); setNotes([]); setSaid(null); };
+  const again = () => { forget(lab.id); setAttempt(attempt + 1); setAt(0); setAnswers([]); setScore(null); setNotes([]); setSaid(null); };
   // What is read aloud: the task and what is shown, with the choices by their letters, and after the
   // answer whether it was right, and why.
   const LETTERS = 'ABCDEFGH', choices = lab.kind === 'order' ? (mix || []).filter((n) => n >= at).map((n) => lab.steps[n]) : lab.bins;
@@ -209,7 +209,7 @@ export function LabTab({ lesson, c, bottom = 0, onBack }) {
       {labs.map((lab, k) => {
         const best = kept.best[lab.id], ok = labPassed(best), locked = shut(lab), why = 'Opens when the regular labs of this lesson are passed';
         return (
-          <Pressable key={lab.id} onPress={() => { sound('open'); setOpen(k); }} disabled={locked} accessibilityRole="button" accessibilityState={{ disabled: locked }} accessibilityLabel={`${lab.hard ? 'Advanced lab' : `Lab ${k + 1}`}: ${lab.title}. ${KIND[kindOf(lab)]}, ${sizeText(lab)}${lab.hard ? ', double points' : ''}. ${locked ? `Locked. ${why}` : best ? `Best accuracy ${accuracy(best)} percent, ${starsText(starsOf(best))}${ok ? ', passed' : ''}` : (kept.drafts || {})[lab.id] ? 'Begun: go on where you were' : 'Not tried yet'}`}
+          <Pressable key={lab.id} onPress={() => { sound('open'); setOpen(k); }} disabled={locked} accessibilityRole="button" accessibilityState={{ disabled: locked }} accessibilityLabel={`${lab.hard ? 'Advanced lab' : `Lab ${k + 1}`}: ${lab.title}. ${KIND[kindOf(lab)]}, ${sizeText(lab)}${lab.hard ? ', double points' : ''}. ${locked ? `Locked. ${why}` : best ? `Best accuracy ${accuracy(best)} percent, ${starsText(starsOf(best))}${ok ? ', passed' : ''}` : draftOf(lab.id) ? 'Begun: go on where you were' : 'Not tried yet'}`}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, borderWidth: 2, borderColor: ok ? c.best : lab.hard ? c.pop : c.line, backgroundColor: c.panel, padding: 12, marginTop: 10, opacity: locked ? 0.55 : pressed ? 0.85 : 1 })}>
             <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: ok ? c.best : lab.hard ? c.pop : c.accent }}>{locked ? <Icon name="lock" size={26} /> : lab.hard && !ok ? <Icon name="challenge" size={28} /> : <Text style={{ color: '#ffffff', fontSize: 19, fontWeight: '800' }}>{ok ? '✓' : k + 1}</Text>}</View>
             <View style={{ flex: 1 }}>
@@ -217,7 +217,7 @@ export function LabTab({ lesson, c, bottom = 0, onBack }) {
               <Text style={{ color: c.ink, fontSize: 18, lineHeight: 23, fontWeight: '800' }}>{lab.title}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
                 {!!best && <View style={{ flexDirection: 'row' }}>{[1, 2, 3].map((n) => <Icon key={n} name={n <= starsOf(best) ? 'star' : 'starOff'} size={18} />)}</View>}
-                <Text style={{ color: best ? c.ink : c.soft, fontSize: 14, fontWeight: '700', flexShrink: 1 }}>{locked ? why : best ? `Best accuracy ${accuracy(best)}%` : (kept.drafts || {})[lab.id] ? 'Begun: go on where you were' : 'Not tried yet'}</Text>
+                <Text style={{ color: best ? c.ink : c.soft, fontSize: 14, fontWeight: '700', flexShrink: 1 }}>{locked ? why : best ? `Best accuracy ${accuracy(best)}%` : draftOf(lab.id) ? 'Begun: go on where you were' : 'Not tried yet'}</Text>
               </View>
             </View>
             <Text style={{ color: c.ink, fontSize: 26, fontWeight: '800' }}>›</Text>

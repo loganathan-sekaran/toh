@@ -504,8 +504,10 @@ test('changes can be undone and redone, and starting over can be taken back as w
 test('cards that were answered are still answered when a lab is opened again', async () => {
   await toLabs('Rules or learning?');
   await press(screen.getByLabelText(/^Lab 2: Which fits the job\?/));
-  const task = lab('rules', 1);
+  const task = lab('rules', 1), { peek } = require('../store'), labs = peek('labs');
   for (let k = 0; k < 3; k++) { await answerCard(task, true); await press(screen.getByText('Next ›')); }
+  expect(stored('drafts').work['rules:1'].cards.answers.length).toBe(3);
+  expect(peek('labs')).toBe(labs); // the home screen listens to it
   const shown = task.cards.find((c) => screen.queryByText(c.text)).text;
   await press(screen.getByLabelText('Back to the labs of this lesson'));
   await press(screen.getByLabelText(/^Lab 2: Which fits the job\?/));
@@ -517,4 +519,16 @@ test('cards that were answered are still answered when a lab is opened again', a
   await press(screen.getByLabelText('Back to the labs of this lesson'));
   await press(screen.getByLabelText(/^Lab 2: Which fits the job\?/));
   expect(screen.getByText('Card 1 of 10')).toBeTruthy();
+});
+
+test('a tap in a lab leaves alone what the home screen and the quiz listen to, so that they are not drawn again each time', async () => {
+  const { peek } = require('../store');
+  await toLabs('Cleaning data');
+  await press(screen.getByLabelText(/^Lab 1: Pupils of a class\./));
+  const names = ['labs', 'journey', 'settings', 'progress', 'challenges', 'reads'], before = names.map(peek);
+  await press(screen.getByLabelText('Row 1, Name: Asha'));
+  await press(screen.getByText('Remove the row'));
+  await press(screen.getByLabelText('Undo'));
+  expect(stored('drafts').work['cleaning:0']).toBeTruthy();
+  names.forEach((name, k) => expect(peek(name)).toBe(before[k]));
 });

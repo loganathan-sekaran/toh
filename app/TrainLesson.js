@@ -15,7 +15,7 @@ import { Measure, Trend, Verdict } from './Scores';
 import { PICTURES } from './lessons/pictures';
 import { Practice } from './Practice';
 import { SPEEDS, SPEED_NAMES, useSim } from './useSim';
-import { useStored } from './store';
+import { peek, setStored } from './store';
 import { useKept } from './useKept';
 import { useJourney } from './useJourney';
 import { useTrainingSounds } from './useTrainingSounds';
@@ -107,7 +107,7 @@ export function TrainLesson({ lesson, c, width, height, room, bottom, active, on
   const { Stage, Watch, Test } = PICTURES[lesson.key];
   const size = Math.round(Math.max(150, Math.min(300, width - 32, height * (tab === 'ideas' ? 0.22 : 0.33))));
   // a new start clears what the learner gave to the old model, where a lesson says so: `clears` names it (see useKept.js)
-  const [, change] = useStored('tries'), start = (settings, seed) => { if (lesson.clears) change((all) => ({ ...all, kept: { ...all.kept, [lesson.clears]: [] } })); t.start(settings, seed); };
+  const start = (settings, seed) => { if (lesson.clears) setStored('tries', { kept: { ...peek('tries').kept, [lesson.clears]: [] } }); t.start(settings, seed); };
   const begin = (settings, seed) => { start(settings, seed); setTab('watch'); };
   const shared = { sim: t.sim, settings: t.settings, marks: t.marks, c, width, show: t.show };
 
