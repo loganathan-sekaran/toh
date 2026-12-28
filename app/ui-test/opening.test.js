@@ -7,10 +7,10 @@ import App from '../App';
 afterEach(() => { jest.useRealTimers(); });
 const pass = async (ms) => { await act(async () => { jest.advanceTimersByTime(ms); }); };
 
-test('the opening greets by name, waits for the greeting to end, and says nothing once it is skipped', async () => {
+test('the opening, where a spoken greeting is asked for, greets by name, waits for the greeting to end, and says nothing once it is skipped', async () => {
   jest.useFakeTimers();
   AsyncStorage.kept['ai-tutor:learner'] = JSON.stringify({ name: 'Asha', asked: true, voiced: true, turned: true, level: 'some', grade: 'none', rating: 5, part: 0 });
-  AsyncStorage.kept['ai-tutor:settings'] = JSON.stringify({ sound: true, effects: 'off' });
+  AsyncStorage.kept['ai-tutor:settings'] = JSON.stringify({ sound: true, effects: 'off', greet: true });
   AsyncStorage.kept['ai-tutor:met'] = JSON.stringify({ times: 3 });
   global.voice.reset();
   await render(<App />);

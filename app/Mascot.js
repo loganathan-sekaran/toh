@@ -94,6 +94,8 @@ const ICONS = {
   settings: require('./assets/icons/settings.png'),
   streak: require('./assets/icons/streak.png'),
   points: require('./assets/icons/points.png'),
+  // for the Settings screen: its groups and what is set in them
+  you: require('./assets/icons/you.png'), profiles: require('./assets/icons/profiles.png'), goals: require('./assets/icons/goals.png'), look: require('./assets/icons/look.png'), colours: require('./assets/icons/colours.png'), captions: require('./assets/icons/captions.png'), voice: require('./assets/icons/voice.png'), mute: require('./assets/icons/mute.png'), sounds: require('./assets/icons/sounds.png'), backup: require('./assets/icons/backup.png'), cloud: require('./assets/icons/cloud.png'), motion: require('./assets/icons/motion.png'), turn: require('./assets/icons/turn.png'), screen: require('./assets/icons/screen.png'), name: require('./assets/icons/name.png'),
   bookmark: require('./assets/icons/bookmark.png'),
   badges: require('./assets/icons/badges.png'),
   reminder: require('./assets/icons/reminder.png'),

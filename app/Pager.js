@@ -3,10 +3,11 @@
 // where you are. A page that is still too long for a small screen scrolls within itself.
 import { useEffect, useRef } from 'react';
 import { PanResponder, Pressable, ScrollView, Text, View } from 'react-native';
+import { Icon } from './Mascot';
 import { sideways, step, swiped } from './core/pages';
 import { sound } from './sounds';
 
-// `pages` are [key, name, label]: the name is on its tab, the label is read out for it. `page` is the
+// `pages` are [key, name, label, icon]: the name is on its tab, the label is read out for it, and the icon, if there is one, stands before the name. `page` is the
 // key of the one shown, `onPage` is told another. `children` draws the page shown. `words` name the two
 // arrows for a screen reader, `row` lays the page out as boxes side by side, `inner` adds to its style,
 // `offset` is how far down the page is shown at first, and `pinned` is drawn above the page and does
@@ -39,9 +40,10 @@ export function Pager({ pages, page, onPage, c, bottom = 0, children, row = fals
     <View style={{ flex: 1 }}>
       <View>
         <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 12, gap: 6, paddingBottom: 8 }}>
-          {pages.map(([key, name, label], i) => (
+          {pages.map(([key, name, label, icon], i) => (
             <Pressable key={key} onPress={() => go(i)} role="tab" aria-selected={key === page} accessibilityLabel={label || name}
-              style={{ minHeight: 40, minWidth: 48, paddingHorizontal: 13, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: key === page ? c.accent : c.panel }}>
+              style={{ minHeight: 40, minWidth: 48, paddingHorizontal: 13, paddingLeft: icon ? 9 : 13, borderRadius: 22, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: key === page ? c.accent : c.panel }}>
+              {!!icon && <Icon name={icon} size={22} />}
               <Text style={{ color: key === page ? c.onAccent : c.ink, fontSize: 15, fontWeight: '800' }}>{name}</Text>
             </Pressable>
           ))}

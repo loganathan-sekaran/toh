@@ -3,6 +3,7 @@ import { APP } from './core/names';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Counters } from './Counters';
+import { MuteButton } from './Mute';
 import { Pager } from './Pager';
 import { Icon, Mascot, OnScreen } from './Mascot';
 import { Prop, hasProp } from './Prop';
@@ -178,10 +179,11 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
       <View style={{ width, alignSelf: 'center', paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: wide ? 6 : 14, marginBottom: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 }}>
           <Mascot pose="point" size={wide ? 44 : 56} />
-          <Text accessibilityRole="header" style={{ color: c.ink, flexShrink: 1, fontSize: width < 440 ? 24 : 30, lineHeight: width < 440 ? 28 : 34, fontWeight: '800' }}>{APP}</Text>
+          <Text accessibilityRole="header" style={{ color: c.ink, flexShrink: 1, fontSize: width < 400 ? 21 : width < 440 ? 24 : 30, lineHeight: width < 400 ? 25 : width < 440 ? 28 : 34, fontWeight: '800' }}>{APP}</Text>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           {many && <Pressable onPress={openProfiles} accessibilityRole="button" accessibilityLabel="Switch profile" style={{ minHeight: 44, borderRadius: 22, paddingLeft: 4, paddingRight: 12, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: c.panel }}><Avatar learner={learner} size={36} /><Text style={{ color: c.ink, fontSize: 15, fontWeight: '700' }}>Switch</Text></Pressable>}
+          <MuteButton c={c} />
           <Pressable onPress={openSettings} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: c.panel }}>
             <Icon name="settings" size={22} />
             <Text style={{ color: c.ink, fontSize: 15, fontWeight: '700' }}>Settings</Text>

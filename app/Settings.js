@@ -7,7 +7,7 @@ import { canSpeak } from './narrator';
 import { CaptionLook } from './CaptionLook';
 import { canTurn } from './useTurn';
 import { VoiceChoice } from './VoiceChoice';
-import { Mascot } from './Mascot';
+import { Icon, Mascot } from './Mascot';
 import { Prop } from './Prop';
 import { clock, dayName } from './core/journey';
 import { allowReminders, canRemind } from './reminders';
@@ -24,9 +24,14 @@ import { find } from './core/themes';
 import { Swatches } from './Themes';
 import { isEasy, choiceName } from './classes';
 import { Button, Heading, Segments, Slider, styles } from './ui';
+import { MuteButton } from './Mute';
 
 // The groups of settings, side by side (see Pager.js). Each is short enough for most phones to show it whole.
+// Each group has a picture of its own on its tab, and so has each thing that is set.
 const GROUPS = [['you', 'You'], ['goals', 'Goals'], ['look', 'Look'], ['captions', 'Captions'], ['colours', 'Colours'], ['voice', 'Voice'], ['sounds', 'Sounds'], ['backup', 'Backup']];
+const PICTURE = { 'Profiles': 'profiles', 'Sharing this app?': 'profiles', 'Your name': 'name', 'Your level': 'scores', 'Daily goal': 'goals', 'Stars to go on': 'star', 'Theme': 'look', 'Movement': 'motion', 'Portrait or landscape': 'turn', 'Screen': 'screen', 'Captions': 'captions', 'Caption colours': 'colours', 'Quiz questions': 'quiz', 'When the app opens': 'voice', 'Backup': 'backup', 'Google Drive': 'cloud', 'Music and sounds': 'sounds', 'Mute everything': 'mute' };
+// The heading of one thing that is set, with its picture.
+const Titled = ({ c, children }) => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>{!!PICTURE[children] && <Icon name={PICTURE[children]} size={30} />}<View style={{ flexShrink: 1 }}><Heading c={c}>{children}</Heading></View></View>;
 
 export function Settings({ c, width, bottom, onBack, openWelcome, openName, openThemes, openProfiles }) {
   const many = useStored('profiles')[0].list.length > 1;
@@ -70,7 +75,7 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
       <>
         <Part>
         <View style={styles.block}>
-          <Heading c={c}>{many ? 'Profiles' : 'Sharing this app?'}</Heading>
+          <Titled c={c}>{many ? 'Profiles' : 'Sharing this app?'}</Titled>
           <Pressable onPress={openProfiles} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, borderRadius: 14, backgroundColor: c.panel, paddingHorizontal: 12, paddingVertical: 8, marginTop: 6 }}>
             <Avatar learner={learner} size={44} />
             <View style={{ flex: 1 }}><Text style={{ color: c.ink, fontSize: 17, fontWeight: '800' }}>{many ? 'Switch or change profiles' : 'Add a profile'}</Text><Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>Everybody has their own progress, points and settings. A picture is possible too.</Text></View>
@@ -80,7 +85,7 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
         </Part>
         <Part>
         <View style={styles.block}>
-          <Heading c={c}>Your name</Heading>
+          <Titled c={c}>Your name</Titled>
           <Pressable onPress={openName} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, borderRadius: 14, backgroundColor: c.panel, paddingHorizontal: 14, marginTop: 6 }}>
             <Text style={{ flex: 1, color: called ? c.ink : c.soft, fontSize: 17, fontWeight: '800' }}>{called || 'Not given'}</Text><Text style={{ color: c.accent, fontSize: 15, fontWeight: '700' }}>{called ? 'Change ›' : 'Add ›'}</Text>
           </Pressable>
@@ -88,7 +93,7 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
         </Part>
         <Part>
         <View style={styles.block}>
-          <Heading c={c}>Your level</Heading>
+          <Titled c={c}>Your level</Titled>
           <Pressable onPress={openWelcome} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60, borderRadius: 14, backgroundColor: c.panel, paddingHorizontal: 12, marginTop: 6 }}>
             <Mascot pose="note" size={56} />
             <View style={{ flex: 1 }}>
@@ -105,12 +110,12 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
       <>
         <Part>
         <View style={styles.block}>
-          <Heading c={c}>Daily goal</Heading>
+          <Titled c={c}>Daily goal</Titled>
           <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>Points a day. Each right answer brings 10.</Text>
         </View>
         <Segments options={{ 30: 'Easy: 30', 50: 'Usual: 50', 100: 'Keen: 100' }} value={String(settings.goal)} onChange={(v) => change({ goal: Number(v) })} c={c} />
         <View style={styles.block}>
-          <Heading c={c}>Stars to go on</Heading>
+          <Titled c={c}>Stars to go on</Titled>
           <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>A quiz gives one star for more than a third right, two for more than two thirds, and three for all. The next lesson opens when a lesson has this many. Lessons you took before stay open.</Text>
         </View>
         <View accessibilityLabel="Stars needed to go on"><Segments options={{ 0: 'All open', 1: '★', 2: '★★', 3: '★★★' }} value={String(needOf(settings.stars))} onChange={(v) => change({ stars: Number(v) })} c={c} /></View>
@@ -142,7 +147,7 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
       <>
         <Part>
         <View style={styles.block}>
-          <Heading c={c}>Theme</Heading>
+          <Titled c={c}>Theme</Titled>
         </View>
         <Segments options={{ auto: 'System', light: 'Light', dark: 'Dark' }} value={settings.theme} onChange={(theme) => change({ theme })} c={c} />
         <View style={{ paddingHorizontal: 16, marginTop: 8 }}>
@@ -155,14 +160,14 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
         </Part>
         <Part>
         <View style={styles.block}>
-          <Heading c={c}>Movement</Heading>
+          <Titled c={c}>Movement</Titled>
         </View>
         <Segments options={{ on: 'Things move', off: 'All keep still' }} value={settings.calm ? 'off' : 'on'} onChange={(v) => change({ calm: v === 'off' })} c={c} />
 
         </Part>
         <Part>
         <View style={styles.block}>
-          <Heading c={c}>Portrait or landscape</Heading>
+          <Titled c={c}>Portrait or landscape</Titled>
           <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>{canTurn ? 'For the whole app. In landscape the scenes of a lesson fill the screen.' : 'On this page the app follows the shape of the window. Turn your phone on its side to see the scenes fill the screen.'}</Text>
         </View>
         {canTurn && <Segments options={{ tall: 'Portrait', wide: 'Landscape', auto: 'As I hold it' }} value={settings.screen || 'tall'} onChange={(screen) => change({ screen })} c={c} />}
@@ -170,7 +175,7 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
         </Part>
         <Part>
         <View style={styles.block}>
-          <Heading c={c}>Screen</Heading>
+          <Titled c={c}>Screen</Titled>
           <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>Keep it on while the app is open, so that it does not go dark in the middle of a lesson. This uses more battery.</Text>
         </View>
         <Segments options={{ on: 'Stay on', off: 'Let it sleep' }} value={settings.awake ? 'on' : 'off'} onChange={(v) => change({ awake: v === 'on' })} c={c} />
@@ -181,7 +186,7 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
       <>
         <Part>
         <View style={styles.block}>
-          <Heading c={c}>Captions</Heading>
+          <Titled c={c}>Captions</Titled>
           <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>The words Pico is saying, over the scene of a lesson. The CC button in a lesson does the same, and what you choose stays for all lessons.</Text>
         </View>
         <Segments options={{ on: 'Captions on', off: 'Captions off' }} value={settings.captions ? 'on' : 'off'} onChange={(v) => change({ captions: v === 'on' })} c={c} />
@@ -193,7 +198,7 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
       <>
         <Part>
         <View style={styles.block}>
-          <Heading c={c}>Caption colours</Heading>
+          <Titled c={c}>Caption colours</Titled>
           {!settings.captions && <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>The captions are off. Turn them on under Captions to see these.</Text>}
         </View>
         </Part>
@@ -211,17 +216,24 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
         </Part>
         <Part>
         <View style={styles.block}>
-          <Heading c={c}>Quiz questions</Heading>
+          <Titled c={c}>Quiz questions</Titled>
           <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>{canSpeak ? 'Pico can read each question and its answers to you. The speaker button next to a question reads it at any time, as often as you like.' : 'This browser cannot speak.'}</Text>
         </View>
         {canSpeak && <Segments options={{ on: 'Read them aloud', off: 'Only when I tap' }} value={settings.readQuiz === false ? 'off' : 'on'} onChange={(v) => change(v === 'on' ? { readQuiz: true, sound: true } : { readQuiz: false })} c={c} />}
+        </Part>
+        <Part>
+        <View style={styles.block}>
+          <Titled c={c}>When the app opens</Titled>
+          <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>Pico greets you in his bubble. He says it aloud only if you ask for that here.</Text>
+        </View>
+        <Segments options={{ off: 'No spoken greeting', on: 'Say hello aloud' }} value={settings.greet === true ? 'on' : 'off'} onChange={(v) => change(v === 'on' ? { greet: true, sound: true } : { greet: false })} c={c} />
         </Part>
       </>
     ),
     backup: (
       <Part>
         <View style={styles.block}>
-          <Heading c={c}>Backup</Heading>
+          <Titled c={c}>Backup</Titled>
           <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>A backup is one small file with every profile: progress, stars, badges, settings and what was made in the lab. Keep it in a drive or send it to yourself. On a new phone, or after installing the app again, restore it here.</Text>
           <View style={{ gap: 10, marginTop: 12 }}>
             <Button c={c} main title="Save a backup" onPress={save} />
@@ -232,7 +244,7 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
         </View>
         {canSignIn && (
           <View style={styles.block}>
-            <Heading c={c}>Google Drive</Heading>
+            <Titled c={c}>Google Drive</Titled>
             {!sync.email ? (
               <>
                 <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>Sign in with Google and the app keeps the backup in its own folder in your Google Drive, and saves it by itself. The app can see nothing else in your Drive.</Text>
@@ -263,10 +275,17 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
       <>
         <Part>
         <View style={styles.block}>
-          <Heading c={c}>Music and sounds</Heading>
+          <Titled c={c}>Music and sounds</Titled>
           <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>For screens, answers and rewards. They are softer while Pico speaks. His voice has its own group, Voice.</Text>
         </View>
         <Segments options={{ off: 'Off', soft: 'Soft', full: 'Louder' }} value={settings.effects} onChange={(effects) => { change({ effects }); setTimeout(() => sound('right'), 150); }} c={c} />
+        </Part>
+        <Part>
+        <View style={styles.block}>
+          <Titled c={c}>Mute everything</Titled>
+          <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>One press turns off Pico's voice, the music and the sounds, and shows the words of a lesson instead. The next press brings back what you had. The same button is at the top of this screen and on the home screen.</Text>
+          <View style={{ flexDirection: 'row', marginTop: 10 }}><MuteButton c={c} wordy /></View>
+        </View>
         </Part>
       </>
     ),
@@ -277,9 +296,10 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
         <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Back to lessons" style={{ minWidth: 48, height: 44, paddingHorizontal: 8, justifyContent: 'center' }}>
           <Text style={{ color: c.accent, fontSize: 17, fontWeight: '700' }}>‹ Lessons</Text>
         </Pressable>
-        <Text accessibilityRole="header" style={{ flex: 1, color: c.ink, fontSize: 18, fontWeight: '800', textAlign: 'right', paddingRight: 8 }}>Settings</Text>
+        <Text accessibilityRole="header" style={{ flex: 1, color: c.ink, fontSize: 18, fontWeight: '800', textAlign: 'right', paddingRight: 10 }}>Settings</Text>
+        <MuteButton c={c} wordy />
       </View>
-      <Pager pages={GROUPS.map(([key, name]) => [key, name, `${name} settings`])} page={group} onPage={setGroup} c={c} bottom={bottom} row>{pages[group]}</Pager>
+      <Pager pages={GROUPS.map(([key, name]) => [key, name, `${name} settings`, key])} page={group} onPage={setGroup} c={c} bottom={bottom} row>{pages[group]}</Pager>
     </View>
   );
 }

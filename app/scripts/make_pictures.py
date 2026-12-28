@@ -717,6 +717,144 @@ def icon_design():
         ball(material("knob", shade, 0.25), 0.33, (x, -0.1, z))
 
 
+# Pictures for the groups of the Settings screen and for what is set in them.
+def person(at, size, shade):
+    x, y, z = at
+    ball(material("head", shade, 0.3), 0.46 * size, (x, y, z + 0.62 * size))
+    ball(material("body", shade, 0.3), 0.78 * size, (x, y, z - 0.42 * size), squash=(1, 0.6, 0.62))
+
+
+def icon_you():
+    person((0, 0, 1.0), 1.15, TEAL)
+
+
+def icon_profiles():
+    person((0.5, 0.3, 1.08), 0.85, "#8fb8ff")
+    person((-0.35, -0.2, 0.92), 1.0, TEAL)
+
+
+def icon_goals():
+    """A target with an arrow in its middle."""
+    for k, (radius, shade) in enumerate(((1.1, "#e0457b"), (0.78, "#ffffff"), (0.46, "#e0457b"))):
+        cylinder(material(f"ring{k}", shade, 0.35), radius, 0.2 + 0.08 * k, (0, 0, 1.0), rotation=(math.pi / 2, 0, 0), bevel=0.04)
+    ball(material("middle", YELLOW, 0.25), 0.2, (0, -0.26, 1.0))
+
+
+def icon_look():
+    """A painter's palette."""
+    cylinder(material("board", "#d9a066", 0.45), 1.1, 0.22, (0, 0, 1.0), rotation=(math.pi / 2, 0, 0), bevel=0.08).scale = (1, 0.82, 1)
+    for (x, z), shade in zip(((-0.55, 1.3), (0.05, 1.5), (0.62, 1.22), (0.55, 0.62)), (ORANGE, YELLOW, TEAL, BLUE)):
+        ball(material("paint", shade, 0.25), 0.22, (x, -0.14, z), squash=(1, 0.5, 1))
+    ball(material("hole", "#5b3a1c", 0.5), 0.2, (-0.38, -0.1, 0.66), squash=(1, 0.5, 1))
+
+
+def icon_colours():
+    """Three colours that overlap."""
+    for (x, z), shade in zip(((0, 1.42), (-0.42, 0.72), (0.42, 0.72)), ("#e0457b", TEAL, YELLOW)):
+        ball(material("colour", shade, 0.25), 0.62, (x, 0, z), squash=(1, 0.45, 1))
+
+
+def icon_captions():
+    """Words under a picture: a panel with two lines of text."""
+    box(material("panel", "#24356b", 0.4), (2.1, 0.24, 1.5), (0, 0, 1.0), bevel=0.14)
+    for z, wide in ((1.2, 1.5), (0.78, 1.05)):
+        box(material("words", "#ffffff", 0.35), (wide, 0.12, 0.2), (-(1.5 - wide) / 2, -0.14, z), bevel=0.06)
+
+
+def speaker(shade):
+    m = material("speaker", shade, 0.3)
+    box(m, (0.5, 0.4, 0.62), (-0.72, 0, 1.0), bevel=0.08)
+    bpy.ops.mesh.primitive_cone_add(vertices=48, radius1=0.26, radius2=0.86, depth=0.7, location=(-0.22, 0, 1.0), rotation=(0, math.pi / 2, 0))
+    finish(bpy.context.object, m, 0.05)
+
+
+def icon_voice():
+    """A loudspeaker with its waves: the voice, and sound that is on."""
+    speaker(BLUE)
+    wave = material("wave", TEAL, 0.3)
+    for radius in (0.5, 0.86):
+        tube(wave, [(0.28 + radius * math.cos(a), 0, 1.0 + radius * math.sin(a)) for a in (math.radians(d) for d in range(-48, 49, 8))], 0.085)
+
+
+def icon_mute():
+    """A loudspeaker that is crossed out: everything is quiet."""
+    speaker("#8a979b")
+    cross = material("cross", "#e0457b", 0.3)
+    for turn in (-1, 1):
+        tube(cross, [(0.5, -0.1, 1.0 - 0.42 * turn), (1.14, -0.1, 1.0 + 0.42 * turn)], 0.11)
+
+
+def icon_sounds():
+    """A note of music."""
+    m = material("note", PURPLE, 0.3)
+    for x, z in ((-0.5, 0.42), (0.62, 0.62)):
+        ball(m, 0.4, (x, 0, z), squash=(1.15, 0.7, 0.85))
+        tube(m, [(x + 0.38, 0, z), (x + 0.38, 0, z + 1.3)], 0.08)
+    tube(m, [(-0.12, 0, 1.72), (1.0, 0, 1.92)], 0.16)
+
+
+def cloud(shade, at=(0, 0, 1.0), size=1.0):
+    x, y, z = at
+    m = material("cloud", shade, 0.35)
+    for dx, dz, radius in ((-0.6, -0.1, 0.46), (0.0, 0.22, 0.62), (0.62, -0.06, 0.5), (0.0, -0.22, 0.5), (-0.3, -0.24, 0.42), (0.34, -0.24, 0.44)):
+        ball(m, radius * size, (x + dx * size, y, z + dz * size), squash=(1, 0.6, 1))
+
+
+def up_arrow(shade, at, size=1.0, way=1):
+    slab(material("arrow", shade, 0.3), at, [(a * size * way, b * size * way) for a, b in ((0, 0.52), (0.42, 0.06), (0.16, 0.06), (0.16, -0.5), (-0.16, -0.5), (-0.16, 0.06), (-0.42, 0.06))], 0.14, 0.03)
+
+
+def icon_backup():
+    """A box that keeps things safe, with an arrow into it."""
+    box(material("box", "#d9a066", 0.45), (1.9, 0.8, 1.05), (0, 0, 0.62), bevel=0.1)
+    box(material("lid", "#b9783a", 0.45), (2.1, 0.9, 0.3), (0, 0, 1.24), bevel=0.08)
+    up_arrow(TEAL, (0, -0.5, 1.75), 0.95, -1)
+
+
+def icon_cloud():
+    """A cloud with an arrow up into it: the backup in Google Drive."""
+    cloud("#8fb8ff", (0, 0, 1.1), 1.25)
+    up_arrow("#ffffff", (0, -0.5, 1.02), 0.82)
+
+
+def icon_motion():
+    """A ball that moves, with the lines it leaves behind."""
+    ball(material("ball", ORANGE, 0.25), 0.62, (0.45, 0, 1.0))
+    line = material("line", GREY, 0.4)
+    for z, long in ((1.42, 0.7), (1.0, 1.0), (0.58, 0.7)):
+        tube(line, [(-0.35 - long, 0, z), (-0.35, 0, z)], 0.09)
+
+
+def phone(at, turn=0.0, screen="#a9d3f5"):
+    def build():
+        box(material("phone", "#24356b", 0.35), (1.15, 0.2, 2.0), (0, 0, 0), bevel=0.14)
+        box(material("screen", screen, 0.2), (0.92, 0.08, 1.6), (0, -0.1, 0.04), bevel=0.06)
+    move(made_by(build), Matrix.Translation(at) @ turned((0, 0, 0), turn, "Y"))
+
+
+def icon_turn():
+    """A phone held upright and one on its side."""
+    phone((-0.5, 0.2, 1.1), 0, "#a9d3f5")
+    phone((0.42, -0.25, 0.62), 90, "#ffd23f")
+
+
+def icon_screen():
+    """A phone whose screen stays lit."""
+    phone((0, 0, 1.0), 0, "#fff3b0")
+    sun = material("sun", "#ffb300", 0.25)
+    ball(sun, 0.26, (0, -0.2, 1.04), squash=(1, 0.5, 1))
+    for k in range(8):
+        a = k * math.pi / 4
+        ball(sun, 0.075, (0.44 * math.cos(a), -0.2, 1.04 + 0.44 * math.sin(a)), squash=(1, 0.5, 1))
+
+
+def icon_name():
+    """A name tag."""
+    box(material("tag", "#e0457b", 0.35), (2.0, 0.22, 1.4), (0, 0, 1.0), bevel=0.14)
+    box(material("paper", "#ffffff", 0.35), (1.7, 0.1, 0.78), (0, -0.12, 0.84), bevel=0.06)
+    box(material("line", "#24356b", 0.4), (1.1, 0.08, 0.16), (0, -0.18, 0.84), bevel=0.05)
+
+
 def icon_settings():
     m = material("gear", BLUE, 0.3)
     bpy.ops.mesh.primitive_torus_add(major_radius=0.62, minor_radius=0.26, location=(0, 0, 1), rotation=(math.pi / 2, 0, 0), major_segments=64, minor_segments=24)
@@ -976,7 +1114,7 @@ def emblem7():
     box(material("clasp", YELLOW, 0.3), (0.32, 0.1, 0.3), (0, -0.5, 0.95), bevel=0.04)
 
 
-ICONS = [icon_streak, icon_points, icon_bookmark, icon_badges, icon_reminder, icon_ideas, icon_watch, icon_inside, icon_scores, icon_test, icon_tries, icon_quiz, icon_design, icon_settings, icon_lock, icon_star, icon_star_off, icon_challenge, emblem0, emblem1, emblem2, emblem3, emblem4, emblem5, emblem6, emblem7]
+ICONS = [icon_streak, icon_points, icon_you, icon_profiles, icon_goals, icon_look, icon_colours, icon_captions, icon_voice, icon_mute, icon_sounds, icon_backup, icon_cloud, icon_motion, icon_turn, icon_screen, icon_name, icon_bookmark, icon_badges, icon_reminder, icon_ideas, icon_watch, icon_inside, icon_scores, icon_test, icon_tries, icon_quiz, icon_design, icon_settings, icon_lock, icon_star, icon_star_off, icon_challenge, emblem0, emblem1, emblem2, emblem3, emblem4, emblem5, emblem6, emblem7]
 # Props that are not tied to a lesson.
 def prop(name, build, **camera):
     def make():
