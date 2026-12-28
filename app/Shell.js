@@ -12,6 +12,12 @@ import { useSpot } from './spots';
 import { Rise } from './Motion';
 import { sound } from './sounds';
 import { useWay } from './useWay';
+import { ask } from './asks';
+import { useTouring } from './calm';
+import { CONCEPTS } from './concepts';
+import { inQuiz, placeOf } from './core/journey';
+import { useFlow } from './useFlow';
+import { useJourney } from './useJourney';
 
 // The younger classes get three tabs.
 const EASY_TABS = { ideas: 'Story', watch: 'Watch', quiz: 'Quiz' };
@@ -39,7 +45,29 @@ export const wideRoom = (width, height) => (width > height && height < 700 ? { w
 
 // A tab can be `quiet` (hides the status and controls, for the introduction) and `fill`
 // (lays out its own space and does its own scrolling). `alone` leaves out the picture too.
-export function LessonShell({ c, width, height, bottom, room, title, onBack, stage, status, transport, tabs: all, tab, setTab }) {
+// What each step of a lesson is called on its menu, and the picture it has.
+const STEP = {
+  lesson: { icon: 'ideas', title: 'Take the lesson again', tab: 'ideas' }, quiz: { icon: 'quiz', title: 'Take the quiz', tab: 'quiz' }, labs: { icon: 'lab', title: 'Go to the labs', tab: 'lab' },
+  deep: { icon: 'challenge', title: 'Take the deep dive quiz', tab: 'quiz' }, hard: { icon: 'lab', title: 'Take the advanced lab', tab: 'lab' },
+};
+
+// `lesson` is the lesson's own key. With it, the parts of the lesson keep their order (see core/flow.js):
+// a tab that is not open yet is locked, and a lesson that was read before opens on a menu of its steps
+// instead of beginning to read again. `direct` says that it was opened for something particular, such as
+// one of its ideas: then there is no menu.
+export function LessonShell({ c, width, height, bottom, room, title, onBack, stage, status, transport, tabs: all, tab, setTab, lesson, direct }) {
+  const flow = useFlow(lesson || 'basics'), { journey } = useJourney(), touring = useTouring(), seen = useContext(OnScreen);
+  const shut = (key) => !!lesson && ((key === 'quiz' && !flow.open.quiz) || (key === 'lab' && !flow.open.labs));
+  const [hint, setHint] = useState(null); // what a locked tab is waiting for, said until it is closed
+  // The menu comes each time the lesson is opened, when it was read before and nothing particular was asked for.
+  // It is decided before anything is drawn, so that the lesson behind it never begins to speak.
+  const wanted = () => !!lesson && flow.read && !direct && !touring && !inQuiz(journey, lesson);
+  const [menu, setMenu] = useState(() => seen && wanted()), was = useRef(seen);
+  // each time it comes into view again: decided while drawing, not after it
+  if (seen && !was.current && menu !== wanted()) setMenu(wanted());
+  was.current = seen;
+  useEffect(() => { if (!seen) setHint(null); }, [seen]);
+  useEffect(() => { if (direct || touring) setMenu(false); }, [direct, touring]);
   const way = useWay(), tabs = way.easy ? all.filter((t) => EASY_TABS[t.key] || t.easy).map((t) => ({ ...t, label: EASY_TABS[t.key] || t.label })) : all;
   const current = tabs.find((t) => t.key === tab) || tabs[0];
   const backSpot = useSpot('lesson-back'), tabsSpot = useSpot('lesson-tabs');
@@ -47,13 +75,43 @@ export function LessonShell({ c, width, height, bottom, room, title, onBack, sta
   useEffect(() => { setVisited((list) => (list.includes(current.key) ? list : [...list, current.key])); }, [current.key]);
   // `room` is the real window when it is wide: the tabs go to the side, and the picture and the panel
   // stand next to each other. It is the same tree both ways, so nothing starts again when the phone is turned.
-  const edge = useSafeAreaInsets(), wide = !!room, full = wide && current.key === 'ideas';
-  const showStage = !current.alone && (wide ? !current.quiet : !(current.quiet && height < 780)), beside = !current.quiet || showStage;
+  const edge = useSafeAreaInsets(), wide = !!room, full = wide && current.key === 'ideas' && !menu;
+  // while the menu is shown, nothing of the lesson itself is: no picture, no status, no controls
+  const showStage = !menu && !current.alone && (wide ? !current.quiet : !(current.quiet && height < 780)), beside = !menu && (!current.quiet || showStage);
+  // what the locked tab is waiting for, in the words of its step
+  const waiting = hint ? (flow.steps.find((step) => step.key === (hint === 'lab' ? 'labs' : hint)) || {}).note : null;
+  // The menu of a lesson that was read before: its steps in their order, each with how it stands.
+  const key = way.key(lesson || 'basics'), place = lesson && CONCEPTS[key] ? placeOf(journey, key, CONCEPTS[key].length) : null, going = !!place && (place.idea > 0 || place.line > 0);
+  const choose = (step) => { setMenu(false); setHint(null); if (step.key === 'deep') ask(lesson, 'deep'); setTab(STEP[step.key].tab); };
+  const steps = menu && (
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 20 }}>
+      <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 21, lineHeight: 27, fontWeight: '800' }}>What would you like to do?</Text>
+      <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21, marginTop: 2 }}>You have read this lesson. Its steps come in this order.</Text>
+      <View style={{ gap: 8, marginTop: 12 }}>
+        {flow.steps.filter((step) => tabs.some((t) => t.key === STEP[step.key].tab)).map((step) => {
+          const locked = step.state === 'locked', now = step.state === 'now';
+          const name = step.key === 'lesson' && going ? 'Go on with the lesson' : step.key === 'quiz' && /^Best/.test(step.note) ? 'Take the quiz again' : STEP[step.key].title;
+          const note = step.key === 'lesson' && going ? `You were at idea ${place.idea + 1} of ${CONCEPTS[key].length}.` : step.note;
+          return (
+            <Pressable key={step.key} testID={`flow-${step.key}`} onPress={() => choose(step)} disabled={locked} accessibilityRole="button" accessibilityState={{ disabled: locked }} accessibilityLabel={`${name}. ${note}`}
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, borderRadius: 16, borderWidth: 2, borderColor: now ? c.accent : step.state === 'done' ? c.best : c.line, backgroundColor: now ? c.accent : c.panel, paddingHorizontal: 12, paddingVertical: 8, opacity: locked ? 0.55 : pressed ? 0.85 : 1 })}>
+              <View style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: c.page }}><Icon name={locked ? 'lock' : STEP[step.key].icon} size={30} /></View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: now ? c.onAccent : c.ink, fontSize: 17, lineHeight: 22, fontWeight: '800' }}>{name}</Text>
+                <Text style={{ color: now ? c.onAccent : c.soft, fontSize: 14, lineHeight: 19 }}>{note}</Text>
+              </View>
+              <Text style={{ color: now ? c.onAccent : step.state === 'done' ? c.best : c.ink, fontSize: 22, fontWeight: '800' }}>{step.state === 'done' ? '✓' : locked ? '' : '›'}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </ScrollView>
+  );
   const fixed = (
     <>
       {showStage && stage}
-      {!current.quiet && status}
-      {!current.quiet && transport}
+      {!current.quiet && !menu && status}
+      {!current.quiet && !menu && transport}
     </>
   );
   const bar = (
@@ -61,9 +119,9 @@ export function LessonShell({ c, width, height, bottom, room, title, onBack, sta
       {tabs.map((t) => {
         const on = t.key === current.key;
         return (
-          <Pressable key={t.key} onPress={() => { if (!on) sound('tab'); setTab(t.key); }} role="tab" aria-selected={on}
+          <Pressable key={t.key} onPress={() => { if (shut(t.key)) { setHint(t.key); return; } if (!on) sound('tab'); setHint(null); setMenu(false); setTab(t.key); }} role="tab" aria-selected={on} accessibilityLabel={shut(t.key) ? `${t.label}, locked` : t.label}
             style={{ alignItems: 'center', justifyContent: 'center', borderColor: on ? c.accent : 'transparent', ...(wide ? { minHeight: 44, flexShrink: 1, borderLeftWidth: 3 } : { flex: 1, height: 58, gap: 2, borderTopWidth: 3 }) }}>
-            <Icon name={t.key} size={24} style={{ opacity: on ? 1 : 0.6 }} />
+            <Icon name={shut(t.key) ? 'lock' : t.key} size={24} style={{ opacity: on ? 1 : shut(t.key) ? 0.45 : 0.6 }} />
             <Text numberOfLines={1} style={{ color: on ? c.accent : c.soft, fontSize: wide || tabs.length > 5 ? 13 : 14, fontWeight: on ? '800' : '600' }}>{t.label}</Text>
           </Pressable>
         );
@@ -89,9 +147,17 @@ export function LessonShell({ c, width, height, bottom, room, title, onBack, sta
         </View> : <View key="fixed">{fixed}</View>}
         <View key="panel" style={{ flex: 1, borderColor: c.line, ...(wide ? { borderLeftWidth: full || !beside ? 0 : 1 } : { borderTopWidth: 1, marginTop: stage && !current.alone ? 8 : 0 }), ...(full ? { marginLeft: -edge.left, marginRight: -edge.right } : {}) }}>
           {tabs.filter((t) => visited.includes(t.key) || t.key === current.key).map((t) => (
-            <Keep key={t.key} visible={t.key === current.key} fill={t.fill} render={t.render} />
+            <Keep key={t.key} visible={t.key === current.key && !menu} fill={t.fill} render={t.render} />
           ))}
+          {menu && steps}
         </View>
+        {!wide && !!hint && (
+          <View key="hint" accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: c.panel, borderTopWidth: 1, borderColor: c.line }}>
+            <Icon name="lock" size={26} />
+            <Text style={{ flex: 1, color: c.ink, fontSize: 15, lineHeight: 21, fontWeight: '700' }}>{waiting}</Text>
+            <Pressable onPress={() => setHint(null)} accessibilityRole="button" accessibilityLabel="Close this note" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: c.accent, fontSize: 15, fontWeight: '800' }}>OK</Text></Pressable>
+          </View>
+        )}
         {!wide && <View key="bar">{bar}</View>}
       </View>
     </WideFrame.Provider>

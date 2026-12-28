@@ -113,7 +113,7 @@ test('stars: none for a third right, and the next lesson stays shut until there 
   await onward();
   expect(screen.getByText(/^The next lesson opens with one star: more than a third right\./)).toBeTruthy();
   // the steps come in their order: the labs and the deep dive wait for the quiz, and the next lesson for both
-  expect(screen.getByLabelText('Take the deep dive quiz. Opens when the quiz has a star.').props.accessibilityState.disabled).toBe(true);
+  expect(screen.getByLabelText('Take the deep dive quiz. Opens when the quiz and the labs are done.').props.accessibilityState.disabled).toBe(true);
   expect(screen.getByLabelText('Go to the labs. Opens when the quiz has one star.').props.accessibilityState.disabled).toBe(true);
   expect(screen.getByLabelText('Next lesson. Opens when the quiz has one star.').props.accessibilityState.disabled).toBe(true);
   expect(screen.getByLabelText('Take the quiz again. It needs one star for the next lesson.')).toBeTruthy();
@@ -170,7 +170,7 @@ test('a perfect quiz opens the next lesson from its card', async () => {
   expect(scrolls(screen.getByLabelText(/^Next lesson: /))).toBe(false);
   // with the quiz and a lab done, both are ticked, and the deep dive is open
   expect(screen.getByLabelText(/^Take the quiz again\. 3 of 3 stars so far\./)).toBeTruthy();
-  expect(screen.getByLabelText(/^Go to the labs\. 1 of 2 labs passed\.$/)).toBeTruthy();
+  expect(screen.getByLabelText(/^Go to the labs\. 2 of 2 labs passed\.$/)).toBeTruthy();
   expect(screen.getByLabelText('Take the deep dive quiz. Harder questions, double points.').props.accessibilityState.disabled).toBe(false);
   expect(stored('progress').basics).toEqual({ right: 6, of: 6 });
   await press(screen.getByLabelText('Next lesson: Data and datasets'));

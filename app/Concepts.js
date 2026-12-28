@@ -229,6 +229,10 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
   const [at, setAt] = useState(jump ? Math.min(jump.idea, concepts.length - 1) : was.idea);
   const [{ sound, voice, captions, rate: chose }, change] = useStored('settings'), rate = speedOf(chose, way.grade);
   const [mode, setMode] = useState('tour'), [ended, setEnded] = useState(false); // `ended`: he has read the last idea to its end
+  // A lesson that was read to its end is kept as read: that opens its quiz (see core/flow.js).
+  const [reads, keepReads] = useStored('reads');
+  const markRead = () => { if (!reads.done[name]) keepReads((all) => ({ ...all, done: { ...all.done, [name]: true } })); };
+  useEffect(() => { if (ended) markRead(); }, [ended]); // the button on the last page that leads on counts as well
   // What to do next is offered a moment later, at the bottom, where the caption was: the last scene stays in view.
   const [offer, setOffer] = useState(false);
   useEffect(() => { if (!ended) { setOffer(false); return undefined; } const wait = setTimeout(() => setOffer(true), END_WAIT); return () => clearTimeout(wait); }, [ended]);
@@ -402,7 +406,7 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
             : <><Image source={MODELS.speaker[0]} style={{ width: 25 * Math.min(1, MODELS.speaker[1]), height: 25 / Math.max(1, MODELS.speaker[1]), opacity: sound && canSpeak ? 1 : 0.35 }} accessibilityIgnoresInvertColors />
               {!(sound && canSpeak) && <View pointerEvents="none" style={{ position: 'absolute', left: '50%', top: '50%', marginLeft: -17, marginTop: -1.5, width: 34, height: 3, borderRadius: 2, backgroundColor: c.soft, transform: [{ rotate: '-32deg' }] }} />}</>}
         </Pressable>
-        {wide && last && !ended && <Button c={c} main title={finish} onPress={() => { trip.learned(0); onFinish(); }} />}
+        {wide && last && !ended && <Button c={c} main title={finish} onPress={() => { markRead(); trip.learned(0); onFinish(); }} />}
       </View>
     </View>
   );
@@ -430,7 +434,7 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
               <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 17, lineHeight: 22, fontWeight: '800', textAlign: 'center' }}>{hi('You have finished this lesson.')}</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 }}>
                 <Button c={c} title="Start again" onPress={startAgain} />
-                <Button c={c} main title={finish === 'Start' ? 'Watch it learn' : finish} onPress={() => { trip.learned(0); onFinish(); }} />
+                <Button c={c} main title={finish === 'Start' ? 'Watch it learn' : finish} onPress={() => { markRead(); trip.learned(0); onFinish(); }} />
               </View>
             </View>
           </View>
@@ -446,7 +450,7 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
       {!wide && (
         <View key="player" style={{ gap: 8, paddingHorizontal: 16, paddingVertical: 8 }}>
           {player}
-          {last && !ended && <Button c={c} main title={finish} onPress={() => { trip.learned(0); onFinish(); }} />}
+          {last && !ended && <Button c={c} main title={finish} onPress={() => { markRead(); trip.learned(0); onFinish(); }} />}
         </View>
       )}
     </View>

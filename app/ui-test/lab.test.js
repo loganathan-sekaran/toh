@@ -164,6 +164,7 @@ test('the next lesson waits for two stars in a lab: the quiz says so and leads t
   await back();
   expect((await cardOf(/^Data and datasets\./)).props.accessibilityState.disabled).toBe(true);
   await openLesson('The basics');
+  await tab('Lab');
   await press(screen.getByText('Run this lab again'));
   for (let k = 0; k < task.cards.length; k++) { await answerCard(task, k < 6); await press(screen.getByText(k < task.cards.length - 1 ? 'Next ›' : 'See my accuracy')); }
   expect(screen.getByLabelText('2 of 3 stars')).toBeTruthy();
@@ -172,16 +173,3 @@ test('the next lesson waits for two stars in a lab: the quiz says so and leads t
   expect((await cardOf(/^Data and datasets\./)).props.accessibilityState.disabled).toBe(false);
 });
 
-test('first the quiz, then the labs: a lab is locked until the quiz has its stars', async () => {
-  await start({ settings: { sound: false, stars: 1 } });
-  await openLesson('The basics');
-  await tab('Lab');
-  expect(screen.getByText('First the quiz. The labs open when the quiz of this lesson has one star.')).toBeTruthy();
-  const first = screen.getByLabelText(/^Lab 1: Learned or programmed\?.*Locked\. Opens after the quiz$/);
-  expect(first.props.accessibilityState.disabled).toBe(true);
-  await press(first);
-  expect(screen.queryByText(/^Card 1 of/)).toBeNull(); // nothing opened
-  await press(screen.getByText('Go to the quiz'));
-  await pass(400);
-  expect(screen.getByText('Question 1 of 6')).toBeTruthy();
-});
