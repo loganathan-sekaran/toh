@@ -49,7 +49,7 @@ test('every badge can be earned, is described, and has its picture', () => {
   const everything = Object.fromEntries(LESSONS.map((l) => [l.key, { right: 6, of: 6 }]));
   // every challenge quiz passed, on three days in a row, with the stricter rule switched on
   const challenges = { best: Object.fromEntries(LESSONS.map((l) => [l.key, { right: 5, of: 5 }])), days: row(1, 2, 3) };
-  const all = deserved({ ...EMPTY, days: row(...Array.from({ length: 30 }, (_, i) => i)), made: true, marks: [1, 2, 3, 4, 5].map((idea) => ({ lesson: 'maze', idea })) }, everything, LESSONS.map((l) => ({ ...l, hard: true })), { challenges, need: 2 });
+  const all = deserved({ ...EMPTY, days: row(...Array.from({ length: 30 }, (_, i) => i)), made: true, marks: [1, 2, 3, 4, 5].map((idea) => ({ lesson: 'maze', idea })) }, everything, LESSONS.map((l) => ({ ...l, hard: true })), { labs: { best: { a: { right: 9, of: 9 }, b: { right: 9, of: 9 }, c: { right: 9, of: 9 }, d: { right: 8, of: 9 }, e: { right: 8, of: 9 } }, ids: ['a', 'b', 'c', 'd', 'e'], hard: ['a', 'b', 'c', 'd', 'e'] }, challenges, need: 2 });
   assert.deepEqual(all, BADGES.map((b) => b.id));
   const one = { ...everything }; delete one.maze;
   assert.ok(!deserved(EMPTY, one, LESSONS).some((id) => id === 'level4' || id === 'all'));

@@ -1,6 +1,6 @@
 // The home screen: pages side by side in place of one long page. Today, each level, later lessons, bookmarks.
 import { screen } from '@testing-library/react-native';
-import { LEARNER, back, cardOf, nameOf, pass, press, start } from './app';
+import { LABS_DONE, LEARNER, back, cardOf, nameOf, pass, press, start } from './app';
 import { wayFor } from '../path';
 
 afterEach(() => { jest.useRealTimers(); });
@@ -31,13 +31,13 @@ test('today comes first, with the lesson that is up next, and one page holds the
 
 test('the path shows what was reached: stars under a lesson, and the count of its level', async () => {
   const way = wayFor({ grade: 'none', part: 0 }), first = way.lessons.filter((l) => l.level === 0);
-  await start({ settings: { sound: false, stars: 1 }, extra: { 'ai-tutor:progress': { basics: { right: 6, of: 6 }, [first[1].key]: { right: 3, of: 6 } }, 'ai-tutor:challenges': { best: { basics: { right: 5, of: 5 } }, days: {} } } });
+  await start({ settings: { sound: false, stars: 1 }, extra: { ...LABS_DONE, 'ai-tutor:progress': { basics: { right: 6, of: 6 }, [first[1].key]: { right: 3, of: 6 } }, 'ai-tutor:challenges': { best: { basics: { right: 5, of: 5 } }, days: {} } } });
   await press(screen.getByLabelText('The network: all lessons, layer by layer'));
   expect(screen.getByText(`2 of ${first.length} done · 4 of ${3 * first.length} stars`)).toBeTruthy();
-  expect(screen.getByLabelText(/^The basics\..*Done, 3 of 3 stars, quiz 6 of 6\. Deep dive quiz 5 of 5\.$/)).toBeTruthy();
+  expect(screen.getByLabelText(/^The basics\..*Done, 3 of 3 stars, quiz 6 of 6\. Deep dive quiz 5 of 5\.( Labs passed: \d of \d\.)?$/)).toBeTruthy();
   // the third lesson is the one to go on with, and the one after it is locked
-  expect(screen.getByLabelText(new RegExp(`^${esc(first[2].name)}\\..*Up next\\.$`)).props.accessibilityState.disabled).toBe(false);
-  expect(screen.getByLabelText(new RegExp(`^${esc(first[3].name)}\\..*Locked: needs 1 star in "${esc(first[2].name)}"\\.$`)).props.accessibilityState.disabled).toBe(true);
+  expect(screen.getByLabelText(new RegExp(`^${esc(first[2].name)}\\..*Up next\\.( Labs passed: \\d of \\d\\.)?$`)).props.accessibilityState.disabled).toBe(false);
+  expect(screen.getByLabelText(new RegExp(`^${esc(first[3].name)}\\..*Locked: needs 1 star in "${esc(first[2].name)}"\\.( Labs passed: \\d of \\d\\.)?$`)).props.accessibilityState.disabled).toBe(true);
 });
 
 test('the arrows at the bottom go a page on and a page back, and stop at the ends', async () => {
@@ -84,24 +84,24 @@ test('a child has a page for the lessons of higher classes, and bookmarks get a 
 
 test('a lesson whose quiz was taken stays done, also while it is read again or its quiz is taken again', async () => {
   const { back, openLesson, tab } = require('./app');
-  await start({ settings: { sound: false }, extra: { 'ai-tutor:progress': { basics: { right: 6, of: 6 }, data: { right: 3, of: 6 } }, 'ai-tutor:journey': { heard: { basics: 9, data: 9 } } } });
+  await start({ settings: { sound: false }, extra: { ...LABS_DONE, 'ai-tutor:progress': { basics: { right: 6, of: 6 }, data: { right: 3, of: 6 } }, 'ai-tutor:journey': { heard: { basics: 9, data: 9 } } } });
   const label = async (name) => (await cardOf(name)).props.accessibilityLabel;
   // done with any finished quiz, and the best score is shown with it
-  expect(await label('The basics')).toMatch(/Done, 3 of 3 stars, quiz 6 of 6\.$/);
-  expect(await label('Data and datasets')).toMatch(/Done, 1 of 3 stars, quiz 3 of 6\.$/);
+  expect(await label('The basics')).toMatch(/Done, 3 of 3 stars, quiz 6 of 6\.( Labs passed: \d of \d\.)?$/);
+  expect(await label('Data and datasets')).toMatch(/Done, 1 of 3 stars, quiz 3 of 6\.( Labs passed: \d of \d\.)?$/);
   // read again up to its third sentence, and left
   await openLesson('The basics');
   await press(screen.getByLabelText('Next sentence'));
   await press(screen.getByLabelText('Next sentence'));
   await pass(500);
   await back();
-  expect(await label('The basics')).toMatch(/Done, 3 of 3 stars, quiz 6 of 6\. Reading it again: idea 1 of 9\.$/);
+  expect(await label('The basics')).toMatch(/Done, 3 of 3 stars, quiz 6 of 6\.( Labs passed: \d of \d\.)? Reading it again: idea 1 of 9\.$/);
   expect(screen.queryByText('In progress')).toBeNull();
   // left in its quiz
   await openLesson('The basics');
   await tab('Quiz');
   await back();
-  expect(await label('The basics')).toMatch(/Done, 3 of 3 stars, quiz 6 of 6\. Taking the quiz again\.$/);
+  expect(await label('The basics')).toMatch(/Done, 3 of 3 stars, quiz 6 of 6\.( Labs passed: \d of \d\.)? Taking the quiz again\.$/);
 });
 
 test('stars lock the way: what follows the first lesson without its stars cannot be opened', async () => {
@@ -111,24 +111,24 @@ test('stars lock the way: what follows the first lesson without its stars cannot
   // a new learner: only the first lesson is open
   await start({ settings: { sound: false, stars: 1 } });
   expect(await disabled('The basics')).toBe(false);
-  expect(await label(second.name)).toMatch(/Locked: needs 1 star in "The basics"\.$/);
+  expect(await label(second.name)).toMatch(/Locked: needs 1 star in "The basics"\.( Labs passed: \d of \d\.)?$/);
   expect(await disabled(second.name)).toBe(true);
   await press(await cardOf(new RegExp(`^${second.name}\\.`)));
   await pass(600);
   expect(screen.queryByLabelText('Back to lessons')).toBeNull(); // nothing opened
   // one star on the first opens the second, and the third waits for the second
-  await start({ settings: { sound: false, stars: 1 }, extra: { 'ai-tutor:progress': { basics: { right: 3, of: 6 } } } });
-  expect(await label('The basics')).toMatch(/Done, 1 of 3 stars, quiz 3 of 6\.$/);
+  await start({ settings: { sound: false, stars: 1 }, extra: { ...LABS_DONE, 'ai-tutor:progress': { basics: { right: 3, of: 6 } } } });
+  expect(await label('The basics')).toMatch(/Done, 1 of 3 stars, quiz 3 of 6\.( Labs passed: \d of \d\.)?$/);
   expect(await disabled(second.name)).toBe(false);
-  expect(await label(third.name)).toMatch(new RegExp(`Locked: needs 1 star in "${second.name}"\\.$`));
+  expect(await label(third.name)).toMatch(new RegExp(`Locked: needs 1 star in "${second.name}"\\.( Labs passed: \\d of \\d\\.)?$`));
   // with two stars asked for, the same score is not enough, and the card says what is missing
-  await start({ settings: { sound: false, stars: 2 }, extra: { 'ai-tutor:progress': { basics: { right: 3, of: 6 } } } });
-  expect(await label('The basics')).toMatch(/\. 1 of 3 stars, quiz 3 of 6, needs 2 stars\.$/);
+  await start({ settings: { sound: false, stars: 2 }, extra: { ...LABS_DONE, 'ai-tutor:progress': { basics: { right: 3, of: 6 } } } });
+  expect(await label('The basics')).toMatch(/\. 1 of 3 stars, quiz 3 of 6, needs 2 stars\.( Labs passed: \d of \d\.)?$/);
   expect(await disabled(second.name)).toBe(true);
   // a lesson taken before stays open, and shows its challenge score
-  await start({ settings: { sound: false, stars: 3 }, extra: { 'ai-tutor:progress': { basics: { right: 3, of: 6 }, [third.key]: { right: 2, of: 6 } }, 'ai-tutor:challenges': { best: { basics: { right: 4, of: 5 } }, days: {} } } });
+  await start({ settings: { sound: false, stars: 3 }, extra: { ...LABS_DONE, 'ai-tutor:progress': { basics: { right: 3, of: 6 }, [third.key]: { right: 2, of: 6 } }, 'ai-tutor:challenges': { best: { basics: { right: 4, of: 5 } }, days: {} } } });
   expect(await disabled(third.name)).toBe(false);
-  expect(await label('The basics')).toMatch(/Deep dive quiz 4 of 5\.$/);
+  expect(await label('The basics')).toMatch(/Deep dive quiz 4 of 5\.( Labs passed: \d of \d\.)?$/);
   // "All open" in Settings takes the locks away
   await start({ settings: { sound: false, stars: 0 } });
   expect(await disabled(third.name)).toBe(false);

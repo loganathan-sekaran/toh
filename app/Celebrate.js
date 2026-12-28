@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo, AppState, Text, View } from 'react-native';
 import { Button } from './ui';
 import { useCalm } from './calm';
+import { labsOf } from './labs';
 import { BADGES, dayName, deserved } from './core/journey';
 import { Icon, Mascot } from './Mascot';
 import { Beat } from './Counters';
@@ -22,17 +23,17 @@ import { hasChallenge } from './practice';
 import { useJourney } from './useJourney';
 
 export function Celebrate({ c, top, width, onPress }) {
-  const { journey, change, streak, points, today: today_, rank } = useJourney(), [progress] = useStored('progress'), [settings] = useStored('settings'), [challenges] = useStored('challenges'), way = useWay(), { called, hi } = useName();
+  const { journey, change, streak, points, today: today_, rank } = useJourney(), [progress] = useStored('progress'), [settings] = useStored('settings'), [challenges] = useStored('challenges'), [labs] = useStored('labs'), way = useWay(), { called, hi } = useName();
   const [queue, setQueue] = useState([]), today = dayName(new Date()), learnedToday = !!journey.days[today];
   const say = (m) => setQueue((q) => [...q, { ...m, text: called ? `${hi('Well done.')} ${m.text}` : m.text }]);
 
   useEffect(() => {
-    const fresh = deserved(journey, progress, way.lessons.map((l) => ({ key: way.key(l.key), level: l.level, hard: hasChallenge(way, l.key) })), { challenges, need: settings.stars }).filter((id) => !journey.earned[id]);
+    const fresh = deserved(journey, progress, way.lessons.map((l) => ({ key: way.key(l.key), level: l.level, hard: hasChallenge(way, l.key) })), { challenges, need: settings.stars, labs: { best: labs.best, ids: way.easy ? [] : way.lessons.flatMap((l) => labsOf(l.key).map((lab) => lab.id)), hard: way.lessons.flatMap((l) => labsOf(l.key).filter((lab) => lab.hard).map((lab) => lab.id)) } }).filter((id) => !journey.earned[id]);
     if (fresh.length === 0) return;
     change((j) => ({ ...j, earned: { ...j.earned, ...Object.fromEntries(fresh.map((id) => [id, today])) } }));
     if (fresh.length > 2) say({ medal: fresh[fresh.length - 1], title: `${fresh.length} new badges`, text: 'They are all under your progress.' });
     else fresh.forEach((id) => { const b = BADGES.find((x) => x.id === id); say({ medal: id, title: `New badge: ${b.name}`, text: b.how }); });
-  }, [journey, progress, way, challenges, settings.stars]);
+  }, [journey, progress, way, challenges, labs, settings.stars]);
   // Certificates: the day is noted once, and stays.
   useEffect(() => {
     const got = standing(certifiable(way)[0], progress, certifiable(way)[1]).filter((x) => x.reached && !journey.certified[certificateKey(x.id, way)]);

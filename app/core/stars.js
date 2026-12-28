@@ -17,7 +17,8 @@ const enough = (best, need) => !!best && starsOf(best) >= needOf(need);
 // The first lesson without enough stars is the one to work on. Everything after it is locked, except
 // what was taken before: a lesson with a score stays open whatever the rule becomes later.
 function lockedOf(lessons, progress, need, start = 0) {
-  const gate = lessons.findIndex((l, i) => i >= start && !enough(progress[l.key], need));
+  // `ready: false` on a lesson says that something else is still owed there: its labs (see core/labs.js)
+  const gate = lessons.findIndex((l, i) => i >= start && (!enough(progress[l.key], need) || l.ready === false));
   const locked = new Set();
   if (gate >= 0 && needOf(need) > 0) lessons.forEach((l, i) => { if (i > gate && !progress[l.key]) locked.add(l.key); });
   return { locked, gate: gate >= 0 ? lessons[gate] : null };

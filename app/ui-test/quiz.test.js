@@ -1,7 +1,7 @@
 // The quiz: an answer is chosen, can be changed, and counts only when it is checked. What was missed
 // comes once more at the end, without points.
 import { screen } from '@testing-library/react-native';
-import { openLesson, pass, press, start, stored, tab } from './app';
+import { LABS_DONE, openLesson, pass, press, start, stored, tab } from './app';
 import { PRACTICE } from '../practice';
 
 // Only questions that are written out, so that the test can know the right answer.
@@ -26,7 +26,7 @@ async function answer(right) {
 const check = async () => { await press(screen.getByText(/^Check answer [A-D]$/)); };
 
 async function toQuiz() {
-  await start({ settings: { sound: false } });
+  await start({ settings: { sound: false }, extra: LABS_DONE });
   await openLesson('The basics');
   await tab('Quiz');
 }
@@ -96,7 +96,7 @@ async function quizWith(right) {
 }
 
 test('stars: none for a third right, and the next lesson stays shut until there is one', async () => {
-  await start({ settings: { sound: false, stars: 1 } });
+  await start({ settings: { sound: false, stars: 1 }, extra: LABS_DONE });
   await openLesson('The basics');
   await tab('Quiz');
   await quizWith(2);
@@ -129,7 +129,7 @@ test('stars: none for a third right, and the next lesson stays shut until there 
 });
 
 test('stars: with two stars asked for in Settings, one star does not open the next lesson', async () => {
-  await start({ settings: { sound: false, stars: 2 } });
+  await start({ settings: { sound: false, stars: 2 }, extra: LABS_DONE });
   await openLesson('The basics');
   await tab('Quiz');
   await quizWith(4);
@@ -244,7 +244,7 @@ test('every question offers four answers, A to D', async () => {
 
 test('the challenge quiz: open with one star, harder questions, double points, and a score of its own', async () => {
   const { CHALLENGE } = require('../challenge');
-  await start({ settings: { sound: false, stars: 1 } });
+  await start({ settings: { sound: false, stars: 1 }, extra: LABS_DONE });
   await openLesson('The basics');
   await tab('Quiz');
   await quizWith(4);
@@ -280,4 +280,17 @@ test('the challenge quiz: open with one star, harder questions, double points, a
   await press(screen.getByText('Back to the lesson quiz'));
   expect(screen.getByText('Question 1 of 6')).toBeTruthy();
   expect(screen.getByLabelText(/^Deep dive quiz: best 4 of 5\./)).toBeTruthy();
+});
+
+test('after a quiz with its stars, a lesson whose labs are not done sends the learner to the labs', async () => {
+  await start({ settings: { sound: false, stars: 1 } });
+  await openLesson('The basics');
+  await tab('Quiz');
+  await quizWith(6);
+  expect(screen.getByLabelText('3 of 3 stars')).toBeTruthy();
+  expect(screen.getByText('Now the lab: the next lesson opens when one lab of this lesson has two stars.')).toBeTruthy();
+  expect(screen.queryByLabelText(/^Next lesson: /)).toBeNull();
+  await press(screen.getByText('Go to the labs'));
+  await pass(400);
+  expect(screen.getByText('Is it AI, and how does it learn?')).toBeTruthy();
 });

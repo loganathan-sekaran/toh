@@ -1,0 +1,146 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { LABS, hasLab, labsOf, ACTS } = require('../labs');
+const { LAB_BADGES, PASS, accuracy, better, isRight, labBadges, labPassed, offered, plan, pointsFor, ready, shuffled, sizeOf, standing, verdict } = require('../core/labs');
+
+test('every lab is well formed: bins that are all used, cards with a reason, texts that fit a phone', () => {
+  assert.ok(Object.keys(LABS).length >= 10);
+  for (const [key, lab] of Object.entries(LABS)) {
+    assert.ok(lab.title.length <= 40 && lab.intro.length <= 140, key);
+    assert.ok(lab.tasks.length >= 2, `${key} has fewer than two labs`);
+    assert.ok(new Set(lab.tasks.map((task) => task.kind + (task.columns ? ' table' : ''))).size >= 1);
+    assert.deepEqual(labsOf(key).map((l) => l.id), lab.tasks.map((_, k) => `${key}:${k}`));
+    for (const task of lab.tasks) {
+      assert.ok(task.title.length <= 34 && task.ask.length <= 110, `${key}: ${task.title}`);
+      if (task.kind === 'order') {
+        assert.ok(task.steps.length >= 4 && task.steps.length <= 8 && task.why.length <= 170, task.title);
+        assert.equal(new Set(task.steps).size, task.steps.length);
+        continue;
+      }
+      assert.ok(task.bins.length >= 2 && task.bins.length <= 4);
+      for (const bin of task.bins) assert.ok(bin.length <= 24, bin);
+      // every bin is the right answer of some card, and none takes more than two thirds of them
+      for (let b = 0; b < task.bins.length; b++) {
+        const n = task.cards.filter((card) => card.bin === b).length;
+        assert.ok(n >= 1, `${key}: nothing belongs in "${task.bins[b]}"`);
+        assert.ok(n <= Math.ceil((task.cards.length * 3) / 4), `${key}: too much belongs in "${task.bins[b]}"`);
+      }
+      for (const card of task.cards) {
+        assert.ok(card.bin >= 0 && card.bin < task.bins.length);
+        assert.ok(card.why.length >= 15 && card.why.length <= 120, `${key}: ${card.why}`);
+        if (task.columns) assert.equal(card.cells.length, task.columns.length);
+        else assert.ok(card.text.length >= 8 && card.text.length <= 80, `${key}: ${card.text}`);
+      }
+    }
+  }
+});
+
+test('the dataset cleanup lab has tables with rows to keep, to fix and to remove, and a duplicate comes after its first copy', () => {
+  assert.equal(hasLab('cleaning'), true);
+  assert.equal(hasLab('digits'), false);
+  const tables = LABS.cleaning.tasks.filter((task) => task.columns);
+  assert.equal(tables.length, 3); // two regular ones and an advanced one
+  for (const table of tables) {
+    assert.deepEqual(table.bins, ACTS);
+    const copies = table.cards.map((card, k) => table.cards.findIndex((c) => c.cells.join('|') === card.cells.join('|')) < k);
+    assert.ok(copies.some(Boolean));
+    table.cards.forEach((card, k) => { if (copies[k]) assert.equal(card.bin, 2); });
+    // in a run, the rows of a table come in their own order
+    assert.deepEqual(plan(table, 5), table.cards.map((_, k) => k));
+  }
+});
+
+test('a run asks for every card and every step once, cards mixed by the seed', () => {
+  for (const lab of Object.values(LABS)) for (const task of lab.tasks) {
+    const run = plan(task, 3);
+    assert.equal(run.length, sizeOf(task));
+    assert.deepEqual(run.slice().sort((a, b) => a - b), run.map((_, k) => k));
+    assert.ok(sizeOf(task) >= 4);
+  }
+  const cards = LABS.rules.tasks[0];
+  assert.deepEqual(plan(cards, 3), plan(cards, 3));
+  assert.notDeepEqual(plan(cards, 3), plan(cards, 4));
+  assert.deepEqual(plan(LABS.project.tasks[0], 3), LABS.project.tasks[0].steps.map((_, k) => k)); // the places of an order, one after the other
+  assert.deepEqual(shuffled([1, 2, 3, 4, 5], 9).sort(), [1, 2, 3, 4, 5]);
+  assert.deepEqual(labsOf('digits'), []);
+  // the labs of the app are of several kinds
+  const kinds = new Set(Object.values(LABS).flatMap((lab) => lab.tasks.map((task) => (task.columns ? 'table' : task.kind))));
+  assert.deepEqual([...kinds].sort(), ['order', 'sort', 'table']);
+});
+
+test('the steps of an order task are offered mixed, and the right one is the one whose turn it is', () => {
+  const task = LABS.project.tasks[0];
+  for (const seed of [1, 2, 3, 4, 5]) {
+    const mix = offered(task, seed);
+    assert.deepEqual(mix.slice().sort((a, b) => a - b), task.steps.map((_, k) => k));
+    assert.ok(mix.some((n, i) => n !== i));
+  }
+  assert.deepEqual(offered({ steps: ['only'] }, 1), [0]);
+  assert.equal(isRight(task, 2, 2), true);
+  assert.equal(isRight(task, 2, 3), false);
+  const cards = LABS.rules.tasks[0];
+  assert.equal(isRight(cards, 0, cards.cards[0].bin), true);
+  assert.equal(isRight(cards, 0, 1 - cards.cards[0].bin), false);
+});
+
+test('accuracy is the share of right first answers, a lab is passed with two stars, and the better run stays', () => {
+  assert.equal(accuracy({ right: 7, of: 9 }), 77);
+  assert.equal(accuracy({ right: 9, of: 9 }), 100);
+  assert.equal(accuracy({ right: 0, of: 9 }), 0);
+  assert.equal(accuracy(undefined), 0);
+  assert.equal(accuracy({ right: 0, of: 0 }), 0);
+  assert.equal(PASS, 2);
+  assert.equal(labPassed({ right: 7, of: 10 }), true); // more than two thirds: two stars
+  assert.equal(labPassed({ right: 6, of: 10 }), false);
+  assert.equal(labPassed({ right: 6, of: 9 }), false); // exactly two thirds is not more
+  assert.equal(labPassed(undefined), false);
+  assert.deepEqual(better(undefined, { right: 3, of: 9 }), { right: 3, of: 9 });
+  assert.deepEqual(better({ right: 8, of: 9 }, { right: 3, of: 9 }), { right: 8, of: 9 });
+  assert.deepEqual(better({ right: 3, of: 9 }, { right: 8, of: 9 }), { right: 8, of: 9 });
+  assert.deepEqual(better({ right: 9, of: 9 }, { right: 12, of: 12 }), { right: 12, of: 12 }); // the same accuracy on a lab that has grown
+  assert.match(verdict({ right: 9, of: 9 }), /Well trained/);
+  assert.match(verdict({ right: 19, of: 20 }), /Very accurate/);
+  assert.match(verdict({ right: 8, of: 10 }), /good fit/);
+  assert.match(verdict({ right: 2, of: 10 }), /underfitting/);
+});
+
+test('an advanced lab pays double', () => {
+  assert.equal(pointsFor({ right: 5, of: 9 }), 20);
+  assert.equal(pointsFor({ right: 5, of: 9 }, true), 40);
+  const hard = Object.entries(LABS).flatMap(([key, lab]) => labsOf(key).filter((l) => l.hard));
+  assert.ok(hard.length >= 5, 'there are enough advanced labs for the highest badge');
+  assert.ok(labsOf('cleaning').some((l) => l.hard && l.columns), 'the cleanup lesson has an advanced table');
+  // every lesson with an advanced lab has regular ones before it
+  for (const [key] of Object.entries(LABS)) { const labs = labsOf(key); assert.ok(!labs[0].hard, key); assert.ok(labs.filter((l) => !l.hard).length >= 2, key); }
+});
+
+test('the next lesson asks for two stars in one lab of this one', () => {
+  const two = { right: 7, of: 10 }, one = { right: 5, of: 10 };
+  assert.equal(ready({}, ['a:0', 'a:1']), false);
+  assert.equal(ready({ 'a:0': one }, ['a:0', 'a:1']), false);
+  assert.equal(ready({ 'a:0': one, 'a:1': two }, ['a:0', 'a:1']), true);
+  assert.equal(ready({ 'b:0': two }, ['a:0', 'a:1']), false); // a lab of another lesson does not count
+  assert.equal(ready({}, []), true); // a lesson without labs asks for nothing
+  assert.equal(ready(undefined, undefined), true);
+});
+
+test('the labs have badges of their own, and the advanced labs the higher ones', () => {
+  const labs = ['a', 'b', 'c', 'd', 'e', 'f'], full = { right: 10, of: 10 }, ok = { right: 8, of: 10 }, low = { right: 3, of: 10 };
+  assert.equal(LAB_BADGES.length, 6);
+  assert.deepEqual(labBadges({}, labs), []);
+  assert.deepEqual(labBadges(undefined, undefined), []);
+  assert.deepEqual(labBadges({ a: low }, labs), []);
+  assert.deepEqual(labBadges({ a: ok }, labs), ['lab1']);
+  assert.deepEqual(labBadges({ a: ok, b: ok, c: ok, d: ok, e: ok }, labs), ['lab1', 'lab5']);
+  assert.deepEqual(labBadges({ a: full, b: full, c: full }, labs), ['lab1', 'labSharp']);
+  assert.deepEqual(labBadges({ a: full, b: full, c: full, d: ok, e: ok, f: ok }, labs), ['lab1', 'lab5', 'labSharp', 'labAll']);
+  // a lab that is not on this learner's way does not count
+  assert.deepEqual(labBadges({ z: full }, labs), []);
+  // advanced labs
+  assert.deepEqual(labBadges({ a: ok }, labs, ['a', 'b']), ['lab1', 'labLeap']);
+  assert.deepEqual(labBadges({ a: low }, labs, ['a']), []);
+  assert.deepEqual(labBadges({ a: ok, b: ok, c: ok, d: ok, e: ok }, labs, ['a', 'b', 'c', 'd', 'e']), ['lab1', 'lab5', 'labLeap', 'labMaster']);
+  assert.deepEqual(labBadges({ z: ok }, labs, ['z']), []);
+  assert.deepEqual(standing({ a: full, b: low }, ['a', 'b', 'c']), { of: 3, passed: 1, tried: 2 });
+  assert.deepEqual(standing(undefined, undefined), { of: 0, passed: 0, tried: 0 });
+});
