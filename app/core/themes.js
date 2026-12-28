@@ -7,16 +7,18 @@ const SEEDS = [
   { key: 'hero', name: 'Start screen' }, { key: 'pop', name: 'Highlights' }, { key: 'board', name: 'Behind pictures' },
 ];
 const theme = (key, name, light, dark) => ({ key, name, light: Object.fromEntries(SEEDS.map((s, i) => [s.key, light[i]])), dark: Object.fromEntries(SEEDS.map((s, i) => [s.key, dark[i]])) });
+// Each theme has a background in its own colour, light or dark, and cards that stand out from it.
+// High contrast alone stays black and white, because that is what it is for.
 const BASE = [ //         accent     page       panel      ink        hero       pop        board
-  theme('pico', 'Pico', ['#0e5a5e', '#ffffff', '#eef4f4', '#12282c', '#3a2596', '#ffc93c', '#0e5a5e'], ['#7fd6cf', '#0b1a1c', '#14282b', '#eaf3f3', '#3a2596', '#ffc93c', '#0c4a4e']),
-  theme('ocean', 'Ocean', ['#0b5cad', '#f7fbff', '#e3effa', '#0f2438', '#0a3d78', '#ffd166', '#0b4f8a'], ['#7cc0ff', '#081522', '#11263a', '#e6f1fb', '#0a3d78', '#ffd166', '#0d4272']),
-  theme('forest', 'Forest', ['#2c6e33', '#fbfdf7', '#e8f1df', '#1c2a1a', '#234f2a', '#f6c945', '#2f5d34'], ['#9bd68a', '#0f1a10', '#1b2b1c', '#ebf4e6', '#234f2a', '#f6c945', '#274d2c']),
-  theme('sunset', 'Sunset', ['#b5391f', '#fffaf5', '#fdeadb', '#3a1a12', '#8c2340', '#ffb347', '#a63f27'], ['#ffab8a', '#1f100d', '#331c17', '#fbece6', '#7a1f3a', '#ffb347', '#74301f']),
-  theme('berry', 'Berry', ['#9b1f6a', '#fff9fc', '#fae6f1', '#33122a', '#5d1763', '#ffc2d9', '#7a1d5c'], ['#f59fce', '#1b0d18', '#2e1829', '#fae9f3', '#5d1763', '#ffc2d9', '#5c1a48']),
-  theme('candy', 'Candy', ['#c22a68', '#fffdf8', '#e2f6ef', '#3b2338', '#b0306f', '#8fe3c4', '#1f7d68'], ['#ff9cc2', '#201422', '#322236', '#fcedf5', '#8d2a68', '#8fe3c4', '#1c5f52']),
-  theme('space', 'Space', ['#4b3fc4', '#f9f9ff', '#e9e8fb', '#1b1840', '#1d1a55', '#ffd95c', '#2f2a83'], ['#b1a8ff', '#0a0918', '#18162f', '#ebeafa', '#1d1a55', '#ffd95c', '#2a2670']),
-  theme('desert', 'Desert', ['#8a4b12', '#fdf8ef', '#f3e6cf', '#33230f', '#6b3a12', '#f2b84b', '#8a5a2b'], ['#e9b678', '#1a130a', '#2c2114', '#f6ecdc', '#6b3a12', '#f2b84b', '#5f3f1f']),
-  theme('slate', 'Slate', ['#33475b', '#ffffff', '#eceff3', '#1d252e', '#2a3947', '#c5d3e0', '#4a5f73'], ['#b4c6d8', '#111519', '#1f262d', '#e9edf1', '#2a3947', '#c5d3e0', '#34434f']),
+  theme('pico', 'Pico', ['#0e5a5e', '#d9f0ec', '#ffffff', '#12282c', '#3a2596', '#ffc93c', '#0e5a5e'], ['#7fd6cf', '#0c2629', '#17373b', '#eaf3f3', '#3a2596', '#ffc93c', '#0c4a4e']),
+  theme('ocean', 'Ocean', ['#0b5cad', '#d8e9fb', '#ffffff', '#0f2438', '#0a3d78', '#ffd166', '#0b4f8a'], ['#7cc0ff', '#0a1f36', '#14304e', '#e6f1fb', '#0a3d78', '#ffd166', '#0d4272']),
+  theme('forest', 'Forest', ['#2c6e33', '#dff0d2', '#ffffff', '#1c2a1a', '#234f2a', '#f6c945', '#2f5d34'], ['#9bd68a', '#13261a', '#1f3a27', '#ebf4e6', '#234f2a', '#f6c945', '#274d2c']),
+  theme('sunset', 'Sunset', ['#b5391f', '#ffe4cf', '#ffffff', '#3a1a12', '#8c2340', '#ffb347', '#a63f27'], ['#ffab8a', '#2a1410', '#40201a', '#fbece6', '#7a1f3a', '#ffb347', '#74301f']),
+  theme('berry', 'Berry', ['#9b1f6a', '#fbdcec', '#ffffff', '#33122a', '#5d1763', '#ffc2d9', '#7a1d5c'], ['#f59fce', '#26101f', '#3b1c31', '#fae9f3', '#5d1763', '#ffc2d9', '#5c1a48']),
+  theme('candy', 'Candy', ['#c22a68', '#ffdcea', '#ffffff', '#3b2338', '#b0306f', '#8fe3c4', '#1f7d68'], ['#ff9cc2', '#2a1830', '#3c2644', '#fcedf5', '#8d2a68', '#8fe3c4', '#1c5f52']),
+  theme('space', 'Space', ['#4b3fc4', '#e0defb', '#ffffff', '#1b1840', '#1d1a55', '#ffd95c', '#2f2a83'], ['#b1a8ff', '#100e2b', '#1e1b45', '#ebeafa', '#1d1a55', '#ffd95c', '#2a2670']),
+  theme('desert', 'Desert', ['#8a4b12', '#f3e2c4', '#fffaf0', '#33230f', '#6b3a12', '#f2b84b', '#8a5a2b'], ['#e9b678', '#231a0d', '#37291a', '#f6ecdc', '#6b3a12', '#f2b84b', '#5f3f1f']),
+  theme('slate', 'Slate', ['#33475b', '#dfe6ee', '#ffffff', '#1d252e', '#2a3947', '#c5d3e0', '#4a5f73'], ['#b4c6d8', '#161c22', '#252e37', '#e9edf1', '#2a3947', '#c5d3e0', '#34434f']),
   theme('contrast', 'High contrast', ['#0000c8', '#ffffff', '#f0f0f0', '#000000', '#000000', '#ffea00', '#000080'], ['#ffea00', '#000000', '#1c1c1c', '#ffffff', '#000000', '#ffea00', '#202060']),
 ];
 
@@ -52,8 +54,8 @@ function fromHsl({ h, s, l }) {
 
 // ---- From the seven colours to all the app uses.
 const FIXED = { // Pico looks as he always did
-  light: { soft: '#51666a', line: '#d5dfe0', onAccent: WHITE, best: '#1f8a5b', long: '#c98a00', slips: '#d0662a', circles: '#c03a3a', heroCard: '#5b3fd6', bar: '#7a5cff', heroInk: '#1d1160', onPop: '#1d1160' },
-  dark: { soft: '#9db2b5', line: '#27393c', onAccent: '#06201f', best: '#4fc48d', long: '#e8b339', slips: '#ee8a50', circles: '#ee6f6f', heroCard: '#5b3fd6', bar: '#7a5cff', heroInk: '#1d1160', onPop: '#1d1160' },
+  light: { soft: '#4b6064', line: '#c3d6d5', onAccent: WHITE, best: '#1f8a5b', long: '#c98a00', slips: '#d0662a', circles: '#c03a3a', heroCard: '#5b3fd6', bar: '#7a5cff', heroInk: '#1d1160', onPop: '#1d1160' },
+  dark: { soft: '#a5babd', line: '#2c4a4e', onAccent: '#06201f', best: '#4fc48d', long: '#e8b339', slips: '#ee8a50', circles: '#ee6f6f', heroCard: '#5b3fd6', bar: '#7a5cff', heroInk: '#1d1160', onPop: '#1d1160' },
 };
 const SIGNS = { light: { best: '#1f8a5b', long: '#c98a00', slips: '#d0662a', circles: '#c03a3a' }, dark: { best: '#4fc48d', long: '#e8b339', slips: '#ee8a50', circles: '#ee6f6f' } };
 function palette(seeds, fixed) {
