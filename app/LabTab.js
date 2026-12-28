@@ -1,7 +1,7 @@
 // The Lab tab of a lesson: several small labs of different kinds, each done by hand and scored by
 // itself. A lab is scored by its accuracy, the share of first answers that were right, and the best
 // run of each stays. The labs are written in labs.js, and laid out and scored in core/labs.js.
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { Icon } from './Mascot';
 import { HandsOn } from './HandsOn';
@@ -15,6 +15,9 @@ import { LABS, labsOf } from './labs';
 import { sound } from './sounds';
 import { useStored } from './store';
 import { useJourney } from './useJourney';
+import { nextAfter } from './path';
+import { OpenLesson } from './Shell';
+import { useWay } from './useWay';
 import { Button, Heading } from './ui';
 
 const KIND = { fix: 'Clean the table by hand', line: 'Move the line', tune: 'Set it by hand', sort: 'Sort the cards', order: 'Put in order' };
@@ -22,7 +25,9 @@ const kindOf = (lab) => lab.kind;
 // how much there is to it, in its own words
 const sizeText = (lab) => (lab.kind === 'fix' ? `${lab.cards.length} rows` : lab.kind === 'line' ? `${lab.train.length} dots` : lab.kind === 'tune' ? '20 steps' : `${sizeOf(lab)} ${lab.kind === 'order' ? 'steps' : 'cards'}`);
 
-function Run({ lab, number, count, c, best, onDone, onLeave, onNext, bottom }) {
+// After its result a run leads on: `onNext` to the next lab that is still to do, `onward` to what comes after
+// the labs when they are all done ({ title, go }), `onHard` to an advanced lab, and `onHome` back to the lessons.
+function Run({ lab, number, count, c, best, onDone, onLeave, onNext, onward, onHard, onHome, bottom }) {
   const hands = HANDS_ON.includes(lab.kind), { width } = useWindowDimensions(); // done by hand, and scored by what comes of it: see HandsOn.js
   const [attempt, setAttempt] = useState(1), steps = hands ? [] : plan(lab, attempt), mix = lab.kind === 'order' ? offered(lab, attempt) : null;
   const [at, setAt] = useState(0), [answers, setAnswers] = useState([]), [score, setScore] = useState(null), [paid, setPaid] = useState(0), [notes, setNotes] = useState([]), [said, setSaid] = useState(null);
@@ -86,7 +91,9 @@ function Run({ lab, number, count, c, best, onDone, onLeave, onNext, bottom }) {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 16, paddingTop: 8, paddingBottom: bottom + 8, borderTopWidth: 1, borderColor: c.line }}>
           <Button c={c} grow title="Run this lab again" onPress={again} />
           {/* on to the next lab that is open, or back to the list */}
-          <Button c={c} main grow title={onNext ? 'Next lab ›' : 'All labs ›'} onPress={onNext || onLeave} />
+          {!!onHard && <Button c={c} grow title="Advanced lab ›" onPress={onHard} />}
+          {!!onward && !!onHome && <Button c={c} grow title="Back to the lessons" onPress={onHome} />}
+          <Button c={c} main grow title={onNext ? 'Next lab ›' : onward ? onward.title : 'All labs ›'} onPress={onNext || (onward ? onward.go : onLeave)} />
         </View>
       </View>
     );
@@ -156,8 +163,9 @@ function Run({ lab, number, count, c, best, onDone, onLeave, onNext, bottom }) {
   );
 }
 
-export function LabTab({ lesson, c, bottom = 0 }) {
+export function LabTab({ lesson, c, bottom = 0, onBack }) {
   const labs = labsOf(lesson), about = LABS[lesson], [open, setOpen] = useState(null);
+  const openLesson = useContext(OpenLesson), way = useWay(), [progress] = useStored('progress');
   // The tab itself opens when the quiz is done (see core/flow.js). Here, the advanced labs wait for the regular ones.
   const [kept, change] = useStored('labs'), trip = useJourney();
   // A finished run: the better run stays, and it pays a few points for each right decision, once a day.
@@ -170,8 +178,14 @@ export function LabTab({ lesson, c, bottom = 0 }) {
   const [{ testing }] = useStored('settings');
   const leap = hardOpen(kept.best, labs) || !!testing, shut = (lab) => lab.hard && !leap; // in testing mode everything is open
   if (open !== null) {
-    const next = labs.findIndex((lab, k) => k > open && !shut(lab));
-    return <Run key={open} lab={labs[open]} number={open + 1} count={labs.length} c={c} best={kept.best[labs[open].id]} bottom={bottom} onDone={done(labs[open].id, labs[open].hard)} onLeave={() => setOpen(null)} onNext={next >= 0 ? () => setOpen(next) : null} />;
+    // What comes after this lab: the next regular lab that is still to pass. When they are all passed, the
+    // way leads on from here, to the next lesson or back to the lessons, and an advanced lab is offered.
+    const todo = (hard) => { const order = [...labs.keys()].filter((k) => k !== open && !!labs[k].hard === hard && !shut(labs[k]) && !labPassed(kept.best[labs[k].id])); return order.find((k) => k > open) ?? order[0]; };
+    const next = todo(false), allDone = labs.filter((lab) => !lab.hard).every((lab) => labPassed(kept.best[lab.id])), extra = allDone ? todo(true) : undefined;
+    const following = allDone && openLesson ? nextAfter(way, lesson, progress) : null;
+    const onward = !allDone ? null : following ? { title: `Next lesson: ${following.name} ›`, go: () => openLesson(following.key) } : onBack ? { title: 'Back to the lessons ›', go: onBack } : null;
+    return <Run key={open} lab={labs[open]} number={open + 1} count={labs.length} c={c} best={kept.best[labs[open].id]} bottom={bottom} onDone={done(labs[open].id, labs[open].hard)} onLeave={() => setOpen(null)}
+      onNext={next !== undefined ? () => setOpen(next) : null} onward={onward} onHard={extra !== undefined ? () => setOpen(extra) : null} onHome={following ? onBack : null} />;
   }
   const passed = labs.filter((lab) => labPassed(kept.best[lab.id])).length;
   return (

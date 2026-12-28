@@ -633,7 +633,7 @@ function ClassLesson({ c, width, height, room, bottom, active, onBack, lesson, t
     ) },
     { key: 'quiz', label: 'Quiz', quiet: true, alone: true, fill: true, render: () => <Practice lesson={lesson} c={c} active={active} onOver={quizOver} toIdeas={() => setTab('ideas')} toLab={() => setTab('lab')} /> },
     // hands-on labs, where the lesson has some. The youngest classes keep to the story and the quiz.
-    ...(hasLab(lesson) && !way.easy ? [{ key: 'lab', label: 'Lab', quiet: true, alone: true, fill: true, render: () => <LabTab lesson={lesson} c={c} bottom={0} /> }] : []),
+    ...(hasLab(lesson) && !way.easy ? [{ key: 'lab', label: 'Lab', quiet: true, alone: true, fill: true, render: () => <LabTab lesson={lesson} c={c} bottom={0} onBack={onBack} /> }] : []),
   ];
   return <LessonShell lesson={lesson} direct={!!jump} room={room} c={c} width={width} height={height} bottom={bottom} title={way.title(lesson, title)} onBack={onBack} tabs={tabs} tab={tab} setTab={setTab} />;
 }
