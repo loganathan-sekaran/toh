@@ -53,3 +53,20 @@ test('own themes start from any theme, and only they can be changed', () => {
 test('colours survive the way to the sliders and back', () => {
   for (const c of ['#000000', '#ffffff', '#808080', '#0e5a5e', '#ffc93c', '#ff0000', '#00ff00', '#0000ff', '#7a1f3a']) assert.equal(fromHsl(toHsl(c)), c);
 });
+
+test('every theme has a background in a colour of its own, and cards that stand out from it', () => {
+  const pages = new Set();
+  for (const t of BASE) {
+    const { light, dark } = sides(t);
+    if (t.key === 'contrast') { assert.equal(light.page, '#ffffff'); assert.equal(dark.page, '#000000'); continue; } // high contrast stays black and white
+    for (const [side, c] of [['light', light], ['dark', dark]]) {
+      const { s, l } = toHsl(c.page);
+      assert.ok(s >= 0.15, `${t.key} ${side}: the background ${c.page} has hardly any colour`);
+      assert.ok(side === 'light' ? l >= 0.86 && l <= 0.96 : l >= 0.07 && l <= 0.2, `${t.key} ${side}: the background ${c.page} is too ${side === 'light' ? 'white or too dark' : 'black or too light'}`);
+      assert.ok(contrast(c.page, c.panel) >= 1.08, `${t.key} ${side}: cards do not stand out`);
+      assert.notEqual(c.page, c.panel);
+      pages.add(c.page);
+    }
+  }
+  assert.equal(pages.size, 2 * (BASE.length - 1)); // no two themes share a background
+});
