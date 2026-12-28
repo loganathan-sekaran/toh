@@ -298,3 +298,45 @@ test('a lab is read aloud like a quiz: the task and its lettered choices, then t
   expect(heard().filter((t) => t !== '(stopped)')).toEqual([]);
   expect(screen.getByTestId('read-off')).toBeTruthy();
 });
+
+test('when the last lab of a lesson is passed, the result leads on to the next lesson or back to the lessons', async () => {
+  const full = { right: 8, of: 8 };
+  await toLabs('The basics', { extra: { 'ai-tutor:progress': { basics: { right: 6, of: 6 } }, 'ai-tutor:labs': { best: { 'basics:0': full, 'basics:2': full } } } });
+  await press(screen.getByLabelText(/^Lab 2: Learned or programmed\?/));
+  const task = lab('basics', 1);
+  for (let k = 0; k < task.cards.length; k++) { await answerCard(task, true); await press(screen.getByText(k < task.cards.length - 1 ? 'Next ›' : 'See my accuracy')); }
+  expect(screen.getByLabelText('Accuracy: 100 percent. 8 of 8 right')).toBeTruthy();
+  // all its labs are passed now: no more "Next lab", the way goes on from here
+  expect(screen.queryByText('Next lab ›')).toBeNull();
+  expect(screen.getByText('Back to the lessons')).toBeTruthy();
+  await press(screen.getByText('Next lesson: Data and datasets ›'));
+  await pass(600);
+  expect(screen.getByText('Data and datasets')).toBeTruthy();
+  expect(screen.queryByLabelText('Accuracy: 100 percent. 8 of 8 right')).toBeNull();
+});
+
+test('"Back to the lessons" closes the lesson from the result of its last lab, and an advanced lab is offered there', async () => {
+  const full = { right: 8, of: 8 };
+  await toLabs('Cleaning data', { extra: { 'ai-tutor:progress': { cleaning: { right: 6, of: 6 } }, 'ai-tutor:labs': { best: { 'cleaning:0': full, 'cleaning:1': full } } } });
+  await press(screen.getByLabelText(/^Lab 3: Before you train/));
+  const task = lab('cleaning', 2);
+  for (let k = 0; k < task.cards.length; k++) { await answerCard(task, true); await press(screen.getByText(k < task.cards.length - 1 ? 'Next ›' : 'See my accuracy')); }
+  // the regular labs are done: the advanced one opens, and is offered beside the way on
+  expect(screen.getByText('Advanced lab ›')).toBeTruthy();
+  expect(screen.getByText(/^Next lesson: .+ ›$/)).toBeTruthy();
+  await press(screen.getByText('Back to the lessons'));
+  await pass(600);
+  expect(screen.queryByLabelText('Back to lessons')).toBeNull(); // the lesson is closed: the home screen again
+  expect(screen.getByText('Settings')).toBeTruthy();
+});
+
+test('while a regular lab is still to pass, the result leads to that lab, also when it comes before this one', async () => {
+  const full = { right: 8, of: 8 };
+  await toLabs('The basics', { extra: { 'ai-tutor:labs': { best: { 'basics:1': full } } } });
+  await press(screen.getByLabelText(/^Lab 3: Three ways to learn/));
+  const task = lab('basics', 2);
+  for (let k = 0; k < task.cards.length; k++) { await answerCard(task, true); await press(screen.getByText(k < task.cards.length - 1 ? 'Next ›' : 'See my accuracy')); }
+  expect(screen.queryByText(/^Next lesson: /)).toBeNull();
+  await press(screen.getByText('Next lab ›'));
+  expect(screen.getByText('Lab 1 of 3: Teach it to tell ripe from unripe')).toBeTruthy(); // the one that is left
+});
