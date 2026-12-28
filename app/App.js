@@ -666,6 +666,13 @@ function Lessons() {
   const tourDue = entered && due(learner, known.current && !asking && !lesson && !screen);
   useEffect(() => { if (tourDue) setTouring(true); }, [tourDue]);
   const open = (key, idea) => { setStarted((list) => (list.includes(way.key(key)) ? list : [...list, way.key(key)])); setJump(idea === undefined ? null : { lesson: way.key(key), idea }); setScreen(null); setLesson(key); };
+  // A new learner who chose to start a lesson at the end of the welcome gets the tour before it. When the
+  // tour is over, also when it is skipped, that lesson opens.
+  const afterTour = useRef(null), toured = useRef(false);
+  useEffect(() => {
+    if (!touring && toured.current && afterTour.current) { open(afterTour.current); afterTour.current = null; }
+    toured.current = touring;
+  }, [touring]);
   // The Android back button returns to the list of lessons.
   useEffect(() => {
     if (Platform.OS !== 'android') return undefined;
@@ -684,7 +691,7 @@ function Lessons() {
     <View style={{ flex: 1, backgroundColor: c.page, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }}>
       <NavigationBar hidden={!!room && !!lesson} />
       <StatusBar hidden={!!room} style={dark || !entered || asking ? 'light' : 'dark'} />
-      {asking && entered && <Page open quiet><Welcome key={screen} nameOnly={screen === 'name'} width={width} height={height} bottom={insets.bottom} again={known.current} onClose={known.current ? () => setScreen(null) : alone ? null : () => removeProfile(profiles.active)} onDone={(key) => { known.current = true; if (key) open(key); else setScreen(null); }} /></Page>}
+      {asking && entered && <Page open quiet><Welcome key={screen} nameOnly={screen === 'name'} width={width} height={height} bottom={insets.bottom} again={known.current} onClose={known.current ? () => setScreen(null) : alone ? null : () => removeProfile(profiles.active)} onDone={(key) => { known.current = true; if (key && !due(learner, true)) { open(key); return; } afterTour.current = key; setScreen(null); }} /></Page>}
       {screen === 'settings' && <Page open><AppSettings openProfiles={() => setScreen('profiles')} openThemes={() => setScreen('themes')} openWelcome={() => setScreen('welcome')} openName={() => setScreen('name')} openTour={() => { setScreen(null); setTouring(true); }} c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} /></Page>}
       {screen === 'profiles' && <Page open><Profiles c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} openName={() => setScreen('name')} /></Page>}
       {screen === 'themes' && <Page open><Themes c={c} dark={dark} width={width} bottom={insets.bottom} onBack={() => setScreen('settings')} /></Page>}
