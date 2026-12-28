@@ -1,19 +1,33 @@
 // The labs: hands-on tasks for the lessons that have nothing to train. A lesson has several labs of
 // different kinds (its `tasks`), each done and scored by itself.
-//   sort    cards are put into bins, one after the other. A card is a text, or a row of a table
-//           (`cells`) when the task has `columns`: then the whole table is shown and the rows come in
-//           their order.
-//   order   steps are put into their order, by tapping what comes next.
+//   fix     a table is cleaned by hand: find what is wrong, correct a value or remove a row
+//   line    a line is moved between two groups of dots, and then meets new dots
+//   tune    a learning rate is set, and a real descent shows what it does
+//   sort    cards are put into bins, one after the other
+//   order   steps are put into their order, by tapping what comes next
+// The first three are worked out, not picked from answers (see core/handsOn.js).
 // Each card says where it belongs (`bin`, a number) and why, which is shown after the answer.
 // The score of a lab is its accuracy: the share of first answers that were right. See core/labs.js.
 // A lab is known by its lesson and its number there: `cleaning:0`. A lab marked `hard` is an advanced one:
 // harder cases for those who want to leap ahead. It pays double and has badges of its own.
 const sort = (title, ask, bins, cards, more = {}) => ({ kind: 'sort', title, ask, bins, cards: cards.map(([text, bin, why]) => (Array.isArray(text) ? { cells: text, bin, why } : { text, bin, why })), ...more });
 const order = (title, ask, steps, why) => ({ kind: 'order', title, ask, steps, why });
+// A table to clean by hand. A row is [cells, what to do, why, column, right value]: the last two for a row
+// whose value in that column is to be corrected. `model` names two columns and some true pairs: then a
+// line is fitted to the cleaned table, and how far it is off says how good the cleaning was.
+const fix = (title, ask, columns, rows, more = {}) => ({ kind: 'fix', title, ask, columns, cards: rows.map(([cells, bin, why, at, to]) => ({ cells, bin, why, ...(bin === FIX ? { at, to } : {}) })), ...more });
+// Two groups of dots to part with a line: [x, y, group], x and y from 0 to 1. The line is set on the
+// `train` dots and then meets the `test` dots.
+const line = (title, ask, axes, groups, train, test, why, more = {}) => ({ kind: 'line', title, ask, axes, groups, train: train.map(([x, y, group]) => ({ x, y, group })), test: test.map(([x, y, group]) => ({ x, y, group })), why, ...more });
+const tune = (title, ask, why, more = {}) => ({ kind: 'tune', title, ask, why, ...more });
 const KEEP = 0, FIX = 1, REMOVE = 2, ACTS = ['Keep', 'Fix', 'Remove'];
 
 const LABS = {
-  basics: { title: 'Is it AI, and how does it learn?', intro: 'Sort everyday machines, then sort ways of learning.', tasks: [
+  basics: { title: 'Is it AI, and how does it learn?', intro: 'Teach a model with a line, then sort machines and ways of learning.', tasks: [
+    line('Teach it to tell ripe from unripe', 'A model parts two groups with a line. Move the line so that the ripe fruit is above it and the unripe fruit below.', ['Softness', 'Sweetness'], ['Unripe', 'Ripe'],
+      [[0.31, 0.48, 0], [0.58, 0.81, 1], [0.27, 0.29, 0], [0.95, 0.7, 1], [0.29, 0.41, 0], [0.85, 0.68, 1], [0.38, 0.19, 0], [0.65, 0.62, 1], [0.13, 0.12, 0], [0.49, 0.65, 1], [0.28, 0.28, 0], [0.71, 0.51, 1], [0.29, 0.35, 0], [0.8, 0.57, 1]],
+      [[0.46, 0.3, 0], [0.65, 0.44, 1], [0.31, 0.38, 0], [0.64, 0.63, 1], [0.07, 0.53, 0], [0.75, 0.63, 1], [0.39, 0.37, 0], [0.72, 0.65, 1], [0.31, 0.39, 0], [0.83, 0.81, 1]],
+      'That is what training does: it moves a line until the examples are on the right sides. The real test is fruit it has not seen.'),
     sort('Learned or programmed?', 'Did this machine learn from examples, or does it follow fixed steps?', ['Learned from examples', 'Follows fixed steps'], [
       ['A phone that unlocks when it sees your face', 0, 'It learned your face from pictures of it. Nobody wrote a rule for your nose.'],
       ['A calculator adding two numbers', 1, 'Adding is one exact rule. Nothing has to be learned.'],
@@ -48,7 +62,11 @@ const LABS = {
     order('How a suggestion is made', 'A video app suggests what to watch. What happens, in order?', ['You watch some videos and skip others', 'The app records what you chose', 'A model compares you with viewers like you', 'It scores the videos you have not seen', 'The highest scores are shown to you'],
       'Your choices are the data. The model finds people with similar choices and suggests what they liked.'),
   ] },
-  rules: { title: 'Rules or learning?', intro: 'Decide for each job whether written rules are enough.', tasks: [
+  rules: { title: 'Rules or learning?', intro: 'Let examples draw the line, then decide where rules are enough.', tasks: [
+    line('Spam or not: draw the line', 'No rule was written here. Move the line so that the spam is above it and the normal mail below.', ['Links in the mail', 'Words in capitals'], ['Normal mail', 'Spam'],
+      [[0.33, 0.73, 0], [0.8, 0.86, 1], [0.36, 0.45, 0], [0.75, 0.72, 1], [0.19, 0.29, 0], [0.51, 0.76, 1], [0.37, 0.63, 0], [0.74, 0.77, 1], [0.38, 0.41, 0], [0.43, 0.87, 1], [0.23, 0.44, 0], [0.64, 0.95, 1], [0.45, 0.47, 0], [0.52, 0.85, 1]],
+      [[0.47, 0.6, 0], [0.77, 0.62, 1], [0.26, 0.5, 0], [0.75, 0.77, 1], [0.37, 0.68, 0], [0.7, 0.81, 1], [0.58, 0.25, 0], [0.77, 0.8, 1], [0.43, 0.39, 0], [0.5, 0.55, 1]],
+      'Nobody wrote "more than three links is spam". The line came from the examples, and a few mails near it will always land on the wrong side.'),
     sort('Which fits the job?', 'Would you write rules for this, or let a model learn it?', ['Write rules', 'Let it learn'], [
       ['Working out the tax on a bill', 0, 'The law gives the exact rule. A model could only get it wrong.'],
       ['Telling a cat from a dog in a photo', 1, 'Nobody can write down what makes a cat in pixels. Examples can show it.'],
@@ -64,7 +82,9 @@ const LABS = {
     order('Make a learned spam filter', 'A filter shall learn what spam is. What comes next?', ['Collect mails that people marked as spam or not', 'Keep a part of them back for testing', 'Train the model on the rest', 'Test it on the mails it has not seen', 'Use it, and keep collecting what people mark'],
       'Examples first, a test part kept back, then training, then an honest test, and learning goes on while it is used.'),
   ] },
-  numbers: { title: 'Read the numbers', intro: 'Read a few results the way a model builder does.', tasks: [
+  numbers: { title: 'Read the numbers', intro: 'Set a learning rate by hand, then read results like a model builder.', tasks: [
+    tune('Set the learning rate', 'A model walks downhill to make its loss small. Set the learning rate so that the loss is under 0.01 after as few steps as you can.',
+      'Too small, and it crawls. Too large, and it jumps over the lowest point, further each time. In between there is a rate that arrives quickly.'),
     sort('Good sign or warning sign?', 'What does this number tell you?', ['Good sign', 'Warning sign'], [
       ['The loss falls with every round of training', 0, 'A falling loss means the mistakes are getting smaller.'],
       ['99 percent right on training data, 60 percent on new data', 1, 'It memorised its examples. That gap is overfitting.'],
@@ -155,28 +175,28 @@ const LABS = {
       ['A copy of the same patient in the test set', 1, 'Then the test checks memory, not learning.'],
     ], { hard: true }),
   ] },
-  cleaning: { title: 'Clean a dataset', intro: 'Go through two small tables row by row. Keep what is right, fix what can be fixed, and remove what cannot be used.', tasks: [
-    sort('Pupils of a class', 'This table shall teach a model to predict height from age. What do you do with the marked row?', ACTS, [
+  cleaning: { title: 'Clean a dataset', intro: 'Clean small tables by hand: find what is wrong, correct what can be corrected, and remove what cannot be used.', tasks: [
+    fix('Pupils of a class', 'This table shall teach a model to predict height from age. Find what is wrong in it and put it right.', ['Name', 'Age', 'Height (cm)', 'Sex'], [
       [['Asha', '11', '142', 'girl'], KEEP, 'Every value is there and looks sensible.'],
-      [['Ravi', '12', '1.50', 'boy'], FIX, 'The height is in metres, the others are in centimetres. Write 150.'],
+      [['Ravi', '12', '1.50', 'boy'], FIX, 'The height is in metres, the others are in centimetres. It is 150.', 2, '150'],
       [['Meena', '11', '', 'girl'], REMOVE, 'The height is what the model shall learn, and it is missing. This row cannot teach that.'],
       [['Asha', '11', '142', 'girl'], REMOVE, 'The same pupil a second time. A duplicate counts her twice.'],
-      [['Karthik', '112', '148', 'boy'], FIX, 'An age of 112 is a typing slip. Check the record: it is 12.'],
-      [['Divya', '12', '151', 'Girl'], FIX, 'The same thing written another way. Use one form: girl.'],
+      [['Karthik', '112', '148', 'boy'], FIX, 'An age of 112 is a typing slip. The record says 12.', 1, '12'],
+      [['Divya', '12', '151', 'Girl'], FIX, 'The same thing written another way. One form for all: girl.', 3, 'girl'],
       [['Arun', '13', '171', 'boy'], KEEP, 'Tall for his age, but possible. A true outlier stays.'],
       [['Priya', '12', '15', 'girl'], REMOVE, 'Fifteen centimetres is impossible, and nothing says what was meant.'],
       [['Sanjay', '11', '139', 'boy'], KEEP, 'Nothing wrong here.'],
-    ], { columns: ['Name', 'Age', 'Height (cm)', 'Sex'] }),
-    sort('Fruit photos with labels', 'This table lists photos for a model that names fruit. What do you do with the marked row?', ACTS, [
+    ], { model: { x: 1, y: 2, unit: 'cm', truth: [[11, 141], [12, 149], [13, 158]] } }),
+    fix('Fruit photos with labels', 'This table lists photos for a model that names fruit. Find what is wrong in it and put it right.', ['File', 'What it shows', 'Label'], [
       [['001.jpg', 'a red apple', 'apple'], KEEP, 'The label fits the photo.'],
-      [['002.jpg', 'a yellow banana', 'apple'], FIX, 'A wrong label. The photo shows a banana, so correct it.'],
+      [['002.jpg', 'a yellow banana', 'apple'], FIX, 'A wrong label. The photo shows a banana.', 2, 'banana'],
       [['003.jpg', 'a green apple', 'apple'], KEEP, 'Green apples are apples. Variety in the examples is good.'],
       [['004.jpg', 'too dark to see anything', 'orange'], REMOVE, 'Nobody can tell what it shows, so the model cannot learn from it.'],
-      [['005.jpg', 'an orange', 'Orange '], FIX, 'A capital letter and a space make it a different label for the computer.'],
+      [['005.jpg', 'an orange', 'Orange '], FIX, 'A capital letter and a space make it a different label for the computer.', 2, 'orange'],
       [['006.jpg', 'an apple and a banana together', 'apple'], REMOVE, 'One label cannot be right for two fruits. It would teach something false.'],
       [['001.jpg', 'a red apple', 'apple'], REMOVE, 'The same file again: a duplicate.'],
       [['007.jpg', 'a banana, cut in slices', 'banana'], KEEP, 'Unusual but correct. The model should see such cases too.'],
-    ], { columns: ['File', 'What it shows', 'Label'] }),
+    ]),
     sort('Before you train', 'Is this a good habit when cleaning data?', ['Good habit', 'Bad habit'], [
       ['Clean a copy and keep the original untouched', 0, 'Then every step can be checked and done again.'],
       ['Delete every unusual value without looking', 1, 'Some unusual values are true, and the most interesting ones.'],
@@ -185,18 +205,18 @@ const LABS = {
       ['Count how many examples each label has', 0, 'It shows whether the mix is fair before training starts.'],
       ['Use the answer column as one of the features', 1, 'That is a leak. The model looks perfect and learns nothing.'],
     ]),
-    sort('Weather records', 'This table shall teach a model to predict rain. What do you do with the marked row?', ACTS, [
+    fix('Weather records', 'This table shall teach a model to predict rain. Find what is wrong in it and put it right.', ['Date', 'City', 'Temp (°C)', 'Rain (mm)'], [
       [['2024-03-01', 'Chennai', '31', '0'], KEEP, 'Complete and sensible.'],
-      [['01/03/2024', 'Madurai', '33', '0'], FIX, 'The date is written another way. Bring it into the same form as the others.'],
-      [['2024-03-02', 'chennai', '30', '2'], FIX, 'For a computer, chennai and Chennai are two cities. Use one spelling.'],
-      [['2024-03-02', 'Chennai', '86', '0'], FIX, 'Eighty-six is the same day in Fahrenheit. Convert it: 30 degrees Celsius.'],
+      [['01/03/2024', 'Madurai', '33', '0'], FIX, 'The date is written another way. In the form of the others it is 2024-03-01.', 0, '2024-03-01'],
+      [['2024-03-02', 'chennai', '30', '2'], FIX, 'For a computer, chennai and Chennai are two cities. One spelling for all.', 1, 'Chennai'],
+      [['2024-03-02', 'Chennai', '86', '0'], FIX, 'Eighty-six is the same day in Fahrenheit. In Celsius it is 30.', 2, '30'],
       [['2024-03-03', 'Chennai', '32', '-5'], REMOVE, 'Rain cannot be negative, and rain is what the model shall learn. Nothing says the true value.'],
       [['2024-03-03', 'Ooty', '14', '12'], KEEP, 'Cool and wet, but Ooty is a hill town. A true outlier stays.'],
       [['2024-02-30', 'Madurai', '34', '0'], REMOVE, 'The thirtieth of February does not exist, so nobody knows which day this was.'],
       [['2024-03-04', 'Chennai', '31', '0.0'], KEEP, 'Read as numbers, 0.0 and 0 are the same value.'],
       [['2024-03-01', 'Chennai', '31', '0'], REMOVE, 'The first row once more: a duplicate.'],
-      [['2024-03-05', 'Madurai', '', '4'], FIX, 'A feature is missing but the rain is there. Fill in the usual value for that city and day, and note it.'],
-    ], { columns: ['Date', 'City', 'Temp (°C)', 'Rain (mm)'], hard: true }),
+      [['2024-03-05', 'Madurai', '', '4'], FIX, 'A feature is missing but the rain is there. The usual value for that city and day goes in, with a note.', 2, '33'],
+    ], { hard: true }),
   ] },
   networks: { title: 'Which network for which data?', intro: 'Many different cases. Choose the kind of network, or none, that suits each.', tasks: [
     sort('Pick the network', 'Which kind of network suits this best?', ['Dense', 'Convolutional', 'Recurrent', 'Transformer'], [

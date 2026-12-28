@@ -2,12 +2,13 @@
 // itself. A lab is scored by its accuracy, the share of first answers that were right, and the best
 // run of each stays. The labs are written in labs.js, and laid out and scored in core/labs.js.
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { Icon } from './Mascot';
+import { HandsOn } from './HandsOn';
 import { Bar } from './Motion';
 import { useReadAloud } from './ReadAloud';
 import { dayName, isPaid } from './core/journey';
-import { accuracy, better, hardOpen, isRight, labPassed, offered, plan, pointsFor, sizeOf, verdict } from './core/labs';
+import { HANDS_ON, accuracy, better, hardOpen, isRight, labPassed, offered, plan, pointsFor, sizeOf, verdict } from './core/labs';
 import { starsOf, starsText } from './core/stars';
 import { Stars } from './Stars';
 import { LABS, labsOf } from './labs';
@@ -16,26 +17,18 @@ import { useStored } from './store';
 import { useJourney } from './useJourney';
 import { Button, Heading } from './ui';
 
-const KIND = { sort: 'Sort the cards', table: 'Clean the table', order: 'Put in order' };
-const kindOf = (lab) => (lab.columns ? 'table' : lab.kind);
-const unit = (lab) => (lab.kind === 'order' ? 'steps' : lab.columns ? 'rows' : 'cards');
-
-// One row of the table of a cleanup lab. `mark` is what was decided for it.
-function Row({ cells, widths, c, head, now, mark }) {
-  return (
-    <View style={{ flexDirection: 'row', borderRadius: 8, paddingVertical: 5, paddingHorizontal: 4, backgroundColor: now ? c.pop : 'transparent', opacity: mark === 'Remove' ? 0.4 : 1 }}>
-      <Text style={{ width: 22, color: now ? c.onPop : c.best, fontSize: 13, fontWeight: '800' }}>{mark === 'Keep' ? '✓' : mark === 'Fix' ? '✎' : mark === 'Remove' ? '✕' : now ? '›' : ''}</Text>
-      {cells.map((cell, k) => (
-        <Text key={k} style={{ flex: widths[k], color: now ? c.onPop : head ? c.soft : c.ink, fontSize: 13, lineHeight: 17, fontWeight: head || now ? '800' : '500', textDecorationLine: mark === 'Remove' ? 'line-through' : 'none', paddingRight: 4 }}>{cell === '' ? '(empty)' : cell}</Text>
-      ))}
-    </View>
-  );
-}
+const KIND = { fix: 'Clean the table by hand', line: 'Move the line', tune: 'Set it by hand', sort: 'Sort the cards', order: 'Put in order' };
+const kindOf = (lab) => lab.kind;
+// how much there is to it, in its own words
+const sizeText = (lab) => (lab.kind === 'fix' ? `${lab.cards.length} rows` : lab.kind === 'line' ? `${lab.train.length} dots` : lab.kind === 'tune' ? '20 steps' : `${sizeOf(lab)} ${lab.kind === 'order' ? 'steps' : 'cards'}`);
 
 function Run({ lab, number, count, c, best, onDone, onLeave, onNext, bottom }) {
-  const [attempt, setAttempt] = useState(1), steps = plan(lab, attempt), mix = lab.kind === 'order' ? offered(lab, attempt) : null;
-  const [at, setAt] = useState(0), [answers, setAnswers] = useState([]), [score, setScore] = useState(null), [paid, setPaid] = useState(0);
-  const item = steps[at], picked = answers[at], answered = picked !== undefined, good = answered && isRight(lab, item, picked);
+  const hands = HANDS_ON.includes(lab.kind), { width } = useWindowDimensions(); // done by hand, and scored by what comes of it: see HandsOn.js
+  const [attempt, setAttempt] = useState(1), steps = hands ? [] : plan(lab, attempt), mix = lab.kind === 'order' ? offered(lab, attempt) : null;
+  const [at, setAt] = useState(0), [answers, setAnswers] = useState([]), [score, setScore] = useState(null), [paid, setPaid] = useState(0), [notes, setNotes] = useState([]), [said, setSaid] = useState(null);
+  const item = steps[at], picked = answers[at], answered = !hands && picked !== undefined, good = answered && isRight(lab, item, picked);
+  // a hands-on lab says itself how it went
+  const finished = (done, rows = [], words = null) => { setNotes(rows); setSaid(words); setScore(done); setPaid(onDone(done)); };
   const pick = (answer) => {
     if (answered) return;
     sound(isRight(lab, item, answer) ? 'right' : 'wrong');
@@ -46,17 +39,18 @@ function Run({ lab, number, count, c, best, onDone, onLeave, onNext, bottom }) {
     const done = { right: steps.filter((n, k) => isRight(lab, n, answers[k])).length, of: sizeOf(lab) };
     setScore(done); setPaid(onDone(done));
   };
-  const again = () => { setAttempt(attempt + 1); setAt(0); setAnswers([]); setScore(null); };
+  const again = () => { setAttempt(attempt + 1); setAt(0); setAnswers([]); setScore(null); setNotes([]); setSaid(null); };
   // What is read aloud: the task and what is shown, with the choices by their letters, and after the
   // answer whether it was right, and why.
   const LETTERS = 'ABCDEFGH', choices = lab.kind === 'order' ? (mix || []).filter((n) => n >= at).map((n) => lab.steps[n]) : lab.bins;
   const words = () => {
-    if (score) return `Accuracy ${accuracy(score)} percent. ${verdict(score)}`;
+    if (score) return `Accuracy ${accuracy(score)} percent. ${verdict(score)}${said ? ` ${said}` : ''}`;
+    if (hands) return lab.ask;
     if (answered) return lab.kind === 'order' ? (good ? 'Right.' : `Not yet. Next comes: ${lab.steps[item]}`) : `${good ? 'Right.' : `Not quite. It belongs in: ${lab.bins[lab.cards[item].bin]}.`} ${lab.cards[item].why}`;
-    const shown = lab.kind === 'order' ? '' : lab.columns ? `Row ${at + 1}: ${lab.columns.map((name, k) => `${name} ${lab.cards[item].cells[k] || 'empty'}`).join(', ')}.` : `${lab.cards[item].text.replace(/"/g, '')}${/[.?!]"?$/.test(lab.cards[item].text) ? '' : '.'}`;
+    const shown = lab.kind === 'order' ? '' : `${lab.cards[item].text.replace(/"/g, '')}${/[.?!]"?$/.test(lab.cards[item].text) ? '' : '.'}`;
     return `${lab.ask} ${shown} ${choices.map((name, k) => `${LETTERS[k]}: ${name}.`).join(' ')}`.replace(/\s+/g, ' ');
   };
-  const { buttons } = useReadAloud({ text: words, when: [lab.id, attempt, at, answered, !!score], c, wait: answered ? 500 : 0, hint: 'Reads the task and its choices' });
+  const { buttons } = useReadAloud({ text: words, when: [lab.id, attempt, at, answered, !!score], c, wait: answered ? 500 : 0, hint: hands ? 'Reads the task' : 'Reads the task and its choices' });
   const top = (
     <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -79,8 +73,15 @@ function Run({ lab, number, count, c, best, onDone, onLeave, onNext, bottom }) {
           </View>
           <Text style={{ color: c.ink, fontSize: 17, lineHeight: 24, fontWeight: '700', textAlign: 'center', marginTop: 12 }}>{verdict(score)}</Text>
           {paid > 0 && <Text style={{ color: c.best, fontSize: 20, fontWeight: '800', marginTop: 6 }}>+{paid} points</Text>}
+          {/* what came of it, worked out from what was done */}
+          {!!said && <Text style={{ color: c.ink, fontSize: 16, lineHeight: 23, textAlign: 'center', marginTop: 10 }}>{said}</Text>}
+          {notes.length > 0 && (
+            <View style={{ alignSelf: 'stretch', gap: 6, marginTop: 12 }}>
+              {notes.map((note) => <Text key={note.row} style={{ color: c.ink, fontSize: 15, lineHeight: 21 }}><Text style={{ color: note.ok ? c.best : c.circles, fontWeight: '800' }}>{note.ok ? '✓' : '✕'} </Text>{note.text}</Text>)}
+            </View>
+          )}
           {!!lab.why && <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21, textAlign: 'center', marginTop: 10 }}>{lab.why}</Text>}
-          <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 10 }}>Your best run of this lab: {accuracy(kept)}%. {labPassed(kept) ? 'It is passed.' : 'A lab is passed with two stars: more than two thirds right.'} Only the first answer to each one counts.</Text>
+          <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 10 }}>Your best run of this lab: {accuracy(kept)}%. {labPassed(kept) ? 'It is passed.' : 'A lab is passed with two stars: more than two thirds right.'} {hands ? '' : 'Only the first answer to each one counts.'}</Text>
         </ScrollView>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 16, paddingTop: 8, paddingBottom: bottom + 8, borderTopWidth: 1, borderColor: c.line }}>
           <Button c={c} grow title="Run this lab again" onPress={again} />
@@ -90,27 +91,35 @@ function Run({ lab, number, count, c, best, onDone, onLeave, onNext, bottom }) {
       </View>
     );
   }
+  if (hands) {
+    return (
+      <View style={{ flex: 1 }}>
+        {top}
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottom + 16 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            {/* the task in a few lines, so that what is done by hand has the room */}
+            <Text accessibilityRole="header" style={{ flex: 1, color: c.ink, fontSize: 16, lineHeight: 22, fontWeight: '700' }}>{lab.ask}</Text>
+            {buttons}
+          </View>
+          <HandsOn key={attempt} lab={lab} c={c} width={Math.min(width, 720)} onDone={finished} />
+        </ScrollView>
+      </View>
+    );
+  }
   const placed = lab.kind === 'order' ? lab.steps.slice(0, at) : [], left = lab.kind === 'order' ? mix.filter((n) => n >= at) : [];
-  const widths = lab.columns ? lab.columns.map((name, k) => Math.max(name.length, ...lab.cards.map((card) => card.cells[k].length), 4)) : [];
   return (
     <View style={{ flex: 1 }}>
       {top}
       <View style={{ paddingHorizontal: 16, paddingBottom: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
-          <Text style={{ flex: 1, color: c.soft, fontSize: 14, fontWeight: '700' }}>{lab.kind === 'order' ? 'Step' : lab.columns ? 'Row' : 'Card'} {at + 1} of {steps.length}</Text>
+          <Text style={{ flex: 1, color: c.soft, fontSize: 14, fontWeight: '700' }}>{lab.kind === 'order' ? 'Step' : 'Card'} {at + 1} of {steps.length}</Text>
           {buttons}
         </View>
         <Bar value={(at + (answered ? 1 : 0)) / steps.length} c={c} height={8} back={c.line} />
       </View>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12 }}>
         <Heading c={c}>{lab.ask}</Heading>
-        {!!lab.columns && (
-          <View accessible accessibilityLabel={`Row ${at + 1}: ${lab.columns.map((name, k) => `${name} ${lab.cards[item].cells[k] || 'empty'}`).join(', ')}`} style={{ borderRadius: 12, borderWidth: 1.5, borderColor: c.line, padding: 6, marginTop: 8 }}>
-            <Row cells={lab.columns} widths={widths} c={c} head />
-            {lab.cards.map((card, k) => <Row key={k} cells={card.cells} widths={widths} c={c} now={k === item} mark={k < at || (k === at && answered) ? lab.bins[lab.cards[k].bin] : null} />)}
-          </View>
-        )}
-        {lab.kind === 'sort' && !lab.columns && (
+        {lab.kind === 'sort' && (
           <View style={{ borderRadius: 16, backgroundColor: c.panel, padding: 16, marginTop: 10, minHeight: 86, justifyContent: 'center' }}>
             <Text accessibilityRole="text" style={{ color: c.ink, fontSize: 19, lineHeight: 26, fontWeight: '800', textAlign: 'center' }}>{lab.cards[item].text}</Text>
           </View>
@@ -172,11 +181,11 @@ export function LabTab({ lesson, c, bottom = 0 }) {
       {labs.map((lab, k) => {
         const best = kept.best[lab.id], ok = labPassed(best), locked = shut(lab), why = 'Opens when the regular labs of this lesson are passed';
         return (
-          <Pressable key={lab.id} onPress={() => { sound('open'); setOpen(k); }} disabled={locked} accessibilityRole="button" accessibilityState={{ disabled: locked }} accessibilityLabel={`${lab.hard ? 'Advanced lab' : `Lab ${k + 1}`}: ${lab.title}. ${KIND[kindOf(lab)]}, ${sizeOf(lab)} ${unit(lab)}${lab.hard ? ', double points' : ''}. ${locked ? `Locked. ${why}` : best ? `Best accuracy ${accuracy(best)} percent, ${starsText(starsOf(best))}${ok ? ', passed' : ''}` : 'Not tried yet'}`}
+          <Pressable key={lab.id} onPress={() => { sound('open'); setOpen(k); }} disabled={locked} accessibilityRole="button" accessibilityState={{ disabled: locked }} accessibilityLabel={`${lab.hard ? 'Advanced lab' : `Lab ${k + 1}`}: ${lab.title}. ${KIND[kindOf(lab)]}, ${sizeText(lab)}${lab.hard ? ', double points' : ''}. ${locked ? `Locked. ${why}` : best ? `Best accuracy ${accuracy(best)} percent, ${starsText(starsOf(best))}${ok ? ', passed' : ''}` : 'Not tried yet'}`}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, borderWidth: 2, borderColor: ok ? c.best : lab.hard ? c.pop : c.line, backgroundColor: c.panel, padding: 12, marginTop: 10, opacity: locked ? 0.55 : pressed ? 0.85 : 1 })}>
             <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: ok ? c.best : lab.hard ? c.pop : c.accent }}>{locked ? <Icon name="lock" size={26} /> : lab.hard && !ok ? <Icon name="challenge" size={28} /> : <Text style={{ color: '#ffffff', fontSize: 19, fontWeight: '800' }}>{ok ? '✓' : k + 1}</Text>}</View>
             <View style={{ flex: 1 }}>
-              <Text style={{ color: c.soft, fontSize: 13, fontWeight: '700' }}>{lab.hard ? 'Advanced  ·  double points  ·  ' : ''}{KIND[kindOf(lab)]}  ·  {sizeOf(lab)} {unit(lab)}</Text>
+              <Text style={{ color: c.soft, fontSize: 13, fontWeight: '700' }}>{lab.hard ? 'Advanced  ·  double points  ·  ' : ''}{KIND[kindOf(lab)]}  ·  {sizeText(lab)}</Text>
               <Text style={{ color: c.ink, fontSize: 18, lineHeight: 23, fontWeight: '800' }}>{lab.title}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
                 {!!best && <View style={{ flexDirection: 'row' }}>{[1, 2, 3].map((n) => <Icon key={n} name={n <= starsOf(best) ? 'star' : 'starOff'} size={18} />)}</View>}

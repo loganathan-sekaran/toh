@@ -52,10 +52,10 @@ test('a lesson that was read before opens on its menu, and does not begin to rea
   // its steps in their order, each with how it stands
   expect(screen.getByLabelText('Take the lesson again. Read to its end.')).toBeTruthy();
   expect(screen.getByLabelText('Take the quiz again. Best: 6 of 6, 3 of 3 stars.')).toBeTruthy();
-  expect(disabled('Go to the labs. 0 of 2 labs passed.')).toBe(false);
+  expect(disabled('Go to the labs. 0 of 3 labs passed.')).toBe(false);
   expect(disabled('Take the deep dive quiz. Opens when the quiz and the labs are done.')).toBe(true);
   // the labs are the step to take
-  await press(screen.getByLabelText('Go to the labs. 0 of 2 labs passed.'));
+  await press(screen.getByLabelText('Go to the labs. 0 of 3 labs passed.'));
   await pass(400);
   expect(screen.queryByText('What would you like to do?')).toBeNull();
   expect(screen.getByText('Is it AI, and how does it learn?')).toBeTruthy();
@@ -76,7 +76,7 @@ test('a lesson that was read before opens on its menu, and does not begin to rea
 test('with the quiz and the labs done, the menu offers the deep dive quiz and leads straight into it', async () => {
   await start({ settings: { sound: false, stars: 1 }, extra: { ...LABS_DONE, 'ai-tutor:progress': { basics: { right: 6, of: 6 } } } });
   await openLesson('The basics', 'keep');
-  expect(screen.getByLabelText('Go to the labs. 2 of 2 labs passed.')).toBeTruthy();
+  expect(screen.getByLabelText('Go to the labs. 3 of 3 labs passed.')).toBeTruthy();
   expect(disabled('Take the deep dive quiz. Harder questions, double points.')).toBe(false);
   await press(screen.getByLabelText('Take the deep dive quiz. Harder questions, double points.'));
   await pass(600);

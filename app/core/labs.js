@@ -24,7 +24,10 @@ function offered(task, seed = 1) {
   for (let k = 0; k < 6; k++) { const mix = shuffled(numbers, seed + 7 * k); if (mix.some((n, i) => n !== i)) return mix; }
   return numbers.slice().reverse();
 }
-const sizeOf = (task) => (task.kind === 'order' ? task.steps.length : task.cards.length);
+// How much there is to get right in a lab: its cards or steps, the rows of a table that need something,
+// the new dots a line is tried on, or the ten points of a tuning.
+const HANDS_ON = ['fix', 'line', 'tune'];
+const sizeOf = (task) => (task.kind === 'order' ? task.steps.length : task.kind === 'fix' ? task.cards.filter((card) => card.bin !== 0).length : task.kind === 'line' ? task.test.length : task.kind === 'tune' ? 10 : task.cards.length);
 // Whether an answer is right: the bin of a card, or the step that comes at this place.
 const isRight = (task, item, answer) => (task.kind === 'order' ? answer === item : task.cards[item].bin === answer);
 
@@ -71,4 +74,4 @@ const hardOpen = (best = {}, labs = []) => labs.filter((lab) => !lab.hard).every
 // How the labs of one lesson stand, for its card: how many there are and how many are passed.
 const standing = (best = {}, ids = []) => ({ of: ids.length, passed: ids.filter((id) => labPassed(best[id])).length, tried: ids.filter((id) => best[id]).length });
 
-module.exports = { hardOpen, LAB_BADGES, LAB_POINTS, PASS, accuracy, better, isRight, labBadges, labPassed, offered, plan, pointsFor, ready, shuffled, sizeOf, standing, verdict };
+module.exports = { HANDS_ON, hardOpen, LAB_BADGES, LAB_POINTS, PASS, accuracy, better, isRight, labBadges, labPassed, offered, plan, pointsFor, ready, shuffled, sizeOf, standing, verdict };
