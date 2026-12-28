@@ -12,7 +12,7 @@ import { sound } from './sounds';
 // arrows for a screen reader, `row` lays the page out as boxes side by side, `inner` adds to its style,
 // `offset` is how far down the page is shown at first, and `pinned` is drawn above the page and does
 // not scroll with it.
-export function Pager({ pages, page, onPage, c, bottom = 0, children, row = false, inner, onScroll, offset = 0, pinned = null, words = ['The group before', 'The next group'] }) {
+export function Pager({ pages, page, onPage, c, bottom = 0, children, row = false, inner, onScroll, offset = 0, pinned = null, words = ['The group before', 'The next group'], tabsRef }) {
   // the page opens `offset` down: where the browser does not take that from the list itself, it is moved there
   const body = useRef(null);
   useEffect(() => { const wait = setTimeout(() => { if (offset > 0 && body.current && body.current.scrollTo) body.current.scrollTo({ y: offset, animated: false }); }, 60); return () => clearTimeout(wait); }, [page]);
@@ -39,7 +39,7 @@ export function Pager({ pages, page, onPage, c, bottom = 0, children, row = fals
   return (
     <View style={{ flex: 1 }}>
       <View>
-        <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 12, gap: 6, paddingBottom: 8 }}>
+        <View ref={tabsRef} collapsable={false} accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 12, gap: 6, paddingBottom: 8 }}>
           {pages.map(([key, name, label, icon], i) => (
             <Pressable key={key} onPress={() => go(i)} role="tab" aria-selected={key === page} accessibilityLabel={label || name}
               style={{ minHeight: 40, minWidth: 48, paddingHorizontal: 13, paddingLeft: icon ? 9 : 13, borderRadius: 22, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: key === page ? c.accent : c.panel }}>

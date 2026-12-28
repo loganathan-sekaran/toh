@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { STEPS, after, due } = require('../core/tour');
+const { ASK, END, GUIDE, STEPS, STOPS, after, captionSide, due, sceneOf, spoken } = require('../core/tour');
 
 test('every page of the tour has a title, a short text and pictures that the app has', () => {
   const pictures = fs.readFileSync(path.join(__dirname, '..', 'Mascot.js'), 'utf8');
@@ -18,14 +18,43 @@ test('every page of the tour has a title, a short text and pictures that the app
 
 test('the tour tells of the main things: lessons, quiz, counters, sound and settings', () => {
   const all = STEPS.map((s) => `${s.title} ${s.text}`).join(' ');
-  for (const word of ['Network', 'quiz', 'stars', 'deep dive', 'points', 'badges', 'Fine-tuning', 'mutes', 'Captions', 'Settings', 'Google', 'skip']) assert.ok(all.includes(word), word);
+  for (const word of ['Network', 'quiz', 'stars', 'deep dive', 'points', 'badges', 'Fine-tuning', 'mutes', 'Captions', 'Settings', 'Google']) assert.ok(all.includes(word), word);
 });
 
-test('Next and Back move through the pages, and Next on the last one ends the tour', () => {
+test('the tour asks first, then goes through the pages, the controls and a last page', () => {
+  assert.ok(ASK.title.endsWith('?') && ASK.text.length <= 140);
+  assert.equal(STOPS.length, STEPS.length + GUIDE.length + 1);
+  assert.deepEqual(STOPS.map((s) => s.kind), [...STEPS.map(() => 'page'), ...GUIDE.map(() => 'spot'), 'end']);
+  assert.equal(STOPS[STOPS.length - 1].title, END.title);
   assert.equal(after(0, 1), 1);
   assert.equal(after(3, -1), 2);
   assert.equal(after(0, -1), 0);
-  assert.equal(after(STEPS.length - 1, 1), null);
+  assert.equal(after(STOPS.length - 1, 1), null);
+  // what is read aloud is the title and the text, and it has no signs a voice stumbles over
+  for (const stop of STOPS) { assert.equal(spoken(stop), `${stop.title}. ${stop.text}`); assert.doesNotMatch(spoken(stop), /[%()[\]{}<>=*_#]/); }
+});
+
+test('the controls are shown on the home screen first and then in a lesson, each under a name that something carries', () => {
+  assert.ok(GUIDE.length >= 8);
+  assert.equal(new Set(GUIDE.map((g) => g.spot)).size, GUIDE.length);
+  const wheres = GUIDE.map((g) => g.where);
+  assert.deepEqual(wheres, [...wheres.filter((w) => w === 'home'), ...wheres.filter((w) => w === 'lesson')]);
+  assert.ok(wheres.includes('home') && wheres.includes('lesson'));
+  const code = ['Home.js', 'Shell.js', 'Concepts.js', 'Counters.js', 'Pager.js'].map((file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8')).join('\n');
+  for (const g of GUIDE) {
+    assert.ok(code.includes(`useSpot('${g.spot}')`) || code.includes(`spot="${g.spot}"`), `nothing is known as ${g.spot}`);
+    assert.ok(g.title.length <= 28 && g.text.length >= 30 && g.text.length <= 130, g.spot);
+    assert.equal(sceneOf({ kind: 'spot', ...g }), g.where);
+  }
+  assert.equal(sceneOf(STOPS[0]), 'home');
+  assert.equal(sceneOf(STOPS[STOPS.length - 1]), 'home');
+  assert.equal(sceneOf(null), 'home');
+});
+
+test('the words about a control stand under it when it is high on the screen, above it when it is low', () => {
+  assert.equal(captionSide({ x: 0, y: 40, width: 100, height: 40 }, 800), 'below');
+  assert.equal(captionSide({ x: 0, y: 700, width: 100, height: 60 }, 800), 'above');
+  assert.equal(captionSide(null, 800), 'middle');
 });
 
 test('the tour comes once for each learner, when the home screen is free', () => {

@@ -10,6 +10,7 @@ import { starsOf } from './core/stars';
 import { useJourney } from './useJourney';
 import { useStored } from './store';
 import { useWay } from './useWay';
+import { useSpot } from './spots';
 
 const NATIVE = Platform.OS !== 'web', FLIGHT = 800, STEP = 60;
 const PICTURE = { streak: 'streak', points: 'points', stars: 'star', badges: 'badges' };
@@ -76,12 +77,13 @@ function Counter({ kind, value, c, size, far, stacked }) {
 // `small` shows the streak and the points only, for the top of a lesson. `stacked` puts the number
 // under its picture, for the narrow rail of a lesson that is shown wide. `far` is how far below
 // the counter what is added starts its flight.
-export function Counters({ c, small, stacked, onPress, far = 240, style }) {
+export function Counters({ c, small, stacked, onPress, far = 240, style, spot }) {
+  const place = useSpot(spot || 'no counters');
   const { journey, streak, points } = useJourney(), [progress] = useStored('progress'), way = useWay();
   const stars = way.lessons.reduce((sum, l) => sum + starsOf(progress[way.key(l.key)]), 0), badges = Object.keys(journey.earned).length;
   const size = small ? 22 : 28, all = small ? [['streak', streak], ['points', points]] : [['streak', streak], ['points', points], ['stars', stars], ['badges', badges]];
   const row = all.map(([kind, value]) => <Counter key={kind} kind={kind} value={value} c={c} size={size} far={far} stacked={stacked} />);
   const look = [{ flexDirection: stacked ? 'column' : 'row', alignItems: 'center', justifyContent: small ? 'flex-end' : 'space-around', gap: stacked ? 6 : small ? 10 : 4, zIndex: 20 }, style];
-  if (!onPress) return <View testID="counters" style={look}>{row}</View>;
-  return <Pressable testID="counters" onPress={onPress} accessibilityRole="button" accessibilityLabel={`Your counters: ${saidOf.streak(streak)}, ${saidOf.points(points)}, ${saidOf.stars(stars)}, ${saidOf.badges(badges)}`} style={look}>{row}</Pressable>;
+  if (!onPress) return <View ref={place} collapsable={false} testID="counters" style={look}>{row}</View>;
+  return <Pressable ref={place} testID="counters" onPress={onPress} accessibilityRole="button" accessibilityLabel={`Your counters: ${saidOf.streak(streak)}, ${saidOf.points(points)}, ${saidOf.stars(stars)}, ${saidOf.badges(badges)}`} style={look}>{row}</Pressable>;
 }

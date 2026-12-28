@@ -1,8 +1,10 @@
-// The tour at the start: a few short pages that say what is in the app and where its controls are.
-// Each page has the pictures of what it talks about, as they are drawn in the app itself.
+// The tour at the start. It asks first whether it is wanted, with or without the voice. Then come
+//   STEPS  a few short pages that say what is in the app, each with the pictures the app itself uses,
+//   GUIDE  the controls themselves, one after the other, each lit up where it stands on the screen:
+//          first on the home screen, then in a lesson that is opened for it,
+// and a last page. Every page and every control is read aloud like a lesson, unless the tour is muted.
+const ASK = { title: 'Shall I show you around?', text: 'A short tour: what is in this app, and where its controls are. It takes about two minutes, and I read it to you.' };
 const STEPS = [
-  { key: 'hello', pico: 'wave', title: 'A quick tour',
-    text: 'Here is what you will find in this app and where its buttons are. It takes about a minute. You can skip it now and take it later from Settings.' },
   { key: 'network', icons: ['emblem0', 'lock', 'star'], title: 'Lessons, layer by layer',
     text: 'The Network page shows every lesson as a neuron in a network. A lesson opens when the one before it has its star. The Today page shows the lesson to go on with.' },
   { key: 'lesson', icons: ['ideas', 'watch', 'test'], title: 'Inside a lesson',
@@ -19,9 +21,33 @@ const STEPS = [
     text: 'Settings has your name and level, themes and colours, the voice, and profiles for others who share this phone. Sign in with Google there to keep your progress safe in your Drive.' },
 ];
 
-// Where a press leads: the number of the next page, or null when the tour is over.
-const after = (at, by) => { const to = at + by; return to >= STEPS.length ? null : Math.max(0, to); };
+// The controls that are shown in their place. `spot` is the name the control is known by (see spots.js),
+// `where` the screen it is on.
+const GUIDE = [
+  { spot: 'counters', where: 'home', title: 'Your counters', text: 'Days in a row, points, stars and badges. Tap them to see all your progress.' },
+  { spot: 'mute', where: 'home', title: 'Mute', text: 'One press turns every sound off. The next press brings it back.' },
+  { spot: 'settings', where: 'home', title: 'Settings', text: 'Your name and level, the themes, the voice, reminders and the backup are in here.' },
+  { spot: 'pages', where: 'home', title: 'Today and Network', text: 'Today shows what to do next. Network shows every lesson, layer by layer. Tap one, or swipe sideways.' },
+  { spot: 'progress', where: 'home', title: 'Your progress', text: 'How far you are, and your goal for today. Tap it for your badges and certificates.' },
+  { spot: 'next', where: 'home', title: 'Your next lesson', text: 'Tap this card to open the lesson that comes next for you.' },
+  { spot: 'lesson-back', where: 'lesson', title: 'Back to the lessons', text: 'This brings you back to the home screen. The lesson remembers where you were.' },
+  { spot: 'lesson-controls', where: 'lesson', title: 'While Pico explains', text: 'Here you show all the words, bookmark an idea, and switch the captions or the voice.' },
+  { spot: 'lesson-tabs', where: 'lesson', title: 'The parts of a lesson', text: 'Ideas explains, Quiz tests you and earns stars, and Lab lets you practise by hand. Some lessons have more.' },
+  { spot: 'lesson-counters', where: 'lesson', title: 'Counted while you learn', text: 'Your streak and your points are here too. Points fly in as you earn them.' },
+];
+const END = { title: 'You are ready', text: 'That is all. You can take this tour again at any time: Settings, You, Tour of the app.' };
+
+// The whole tour as one row of stops: the pages, the controls, and the last page.
+const STOPS = [...STEPS.map((step) => ({ kind: 'page', ...step })), ...GUIDE.map((step) => ({ kind: 'spot', ...step })), { kind: 'end', key: 'end', pico: 'cap', ...END }];
+// Where a press leads: the number of the next stop, or null when the tour is over.
+const after = (at, by) => { const to = at + by; return to >= STOPS.length ? null : Math.max(0, to); };
+// What is read aloud at a stop.
+const spoken = (stop) => `${stop.title}. ${stop.text}`;
+// Which screen a stop needs behind it: the home screen, or a lesson.
+const sceneOf = (stop) => (stop && stop.kind === 'spot' && stop.where === 'lesson' ? 'lesson' : 'home');
+// Where the words about a control go: under it when it is in the upper half of the screen, else above.
+const captionSide = (rect, height) => (!rect ? 'middle' : rect.y + rect.height / 2 < height / 2 ? 'below' : 'above');
 // Whether the tour comes by itself: once for each learner, when they are known and the home screen is free.
 const due = (learner, free) => !!free && !!learner && learner.toured !== true;
 
-module.exports = { STEPS, after, due };
+module.exports = { ASK, END, GUIDE, STEPS, STOPS, after, captionSide, due, sceneOf, spoken };

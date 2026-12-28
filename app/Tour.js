@@ -1,42 +1,161 @@
-// The tour at the start: a few pages over the home screen that say what is in the app and where its
-// controls are (see core/tour.js). It stays until it is read to its end or skipped, and it can be
-// taken again from Settings.
-import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
-import { Icon, Mascot } from './Mascot';
-import { STEPS, after } from './core/tour';
+// The tour (see core/tour.js). It asks first whether it is wanted, and whether with the voice. Then it
+// goes through a few pages on what is in the app, shows the controls one after the other, each lit up
+// where it stands on the screen, and ends with a last page. Every stop is read aloud like a lesson,
+// unless the tour is muted, which is possible at every stop. Nothing goes on by itself.
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { setTouring, useBusy } from './calm';
+import { Icon, Mascot, useMayMove } from './Mascot';
+import { Rise } from './Motion';
+import { ASK, STOPS, after, captionSide, sceneOf, spoken } from './core/tour';
+import { canSpeak, hush, say } from './narrator';
+import { measure, useSpot } from './spots';
+import { useStored } from './store';
 import { Button } from './ui';
 
-export function Tour({ c, width, top = 0, bottom = 0, onDone }) {
-  const [at, setAt] = useState(0), step = STEPS[at], last = at === STEPS.length - 1;
-  // the pictures of a page stand in one row, as large as the screen lets them
-  const gap = 12, count = step.icons ? step.icons.length : 1, tile = Math.min(84, Math.floor((Math.min(width - 40, 460) - gap * (count - 1)) / count));
-  const go = (by) => { const to = after(at, by); if (to === null) onDone(); else setAt(to); };
+const NATIVE = Platform.OS !== 'web', DIM = 'rgba(6, 12, 24, 0.72)', PAD = 6;
+
+// The light around a control: everything else is dimmed, and a ring breathes around it.
+function Spotlight({ rect, c }) {
+  const may = useMayMove(), v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!may || !rect) { v.setValue(0); return undefined; }
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(v, { toValue: 1, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: NATIVE }),
+      Animated.timing(v, { toValue: 0, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: NATIVE }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [may, !!rect]);
+  if (!rect) return <View testID="tour-dim" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: DIM }} />;
+  const x = Math.max(0, rect.x - PAD), y = Math.max(0, rect.y - PAD), w = rect.width + 2 * PAD, h = rect.height + 2 * PAD;
   return (
-    <View accessibilityViewIsModal aria-modal style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, paddingTop: top, paddingBottom: bottom + 12, backgroundColor: c.page }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 48, paddingHorizontal: 16 }}>
-        <Text style={{ color: c.soft, fontSize: 15, fontWeight: '700' }}>Tour: {at + 1} of {STEPS.length}</Text>
-        {!last && <Pressable onPress={onDone} accessibilityRole="button" accessibilityLabel="Skip the tour" style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, justifyContent: 'center', backgroundColor: c.panel }}>
-          <Text style={{ color: c.ink, fontSize: 15, fontWeight: '700' }}>Skip the tour</Text>
-        </Pressable>}
+    <>
+      <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: y, backgroundColor: DIM }} />
+      <View style={{ position: 'absolute', left: 0, right: 0, top: y + h, bottom: 0, backgroundColor: DIM }} />
+      <View style={{ position: 'absolute', left: 0, width: x, top: y, height: h, backgroundColor: DIM }} />
+      <View style={{ position: 'absolute', left: x + w, right: 0, top: y, height: h, backgroundColor: DIM }} />
+      <Animated.View testID="tour-ring" pointerEvents="none" style={{ position: 'absolute', left: x - 3, top: y - 3, width: w + 6, height: h + 6, borderRadius: 16, borderWidth: 4, borderColor: c.pop, transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] }) }] }} />
+    </>
+  );
+}
+
+// `openLesson` opens the lesson whose controls are shown, and `closeLesson` goes back to the home screen.
+export function Tour({ c, width, top = 0, bottom = 0, onDone, openLesson, closeLesson }) {
+  const [settings] = useStored('settings'), { height } = useWindowDimensions();
+  const [at, setAt] = useState(null), stop = at === null ? null : STOPS[at], last = at === STOPS.length - 1; // null: it has not been started yet
+  const [quiet, setQuiet] = useState(!settings.sound || !canSpeak), [rect, setRect] = useState(null), frame = useSpot('tour');
+  useBusy(true); // no celebration comes over the tour
+  // The screen that the stop needs is brought behind it: the home screen, or a lesson that does not read.
+  const scene = sceneOf(stop);
+  useEffect(() => {
+    if (scene !== 'lesson') return undefined;
+    setTouring(true); openLesson();
+    return () => { setTouring(false); closeLesson(); };
+  }, [scene]);
+  // Where the control of this stop stands, measured against the tour itself. It is asked for a little
+  // later too, because a screen that has just opened is still moving into its place.
+  useEffect(() => {
+    setRect(null);
+    if (!stop || stop.kind !== 'spot') return undefined;
+    let on = true;
+    const look = async () => {
+      const [spot, own] = await Promise.all([measure(stop.spot), measure('tour')]);
+      if (on) setRect(spot ? { ...spot, x: spot.x - (own ? own.x : 0), y: spot.y - (own ? own.y : 0) } : null);
+    };
+    const waits = [60, 450, 900].map((ms) => setTimeout(look, ms));
+    return () => { on = false; waits.forEach(clearTimeout); };
+  }, [at]);
+  // Each stop is read aloud, unless the tour is muted.
+  useEffect(() => {
+    if (!stop || quiet) return undefined;
+    const wait = setTimeout(() => say(spoken(stop), settings), 250);
+    return () => { clearTimeout(wait); hush(); };
+  }, [at, quiet]);
+  const leave = () => { hush(); onDone(); };
+  const go = (by) => { const to = after(at, by); if (to === null) leave(); else setAt(to); };
+  const full = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 };
+  const skip = (
+    <Pressable onPress={leave} accessibilityRole="button" accessibilityLabel="Skip the tour" style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: c.panel }}>
+      <Text style={{ color: c.ink, fontSize: 15, fontWeight: '700' }}>Skip the tour</Text>
+    </Pressable>
+  );
+
+  // ---- The question at the start.
+  if (!stop) {
+    return (
+      <View accessibilityViewIsModal aria-modal style={[full, { paddingTop: top, paddingBottom: bottom + 12, backgroundColor: c.page, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 }]}>
+        <View style={{ width: Math.min(width - 40, 460), alignItems: 'center' }}>
+          <Mascot pose="wave" size={150} />
+          <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 26, lineHeight: 32, fontWeight: '800', textAlign: 'center', marginTop: 8 }}>{ASK.title}</Text>
+          <Text style={{ color: c.ink, fontSize: 17, lineHeight: 25, textAlign: 'center', marginTop: 10, marginBottom: 18 }}>{ASK.text}</Text>
+          <View style={{ alignSelf: 'stretch', gap: 10 }}>
+            <Button c={c} main title="Start the tour" onPress={() => { setQuiet(!canSpeak); setAt(0); }} />
+            <Button c={c} title="Start it muted" onPress={() => { setQuiet(true); setAt(0); }} />
+            {skip}
+          </View>
+        </View>
+      </View>
+    );
+  }
+  const voice = (
+    <Pressable onPress={() => setQuiet(!quiet)} disabled={!canSpeak} accessibilityRole="switch" accessibilityState={{ checked: quiet }} aria-checked={quiet} accessibilityLabel={quiet ? 'The tour is muted. Read it aloud' : 'Mute the tour'}
+      style={{ minHeight: 44, minWidth: 44, paddingHorizontal: 12, borderRadius: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: quiet ? c.pop : c.panel }}>
+      <Icon name={quiet ? 'mute' : 'voice'} size={22} />
+      {stop.kind !== 'spot' && <Text style={{ color: quiet ? c.onPop : c.ink, fontSize: 15, fontWeight: '700' }}>{quiet ? 'Muted' : 'Mute'}</Text>}
+    </Pressable>
+  );
+  const count = <Text style={{ color: c.soft, fontSize: 15, fontWeight: '700' }}>Tour: {at + 1} of {STOPS.length}</Text>;
+  const buttons = (
+    <View style={{ flexDirection: 'row', gap: 10 }}>
+      {at > 0 && <Button c={c} grow title="‹ Back" onPress={() => go(-1)} />}
+      <Button c={c} main grow title={last ? 'Start learning' : 'Next ›'} onPress={() => go(1)} />
+    </View>
+  );
+
+  // ---- A control, lit up where it stands. The real screen is behind it, and cannot be touched meanwhile.
+  if (stop.kind === 'spot') {
+    const side = captionSide(rect, height);
+    return (
+      <View ref={frame} collapsable={false} accessibilityViewIsModal aria-modal style={full}>
+        <Spotlight rect={rect} c={c} />
+        <View testID={`tour-caption-${side}`} style={[{ position: 'absolute', left: 12, right: 12, alignItems: 'center' }, side === 'below' ? { top: Math.min(rect.y + rect.height + 18, height - 300) } : side === 'above' ? { bottom: Math.max(height - rect.y + 18, bottom + 12) } : { top: top + 90 }]}>
+          <View style={{ width: Math.min(width - 24, 460), borderRadius: 20, backgroundColor: c.page, padding: 14, gap: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>{count}<View style={{ flexDirection: 'row', gap: 6 }}>{voice}{skip}</View></View>
+            <View accessible accessibilityRole="header" accessibilityLabel={spoken(stop)}>
+              <Text style={{ color: c.ink, fontSize: 21, lineHeight: 27, fontWeight: '800' }}>{stop.title}</Text>
+              <Text style={{ color: c.ink, fontSize: 16, lineHeight: 23, marginTop: 4 }}>{stop.text}</Text>
+            </View>
+            {buttons}
+          </View>
+        </View>
+      </View>
+    );
+  }
+
+  // ---- A page on what is in the app, and the last page.
+  const gap = 12, n = stop.icons ? stop.icons.length : 1, tile = Math.min(84, Math.floor((Math.min(width - 40, 460) - gap * (n - 1)) / n));
+  return (
+    <View accessibilityViewIsModal aria-modal style={[full, { paddingTop: top, paddingBottom: bottom + 12, backgroundColor: c.page }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, height: 48, paddingHorizontal: 16 }}>
+        {count}
+        <View style={{ flexDirection: 'row', gap: 6 }}>{voice}{!last && skip}</View>
       </View>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-        <View accessible accessibilityRole="header" accessibilityLabel={`${step.title}. ${step.text}`} style={{ width: Math.min(width - 40, 460), alignItems: 'center' }}>
+        <View accessible accessibilityRole="header" accessibilityLabel={spoken(stop)} style={{ width: Math.min(width - 40, 460), alignItems: 'center' }}>
           <View testID="tour-pictures" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap, minHeight: 130, marginBottom: 14 }}>
-            {step.pico ? <Mascot key={step.key} pose={step.pico} size={130} />
-              : step.icons.map((name) => <View key={name} style={{ width: tile, height: tile, borderRadius: tile * 0.28, alignItems: 'center', justifyContent: 'center', backgroundColor: c.panel }}><Icon name={name} size={Math.round(tile * 0.66)} /></View>)}
+            {stop.pico ? <Mascot key={stop.key} pose={stop.pico} size={130} />
+              // the pictures of a page come in one after the other, as the scenes of a lesson do
+              : stop.icons.map((name, k) => <Rise key={`${stop.key} ${name}`} delay={160 * k} from={26}><View style={{ width: tile, height: tile, borderRadius: tile * 0.28, alignItems: 'center', justifyContent: 'center', backgroundColor: c.panel }}><Icon name={name} size={Math.round(tile * 0.66)} /></View></Rise>)}
           </View>
-          <Text style={{ color: c.ink, fontSize: 26, lineHeight: 32, fontWeight: '800', textAlign: 'center' }}>{step.title}</Text>
-          <Text style={{ color: c.ink, fontSize: 17, lineHeight: 25, textAlign: 'center', marginTop: 10 }}>{step.text}</Text>
+          <Text style={{ color: c.ink, fontSize: 26, lineHeight: 32, fontWeight: '800', textAlign: 'center' }}>{stop.title}</Text>
+          <Text style={{ color: c.ink, fontSize: 17, lineHeight: 25, textAlign: 'center', marginTop: 10 }}>{stop.text}</Text>
         </View>
       </ScrollView>
-      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, marginBottom: 12 }}>
-        {STEPS.map((s, i) => <View key={s.key} style={{ width: i === at ? 18 : 8, height: 8, borderRadius: 4, backgroundColor: i === at ? c.accent : c.line }} />)}
+      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 4, marginBottom: 12 }}>
+        {STOPS.map((s, i) => <View key={i} style={{ width: i === at ? 16 : 6, height: 6, borderRadius: 3, backgroundColor: i === at ? c.accent : c.line }} />)}
       </View>
-      <View style={{ flexDirection: 'row', gap: 10, width: Math.min(width - 32, 460), alignSelf: 'center' }}>
-        {at > 0 && <Button c={c} grow title="‹ Back" onPress={() => go(-1)} />}
-        <Button c={c} main grow title={last ? 'Start learning' : 'Next ›'} onPress={() => go(1)} />
-      </View>
+      <View style={{ width: Math.min(width - 32, 460), alignSelf: 'center' }}>{buttons}</View>
     </View>
   );
 }

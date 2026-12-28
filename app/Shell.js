@@ -8,6 +8,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, OnScreen } from './Mascot';
 import { Counters } from './Counters';
+import { useSpot } from './spots';
 import { Rise } from './Motion';
 import { sound } from './sounds';
 import { useWay } from './useWay';
@@ -41,6 +42,7 @@ export const wideRoom = (width, height) => (width > height && height < 700 ? { w
 export function LessonShell({ c, width, height, bottom, room, title, onBack, stage, status, transport, tabs: all, tab, setTab }) {
   const way = useWay(), tabs = way.easy ? all.filter((t) => EASY_TABS[t.key] || t.easy).map((t) => ({ ...t, label: EASY_TABS[t.key] || t.label })) : all;
   const current = tabs.find((t) => t.key === tab) || tabs[0];
+  const backSpot = useSpot('lesson-back'), tabsSpot = useSpot('lesson-tabs');
   const [visited, setVisited] = useState([current.key]);
   useEffect(() => { setVisited((list) => (list.includes(current.key) ? list : [...list, current.key])); }, [current.key]);
   // `room` is the real window when it is wide: the tabs go to the side, and the picture and the panel
@@ -55,7 +57,7 @@ export function LessonShell({ c, width, height, bottom, room, title, onBack, sta
     </>
   );
   const bar = (
-    <View accessibilityRole="tablist" style={wide ? { flex: 1, justifyContent: 'space-evenly' } : { flexDirection: 'row', borderTopWidth: 1, borderColor: c.line, paddingBottom: bottom, backgroundColor: c.page }}>
+    <View ref={tabsSpot} collapsable={false} accessibilityRole="tablist" style={wide ? { flex: 1, justifyContent: 'space-evenly' } : { flexDirection: 'row', borderTopWidth: 1, borderColor: c.line, paddingBottom: bottom, backgroundColor: c.page }}>
       {tabs.map((t) => {
         const on = t.key === current.key;
         return (
@@ -69,7 +71,7 @@ export function LessonShell({ c, width, height, bottom, room, title, onBack, sta
     </View>
   );
   const back = (
-    <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Back to lessons" style={{ minWidth: 48, height: 44, paddingHorizontal: 8, justifyContent: 'center' }}>
+    <Pressable ref={backSpot} onPress={onBack} accessibilityRole="button" accessibilityLabel="Back to lessons" style={{ minWidth: 48, height: 44, paddingHorizontal: 8, justifyContent: 'center' }}>
       <Text numberOfLines={1} style={{ color: c.accent, fontSize: 17, fontWeight: '700' }}>{wide ? '‹ Back' : '‹ Lessons'}</Text>
     </Pressable>
   );
@@ -80,7 +82,7 @@ export function LessonShell({ c, width, height, bottom, room, title, onBack, sta
       <View style={wide ? { flex: 1, flexDirection: 'row' } : { flex: 1, width, alignSelf: 'center' }}>
         {wide
           ? !full && rail
-          : <View key="top" style={{ flexDirection: 'row', alignItems: 'center', height: 48, paddingHorizontal: 8, zIndex: 20 }}>{back}{heading}<Counters c={c} small far={Math.min(260, Math.round(height * 0.4))} /></View>}
+          : <View key="top" style={{ flexDirection: 'row', alignItems: 'center', height: 48, paddingHorizontal: 8, zIndex: 20 }}>{back}{heading}<Counters c={c} spot="lesson-counters" small far={Math.min(260, Math.round(height * 0.4))} /></View>}
         {wide ? !full && beside && <View key="fixed" style={{ width, paddingBottom: bottom + 8 }}>
           <ScrollView style={{ flex: 1 }}>{heading}{showStage && stage}{!current.quiet && status}</ScrollView>
           {!current.quiet && transport}
