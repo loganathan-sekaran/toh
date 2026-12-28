@@ -29,11 +29,11 @@ import { MuteButton } from './Mute';
 // The groups of settings, side by side (see Pager.js). Each is short enough for most phones to show it whole.
 // Each group has a picture of its own on its tab, and so has each thing that is set.
 const GROUPS = [['you', 'You'], ['goals', 'Goals'], ['look', 'Look'], ['captions', 'Captions'], ['colours', 'Colours'], ['voice', 'Voice'], ['sounds', 'Sounds'], ['backup', 'Backup']];
-const PICTURE = { 'Profiles': 'profiles', 'Sharing this app?': 'profiles', 'Your name': 'name', 'Your level': 'scores', 'Daily goal': 'goals', 'Stars to go on': 'star', 'Theme': 'look', 'Movement': 'motion', 'Portrait or landscape': 'turn', 'Screen': 'screen', 'Captions': 'captions', 'Caption colours': 'colours', 'Quiz questions': 'quiz', 'When the app opens': 'voice', 'Backup': 'backup', 'Google Drive': 'cloud', 'Music and sounds': 'sounds', 'Mute everything': 'mute' };
+const PICTURE = { 'Profiles': 'profiles', 'Sharing this app?': 'profiles', 'Your name': 'name', 'Your level': 'scores', 'Tour of the app': 'ideas', 'Daily goal': 'goals', 'Stars to go on': 'star', 'Theme': 'look', 'Movement': 'motion', 'Portrait or landscape': 'turn', 'Screen': 'screen', 'Captions': 'captions', 'Caption colours': 'colours', 'Quiz questions': 'quiz', 'When the app opens': 'voice', 'Backup': 'backup', 'Google Drive': 'cloud', 'Music and sounds': 'sounds', 'Mute everything': 'mute' };
 // The heading of one thing that is set, with its picture.
 const Titled = ({ c, children }) => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>{!!PICTURE[children] && <Icon name={PICTURE[children]} size={30} />}<View style={{ flexShrink: 1 }}><Heading c={c}>{children}</Heading></View></View>;
 
-export function Settings({ c, width, bottom, onBack, openWelcome, openName, openThemes, openProfiles }) {
+export function Settings({ c, width, bottom, onBack, openWelcome, openName, openThemes, openProfiles, openTour }) {
   const many = useStored('profiles')[0].list.length > 1;
   const { called } = useName();
   const [learner] = useStored('learner'), [{ own }] = useStored('themes');
@@ -102,6 +102,13 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
             </View>
             <Text style={{ color: c.soft, fontSize: 20 }}>›</Text>
           </Pressable>
+        </View>
+        </Part>
+        <Part>
+        <View style={styles.block}>
+          <Titled c={c}>Tour of the app</Titled>
+          <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>A few short pages on what is in the app and where its buttons are.</Text>
+          <View style={{ flexDirection: 'row', marginTop: 10 }}><Button c={c} title="Take the tour" onPress={openTour} /></View>
         </View>
         </Part>
       </>
