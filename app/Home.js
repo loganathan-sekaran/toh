@@ -3,7 +3,8 @@ import { APP } from './core/names';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Counters } from './Counters';
-import { useSpot } from './spots';
+import { useMover, useSpot } from './spots';
+import { useGuiding } from './calm';
 import { ready as labReady, standing as labStanding } from './core/labs';
 import { labsOf } from './labs';
 import { MuteButton } from './Mute';
@@ -144,7 +145,8 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
     clearTimeout(wait.current); wait.current = setTimeout(() => watchers.forEach((look) => look()), 90);
   };
   const turns = useTurns();
-  const muteSpot = useSpot('mute'), settingsSpot = useSpot('settings'), progressSpot = useSpot('progress'), nextSpot = useSpot('next'), pagesSpot = useSpot('pages');
+  const muteSpot = useSpot('mute'), settingsSpot = useSpot('settings'), progressSpot = useSpot('progress'), nextSpot = useSpot('next'), pagesSpot = useSpot('pages'), viewSpot = useSpot('home-view'), mover = useRef(null), guiding = useGuiding();
+  useMover('home', mover);
   const { journey, streak, points, today, rank } = useJourney(), [{ goal, stars }] = useStored('settings'), [challenges] = useStored('challenges'), [labs] = useStored('labs'), all = overall(way, journey, progress), badges = Object.keys(journey.earned).length;
   // Only worth continuing if the ideas were left in the middle.
   const last = journey.last && gradeOf(journey.last.lesson) === way.grade && CONCEPTS[journey.last.lesson] && journey.last.idea > 0 && journey.last.idea < CONCEPTS[journey.last.lesson].length - 1 ? journey.last : null;
@@ -173,6 +175,8 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
   const pathWidth = Math.min(width - 32, 400), before = levels.filter(({ i }) => next && i < next.level), inLevel = next ? order.filter((l) => l.level === next.level).indexOf(next) : 0;
   const nextAt = next ? before.reduce((sum, l) => sum + 122 + STEP * l.lessons.length + 60 * turns.filter((t) => t.level === l.i).length, 0) + STEP * inLevel - 40 : 0;
   const [wanted, setPage] = useState('today'), page = pages.some(([key]) => key === wanted) ? wanted : 'today';
+  // for the tour, the first page from its top: that is where the controls stand that it shows
+  useEffect(() => { if (guiding) { setPage('today'); if (mover.current) mover.current.top(); } }, [guiding]);
   const cols = wide ? (across >= 840 ? 3 : 2) : 1;
   const box = (key, inside, share = cols) => <View key={key} style={{ width: `${100 / share}%`, paddingHorizontal: wide ? 6 : 0 }}>{inside}</View>;
   const heading = (name, about) => (
@@ -199,7 +203,7 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
         </View>
       </View>
       <Counters c={c} spot="counters" onPress={openProgress} far={200} style={{ width: Math.min(width, 520), alignSelf: 'center', paddingHorizontal: 16, minHeight: 44, marginBottom: 4 }} />
-      <Pager tabsRef={pagesSpot} pinned={page === 'path' && pinnedAt ? (
+      <Pager tabsRef={pagesSpot} bodyRef={viewSpot} control={mover} pinned={page === 'path' && pinnedAt ? (
         <View accessible accessibilityLabel={`You are in: ${sectionOf(pinnedAt.i).name}, ${pinnedAt.level.name}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 6, backgroundColor: c.accent }}>
           <Icon name={`emblem${pinnedAt.i % 8}`} size={26} />
           <Text numberOfLines={1} style={{ flex: 1, color: c.onAccent, fontSize: 15, fontWeight: '800' }}>{sectionOf(pinnedAt.i).name}  ›  {pinnedAt.level.name}</Text>

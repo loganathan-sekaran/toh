@@ -12,9 +12,11 @@ import { sound } from './sounds';
 // arrows for a screen reader, `row` lays the page out as boxes side by side, `inner` adds to its style,
 // `offset` is how far down the page is shown at first, and `pinned` is drawn above the page and does
 // not scroll with it.
-export function Pager({ pages, page, onPage, c, bottom = 0, children, row = false, inner, onScroll, offset = 0, pinned = null, words = ['The group before', 'The next group'], tabsRef }) {
+export function Pager({ pages, page, onPage, c, bottom = 0, children, row = false, inner, onScroll, offset = 0, pinned = null, words = ['The group before', 'The next group'], tabsRef, bodyRef, control }) {
   // the page opens `offset` down: where the browser does not take that from the list itself, it is moved there
-  const body = useRef(null);
+  const body = useRef(null), down = useRef(offset);
+  // `control` lets the tour move the page: so many points further down, or back to its top
+  if (control) control.current = { by: (dy) => { if (body.current && body.current.scrollTo) { down.current = Math.max(0, down.current + dy); body.current.scrollTo({ y: down.current, animated: false }); } }, top: () => { down.current = 0; if (body.current && body.current.scrollTo) body.current.scrollTo({ y: 0, animated: false }); } };
   useEffect(() => { const wait = setTimeout(() => { if (offset > 0 && body.current && body.current.scrollTo) body.current.scrollTo({ y: offset, animated: false }); }, 60); return () => clearTimeout(wait); }, [page]);
   const at = Math.max(0, pages.findIndex(([key]) => key === page));
   const go = (to) => {
@@ -51,9 +53,11 @@ export function Pager({ pages, page, onPage, c, bottom = 0, children, row = fals
       </View>
       <View {...swipe.panHandlers} style={{ flex: 1, borderTopWidth: 1, borderColor: c.line }}>
         {pinned}
-        <ScrollView key={page} ref={body} contentOffset={{ x: 0, y: offset }} onScroll={onScroll} scrollEventThrottle={100} contentContainerStyle={{ paddingTop: 4, paddingBottom: 12, ...(row ? { flexDirection: 'row', flexWrap: 'wrap' } : {}), ...inner }}>
+        <View ref={bodyRef} collapsable={false} style={{ flex: 1 }}>
+        <ScrollView key={page} ref={body} contentOffset={{ x: 0, y: offset }} onScroll={(e) => { down.current = e.nativeEvent.contentOffset.y; if (onScroll) onScroll(e); }} scrollEventThrottle={100} contentContainerStyle={{ paddingTop: 4, paddingBottom: 12, ...(row ? { flexDirection: 'row', flexWrap: 'wrap' } : {}), ...inner }}>
           {children}
         </ScrollView>
+        </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: 12, paddingTop: 4, paddingBottom: bottom + 6, borderTopWidth: 1, borderColor: c.line }}>
           {side(-1, words[0])}
           <View style={{ flexDirection: 'row', gap: 5 }}>{pages.map(([key]) => <View key={key} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: key === page ? c.accent : c.line }} />)}</View>

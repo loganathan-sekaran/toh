@@ -27,14 +27,15 @@ const STEPS = [
 ];
 
 // The controls that are shown in their place. `spot` is the name the control is known by (see spots.js),
-// `where` the screen it is on.
+// `where` the screen it is on, and `inside` the name of what it scrolls in, if it does: then the page is
+// moved until the control is in view.
 const GUIDE = [
   { spot: 'counters', where: 'home', title: 'Your counters', text: 'Days in a row, points, stars and badges. Tap them to see all your progress.' },
   { spot: 'mute', where: 'home', title: 'Mute', text: 'One press turns every sound off. The next press brings it back.' },
   { spot: 'settings', where: 'home', title: 'Settings', text: 'Your name and level, the themes, the voice, reminders and the backup are in here.' },
   { spot: 'pages', where: 'home', title: 'Today and Network', text: 'Today shows what to do next. Network shows every lesson, layer by layer. Tap one, or swipe sideways.' },
-  { spot: 'progress', where: 'home', title: 'Your progress', text: 'How far you are, and your goal for today. Tap it for your badges and certificates.' },
-  { spot: 'next', where: 'home', title: 'Your next lesson', text: 'Tap this card to open the lesson I have ready for you next.' },
+  { spot: 'progress', where: 'home', inside: 'home-view', title: 'Your progress', text: 'How far you are, and your goal for today. Tap it for your badges and certificates.' },
+  { spot: 'next', where: 'home', inside: 'home-view', title: 'Your next lesson', text: 'Tap this card to open the lesson I have ready for you next.' },
   { spot: 'lesson-back', where: 'lesson', title: 'Back to the lessons', text: 'This brings you back to the home screen. The lesson remembers where you were.' },
   { spot: 'lesson-controls', where: 'lesson', title: 'While I explain', text: 'Here you show all my words, bookmark an idea, and switch the captions or my voice.' },
   { spot: 'lesson-tabs', where: 'lesson', title: 'The parts of a lesson', text: 'Ideas explains, Quiz tests you and earns stars, and Lab lets you practise by hand. Some lessons have more.' },
@@ -63,9 +64,20 @@ function markedAt(stop, index, exact = true) {
 }
 // Which screen a stop needs behind it: the home screen, or a lesson.
 const sceneOf = (stop) => (stop && stop.kind === 'spot' && stop.where === 'lesson' ? 'lesson' : 'home');
-// Where the words about a control go: under it when it is in the upper half of the screen, else above.
-const captionSide = (rect, height) => (!rect ? 'middle' : rect.y + rect.height / 2 < height / 2 ? 'below' : 'above');
+// Where the words about a control go, on a screen `wide` by `tall`, for a card of the size `card`
+// ({ width, height }): under the control where there is room, else above it, else beside it, as on a
+// phone held on its side. Where nothing fits, under or above, whichever has more room. The card always
+// stays on the screen. Without a control it stands in the middle. Gives { side, left, top }.
+function captionPlace(rect, wide, tall, card, gap = 14, edge = 8) {
+  const fit = (v, room) => Math.round(Math.max(edge, Math.min(v, room - edge)));
+  if (!rect) return { side: 'middle', left: fit((wide - card.width) / 2, wide - card.width), top: fit((tall - card.height) / 2, tall - card.height) };
+  const below = tall - (rect.y + rect.height), above = rect.y, right = wide - (rect.x + rect.width), left = rect.x, needs = card.height + gap + edge, across = card.width + gap + edge;
+  const side = below >= needs ? 'below' : above >= needs ? 'above' : right >= across ? 'right' : left >= across ? 'left' : below >= above ? 'below' : 'above';
+  const x = side === 'right' ? rect.x + rect.width + gap : side === 'left' ? rect.x - gap - card.width : rect.x + rect.width / 2 - card.width / 2;
+  const y = side === 'below' ? rect.y + rect.height + gap : side === 'above' ? rect.y - gap - card.height : rect.y + rect.height / 2 - card.height / 2;
+  return { side, left: fit(x, wide - card.width), top: fit(y, tall - card.height) };
+}
 // Whether the tour comes by itself: once for each learner, when they are known and the home screen is free.
 const due = (learner, free) => !!free && !!learner && learner.toured !== true;
 
-module.exports = { ASK, END, GUIDE, STEPS, STOPS, after, captionSide, due, markedAt, sceneOf, spoken };
+module.exports = { ASK, END, GUIDE, STEPS, STOPS, after, captionPlace, due, markedAt, sceneOf, spoken };
