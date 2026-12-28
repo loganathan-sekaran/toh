@@ -76,7 +76,7 @@ export function LessonShell({ c, width, height, bottom, room, title, onBack, sta
     </Pressable>
   );
   const heading = <Text accessibilityRole="header" numberOfLines={1} style={{ flex: wide ? undefined : 1, color: c.ink, fontSize: 18, fontWeight: '800', textAlign: wide ? 'left' : 'right', paddingRight: 8, ...(wide ? { paddingLeft: 16, paddingTop: 8 } : {}) }}>{title}</Text>;
-  const rail = wide && <View key="top" style={{ width: RAIL, borderRightWidth: 1, borderColor: c.line, paddingBottom: bottom, backgroundColor: c.page, zIndex: 20 }}>{back}<Counters c={c} small stacked far={120} />{bar}</View>;
+  const rail = wide && <View key="top" style={{ width: RAIL, borderRightWidth: 1, borderColor: c.line, paddingBottom: bottom, backgroundColor: c.page, zIndex: 20 }}>{back}<Counters c={c} spot="lesson-counters" small stacked far={120} />{bar}</View>;
   return (
     <WideFrame.Provider value={wide ? { rail, bottom, edge } : null}>
       <View style={wide ? { flex: 1, flexDirection: 'row' } : { flex: 1, width, alignSelf: 'center' }}>

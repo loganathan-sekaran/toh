@@ -4,15 +4,15 @@
 // unless the tour is muted, which is possible at every stop. Nothing goes on by itself.
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { setTouring, useBusy } from './calm';
+import { setGuiding, setTouring, useBusy } from './calm';
 import { Icon, Mascot, useMayMove } from './Mascot';
 import { Rise } from './Motion';
 import { speedOf } from './classes';
 import { followAll } from './core/pace';
-import { ASK, STOPS, after, captionSide, markedAt, sceneOf, spoken } from './core/tour';
+import { ASK, STOPS, after, captionPlace, markedAt, sceneOf, spoken } from './core/tour';
 import { RATES, stopsOf } from './core/voices';
 import { canSpeak, hush, say } from './narrator';
-import { measure, useSpot } from './spots';
+import { measure, moveFor, nudge, seenIn, useSpot } from './spots';
 import { Stage } from './Stage';
 import { scenesFor } from './scenes';
 import { peek, useStored } from './store';
@@ -21,7 +21,7 @@ import { Button } from './ui';
 const NATIVE = Platform.OS !== 'web', DIM = 'rgba(6, 12, 24, 0.72)', PAD = 6, NO_EDGES = { left: 0, right: 0, top: 0, foot: 0 };
 
 // The light around a control: everything else is dimmed, and a ring breathes around it.
-function Spotlight({ rect, c }) {
+function Spotlight({ rect, c, wide }) {
   const may = useMayMove(), v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!may || !rect) { v.setValue(0); return undefined; }
@@ -33,23 +33,25 @@ function Spotlight({ rect, c }) {
     return () => loop.stop();
   }, [may, !!rect]);
   if (!rect) return <View testID="tour-dim" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: DIM }} />;
-  const x = Math.max(0, rect.x - PAD), y = Math.max(0, rect.y - PAD), w = rect.width + 2 * PAD, h = rect.height + 2 * PAD;
+  // the ring stays on the screen, also around something that is as wide as the screen
+  const x = Math.max(4, rect.x - PAD), y = Math.max(4, rect.y - PAD), w = Math.min(rect.width + 2 * PAD, wide - 4 - x), h = rect.height + 2 * PAD;
   return (
     <>
       <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: y, backgroundColor: DIM }} />
       <View style={{ position: 'absolute', left: 0, right: 0, top: y + h, bottom: 0, backgroundColor: DIM }} />
       <View style={{ position: 'absolute', left: 0, width: x, top: y, height: h, backgroundColor: DIM }} />
       <View style={{ position: 'absolute', left: x + w, right: 0, top: y, height: h, backgroundColor: DIM }} />
-      <Animated.View testID="tour-ring" pointerEvents="none" style={{ position: 'absolute', left: x - 3, top: y - 3, width: w + 6, height: h + 6, borderRadius: 16, borderWidth: 4, borderColor: c.pop, transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] }) }] }} />
+      <Animated.View testID="tour-ring" pointerEvents="none" style={{ position: 'absolute', left: x - 2, top: y - 2, width: w + 4, height: h + 4, borderRadius: 16, borderWidth: 4, borderColor: c.pop, transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] }) }] }} />
     </>
   );
 }
 
 // `openLesson` opens the lesson whose controls are shown, and `closeLesson` goes back to the home screen.
 export function Tour({ c, width, top = 0, bottom = 0, onDone, openLesson, closeLesson }) {
-  const [settings] = useStored('settings'), { height } = useWindowDimensions();
+  const [settings] = useStored('settings'), { width: across, height } = useWindowDimensions();
   const [at, setAt] = useState(null), stop = at === null ? null : STOPS[at], last = at === STOPS.length - 1; // null: it has not been started yet
-  const [quiet, setQuiet] = useState(!settings.sound || !canSpeak), [rect, setRect] = useState(null), frame = useSpot('tour');
+  const [cardTall, setCardTall] = useState(250); // how tall the card of words about a control is, once it is drawn
+  const [quiet, setQuiet] = useState(!settings.sound || !canSpeak), [rect, setRect] = useState(null), own = useSpot('tour');
   useBusy(true); // no celebration comes over the tour
   // The screen that the stop needs is brought behind it: the home screen, or a lesson that does not read.
   const scene = sceneOf(stop);
@@ -58,19 +60,30 @@ export function Tour({ c, width, top = 0, bottom = 0, onDone, openLesson, closeL
     setTouring(true); openLesson();
     return () => { setTouring(false); closeLesson(); };
   }, [scene]);
-  // Where the control of this stop stands, measured against the tour itself. It is asked for a little
-  // later too, because a screen that has just opened is still moving into its place.
+  // The home screen shows its first page from the top while its controls are shown.
+  const home = !!stop && stop.kind === 'spot' && stop.where === 'home';
+  useEffect(() => { setGuiding(home); return () => setGuiding(false); }, [home]);
+  // Where the control of this stop stands, measured against the tour itself. A control that scrolls with
+  // its page is first brought into view, and only what can be seen of it is lit. It is asked for more
+  // than once, because a screen that has just opened is still moving into its place.
+  const [frame, setFrame] = useState(null);
   useEffect(() => {
     setRect(null);
     if (!stop || stop.kind !== 'spot') return undefined;
     let on = true;
     const look = async () => {
-      const [spot, own] = await Promise.all([measure(stop.spot), measure('tour')]);
-      if (on) setRect(spot ? { ...spot, x: spot.x - (own ? own.x : 0), y: spot.y - (own ? own.y : 0) } : null);
+      const own = await measure('tour'), view = stop.inside ? await measure(stop.inside) : null;
+      let spot = await measure(stop.spot);
+      const move = moveFor(spot, view);
+      if (move !== 0 && on) { nudge(stop.where, move); await new Promise((done) => setTimeout(done, 90)); spot = await measure(stop.spot); }
+      const seen = seenIn(spot, view);
+      if (!on) return;
+      setFrame(own);
+      setRect(seen ? { ...seen, x: seen.x - (own ? own.x : 0), y: seen.y - (own ? own.y : 0) } : null);
     };
-    const waits = [60, 450, 900].map((ms) => setTimeout(look, ms));
+    const waits = [350, 800, 1400].map((ms) => setTimeout(look, ms));
     return () => { on = false; waits.forEach(clearTimeout); };
-  }, [at]);
+  }, [at, across, height]);
   // Each stop is gone through sentence by sentence as in a lesson: aloud, or in silence when the tour is
   // muted, each sentence then getting the time it would take to say. Where he is in the text is
   // followed (see core/pace.js), so that the sentence and the word can be marked and the scene of a page
@@ -154,12 +167,13 @@ export function Tour({ c, width, top = 0, bottom = 0, onDone, openLesson, closeL
 
   // ---- A control, lit up where it stands. The real screen is behind it, and cannot be touched meanwhile.
   if (stop.kind === 'spot') {
-    const side = captionSide(rect, height);
+    // the card of words is put where it does not hide the control, and never off the screen
+    const tall = frame ? frame.height : height, wide = frame ? frame.width : across, card = { width: Math.min(wide - 24, 420), height: cardTall }, where = captionPlace(rect, wide, tall, card), side = where.side;
     return (
-      <View ref={frame} collapsable={false} accessibilityViewIsModal aria-modal style={full}>
-        <Spotlight rect={rect} c={c} />
-        <View testID={`tour-caption-${side}`} style={[{ position: 'absolute', left: 12, right: 12, alignItems: 'center' }, side === 'below' ? { top: Math.min(rect.y + rect.height + 18, height - 300) } : side === 'above' ? { bottom: Math.max(height - rect.y + 18, bottom + 12) } : { top: top + 90 }]}>
-          <View style={{ width: Math.min(width - 24, 460), borderRadius: 20, backgroundColor: c.page, padding: 14, gap: 8 }}>
+      <View ref={own} collapsable={false} accessibilityViewIsModal aria-modal style={full}>
+        <Spotlight rect={rect} c={c} wide={frame ? frame.width : across} />
+        <View testID={`tour-caption-${side}`} onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (h > 0 && Math.abs(h - cardTall) > 2) setCardTall(h); }} style={{ position: 'absolute', left: where.left, top: where.top, width: card.width }}>
+          <View style={{ borderRadius: 20, backgroundColor: c.page, padding: 14, gap: 8 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>{count}<View style={{ flexDirection: 'row', gap: 6 }}>{voice}{skip}</View></View>
             {/* Professor Pico says it himself, as in a lesson */}
             <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>

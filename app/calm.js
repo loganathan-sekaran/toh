@@ -18,4 +18,8 @@ export function useBusy(on) {
 let touring = false;
 export const setTouring = (on) => { if (touring !== on) { touring = on; tell(); } };
 export const useTouring = () => useSyncExternalStore(subscribe, () => touring, () => false);
+// The tour is showing the controls of the home screen: then the home screen shows its first page, from the top.
+let guiding = false;
+export const setGuiding = (on) => { if (guiding !== on) { guiding = on; tell(); } };
+export const useGuiding = () => useSyncExternalStore(subscribe, () => guiding, () => false);
 export const useCalm = () => useSyncExternalStore(subscribe, () => busy === 0, () => true);

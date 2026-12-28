@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { ASK, END, GUIDE, STEPS, STOPS, after, captionSide, due, markedAt, sceneOf, spoken } = require('../core/tour');
+const { ASK, END, GUIDE, STEPS, STOPS, after, captionPlace, due, markedAt, sceneOf, spoken } = require('../core/tour');
 
 test('every page of the tour has a title, a short text and pictures that the app has', () => {
   const pictures = fs.readFileSync(path.join(__dirname, '..', 'Mascot.js'), 'utf8');
@@ -51,10 +51,28 @@ test('the controls are shown on the home screen first and then in a lesson, each
   assert.equal(sceneOf(null), 'home');
 });
 
-test('the words about a control stand under it when it is high on the screen, above it when it is low', () => {
-  assert.equal(captionSide({ x: 0, y: 40, width: 100, height: 40 }, 800), 'below');
-  assert.equal(captionSide({ x: 0, y: 700, width: 100, height: 60 }, 800), 'above');
-  assert.equal(captionSide(null, 800), 'middle');
+test('the words about a control stand where they do not hide it, and always on the screen', () => {
+  const card = { width: 340, height: 240 };
+  // high on an upright phone: under it
+  assert.deepEqual(captionPlace({ x: 20, y: 40, width: 100, height: 40 }, 360, 800, card), { side: 'below', left: 8, top: 94 });
+  // low: above it
+  let p = captionPlace({ x: 10, y: 700, width: 340, height: 60 }, 360, 800, card);
+  assert.equal(p.side, 'above');
+  assert.equal(p.top, 700 - 14 - 240);
+  // no control to point at: in the middle
+  assert.deepEqual(captionPlace(null, 360, 800, card), { side: 'middle', left: 10, top: 280 });
+  // a phone on its side has no room above or below: beside it, on the side that has room
+  p = captionPlace({ x: 20, y: 150, width: 200, height: 90 }, 800, 380, card);
+  assert.equal(p.side, 'right');
+  assert.equal(p.left, 234);
+  p = captionPlace({ x: 560, y: 150, width: 220, height: 90 }, 800, 380, card);
+  assert.equal(p.side, 'left');
+  assert.equal(p.left, 560 - 14 - 340);
+  // wherever it goes, the whole card is on the screen
+  for (const [wide, tall] of [[360, 600], [360, 800], [800, 380], [320, 480]]) for (let y = 0; y < tall; y += 37) for (const w of [60, wide - 16]) {
+    const q = captionPlace({ x: 8, y, width: w, height: 50 }, wide, tall, { width: Math.min(wide - 24, 340), height: 240 });
+    assert.ok(q.left >= 8 && q.left + Math.min(wide - 24, 340) <= wide - 8 && q.top >= 8 && q.top + 240 <= tall - 8, JSON.stringify([wide, tall, y, w, q]));
+  }
 });
 
 test('the tour comes once for each learner, when the home screen is free', () => {
