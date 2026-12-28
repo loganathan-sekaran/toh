@@ -5,6 +5,8 @@
 // and a last page. Every page and every control is read aloud like a lesson, unless the tour is muted.
 // Professor Pico speaks all of it himself, as he does in the lessons: first who he is, then his tour.
 const ASK = { title: 'Shall I show you around?', text: 'Hello, I am Professor Pico. I can give you a short tour of what is in this app and where its controls are. It takes about two minutes.' };
+const { spotAt } = require('./voices');
+
 const STEPS = [
   { key: 'pico', pico: 'wave', title: 'I am Professor Pico',
     text: 'I am your teacher here. I explain every lesson, I read the quiz to you, and I cheer when you get it right. Come along, I will show you around.' },
@@ -46,6 +48,19 @@ const STOPS = [...STEPS.map((step) => ({ kind: 'page', ...step })), ...GUIDE.map
 const after = (at, by) => { const to = at + by; return to >= STOPS.length ? null : Math.max(0, to); };
 // What is read aloud at a stop.
 const spoken = (stop) => `${stop.title}. ${stop.text}`;
+// What is marked while a stop is read aloud. `index` is the place in what is spoken (see `spoken`): the
+// title comes first, then the text. Says whether the title is being read, and cuts the text into
+// pieces: { text, mark }, where `mark` is 'word' for the word being said, 'sentence' for the rest of
+// its sentence, and null for what is not being read. With no index nothing is marked.
+function markedAt(stop, index, exact = true) {
+  const start = stop.title.length + 2, words = stop.text;
+  if (index === null || index === undefined) return { title: false, pieces: [{ text: words, mark: null }] };
+  if (index < start) return { title: true, pieces: [{ text: words, mark: null }] };
+  const { word, sentence } = spotAt(words, index - start), said = exact ? word : null;
+  const cuts = [...new Set([0, words.length, ...(sentence || []), ...(said || [])])].sort((a, b) => a - b);
+  const pieces = cuts.slice(0, -1).map((from, k) => ({ text: words.slice(from, cuts[k + 1]), mark: said && from === said[0] ? 'word' : sentence && from >= sentence[0] && from < sentence[1] ? 'sentence' : null }));
+  return { title: false, pieces };
+}
 // Which screen a stop needs behind it: the home screen, or a lesson.
 const sceneOf = (stop) => (stop && stop.kind === 'spot' && stop.where === 'lesson' ? 'lesson' : 'home');
 // Where the words about a control go: under it when it is in the upper half of the screen, else above.
@@ -53,4 +68,4 @@ const captionSide = (rect, height) => (!rect ? 'middle' : rect.y + rect.height /
 // Whether the tour comes by itself: once for each learner, when they are known and the home screen is free.
 const due = (learner, free) => !!free && !!learner && learner.toured !== true;
 
-module.exports = { ASK, END, GUIDE, STEPS, STOPS, after, captionSide, due, sceneOf, spoken };
+module.exports = { ASK, END, GUIDE, STEPS, STOPS, after, captionSide, due, markedAt, sceneOf, spoken };
