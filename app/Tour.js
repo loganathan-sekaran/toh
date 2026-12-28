@@ -4,7 +4,7 @@
 // unless the tour is muted, which is possible at every stop. Nothing goes on by itself.
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { setGuiding, setTouring, useBusy } from './calm';
+import { setGuiding, setTourTab, setTouring, useBusy } from './calm';
 import { Icon, Mascot, useMayMove } from './Mascot';
 import { Rise } from './Motion';
 import { speedOf } from './classes';
@@ -55,6 +55,8 @@ export function Tour({ c, width, top = 0, bottom = 0, onDone, openLesson, closeL
   useBusy(true); // no celebration comes over the tour
   // The screen that the stop needs is brought behind it: the home screen, or a lesson that does not read.
   const scene = sceneOf(stop);
+  const part = (stop && stop.tab) || 'ideas';
+  useEffect(() => { setTourTab(part); return () => setTourTab('ideas'); }, [part]);
   useEffect(() => {
     if (scene !== 'lesson') return undefined;
     setTouring(true); openLesson();
@@ -85,7 +87,7 @@ export function Tour({ c, width, top = 0, bottom = 0, onDone, openLesson, closeL
     return () => { on = false; waits.forEach(clearTimeout); };
   }, [at, across, height]);
   // Each stop is gone through sentence by sentence as in a lesson: aloud, or in silence when the tour is
-  // muted, each sentence then getting the time it would take to say. Where he is in the text is
+  // muted, each sentence then getting the time it would take to say, for its scene. Where he is in the text is
   // followed (see core/pace.js), so that the sentence and the word can be marked and the scene of a page
   // moves in step with the words.
   const [place, setPlace] = useState(null), stage = useRef(null);
@@ -95,7 +97,8 @@ export function Tour({ c, width, top = 0, bottom = 0, onDone, openLesson, closeL
     const text = spoken(stop), offset = text.length - stop.text.length, rate = speedOf(settings.rate, peek('learner').grade), letter = 75 * RATES.normal / (RATES[rate] || RATES.normal);
     const reading = followAll({ text, from: 0, stops: stopsOf(text, text), letter, voice: quiet ? 'silent' : `${settings.voice}|${rate}` });
     let over = false, shown = '', turns = null;
-    const show = (index) => { setPlace(index); if (stage.current) stage.current(index === null ? stop.text.length : Math.max(0, index - offset)); };
+    // muted, the scenes still move on, but nothing is marked in the text: there is no voice to follow
+    const show = (index) => { setPlace(quiet ? null : index); if (stage.current) stage.current(index === null ? stop.text.length : Math.max(0, index - offset)); };
     const look = () => {
       const spot = over ? null : reading.at(Date.now()), now = spot && `${spot.index}`;
       if (spot && now !== shown) { shown = now; show(spot.index); }

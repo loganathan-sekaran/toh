@@ -40,7 +40,7 @@ test('the controls are shown on the home screen first and then in a lesson, each
   const wheres = GUIDE.map((g) => g.where);
   assert.deepEqual(wheres, [...wheres.filter((w) => w === 'home'), ...wheres.filter((w) => w === 'lesson')]);
   assert.ok(wheres.includes('home') && wheres.includes('lesson'));
-  const code = ['Home.js', 'Shell.js', 'Concepts.js', 'Counters.js', 'Pager.js'].map((file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8')).join('\n');
+  const code = ['Home.js', 'Shell.js', 'Concepts.js', 'Counters.js', 'Pager.js', 'ReadAloud.js'].map((file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8')).join('\n');
   for (const g of GUIDE) {
     assert.ok(code.includes(`useSpot('${g.spot}')`) || code.includes(`spot="${g.spot}"`), `nothing is known as ${g.spot}`);
     assert.ok(g.title.length <= 28 && g.text.length >= 30 && g.text.length <= 130, g.spot);
@@ -131,4 +131,13 @@ test('every page of the tour has a scene for each of its sentences', () => {
     assert.equal(scenes.length, sentencesOf(stop.text).length);
     assert.ok(scenes.length >= 2, stop.key);
   }
+});
+
+test('the tour shows the read-aloud button in the quiz of the lesson, and the other controls in its ideas', () => {
+  const quiz = GUIDE.filter((g) => g.tab === 'quiz');
+  assert.deepEqual(quiz.map((g) => g.spot), ['read-aloud']);
+  assert.equal(quiz[0].where, 'lesson');
+  assert.match(quiz[0].text, /silent/);
+  assert.match(quiz[0].text, /speed/);
+  for (const g of GUIDE.filter((x) => x.where === 'home')) assert.equal(g.tab, undefined);
 });

@@ -18,6 +18,10 @@ export function useBusy(on) {
 let touring = false;
 export const setTouring = (on) => { if (touring !== on) { touring = on; tell(); } };
 export const useTouring = () => useSyncExternalStore(subscribe, () => touring, () => false);
+// Which part of that lesson the tour shows: its ideas, or its quiz for the buttons there.
+let tourTab = 'ideas';
+export const setTourTab = (tab) => { if (tourTab !== tab) { tourTab = tab; tell(); } };
+export const useTourTab = () => useSyncExternalStore(subscribe, () => tourTab, () => 'ideas');
 // The tour is showing the controls of the home screen: then the home screen shows its first page, from the top.
 let guiding = false;
 export const setGuiding = (on) => { if (guiding !== on) { guiding = on; tell(); } };
