@@ -8,7 +8,7 @@ afterEach(() => { jest.useRealTimers(); });
 
 test('the opening shows the greeting and does not say it, unless that was asked for', async () => {
   jest.useFakeTimers();
-  AsyncStorage.kept['ai-tutor:learner'] = JSON.stringify({ name: 'Asha', asked: true, voiced: true, turned: true, level: 'some', grade: 'none', rating: 5, part: 0 });
+  AsyncStorage.kept['ai-tutor:learner'] = JSON.stringify({ name: 'Asha', asked: true, voiced: true, turned: true, level: 'some', grade: 'none', rating: 5, part: 0, toured: true });
   AsyncStorage.kept['ai-tutor:settings'] = JSON.stringify({ sound: true, effects: 'off' });
   AsyncStorage.kept['ai-tutor:met'] = JSON.stringify({ times: 3 });
   global.voice.reset();

@@ -39,6 +39,8 @@ import { EasyStatus, EasyWatch } from './EasyWatch';
 import { Profiles } from './Profiles';
 import { Themes } from './Themes';
 import { Welcome } from './Welcome';
+import { Tour } from './Tour';
+import { due } from './core/tour';
 import { Certificate } from './Certificate';
 import { canSpeak } from './narrator';
 import { useAwake } from './useAwake';
@@ -642,7 +644,8 @@ function Lessons() {
   const [lesson, setLesson] = useState(null); // null = the home screen
   const [started, setStarted] = useState([]); // lessons opened so far stay alive, so a run is not lost
   const [screen, setScreen] = useState(null); // 'settings', 'progress' or 'mix', opened from the home screen
-  const [learner] = useStored('learner');
+  const [learner, changeLearner] = useStored('learner');
+  const [touring, setTouring] = useState(false); // the tour, asked for again from Settings
   const [{ awake, screen: held }] = useStored('settings');
   useAwake(awake);
   useTurn(held);
@@ -674,7 +677,7 @@ function Lessons() {
       <NavigationBar hidden={!!room && !!lesson} />
       <StatusBar hidden={!!room} style={dark || !entered || asking ? 'light' : 'dark'} />
       {asking && entered && <Page open quiet><Welcome key={screen} nameOnly={screen === 'name'} width={width} height={height} bottom={insets.bottom} again={known.current} onClose={known.current ? () => setScreen(null) : alone ? null : () => removeProfile(profiles.active)} onDone={(key) => { known.current = true; if (key) open(key); else setScreen(null); }} /></Page>}
-      {screen === 'settings' && <Page open><AppSettings openProfiles={() => setScreen('profiles')} openThemes={() => setScreen('themes')} openWelcome={() => setScreen('welcome')} openName={() => setScreen('name')} c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} /></Page>}
+      {screen === 'settings' && <Page open><AppSettings openProfiles={() => setScreen('profiles')} openThemes={() => setScreen('themes')} openWelcome={() => setScreen('welcome')} openName={() => setScreen('name')} openTour={() => { setScreen(null); setTouring(true); }} c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} /></Page>}
       {screen === 'profiles' && <Page open><Profiles c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} openName={() => setScreen('name')} /></Page>}
       {screen === 'themes' && <Page open><Themes c={c} dark={dark} width={width} bottom={insets.bottom} onBack={() => setScreen('settings')} /></Page>}
       {screen === 'progress' && <Page open><Progress c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} open={open} openSettings={() => setScreen('settings')} openCertificate={(id) => { setCertificate(id); setScreen('certificate'); }} /></Page>}
@@ -695,6 +698,8 @@ function Lessons() {
       })}
       <DriveSync />
       {!asking && <Celebrate c={c} top={insets.top} width={width} onPress={() => { setLesson(null); setScreen('progress'); }} />}
+      {/* the tour comes once, when the learner is known and the home screen is free, and again when asked for */}
+      {(touring || (entered && due(learner, known.current && !asking && !lesson && !screen))) && <Tour c={c} width={width} top={insets.top} bottom={insets.bottom} onDone={() => { setTouring(false); changeLearner({ toured: true }); }} />}
       {!opened && <Opening c={c} width={window.width} height={window.height} onShown={hideSplash} onDone={() => setEntered(true)} onGone={() => { opened = true; }} />}
     </View>
     </OpenLesson.Provider>
