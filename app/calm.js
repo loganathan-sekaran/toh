@@ -14,4 +14,8 @@ export function useBusy(on) {
     return () => { busy--; tell(); };
   }, [on]);
 }
+// The tour is showing the controls of a lesson: then the lesson behind it does not begin to read.
+let touring = false;
+export const setTouring = (on) => { if (touring !== on) { touring = on; tell(); } };
+export const useTouring = () => useSyncExternalStore(subscribe, () => touring, () => false);
 export const useCalm = () => useSyncExternalStore(subscribe, () => busy === 0, () => true);

@@ -649,7 +649,7 @@ function Lessons() {
   const [started, setStarted] = useState([]); // lessons opened so far stay alive, so a run is not lost
   const [screen, setScreen] = useState(null); // 'settings', 'progress' or 'mix', opened from the home screen
   const [learner, changeLearner] = useStored('learner');
-  const [touring, setTouring] = useState(false); // the tour, asked for again from Settings
+  const [touring, setTouring] = useState(false); // the tour is showing: it came by itself, or was asked for again from Settings
   const [{ awake, screen: held }] = useStored('settings');
   useAwake(awake);
   useTurn(held);
@@ -661,6 +661,10 @@ function Lessons() {
   const asking = screen === 'welcome' || screen === 'name', known = useRef(learner.level !== null && learner.asked && (learner.voiced || !canSpeak) && (learner.turned || !canTurn));
   const [certificate, setCertificate] = useState(null);
   useEffect(() => { if (!known.current) setScreen('welcome'); }, []); // the first start
+  // The tour comes once, when the learner is known and the home screen is free. It then stays until it is
+  // ended, also while it opens a lesson to show the controls there.
+  const tourDue = entered && due(learner, known.current && !asking && !lesson && !screen);
+  useEffect(() => { if (tourDue) setTouring(true); }, [tourDue]);
   const open = (key, idea) => { setStarted((list) => (list.includes(way.key(key)) ? list : [...list, way.key(key)])); setJump(idea === undefined ? null : { lesson: way.key(key), idea }); setScreen(null); setLesson(key); };
   // The Android back button returns to the list of lessons.
   useEffect(() => {
@@ -703,7 +707,7 @@ function Lessons() {
       <DriveSync />
       {!asking && <Celebrate c={c} top={insets.top} width={width} onPress={() => { setLesson(null); setScreen('progress'); }} />}
       {/* the tour comes once, when the learner is known and the home screen is free, and again when asked for */}
-      {(touring || (entered && due(learner, known.current && !asking && !lesson && !screen))) && <Tour c={c} width={width} top={insets.top} bottom={insets.bottom} onDone={() => { setTouring(false); changeLearner({ toured: true }); }} />}
+      {touring && <Tour c={c} width={width} top={insets.top} bottom={insets.bottom} openLesson={() => open(way.lessons[0].key)} closeLesson={() => setLesson(null)} onDone={() => { setTouring(false); changeLearner({ toured: true }); }} />}
       {!opened && <Opening c={c} width={window.width} height={window.height} onShown={hideSplash} onDone={() => setEntered(true)} onGone={() => { opened = true; }} />}
     </View>
     </OpenLesson.Provider>

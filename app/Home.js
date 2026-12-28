@@ -3,6 +3,7 @@ import { APP } from './core/names';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Counters } from './Counters';
+import { useSpot } from './spots';
 import { ready as labReady, standing as labStanding } from './core/labs';
 import { labsOf } from './labs';
 import { MuteButton } from './Mute';
@@ -143,6 +144,7 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
     clearTimeout(wait.current); wait.current = setTimeout(() => watchers.forEach((look) => look()), 90);
   };
   const turns = useTurns();
+  const muteSpot = useSpot('mute'), settingsSpot = useSpot('settings'), progressSpot = useSpot('progress'), nextSpot = useSpot('next'), pagesSpot = useSpot('pages');
   const { journey, streak, points, today, rank } = useJourney(), [{ goal, stars }] = useStored('settings'), [challenges] = useStored('challenges'), [labs] = useStored('labs'), all = overall(way, journey, progress), badges = Object.keys(journey.earned).length;
   // Only worth continuing if the ideas were left in the middle.
   const last = journey.last && gradeOf(journey.last.lesson) === way.grade && CONCEPTS[journey.last.lesson] && journey.last.idea > 0 && journey.last.idea < CONCEPTS[journey.last.lesson].length - 1 ? journey.last : null;
@@ -189,15 +191,15 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           {many && <Pressable onPress={openProfiles} accessibilityRole="button" accessibilityLabel="Switch profile" style={{ minHeight: 44, borderRadius: 22, paddingLeft: 4, paddingRight: 12, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: c.panel }}><Avatar learner={learner} size={36} /><Text style={{ color: c.ink, fontSize: 15, fontWeight: '700' }}>Switch</Text></Pressable>}
-          <MuteButton c={c} />
-          <Pressable onPress={openSettings} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: c.panel }}>
+          <View ref={muteSpot} collapsable={false}><MuteButton c={c} /></View>
+          <Pressable ref={settingsSpot} onPress={openSettings} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: c.panel }}>
             <Icon name="settings" size={22} />
             <Text style={{ color: c.ink, fontSize: 15, fontWeight: '700' }}>Settings</Text>
           </Pressable>
         </View>
       </View>
-      <Counters c={c} onPress={openProgress} far={200} style={{ width: Math.min(width, 520), alignSelf: 'center', paddingHorizontal: 16, minHeight: 44, marginBottom: 4 }} />
-      <Pager pinned={page === 'path' && pinnedAt ? (
+      <Counters c={c} spot="counters" onPress={openProgress} far={200} style={{ width: Math.min(width, 520), alignSelf: 'center', paddingHorizontal: 16, minHeight: 44, marginBottom: 4 }} />
+      <Pager tabsRef={pagesSpot} pinned={page === 'path' && pinnedAt ? (
         <View accessible accessibilityLabel={`You are in: ${sectionOf(pinnedAt.i).name}, ${pinnedAt.level.name}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 6, backgroundColor: c.accent }}>
           <Icon name={`emblem${pinnedAt.i % 8}`} size={26} />
           <Text numberOfLines={1} style={{ flex: 1, color: c.onAccent, fontSize: 15, fontWeight: '800' }}>{sectionOf(pinnedAt.i).name}  ›  {pinnedAt.level.name}</Text>
@@ -214,7 +216,7 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
                 <Text style={{ color: c.onPop, fontSize: 16, fontWeight: '800' }}>{choiceName(learner)}</Text><Text style={{ color: c.onPop, fontSize: 14, fontWeight: '600' }}>Change</Text>
               </Pressable>
             )}
-            <Rise when={entered} delay={60}><Pressable onPress={openProgress} accessibilityRole="button" accessibilityLabel={`Your progress: ${Math.floor(all * 100)} percent, ${done} of ${order.length} lessons done, ${streak} days in a row, ${badges} badges`}
+            <Rise when={entered} delay={60}><Pressable ref={progressSpot} onPress={openProgress} accessibilityRole="button" accessibilityLabel={`Your progress: ${Math.floor(all * 100)} percent, ${done} of ${order.length} lessons done, ${streak} days in a row, ${badges} badges`}
               style={{ borderRadius: 18, backgroundColor: c.panel, padding: 14, marginTop: 12, gap: 9 }}>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
                 <Text style={{ color: c.ink, fontSize: 18, fontWeight: '800' }}>Your progress: {Math.floor(all * 100)}%</Text>
@@ -235,7 +237,7 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
                 <Text style={{ color: c.onAccent, fontSize: 18, lineHeight: 23, fontWeight: '800' }}>{[...order, ...way.later].find((l) => l.key === baseOf(last.lesson)).name}, {quiz ? 'the quiz' : `idea ${last.idea + 1}`}</Text>
               </Pressable>
             )}
-            {next ? card(next) : <Text style={{ color: c.ink, fontSize: 17, lineHeight: 24, fontWeight: '700', marginTop: 14 }}>Every lesson is done. Well done{called ? `, ${called}` : ''}!</Text>}
+            {next ? <View ref={nextSpot} collapsable={false}>{card(next)}</View> : <Text style={{ color: c.ink, fontSize: 17, lineHeight: 24, fontWeight: '700', marginTop: 14 }}>Every lesson is done. Well done{called ? `, ${called}` : ''}!</Text>}
             {Object.keys(progress).some((l) => gradeOf(l) === way.grade) && (
               <Pressable onPress={openMix} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, backgroundColor: c.heroCard, paddingHorizontal: 14, paddingVertical: 8, marginTop: 12, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
                 <Prop name="mix" size={56} />
