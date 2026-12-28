@@ -3,6 +3,8 @@ import { APP } from './core/names';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Counters } from './Counters';
+import { RING, Ring, ringColours } from './Ring';
+import { ringOf } from './core/ring';
 import { useMover, useSpot } from './spots';
 import { useGuiding } from './calm';
 import { ready as labReady, standing as labStanding } from './core/labs';
@@ -88,17 +90,20 @@ const sectionOf = (level) => SECTIONS.find((s) => level <= s.upTo);
 const STEP = 172, STONE = 92, SWAY = [0, 0.26, 0, -0.26]; // from one lesson to the next, the size of a neuron, and how far each stands from the middle
 const placeOnPath = (index, width) => ({ x: width / 2 + SWAY[index % SWAY.length] * width, y: STEP * index + STONE / 2 + 8 });
 function Neuron({ given, at, c }) {
-  const { lesson, next, hard, lockedBy, again, best, open } = given, { stars, done, label } = standing(given), size = next ? STONE + 14 : STONE;
-  const edge = lockedBy ? c.line : done ? c.best : next ? c.accent : c.soft;
+  const { lesson, next, hard, lockedBy, again, best, open, ring } = given, { stars, label } = standing(given), size = next ? STONE + 14 : STONE;
   return (
     <Pressable onPress={() => open(lesson.key)} disabled={!!lockedBy} accessibilityRole="button" accessibilityState={{ disabled: !!lockedBy }} accessibilityLabel={label}
-      style={({ pressed }) => ({ position: 'absolute', left: at.x - 85, top: at.y - size / 2, width: 170, alignItems: 'center', opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-      <View style={{ width: size, height: size, borderRadius: size / 2, borderWidth: next ? 6 : 5, borderColor: edge, backgroundColor: c.board, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', opacity: lockedBy ? 0.5 : 1 }}>
-        {hasProp(lesson.key) ? <Prop name={lesson.key} size={size - 22} rounds={2} still={!next} /> : <Mascot pose={lesson.pose || (lesson.key === 'school' ? 'read' : 'point')} size={size - 24} />}
+      style={({ pressed }) => ({ position: 'absolute', left: at.x - 85, top: at.y - size / 2 - RING, width: 170, alignItems: 'center', opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+      {/* the picture of the lesson, and around it the ring that says how far the lesson, its quiz and its labs are */}
+      <View style={{ width: size + 2 * RING, height: size + 2 * RING, alignItems: 'center', justifyContent: 'center' }}>
+        <Ring parts={ring} size={size} c={c} dim={!!lockedBy} />
+        <View style={{ width: size - 4, height: size - 4, borderRadius: size / 2, borderWidth: next ? 3 : 0, borderColor: c.accent, backgroundColor: c.board, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', opacity: lockedBy ? 0.5 : 1 }}>
+          {hasProp(lesson.key) ? <Prop name={lesson.key} size={size - 22} rounds={2} still={!next} /> : <Mascot pose={lesson.pose || (lesson.key === 'school' ? 'read' : 'point')} size={size - 24} />}
+        </View>
       </View>
-      {!!lockedBy && <Icon name="lock" size={34} style={{ position: 'absolute', top: size - 30, left: 85 + size / 2 - 30 }} />}
-      {!!hard && <Icon name="challenge" size={32} style={{ position: 'absolute', top: -4, left: 85 + size / 2 - 26 }} />}
-      {next && !lockedBy && <View style={{ position: 'absolute', top: -16, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 2, backgroundColor: c.accent }}><Text style={{ color: c.onAccent, fontSize: 13, fontWeight: '800' }}>{best ? 'Go on' : 'Start'}</Text></View>}
+      {!!lockedBy && <Icon name="lock" size={34} style={{ position: 'absolute', top: size - 30 + RING, left: 85 + size / 2 - 30 }} />}
+      {!!hard && <Icon name="challenge" size={32} style={{ position: 'absolute', top: -4 + RING, left: 85 + size / 2 - 26 }} />}
+      {next && !lockedBy && <View style={{ position: 'absolute', top: -16 + RING - 4, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 2, backgroundColor: c.accent }}><Text style={{ color: c.onAccent, fontSize: 13, fontWeight: '800' }}>{best ? 'Go on' : 'Start'}</Text></View>}
       {!!best && <View style={{ flexDirection: 'row', gap: 1, marginTop: 3, backgroundColor: c.page, borderRadius: 10, paddingHorizontal: 4 }}>{[1, 2, 3].map((n) => <Icon key={n} name={n <= stars ? 'star' : 'starOff'} size={20} />)}</View>}
       <Text numberOfLines={2} style={{ color: lockedBy ? c.soft : c.ink, fontSize: 15, lineHeight: 19, fontWeight: '800', textAlign: 'center', marginTop: best ? 1 : 4, backgroundColor: c.page, borderRadius: 8, overflow: 'hidden', paddingHorizontal: 6 }}>{lesson.name}</Text>
       {!!best && !!again && <Text numberOfLines={1} style={{ color: c.accent, fontSize: 12, fontWeight: '700' }}>{again}</Text>}
@@ -147,7 +152,7 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
   const turns = useTurns();
   const muteSpot = useSpot('mute'), settingsSpot = useSpot('settings'), progressSpot = useSpot('progress'), nextSpot = useSpot('next'), pagesSpot = useSpot('pages'), viewSpot = useSpot('home-view'), mover = useRef(null), guiding = useGuiding();
   useMover('home', mover);
-  const { journey, streak, points, today, rank } = useJourney(), [{ goal, stars: chosen, testing }] = useStored('settings'), stars = testing ? 0 : chosen, [challenges] = useStored('challenges'), [labs] = useStored('labs'), all = overall(way, journey, progress), badges = Object.keys(journey.earned).length;
+  const { journey, streak, points, today, rank } = useJourney(), [{ goal, stars: chosen, testing }] = useStored('settings'), stars = testing ? 0 : chosen, [challenges] = useStored('challenges'), [labs] = useStored('labs'), [reads] = useStored('reads'), all = overall(way, journey, progress), badges = Object.keys(journey.earned).length;
   // Only worth continuing if the ideas were left in the middle.
   const last = journey.last && gradeOf(journey.last.lesson) === way.grade && CONCEPTS[journey.last.lesson] && journey.last.idea > 0 && journey.last.idea < CONCEPTS[journey.last.lesson].length - 1 ? journey.last : null;
   const quiz = !!last && inQuiz(journey, baseOf(last.lesson)); // it was left while its quiz was open
@@ -155,13 +160,15 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
   // until then, except lessons that were taken before (see core/stars.js).
   // A lesson with labs also asks for two stars in one of them, where stars are asked for at all.
   const owes = (l) => !way.easy && needOf(stars) > 0 && !labReady(labs.best, labsOf(l.key).map((lab) => lab.id));
+  // The ring of a lesson: how far the lesson itself, its quiz and its labs are.
+  const ringFor = (l) => { const key = way.key(l.key), ideas = (CONCEPTS[key] || []).length; return ringOf({ heard: journey.heard[key] || 0, ideas, read: !!reads.done[l.key] || !!progress[key], quiz: progress[key], need: needOf(stars), quizzing: inQuiz(journey, l.key), labs: way.easy ? [] : labsOf(l.key), labBest: labs.best }); };
   const finished = (l) => enough(progress[way.key(l.key)], needOf(stars)) && !owes(l);
   const order = way.lessons, need = needOf(stars), { locked, gate } = lockedOf(order.map((l) => ({ key: way.key(l.key), ready: !owes(l) })), progress, need, way.start);
   const open_ = (l) => !finished(l), next = (gate && order.find((l) => way.key(l.key) === gate.key)) || order.find(open_);
   const missed = journey.missed.filter((m) => gradeOf(m.lesson) === way.grade).length;
   // Where a lesson is being gone through once more: at one of its ideas, or in its quiz.
   const again = (lesson) => { const at = (journey.places || {})[way.key(lesson.key)], ideas = CONCEPTS[way.key(lesson.key)]; return inQuiz(journey, lesson.key) ? 'Taking the quiz again' : at && ideas && at.idea < ideas.length && (at.idea > 0 || at.line > 0) ? `Reading it again: idea ${at.idea + 1} of ${ideas.length}` : null; };
-  const given = (lesson) => ({ lesson, need, owes: owes(lesson), gateLab: !!next && enough(progress[way.key(next.key)], need) && owes(next), lab: way.easy ? null : labStanding(labs.best, labsOf(lesson.key).map((l) => l.id)), hard: challenges.best[way.key(lesson.key)], lockedBy: locked.has(way.key(lesson.key)) && next ? next.name : null, again: again(lesson), best: progress[way.key(lesson.key)], going: started.includes(way.key(lesson.key)), far: lessonShare(way.key(lesson.key), journey, progress), next: lesson === next, skipped: order.indexOf(lesson) >= 0 && order.indexOf(lesson) < way.start, open, c });
+  const given = (lesson) => ({ lesson, need, ring: ringFor(lesson), owes: owes(lesson), gateLab: !!next && enough(progress[way.key(next.key)], need) && owes(next), lab: way.easy ? null : labStanding(labs.best, labsOf(lesson.key).map((l) => l.id)), hard: challenges.best[way.key(lesson.key)], lockedBy: locked.has(way.key(lesson.key)) && next ? next.name : null, again: again(lesson), best: progress[way.key(lesson.key)], going: started.includes(way.key(lesson.key)), far: lessonShare(way.key(lesson.key), journey, progress), next: lesson === next, skipped: order.indexOf(lesson) >= 0 && order.indexOf(lesson) < way.start, open, c });
   const card = (lesson) => <Card key={lesson.key} {...given(lesson)} />;
   const done = order.filter(finished).length;
   const { width: across, height: tall } = useWindowDimensions(), wide = across >= 640 && across > tall;
@@ -212,10 +219,18 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
         </Pressable>
       )}
       <Pager tabsRef={pagesSpot} bodyRef={viewSpot} control={mover} pinned={page === 'path' && pinnedAt ? (
+        <>
         <View accessible accessibilityLabel={`You are in: ${sectionOf(pinnedAt.i).name}, ${pinnedAt.level.name}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 6, backgroundColor: c.accent }}>
           <Icon name={`emblem${pinnedAt.i % 8}`} size={26} />
           <Text numberOfLines={1} style={{ flex: 1, color: c.onAccent, fontSize: 15, fontWeight: '800' }}>{sectionOf(pinnedAt.i).name}  ›  {pinnedAt.level.name}</Text>
         </View>
+              {/* what the ring around each lesson says */}
+        <View accessible accessibilityLabel="The ring around a lesson shows three things: the lesson, its quiz and its labs" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14, paddingVertical: 5, backgroundColor: c.page, borderBottomWidth: 1, borderColor: c.line }}>
+          {[['lesson', 'Lesson'], ['quiz', 'Quiz'], ['labs', 'Labs']].map(([key, name]) => (
+            <View key={key} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><View style={{ width: 18, height: 8, borderRadius: 4, backgroundColor: ringColours(c)[key] }} /><Text style={{ color: c.soft, fontSize: 13, fontWeight: '700' }}>{name}</Text></View>
+          ))}
+        </View>
+        </>
       ) : null} offset={page === 'path' ? Math.max(0, nextAt) : 0} pages={pages} page={page} onPage={(to) => { setPage(to); moved(); }} c={c} bottom={bottom} row onScroll={moved} words={['The page before', 'The next page']} inner={{ width: wide ? '100%' : width, alignSelf: 'center', paddingHorizontal: wide ? 10 : 16 }}>
         {page === 'today' && <>
           {box('hello', <>

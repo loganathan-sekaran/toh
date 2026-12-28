@@ -163,3 +163,29 @@ test('the pages of the home screen have a picture on their tabs', async () => {
   const pictures = (node) => (node.type === 'Image' ? 1 : 0) + (node.children || []).filter((child) => typeof child !== 'string').reduce((sum, child) => sum + pictures(child), 0);
   for (const name of ['Today', 'The network: all lessons, layer by layer', 'Bookmarks']) expect(pictures(screen.getByRole('tab', { name }))).toBe(1);
 });
+
+test('the ring around a lesson says how far the lesson, its quiz and its labs are', async () => {
+  await start({ settings: { sound: false, stars: 1 }, extra: {
+    'ai-tutor:reads': { done: {} },
+    'ai-tutor:progress': { basics: { right: 6, of: 6 }, data: { right: 1, of: 6 } },
+    'ai-tutor:labs': { best: { 'basics:0': { right: 10, of: 10 }, 'basics:1': { right: 8, of: 8 }, 'basics:2': { right: 6, of: 6 }, 'data:0': { right: 8, of: 8 } } },
+    'ai-tutor:journey': { heard: { basics: 9, data: 9, cleaning: 4 } },
+  } });
+  await press(screen.getByRole('tab', { name: 'The network: all lessons, layer by layer' }));
+  await pass(400);
+  // the legend says what the three parts are
+  expect(screen.getByLabelText('The ring around a lesson shows three things: the lesson, its quiz and its labs')).toBeTruthy();
+  const rings = screen.getAllByTestId('ring', { includeHiddenElements: true }).map((ring) => ring.props.accessibilityLabel);
+  // everything done, and it glows
+  expect(rings[0]).toBe('lesson read, quiz done, labs done');
+  expect(screen.getAllByTestId('ring-glow', { includeHiddenElements: true }).length).toBe(1);
+  // read, the quiz taken without its star, one lab of three passed
+  expect(rings[1]).toBe('lesson read, quiz under way, labs under way');
+  // being read, nothing else yet
+  expect(rings[2]).toBe('lesson being read, quiz not taken, labs not begun');
+  // not begun
+  expect(rings[3]).toBe('lesson not begun, quiz not taken, labs not begun');
+  // the marks are lit as far as each part is done
+  expect(screen.getAllByTestId('ring-lesson-lit', { includeHiddenElements: true }).length).toBe(8 + 8 + 4);
+  expect(screen.getAllByTestId('ring-quiz-lit', { includeHiddenElements: true }).length).toBe(8 + 4);
+});
