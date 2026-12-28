@@ -8,7 +8,7 @@ import { HandsOn } from './HandsOn';
 import { Bar } from './Motion';
 import { useReadAloud } from './ReadAloud';
 import { dayName, isPaid } from './core/journey';
-import { HANDS_ON, accuracy, better, hardOpen, isRight, labPassed, offered, plan, pointsFor, sizeOf, verdict } from './core/labs';
+import { HANDS_ON, accuracy, better, hardOpen, isRight, labPassed, missed, offered, plan, pointsFor, sizeOf, verdict } from './core/labs';
 import { starsOf, starsText } from './core/stars';
 import { Stars } from './Stars';
 import { LABS, labsOf } from './labs';
@@ -25,6 +25,22 @@ const KIND = { fix: 'Clean the table by hand', line: 'Move the line', tune: 'Set
 const kindOf = (lab) => lab.kind;
 // how much there is to it, in its own words
 const sizeText = (lab) => (lab.kind === 'fix' ? `${lab.cards.length} rows` : lab.kind === 'line' ? `${lab.train.length} dots` : lab.kind === 'tune' ? '20 steps' : lab.kind === 'pairs' ? `${lab.pairs.length} pairs` : lab.kind === 'build' ? `${lab.parts.length} parts` : lab.kind === 'teach' ? `${lab.items.length} sentences` : lab.kind === 'balance' ? `${lab.budget} examples` : `${sizeOf(lab)} ${lab.kind === 'order' ? 'steps' : 'cards'}`);
+
+// What has to be known for a lab, and what its words mean, so that the result brings nothing new.
+function Facts({ lab, c }) {
+  if (!lab.facts) return null;
+  return (
+    <View style={{ borderRadius: 12, borderWidth: 1.5, borderColor: c.line, paddingHorizontal: 12, paddingVertical: 8, marginTop: 8 }}>
+      <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 14, lineHeight: 20, fontWeight: '800' }}>Good to know</Text>
+      {lab.facts.map((fact) => (
+        <View key={fact} style={{ flexDirection: 'row', gap: 6 }}>
+          <Text style={{ color: c.ink, fontSize: 14, lineHeight: 20 }}>•</Text>
+          <Text style={{ flex: 1, color: c.ink, fontSize: 14, lineHeight: 20 }}>{fact}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
 
 // After its result a run leads on: `onNext` to the next lab that is still to do, `onward` to what comes after
 // the labs when they are all done ({ title, go }), `onHard` to an advanced lab, and `onHome` back to the lessons.
@@ -46,7 +62,7 @@ function Run({ lab, number, count, c, best, onDone, onLeave, onNext, onward, onH
   const next = () => {
     if (at < steps.length - 1) { setAt(at + 1); return; }
     const done = { right: steps.filter((n, k) => isRight(lab, n, answers[k])).length, of: sizeOf(lab) };
-    setScore(done); setPaid(onDone(done));
+    setNotes(missed(lab, steps, answers)); setScore(done); setPaid(onDone(done));
   };
   useEffect(() => { if (!hands && !score && answers.length > 0) keepCards(lab.id, { attempt, at, answers }); }, [attempt, at, answers]);
   // The result of joined pairs and of cards ends that run. Other work stays, to be gone on with.
@@ -59,10 +75,11 @@ function Run({ lab, number, count, c, best, onDone, onLeave, onNext, onward, onH
   const LETTERS = 'ABCDEFGH', choices = lab.kind === 'order' ? (mix || []).filter((n) => n >= at).map((n) => lab.steps[n]) : lab.bins;
   const words = () => {
     if (score) return `Accuracy ${accuracy(score)} percent. ${verdict(score)}${said ? ` ${said}` : ''}`;
-    if (hands) return [lab.ask, ...(lab.facts || [])].join(' ');
+    const task = [lab.ask, ...(at === 0 && lab.facts ? lab.facts : [])].join(' '); // what is good to know once, with the first card
+    if (hands) return task;
     if (answered) return lab.kind === 'order' ? (good ? 'Right.' : `Not yet. Next comes: ${lab.steps[item]}`) : `${good ? 'Right.' : `Not quite. It belongs in: ${lab.bins[lab.cards[item].bin]}.`} ${lab.cards[item].why}`;
     const shown = lab.kind === 'order' ? '' : `${lab.cards[item].text.replace(/"/g, '')}${/[.?!]"?$/.test(lab.cards[item].text) ? '' : '.'}`;
-    return `${lab.ask} ${shown} ${choices.map((name, k) => `${LETTERS[k]}: ${name}.`).join(' ')}`.replace(/\s+/g, ' ');
+    return `${task} ${shown} ${choices.map((name, k) => `${LETTERS[k]}: ${name}.`).join(' ')}`.replace(/\s+/g, ' ');
   };
   const { buttons } = useReadAloud({ text: words, when: [lab.id, attempt, at, answered, !!score], c, wait: answered ? 500 : 0, hint: hands ? 'Reads the task' : 'Reads the task and its choices' });
   const top = (
@@ -91,6 +108,7 @@ function Run({ lab, number, count, c, best, onDone, onLeave, onNext, onward, onH
           {!!said && <Text style={{ color: c.ink, fontSize: 16, lineHeight: 23, textAlign: 'center', marginTop: 10 }}>{said}</Text>}
           {notes.length > 0 && (
             <View style={{ alignSelf: 'stretch', gap: 6, marginTop: 12 }}>
+              {!hands && <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 16, lineHeight: 22, fontWeight: '800' }}>What you missed</Text>}
               {notes.map((note) => <Text key={note.row} style={{ color: c.ink, fontSize: 15, lineHeight: 21 }}><Text style={{ color: note.ok ? c.best : c.circles, fontWeight: '800' }}>{note.ok ? '✓' : '✕'} </Text>{note.text}</Text>)}
             </View>
           )}
@@ -118,6 +136,7 @@ function Run({ lab, number, count, c, best, onDone, onLeave, onNext, onward, onH
             <Text accessibilityRole="header" style={{ flex: 1, color: c.ink, fontSize: 16, lineHeight: 22, fontWeight: '700' }}>{lab.ask}</Text>
             {buttons}
           </View>
+          <Facts lab={lab} c={c} />
           <HandsOn key={attempt} lab={lab} c={c} width={Math.min(width, 720)} onDone={finished} seed={attempt} />
         </ScrollView>
       </View>
@@ -138,6 +157,7 @@ function Run({ lab, number, count, c, best, onDone, onLeave, onNext, onward, onH
       </View>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12 }}>
         <Heading c={c}>{lab.ask}</Heading>
+        {!answered && <Facts lab={lab} c={c} />}
         {lab.kind === 'sort' && (
           <View style={{ borderRadius: 16, backgroundColor: c.panel, padding: 16, marginTop: 10, minHeight: 86, justifyContent: 'center' }}>
             <Text accessibilityRole="text" style={{ color: c.ink, fontSize: 19, lineHeight: 26, fontWeight: '800', textAlign: 'center' }}>{lab.cards[item].text}</Text>

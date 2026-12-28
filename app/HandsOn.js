@@ -29,13 +29,6 @@ function FixLab({ lab, c, onDone, work }) {
   const done = Object.keys(acts).length;
   return (
     <View>
-      {/* everything that has to be known to put the table right: the result brings nothing new */}
-      {!!lab.facts && (
-        <View style={{ borderRadius: 12, backgroundColor: c.panel, paddingHorizontal: 12, paddingVertical: 8, marginTop: 8 }}>
-          <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 14, lineHeight: 20, fontWeight: '800' }}>Good to know</Text>
-          {lab.facts.map((fact) => <Text key={fact} style={{ color: c.ink, fontSize: 14, lineHeight: 20 }}>•  {fact}</Text>)}
-        </View>
-      )}
       {/* a value is written above the table, where the keyboard does not cover it */}
       {writing !== null && (
         <View style={{ borderRadius: 14, borderWidth: 2, borderColor: c.accent, padding: 12, marginTop: 8 }}>
