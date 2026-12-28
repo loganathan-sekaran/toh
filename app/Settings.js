@@ -194,7 +194,7 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
         <Part>
         <View style={styles.block}>
           <Titled c={c}>Captions</Titled>
-          <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>The words Pico is saying, over the scene of a lesson. The CC button in a lesson does the same, and what you choose stays for all lessons.</Text>
+          <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>The words I am saying, over the scene of a lesson. The CC button in a lesson does the same, and what you choose stays for all lessons.</Text>
         </View>
         <Segments options={{ on: 'Captions on', off: 'Captions off' }} value={settings.captions ? 'on' : 'off'} onChange={(v) => change({ captions: v === 'on' })} c={c} />
         </Part>
@@ -224,14 +224,14 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
         <Part>
         <View style={styles.block}>
           <Titled c={c}>Quiz questions</Titled>
-          <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>{canSpeak ? 'Pico can read each question and its answers to you. The speaker button next to a question reads it at any time, as often as you like.' : 'This browser cannot speak.'}</Text>
+          <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>{canSpeak ? 'I can read each question and its answers to you. The speaker button next to a question reads it at any time, as often as you like.' : 'This browser cannot speak.'}</Text>
         </View>
         {canSpeak && <Segments options={{ on: 'Read them aloud', off: 'Only when I tap' }} value={settings.readQuiz === false ? 'off' : 'on'} onChange={(v) => change(v === 'on' ? { readQuiz: true, sound: true } : { readQuiz: false })} c={c} />}
         </Part>
         <Part>
         <View style={styles.block}>
           <Titled c={c}>When the app opens</Titled>
-          <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>Pico greets you in his bubble. He says it aloud only if you ask for that here.</Text>
+          <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>I greet you in my bubble when the app opens. I say it aloud only if you ask for that here.</Text>
         </View>
         <Segments options={{ off: 'No spoken greeting', on: 'Say hello aloud' }} value={settings.greet === true ? 'on' : 'off'} onChange={(v) => change(v === 'on' ? { greet: true, sound: true } : { greet: false })} c={c} />
         </Part>
@@ -283,14 +283,14 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
         <Part>
         <View style={styles.block}>
           <Titled c={c}>Music and sounds</Titled>
-          <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>For screens, answers and rewards. They are softer while Pico speaks. His voice has its own group, Voice.</Text>
+          <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>For screens, answers and rewards. They are softer while I speak. My voice has its own group, Voice.</Text>
         </View>
         <Segments options={{ off: 'Off', soft: 'Soft', full: 'Louder' }} value={settings.effects} onChange={(effects) => { change({ effects }); setTimeout(() => sound('right'), 150); }} c={c} />
         </Part>
         <Part>
         <View style={styles.block}>
           <Titled c={c}>Mute everything</Titled>
-          <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>One press turns off Pico's voice, the music and the sounds, and shows the words of a lesson instead. The next press brings back what you had. The same button is at the top of this screen and on the home screen.</Text>
+          <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>One press turns off my voice, the music and the sounds, and shows the words of a lesson instead. The next press brings back what you had. The same button is at the top of this screen and on the home screen.</Text>
           <View style={{ flexDirection: 'row', marginTop: 10 }}><MuteButton c={c} wordy /></View>
         </View>
         </Part>

@@ -64,3 +64,17 @@ test('the tour comes once for each learner, when the home screen is free', () =>
   assert.equal(due({ toured: false }, false), false);
   assert.equal(due(null, true), false);
 });
+
+test('Professor Pico introduces himself first, and speaks the whole tour himself', () => {
+  assert.match(ASK.text, /^Hello, I am Professor Pico\./);
+  assert.equal(STOPS[0].title, 'I am Professor Pico');
+  assert.equal(STOPS[0].pico, 'wave');
+  // nobody speaks about him: no "Pico explains", no "he" and no "his"
+  for (const stop of [ASK, ...STOPS]) {
+    const said = `${stop.title}. ${stop.text}`;
+    assert.doesNotMatch(said, /\b(he|his|him)\b/i, said);
+    assert.doesNotMatch(said.replace('I am Professor Pico', ''), /Pico/, said);
+  }
+  // and he says "I" on the pages about what he does
+  assert.ok(STEPS.filter((step) => /\b(I|me|my)\b/.test(step.text)).length >= STEPS.length - 1);
+});

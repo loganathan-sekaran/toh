@@ -122,9 +122,13 @@ export function Tour({ c, width, top = 0, bottom = 0, onDone, openLesson, closeL
         <View testID={`tour-caption-${side}`} style={[{ position: 'absolute', left: 12, right: 12, alignItems: 'center' }, side === 'below' ? { top: Math.min(rect.y + rect.height + 18, height - 300) } : side === 'above' ? { bottom: Math.max(height - rect.y + 18, bottom + 12) } : { top: top + 90 }]}>
           <View style={{ width: Math.min(width - 24, 460), borderRadius: 20, backgroundColor: c.page, padding: 14, gap: 8 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>{count}<View style={{ flexDirection: 'row', gap: 6 }}>{voice}{skip}</View></View>
-            <View accessible accessibilityRole="header" accessibilityLabel={spoken(stop)}>
-              <Text style={{ color: c.ink, fontSize: 21, lineHeight: 27, fontWeight: '800' }}>{stop.title}</Text>
-              <Text style={{ color: c.ink, fontSize: 16, lineHeight: 23, marginTop: 4 }}>{stop.text}</Text>
+            {/* Professor Pico says it himself, as in a lesson */}
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+              <Mascot pose="point" size={60} />
+              <View accessible accessibilityRole="header" accessibilityLabel={spoken(stop)} style={{ flex: 1 }}>
+                <Text style={{ color: c.ink, fontSize: 20, lineHeight: 26, fontWeight: '800' }}>{stop.title}</Text>
+                <Text style={{ color: c.ink, fontSize: 16, lineHeight: 23, marginTop: 4 }}>{stop.text}</Text>
+              </View>
             </View>
             {buttons}
           </View>
@@ -149,7 +153,13 @@ export function Tour({ c, width, top = 0, bottom = 0, onDone, openLesson, closeL
               : stop.icons.map((name, k) => <Rise key={`${stop.key} ${name}`} delay={160 * k} from={26}><View style={{ width: tile, height: tile, borderRadius: tile * 0.28, alignItems: 'center', justifyContent: 'center', backgroundColor: c.panel }}><Icon name={name} size={Math.round(tile * 0.66)} /></View></Rise>)}
           </View>
           <Text style={{ color: c.ink, fontSize: 26, lineHeight: 32, fontWeight: '800', textAlign: 'center' }}>{stop.title}</Text>
-          <Text style={{ color: c.ink, fontSize: 17, lineHeight: 25, textAlign: 'center', marginTop: 10 }}>{stop.text}</Text>
+          {/* his words stand in his speech bubble, and on a page of pictures he stands beside it */}
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6, marginTop: 12 }}>
+            {!stop.pico && <Mascot pose="point" size={72} />}
+            <View testID="tour-bubble" style={{ flex: 1, borderRadius: 18, borderBottomLeftRadius: stop.pico ? 18 : 4, backgroundColor: c.panel, padding: 14 }}>
+              <Text style={{ color: c.ink, fontSize: 17, lineHeight: 25, textAlign: stop.pico ? 'center' : 'left' }}>{stop.text}</Text>
+            </View>
+          </View>
         </View>
       </ScrollView>
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 4, marginBottom: 12 }}>
