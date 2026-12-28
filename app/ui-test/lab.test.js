@@ -23,7 +23,9 @@ test('the cleanup lab goes through a table row by row, and a run with every row 
   await toLabs('Cleaning data');
   expect(screen.getByText('Clean a dataset')).toBeTruthy();
   expect(screen.getByText(/0 of 4 passed\.$/)).toBeTruthy();
-  expect(screen.getAllByText('Not tried yet').length).toBe(4);
+  expect(screen.getAllByText('Not tried yet').length).toBe(3);
+  // the advanced lab waits for the regular ones
+  expect(screen.getByLabelText(/^Advanced lab: Weather records\..*Locked\. Opens when the regular labs of this lesson are passed$/).props.accessibilityState.disabled).toBe(true);
   await press(screen.getByLabelText(/^Lab 1: Pupils of a class\. Clean the table, 9 rows\. Not tried yet$/));
   const table = lab('cleaning', 0), before = stored('journey');
   expect(screen.getByText('Lab 1 of 4: Pupils of a class')).toBeTruthy();
@@ -47,7 +49,10 @@ test('the cleanup lab goes through a table row by row, and a run with every row 
   expect(points(stored('journey')) - points(before)).toBe(36);
   // the first lab passed brings the first lab badge
   expect(stored('journey').earned.lab1).toBeTruthy();
-  await press(screen.getByText('Other labs ›'));
+  // the way goes on to the next lab at once
+  await press(screen.getByText('Next lab ›'));
+  expect(screen.getByText('Lab 2 of 4: Fruit photos with labels')).toBeTruthy();
+  await press(screen.getByLabelText('Back to the labs of this lesson'));
   expect(screen.getByLabelText(/^Lab 1: Pupils of a class\..* Best accuracy 100 percent, 3 of 3 stars, passed$/)).toBeTruthy();
   expect(screen.getByText(/1 of 4 passed\.$/)).toBeTruthy();
   // and the card of the lesson says how its labs stand
@@ -102,9 +107,9 @@ test('an order lab asks for what comes next, and "All labs" leaves a run', async
   }
   expect(screen.getByLabelText('Accuracy: 87 percent. 7 of 8 right')).toBeTruthy();
   expect(screen.getByText(task.why)).toBeTruthy();
-  await press(screen.getByText('Other labs ›'));
+  await press(screen.getByText('Next lab ›'));
   // a run that is left in the middle counts for nothing
-  await press(screen.getByLabelText(/^Lab 2: Sound step or mistake\?/));
+  expect(screen.getByText('Lab 2 of 3: Sound step or mistake?')).toBeTruthy();
   await answerCard(lab('project', 1), true);
   await press(screen.getByLabelText('Back to the labs of this lesson'));
   expect(stored('labs').best['project:1']).toBeUndefined();
@@ -123,8 +128,9 @@ test('the labs have their own badges, and the youngest classes have no Lab tab',
   expect(screen.queryByRole('tab', { name: 'Lab' })).toBeNull();
 });
 
-test('an advanced lab is marked as such and pays double', async () => {
-  await toLabs('Cleaning data');
+test('an advanced lab opens after the regular labs, is marked as such and pays double', async () => {
+  const full = { right: 8, of: 8 };
+  await toLabs('Cleaning data', { extra: { 'ai-tutor:labs': { best: { 'cleaning:0': full, 'cleaning:1': full, 'cleaning:2': full } } } });
   await press(screen.getByLabelText(/^Advanced lab: Weather records\. Clean the table, 10 rows, double points\. Not tried yet$/));
   const table = lab('cleaning', 3);
   expect(table.hard).toBe(true);
@@ -164,4 +170,18 @@ test('the next lesson waits for two stars in a lab: the quiz says so and leads t
   await back();
   expect((await cardOf(/^The basics\./)).props.accessibilityLabel).toMatch(/Done, 3 of 3 stars, quiz 6 of 6\. Labs passed: 1 of 2\.$/);
   expect((await cardOf(/^Data and datasets\./)).props.accessibilityState.disabled).toBe(false);
+});
+
+test('first the quiz, then the labs: a lab is locked until the quiz has its stars', async () => {
+  await start({ settings: { sound: false, stars: 1 } });
+  await openLesson('The basics');
+  await tab('Lab');
+  expect(screen.getByText('First the quiz. The labs open when the quiz of this lesson has one star.')).toBeTruthy();
+  const first = screen.getByLabelText(/^Lab 1: Learned or programmed\?.*Locked\. Opens after the quiz$/);
+  expect(first.props.accessibilityState.disabled).toBe(true);
+  await press(first);
+  expect(screen.queryByText(/^Card 1 of/)).toBeNull(); // nothing opened
+  await press(screen.getByText('Go to the quiz'));
+  await pass(400);
+  expect(screen.getByText('Question 1 of 6')).toBeTruthy();
 });

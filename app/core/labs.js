@@ -65,7 +65,10 @@ function labBadges(best = {}, labs = [], hard = []) {
   if (leaps.length >= 5) got.push('labMaster');
   return got;
 }
+// The advanced labs of a lesson open when its regular labs are passed. `labs` are the labs of the lesson
+// ({ id, hard }), `best` the best runs.
+const hardOpen = (best = {}, labs = []) => labs.filter((lab) => !lab.hard).every((lab) => labPassed(best[lab.id]));
 // How the labs of one lesson stand, for its card: how many there are and how many are passed.
 const standing = (best = {}, ids = []) => ({ of: ids.length, passed: ids.filter((id) => labPassed(best[id])).length, tried: ids.filter((id) => best[id]).length });
 
-module.exports = { LAB_BADGES, LAB_POINTS, PASS, accuracy, better, isRight, labBadges, labPassed, offered, plan, pointsFor, ready, shuffled, sizeOf, standing, verdict };
+module.exports = { hardOpen, LAB_BADGES, LAB_POINTS, PASS, accuracy, better, isRight, labBadges, labPassed, offered, plan, pointsFor, ready, shuffled, sizeOf, standing, verdict };
