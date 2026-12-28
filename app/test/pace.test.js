@@ -125,3 +125,58 @@ test('after a sentence is done, the place is the next sentence', () => {
   for (let k = 1; k <= last; k++) { f.start(k, 1000 * k); f.done(k, 1000 * k + 900); }
   assert.equal(spotAt(text, f.at(99999).index).sentence[0], stops[stops.length - 1], 'after the last one it stays there');
 });
+
+test('the place never goes back within one reading, whatever the calls do', () => {
+  for (const calls of [honest, rush, half, null, (at, k) => (k % 3 ? at : at + 900), (at, k) => (k < 4 ? at : Infinity)]) {
+    for (const slow of [0.6, 1, 1.6]) {
+      forget();
+      const f = follow({ text, from: 0, letter: LETTER, voice: 'v' }), words = spokenAt(0, slow), total = words[words.length - 1][2];
+      let next = 0, before = -1;
+      f.start(0);
+      for (let now = 0; now < total; now += 40) {
+        while (next < words.length && calls && calls(words[next][1], next) <= now) { f.call(words[next][0], now); next++; }
+        const spot = f.at(now);
+        if (!spot) continue;
+        assert.ok(spot.index >= before, `back from ${before} to ${spot.index} at ${now}`);
+        before = spot.index;
+      }
+    }
+  }
+});
+
+test('a call that points back behind the last one is not followed', () => {
+  forget();
+  const f = follow({ text: 'one two three four five', from: 0, letter: LETTER, voice: 'w' });
+  f.start(0);
+  f.call(8, 900); // "three"
+  assert.deepEqual(f.at(950), { index: 8, exact: true });
+  f.call(4, 1000); // "two" again
+  assert.deepEqual(f.at(1050), { index: 8, exact: true });
+  f.call(14, 1300); // "four"
+  assert.deepEqual(f.at(1350), { index: 14, exact: true });
+});
+
+test('when the device stops calling the words, the clock goes on from the last one called', () => {
+  forget();
+  const words = 'one two three four five six seven eight nine ten', f = follow({ text: words, from: 0, letter: LETTER, voice: 'x' });
+  f.start(0);
+  f.call(0, 100); f.call(4, 400); // "one", "two", and then nothing more
+  assert.deepEqual(f.at(600), { index: 4, exact: true });
+  // long after "two" should have been over, the mark has moved on, and it is no longer called exact
+  const later = f.at(4000);
+  assert.ok(later.index > 4 && later.exact === false, JSON.stringify(later));
+  // and it comes to the end instead of standing at "two" for ever
+  assert.equal(f.at(60000).index, words.lastIndexOf('ten'));
+});
+
+test('while the clock is ahead of the first call, the mark waits there instead of jumping back', () => {
+  forget();
+  const f = follow({ text: 'one two three four five', from: 0, letter: 60, voice: 'y' });
+  f.start(0);
+  const guessed = f.at(700); // no call yet: by the clock
+  assert.equal(guessed.index, 8); // "three"
+  f.call(0, 750); // the device is late and says it is at "one"
+  assert.equal(f.at(800).index, 8);
+  f.call(14, 1300); // "four": ahead of where the mark waited
+  assert.equal(f.at(1350).index, 14);
+});

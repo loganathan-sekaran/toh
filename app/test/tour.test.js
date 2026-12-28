@@ -103,3 +103,14 @@ test('while a stop is read aloud, its title, then the sentence and the word bein
   m = markedAt(stop, 6, false);
   assert.deepEqual(m.pieces.map((p) => p.mark), ['sentence', null]);
 });
+
+test('every page of the tour has a scene for each of its sentences', () => {
+  const { scenesFor } = require('../scenes');
+  const { sentencesOf } = require('../core/stage');
+  for (const stop of STOPS.filter((s) => s.kind !== 'spot')) {
+    const scenes = scenesFor(stop.text);
+    assert.ok(scenes, `${stop.key} has a sentence without a scene`);
+    assert.equal(scenes.length, sentencesOf(stop.text).length);
+    assert.ok(scenes.length >= 2, stop.key);
+  }
+});
