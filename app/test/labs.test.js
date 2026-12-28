@@ -8,6 +8,7 @@ test('every lab is well formed: bins that are all used, cards with a reason, tex
   for (const [key, lab] of Object.entries(LABS)) {
     assert.ok(lab.title.length <= 40 && lab.intro.length <= 140, key);
     assert.ok(lab.tasks.length >= 2, `${key} has fewer than two labs`);
+    assert.equal(new Set(lab.tasks.map((task) => task.title)).size, lab.tasks.length, `${key}: two labs with one name`);
     assert.deepEqual(labsOf(key).map((l) => l.id), lab.tasks.map((_, k) => `${key}:${k}`));
     for (const task of lab.tasks) {
       assert.ok(task.title.length <= 34 && task.ask.length <= 150, `${key}: ${task.title}`);

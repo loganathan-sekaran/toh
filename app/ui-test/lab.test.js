@@ -1,5 +1,5 @@
 // The Lab tab of a lesson: several labs, each done by hand and scored by its accuracy.
-import { screen } from '@testing-library/react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
 import { LEARNER, back, cardOf, openLesson, pass, press, start, stored, tab } from './app';
 import { LABS } from '../labs';
 
@@ -19,6 +19,12 @@ async function answerCard(task, right) {
   return card;
 }
 
+// Writes a value into the text field for the value that is picked, and saves it.
+async function write(value) {
+  await press(screen.getByText('Correct this value'));
+  await fireEvent.changeText(screen.getByPlaceholderText('Write the right value'), value);
+  await press(screen.getByText('Save'));
+}
 // Does to a table what each row needs: corrects the value that is wrong, or removes the row. `skip` leaves rows out.
 async function clean(table, skip = []) {
   for (let r = 0; r < table.cards.length; r++) {
@@ -26,7 +32,7 @@ async function clean(table, skip = []) {
     if (card.bin === 0 || skip.includes(r)) continue;
     const col = card.bin === 1 ? card.at : 0;
     await press(screen.getByLabelText(`Row ${r + 1}, ${table.columns[col]}: ${card.cells[col] === '' ? 'empty' : card.cells[col]}`));
-    await press(screen.getByText(card.bin === 1 ? 'Correct this value' : 'Remove the row'));
+    if (card.bin === 1) await write(card.to); else await press(screen.getByText('Remove the row'));
   }
 }
 
@@ -47,14 +53,30 @@ test('a table is cleaned by hand: find what is wrong, correct or remove it, and 
   await press(screen.getByLabelText('Row 2, Height (cm): 1.50'));
   expect(screen.getByText('Row 2, Height (cm): 1.50')).toBeTruthy();
   await press(screen.getByText('Correct this value'));
-  expect(screen.getByLabelText('Row 2, Height (cm): 150, corrected')).toBeTruthy(); // the right value stands there now
+  // a text field with the keyboard for numbers, holding what stands there now. Nothing is filled in for the learner
+  const field = screen.getByLabelText('New value for Row 2, Height (cm)');
+  expect(field.props).toMatchObject({ value: '1.50', autoFocus: true, keyboardType: 'numeric' });
+  await press(screen.getByText('Cancel'));
+  expect(screen.getByLabelText('Row 2, Height (cm): 1.50')).toBeTruthy();
+  // what is written stands in the table, right or wrong
+  await write('15');
+  expect(screen.getByLabelText('Row 2, Height (cm): 15, corrected')).toBeTruthy();
+  await press(screen.getByLabelText('Row 2, Height (cm): 15, corrected'));
+  await write('150 ');
+  expect(screen.getByLabelText('Row 2, Height (cm): 150, corrected')).toBeTruthy();
+  // the same value as before is no change
+  await press(screen.getByLabelText('Row 1, Sex: girl'));
+  await press(screen.getByText('Correct this value'));
+  expect(screen.getByLabelText('New value for Row 1, Sex').props.keyboardType).toBe('default');
+  await press(screen.getByText('Save'));
+  expect(screen.getByLabelText('Row 1, Sex: girl')).toBeTruthy();
   expect(screen.getByText(/1 row changed\.$/)).toBeTruthy();
   // a row is removed, and that can be undone
   await press(screen.getByLabelText('Row 1, Name: Asha'));
   await press(screen.getByText('Remove the row'));
   expect(screen.getByLabelText('Row 1, Name: Asha, row removed')).toBeTruthy();
   await press(screen.getByLabelText('Row 1, Name: Asha, row removed'));
-  await press(screen.getByText('Undo'));
+  await press(screen.getByText('Bring the row back'));
   expect(screen.getByLabelText('Row 1, Name: Asha')).toBeTruthy();
   await clean(table, [1]);
   await press(screen.getByText('The table is clean: train on it'));
@@ -95,12 +117,12 @@ test('a table cleaned badly says row by row what was missed and what was spoiled
   expect(screen.getByText(/Row 3: missed\./)).toBeTruthy();
   // run again: the table is as it was
   await press(screen.getByText('Run this lab again'));
+  await press(screen.getByLabelText('Start over'));
   expect(screen.getByLabelText('Row 1, Name: Asha')).toBeTruthy();
   expect(screen.getByText(/Nothing changed yet\.$/)).toBeTruthy();
 });
 
 test('a line is moved between two groups of dots, and then tried on dots it has not seen', async () => {
-  const { fireEvent } = require('@testing-library/react-native');
   const { START, TILTS, HEIGHTS, heightOf, lineRight, tiltOf } = require('../core/handsOn');
   await toLabs('The basics');
   await press(screen.getByLabelText(/^Lab 1: Teach it to tell ripe from unripe\. Move the line, 14 dots\./));
@@ -123,7 +145,6 @@ test('a line is moved between two groups of dots, and then tried on dots it has 
 });
 
 test('a learning rate is set by hand: too small crawls, too large explodes, and the right one arrives', async () => {
-  const { fireEvent } = require('@testing-library/react-native');
   await toLabs('Numbers you need');
   await press(screen.getByLabelText(/^Lab 1: Set the learning rate\. Set it by hand, 20 steps\./));
   const step = async (by) => { for (let k = 0; k < Math.abs(by); k++) await fireEvent(screen.getByLabelText('Learning rate'), 'accessibilityAction', { nativeEvent: { actionName: by > 0 ? 'increment' : 'decrement' } }); };
@@ -139,6 +160,7 @@ test('a learning rate is set by hand: too small crawls, too large explodes, and 
   expect(screen.getByText('With a rate of 1.1 the loss grew with every step: the steps were too large.')).toBeTruthy();
   // again, with the rate that lands at once
   await press(screen.getByText('Run this lab again'));
+  await press(screen.getByLabelText('Start over'));
   await step(6);
   expect(screen.getByText('Learning rate: 0.5')).toBeTruthy();
   await press(screen.getByText('Train with this rate'));
@@ -147,6 +169,7 @@ test('a learning rate is set by hand: too small crawls, too large explodes, and 
   expect(stored('labs').best['numbers:0']).toEqual({ right: 10, of: 10 });
   // and a small one that is still on its way after twenty steps
   await press(screen.getByText('Run this lab again'));
+  await press(screen.getByLabelText('Start over'));
   await press(screen.getByText('Train with this rate'));
   expect(screen.getByText(/^With a rate of 0\.05 the loss was still \d+\.\d\d after 20 steps\.$/)).toBeTruthy();
   expect(stored('labs').best['numbers:0']).toEqual({ right: 10, of: 10 }); // the better run stays
@@ -379,6 +402,7 @@ test('a prompt is built from parts, and what comes back depends on the parts tha
   expect(screen.getByText(new RegExp(`Left out: "${good[3].text.replace(/[.]/g, '\\.')}"\\.`))).toBeTruthy();
   // again, with the four that belong: the best answer comes back
   await press(screen.getByText('Run this lab again'));
+  await press(screen.getByLabelText('Start over'));
   for (const part of good) await press(screen.getByRole('checkbox', { name: part.text }));
   await press(screen.getByText('Send it'));
   expect(screen.getByLabelText('Accuracy: 100 percent. 4 of 4 right')).toBeTruthy();
@@ -405,7 +429,6 @@ test('sentences are labelled by hand, and a model that really learns from the la
 });
 
 test('a mix of examples is chosen for two groups, and the model is as fair as it is to the group it serves worst', async () => {
-  const { fireEvent } = require('@testing-library/react-native');
   await toLabs('Fair, safe and honest AI');
   await press(screen.getByLabelText(/^Lab 1: A fair mix\. Choose the mix, 10 examples\./));
   // as it begins, all ten are of one accent: perfect for that one, useless for the other
@@ -422,4 +445,90 @@ test('a mix of examples is chosen for two groups, and the model is as fair as it
   expect(screen.getAllByText('10 of 10 right').length).toBe(2);
   await press(screen.getByText('Train it with this mix'));
   expect(screen.getByLabelText('Accuracy: 100 percent. 10 of 10 right')).toBeTruthy();
+});
+
+test('the work on a table is still there after leaving the lab, after its result, and after the app was closed', async () => {
+  await toLabs('Cleaning data');
+  await press(screen.getByLabelText(/^Lab 1: Pupils of a class\./));
+  await clean(lab('cleaning', 0), [7]); // one fault is overlooked
+  // left in the middle, and opened again
+  await press(screen.getByLabelText('Back to the labs of this lesson'));
+  await press(screen.getByLabelText(/^Lab 1: Pupils of a class\..*Begun: go on where you were$/));
+  expect(screen.getByLabelText('Row 2, Height (cm): 150, corrected')).toBeTruthy();
+  await press(screen.getByText('The table is clean: train on it'));
+  expect(screen.getByLabelText('Accuracy: 83 percent. 5 of 6 right')).toBeTruthy();
+  // from the result back to the work: only what was missed is left to do
+  await press(screen.getByText('Run this lab again'));
+  expect(screen.getByLabelText('Row 2, Height (cm): 150, corrected')).toBeTruthy();
+  // after the app was closed it is there too
+  await start({ again: true });
+  await openLesson('Cleaning data');
+  await tab('Lab');
+  await press(screen.getByLabelText(/^Lab 1: Pupils of a class\./));
+  expect(screen.getByLabelText('Row 5, Age: 12, corrected')).toBeTruthy();
+  await press(screen.getByLabelText('Row 8, Name: Priya'));
+  await press(screen.getByText('Remove the row'));
+  await press(screen.getByText('The table is clean: train on it'));
+  expect(screen.getByLabelText('Accuracy: 100 percent. 6 of 6 right')).toBeTruthy();
+  // running it again still has the work, and "Start over" begins afresh
+  await press(screen.getByText('Run this lab again'));
+  expect(screen.getByLabelText('Row 2, Height (cm): 150, corrected')).toBeTruthy();
+  await press(screen.getByLabelText('Start over'));
+  expect(screen.getByLabelText('Row 2, Height (cm): 1.50')).toBeTruthy();
+});
+
+test('changes can be undone and redone, and starting over can be taken back as well', async () => {
+  await toLabs('Cleaning data');
+  await press(screen.getByLabelText(/^Lab 1: Pupils of a class\./));
+  const off = (name) => screen.getByLabelText(name).props.accessibilityState.disabled;
+  expect([off('Undo'), off('Redo'), off('Start over')]).toEqual([true, true, true]);
+  await press(screen.getByLabelText('Row 2, Height (cm): 1.50'));
+  await write('150');
+  await press(screen.getByLabelText('Row 1, Name: Asha'));
+  await press(screen.getByText('Remove the row')); // a mistake
+  await press(screen.getByLabelText('Undo'));
+  expect(screen.getByLabelText('Row 1, Name: Asha')).toBeTruthy();
+  expect(screen.getByLabelText('Row 2, Height (cm): 150, corrected')).toBeTruthy();
+  await press(screen.getByLabelText('Redo'));
+  expect(screen.getByLabelText('Row 1, Name: Asha, row removed')).toBeTruthy();
+  await press(screen.getByLabelText('Start over'));
+  expect(screen.getByLabelText('Row 2, Height (cm): 1.50')).toBeTruthy();
+  await press(screen.getByLabelText('Undo'));
+  expect(screen.getByLabelText('Row 2, Height (cm): 150, corrected')).toBeTruthy();
+  // a value can be put back on its own too
+  await press(screen.getByLabelText('Row 2, Height (cm): 150, corrected'));
+  await press(screen.getByText('Put the old value back'));
+  expect(screen.getByLabelText('Row 2, Height (cm): 1.50')).toBeTruthy();
+});
+
+test('cards that were answered are still answered when a lab is opened again', async () => {
+  await toLabs('Rules or learning?');
+  await press(screen.getByLabelText(/^Lab 2: Which fits the job\?/));
+  const task = lab('rules', 1), { peek } = require('../store'), labs = peek('labs');
+  for (let k = 0; k < 3; k++) { await answerCard(task, true); await press(screen.getByText('Next ›')); }
+  expect(stored('drafts').work['rules:1'].cards.answers.length).toBe(3);
+  expect(peek('labs')).toBe(labs); // the home screen listens to it
+  const shown = task.cards.find((c) => screen.queryByText(c.text)).text;
+  await press(screen.getByLabelText('Back to the labs of this lesson'));
+  await press(screen.getByLabelText(/^Lab 2: Which fits the job\?/));
+  expect(screen.getByText('Card 4 of 10')).toBeTruthy();
+  expect(screen.getByText(shown)).toBeTruthy();
+  for (let k = 3; k < task.cards.length; k++) { await answerCard(task, true); await press(screen.getByText(k < task.cards.length - 1 ? 'Next ›' : 'See my accuracy')); }
+  expect(screen.getByLabelText('Accuracy: 100 percent. 10 of 10 right')).toBeTruthy();
+  // the run is over: next time it begins with the first card
+  await press(screen.getByLabelText('Back to the labs of this lesson'));
+  await press(screen.getByLabelText(/^Lab 2: Which fits the job\?/));
+  expect(screen.getByText('Card 1 of 10')).toBeTruthy();
+});
+
+test('a tap in a lab leaves alone what the home screen and the quiz listen to, so that they are not drawn again each time', async () => {
+  const { peek } = require('../store');
+  await toLabs('Cleaning data');
+  await press(screen.getByLabelText(/^Lab 1: Pupils of a class\./));
+  const names = ['labs', 'journey', 'settings', 'progress', 'challenges', 'reads'], before = names.map(peek);
+  await press(screen.getByLabelText('Row 1, Name: Asha'));
+  await press(screen.getByText('Remove the row'));
+  await press(screen.getByLabelText('Undo'));
+  expect(stored('drafts').work['cleaning:0']).toBeTruthy();
+  names.forEach((name, k) => expect(peek(name)).toBe(before[k]));
 });

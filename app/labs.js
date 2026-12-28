@@ -17,9 +17,9 @@
 const sort = (title, ask, bins, cards, more = {}) => ({ kind: 'sort', title, ask, bins, cards: cards.map(([text, bin, why]) => (Array.isArray(text) ? { cells: text, bin, why } : { text, bin, why })), ...more });
 const order = (title, ask, steps, why) => ({ kind: 'order', title, ask, steps, why });
 // A table to clean by hand. A row is [cells, what to do, why, column, right value]: the last two for a row
-// whose value in that column is to be corrected. `model` names two columns and some true pairs: then a
+// whose value in that column is to be corrected, and after them other values that are as good. `model` names two columns and some true pairs: then a
 // line is fitted to the cleaned table, and how far it is off says how good the cleaning was.
-const fix = (title, ask, columns, rows, more = {}) => ({ kind: 'fix', title, ask, columns, cards: rows.map(([cells, bin, why, at, to]) => ({ cells, bin, why, ...(bin === FIX ? { at, to } : {}) })), ...more });
+const fix = (title, ask, columns, rows, more = {}) => ({ kind: 'fix', title, ask, columns, cards: rows.map(([cells, bin, why, at, to, also]) => ({ cells, bin, why, ...(bin === FIX ? { at, to, ...(also ? { also } : {}) } : {}) })), ...more });
 // Two groups of dots to part with a line: [x, y, group], x and y from 0 to 1. The line is set on the
 // `train` dots and then meets the `test` dots.
 const line = (title, ask, axes, groups, train, test, why, more = {}) => ({ kind: 'line', title, ask, axes, groups, train: train.map(([x, y, group]) => ({ x, y, group })), test: test.map(([x, y, group]) => ({ x, y, group })), why, ...more });
@@ -163,7 +163,7 @@ const LABS = {
       ['"Is it good?"', 1, 'What "it" is and what "good" means are both missing.'],
       ['"Check this sum step by step and say where I went wrong."', 0, 'It says what to do and how to show the answer.'],
     ]),
-    order('Build a prompt', 'Put the parts of a good prompt in a sensible order.', ['Who the answer is for', 'What you want done', 'The text or facts to work with', 'The shape of the answer', 'What to do when unsure'],
+    order('A prompt in good order', 'Put the parts of a good prompt in a sensible order.', ['Who the answer is for', 'What you want done', 'The text or facts to work with', 'The shape of the answer', 'What to do when unsure'],
       'Start with the reader and the task, give the material, then say how the answer should look and what to do when it does not know.'),
     sort('Repair the prompt', 'What does this prompt still need most?', ['Say who it is for', 'Say the shape', 'Give the material', 'Good as it is'], [
       ['"Explain how vaccines work."', 0, 'For a child or for a nurse? The answer differs completely.'],
@@ -222,7 +222,7 @@ const LABS = {
       [['Ravi', '12', '1.50', 'boy'], FIX, 'The height is in metres, the others are in centimetres. It is 150.', 2, '150'],
       [['Meena', '11', '', 'girl'], REMOVE, 'The height is what the model shall learn, and it is missing. This row cannot teach that.'],
       [['Asha', '11', '142', 'girl'], REMOVE, 'The same pupil a second time. A duplicate counts her twice.'],
-      [['Karthik', '112', '148', 'boy'], FIX, 'An age of 112 is a typing slip. The record says 12.', 1, '12'],
+      [['Karthik', '112', '148', 'boy'], FIX, 'An age of 112 is a typing slip. The record says 12.', 1, '12', ['11']],
       [['Divya', '12', '151', 'Girl'], FIX, 'The same thing written another way. One form for all: girl.', 3, 'girl'],
       [['Arun', '13', '171', 'boy'], KEEP, 'Tall for his age, but possible. A true outlier stays.'],
       [['Priya', '12', '15', 'girl'], REMOVE, 'Fifteen centimetres is impossible, and nothing says what was meant.'],
@@ -256,7 +256,7 @@ const LABS = {
       [['2024-02-30', 'Madurai', '34', '0'], REMOVE, 'The thirtieth of February does not exist, so nobody knows which day this was.'],
       [['2024-03-04', 'Chennai', '31', '0.0'], KEEP, 'Read as numbers, 0.0 and 0 are the same value.'],
       [['2024-03-01', 'Chennai', '31', '0'], REMOVE, 'The first row once more: a duplicate.'],
-      [['2024-03-05', 'Madurai', '', '4'], FIX, 'A feature is missing but the rain is there. The usual value for that city and day goes in, with a note.', 2, '33'],
+      [['2024-03-05', 'Madurai', '', '4'], FIX, 'A feature is missing but the rain is there. The usual value for that city and day goes in, with a note.', 2, '33', ['34', '33.5']],
     ], { hard: true }),
   ] },
   networks: { title: 'Which network for which data?', intro: 'Match networks to jobs, then choose one for many different cases.', tasks: [

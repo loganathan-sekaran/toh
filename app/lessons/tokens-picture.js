@@ -1,7 +1,7 @@
-import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { GROUPS } from '../Plot';
 import { TESTS } from '../core/tokens';
+import { useKept } from '../useKept';
 import { Field, Heading, styles } from '../ui';
 
 // Text with every piece in a colour of its own, so the cuts can be seen.
@@ -37,7 +37,7 @@ export function Watch({ sim, c }) {
 }
 
 export function Test({ sim, c }) {
-  const [text, setText] = useState('unbelievable strawberry farmer'), words = sim.cut(text), n = words.reduce((s, p) => s + p.length, 0);
+  const [text, setText] = useKept('tokens.text', 'unbelievable strawberry farmer'), words = sim.cut(text), n = words.reduce((s, p) => s + p.length, 0);
   return (
     <View style={styles.block}>
       <Heading c={c}>Cut your own text</Heading>

@@ -9,6 +9,7 @@ import { DigitScores } from './Scores';
 import { DesignNotes } from './DesignNotes';
 import { LessonShell } from './Shell';
 import { Mascot } from './Mascot';
+import { useKept } from './useKept';
 import { useJourney } from './useJourney';
 import { useTrainingSounds } from './useTrainingSounds';
 import { useWay } from './useWay';
@@ -189,9 +190,9 @@ export function Pad({ c, paint, size }) {
 }
 
 function Settings({ t, c }) {
-  const [draft, setDraft] = useState(t.view.settings);
+  const [draft, setDraft] = useKept('design.digits', t.view.settings), shown = useRef(t.view.runId);
   // A run started elsewhere (a "try it" button) shows its settings here too.
-  useEffect(() => { setDraft(t.view.settings); }, [t.view.runId]);
+  useEffect(() => { if (shown.current !== t.view.runId) setDraft(t.view.settings); shown.current = t.view.runId; }, [t.view.runId]);
   const { marks, settings } = t.view, last = marks[marks.length - 1];
   const runs = last.step >= 50 ? [...t.runs, { ...last, steps: last.step, settings, current: true }] : t.runs;
   return (

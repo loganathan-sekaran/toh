@@ -126,10 +126,10 @@ export const styles = StyleSheet.create({
 });
 
 // One line of text to fill in. `onSubmit` runs when the keyboard's done key is pressed.
-export function Field({ value, onChange, label, placeholder, c, onSubmit, max = 90 }) {
+export function Field({ value, onChange, label, placeholder, c, onSubmit, max = 90, ...more }) {
   return (
     <TextInput value={value} onChangeText={onChange} accessibilityLabel={label} placeholder={placeholder} placeholderTextColor={c.soft} maxLength={max}
-      autoCapitalize="none" autoCorrect={false} onSubmitEditing={onSubmit} returnKeyType="done"
+      autoCapitalize="none" autoCorrect={false} onSubmitEditing={onSubmit} returnKeyType="done" {...more}
       style={{ minHeight: 48, borderWidth: 2, borderColor: c.line, borderRadius: 12, paddingHorizontal: 12, fontSize: 16, color: c.ink, backgroundColor: c.page, marginTop: 8 }} />
   );
 }

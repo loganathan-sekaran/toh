@@ -3,7 +3,7 @@ const { between, q } = require('../quiz-tools');
 
 const percent = (v) => `${Math.round(v * 100)}%`;
 module.exports = {
-  key: 'rag', name: 'Looking things up', level: 6, kind: 'RAG', test: true,
+  key: 'rag', clears: 'rag.notes', name: 'Looking things up', level: 6, kind: 'RAG', test: true,
   about: 'Give the model a library. See how it finds the right note, and what happens when there is none.',
   steps: QUESTIONS.length, stepName: 'question', speed: 0, go: 'Ask 12 questions', noLuck: true,
   create: (settings) => new Rag(settings),
