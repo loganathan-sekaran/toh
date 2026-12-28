@@ -3,22 +3,25 @@
 //   GUIDE  the controls themselves, one after the other, each lit up where it stands on the screen:
 //          first on the home screen, then in a lesson that is opened for it,
 // and a last page. Every page and every control is read aloud like a lesson, unless the tour is muted.
-const ASK = { title: 'Shall I show you around?', text: 'A short tour: what is in this app, and where its controls are. It takes about two minutes, and I read it to you.' };
+// Professor Pico speaks all of it himself, as he does in the lessons: first who he is, then his tour.
+const ASK = { title: 'Shall I show you around?', text: 'Hello, I am Professor Pico. I can give you a short tour of what is in this app and where its controls are. It takes about two minutes.' };
 const STEPS = [
+  { key: 'pico', pico: 'wave', title: 'I am Professor Pico',
+    text: 'I am your teacher here. I explain every lesson, I read the quiz to you, and I cheer when you get it right. Come along, I will show you around.' },
   { key: 'network', icons: ['emblem0', 'lock', 'star'], title: 'Lessons, layer by layer',
-    text: 'The Network page shows every lesson as a neuron in a network. A lesson opens when the one before it has its star. The Today page shows the lesson to go on with.' },
+    text: 'On the Network page I show every lesson as a neuron in a network. A lesson opens when the one before it has its star. On the Today page I show you the lesson to go on with.' },
   { key: 'lesson', icons: ['ideas', 'watch', 'test'], title: 'Inside a lesson',
-    text: 'Professor Pico explains each idea with a moving scene. You can pause, go back and change his speed. In many lessons a small model trains on your phone while you watch, and you can try it yourself.' },
+    text: 'I explain each idea with a moving scene. You can pause me, go back and change my speed. In many lessons a small model trains on your phone while you watch, and you can try it yourself.' },
   { key: 'quiz', icons: ['quiz', 'star', 'challenge'], title: 'Quiz, stars and the deep dive',
-    text: 'Each lesson ends with a quiz. It earns up to three stars, and you can take it again for more. The deep dive quiz asks harder questions and pays double points.' },
+    text: 'I end each lesson with a quiz. It earns up to three stars, and you can take it again for more. In the deep dive quiz I ask harder questions, and it pays double points.' },
   { key: 'counters', icons: ['streak', 'points', 'star', 'badges'], title: 'Your counters at the top',
-    text: 'Days in a row, points, stars and badges are counted at the top of the home screen. Points fly in as you earn them. Tap the counters to see all your progress and your certificates.' },
+    text: 'I count your days in a row, your points, stars and badges at the top of the home screen. Points fly in as you earn them. Tap the counters to see all your progress and your certificates.' },
   { key: 'mix', icons: ['bookmark', 'reminder', 'goals'], title: 'Coming back each day',
-    text: 'Fine-tuning brings back the questions you missed. Bookmarks keep ideas you want to see again. A daily goal and a reminder help you keep your streak.' },
+    text: 'In Fine-tuning I bring back the questions you missed. Bookmarks keep ideas you want to see again. A daily goal and a reminder from me help you keep your streak.' },
   { key: 'sound', icons: ['voice', 'mute', 'captions'], title: 'Voice, sound and captions',
-    text: 'The speaker button on the home screen mutes everything with one press, and the next press brings it back. Captions show every word Pico says. In a quiz, Read aloud reads the question to you.' },
+    text: 'The speaker button on the home screen mutes me and every sound with one press, and the next press brings us back. Captions show every word I say. In a quiz, tap Read aloud and I read the question to you.' },
   { key: 'settings', icons: ['settings', 'look', 'cloud'], title: 'Make it yours',
-    text: 'Settings has your name and level, themes and colours, the voice, and profiles for others who share this phone. Sign in with Google there to keep your progress safe in your Drive.' },
+    text: 'In Settings you tell me your name and level, and choose themes, colours and my voice. Others who share this phone get profiles of their own. Sign in with Google there to keep your progress safe in your Drive.' },
 ];
 
 // The controls that are shown in their place. `spot` is the name the control is known by (see spots.js),
@@ -29,13 +32,13 @@ const GUIDE = [
   { spot: 'settings', where: 'home', title: 'Settings', text: 'Your name and level, the themes, the voice, reminders and the backup are in here.' },
   { spot: 'pages', where: 'home', title: 'Today and Network', text: 'Today shows what to do next. Network shows every lesson, layer by layer. Tap one, or swipe sideways.' },
   { spot: 'progress', where: 'home', title: 'Your progress', text: 'How far you are, and your goal for today. Tap it for your badges and certificates.' },
-  { spot: 'next', where: 'home', title: 'Your next lesson', text: 'Tap this card to open the lesson that comes next for you.' },
+  { spot: 'next', where: 'home', title: 'Your next lesson', text: 'Tap this card to open the lesson I have ready for you next.' },
   { spot: 'lesson-back', where: 'lesson', title: 'Back to the lessons', text: 'This brings you back to the home screen. The lesson remembers where you were.' },
-  { spot: 'lesson-controls', where: 'lesson', title: 'While Pico explains', text: 'Here you show all the words, bookmark an idea, and switch the captions or the voice.' },
+  { spot: 'lesson-controls', where: 'lesson', title: 'While I explain', text: 'Here you show all my words, bookmark an idea, and switch the captions or my voice.' },
   { spot: 'lesson-tabs', where: 'lesson', title: 'The parts of a lesson', text: 'Ideas explains, Quiz tests you and earns stars, and Lab lets you practise by hand. Some lessons have more.' },
-  { spot: 'lesson-counters', where: 'lesson', title: 'Counted while you learn', text: 'Your streak and your points are here too. Points fly in as you earn them.' },
+  { spot: 'lesson-counters', where: 'lesson', title: 'Counted while you learn', text: 'I show your streak and your points here too. Points fly in as you earn them.' },
 ];
-const END = { title: 'You are ready', text: 'That is all. You can take this tour again at any time: Settings, You, Tour of the app.' };
+const END = { title: 'You are ready', text: 'That is all from me for now. You can take my tour again at any time: Settings, You, Tour of the app.' };
 
 // The whole tour as one row of stops: the pages, the controls, and the last page.
 const STOPS = [...STEPS.map((step) => ({ kind: 'page', ...step })), ...GUIDE.map((step) => ({ kind: 'spot', ...step })), { kind: 'end', key: 'end', pico: 'cap', ...END }];
