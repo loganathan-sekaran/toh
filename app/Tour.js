@@ -7,10 +7,13 @@ import { Animated, Easing, Platform, Pressable, ScrollView, Text, View, useWindo
 import { setTouring, useBusy } from './calm';
 import { Icon, Mascot, useMayMove } from './Mascot';
 import { Rise } from './Motion';
-import { ASK, STOPS, after, captionSide, sceneOf, spoken } from './core/tour';
+import { speedOf } from './classes';
+import { followAll } from './core/pace';
+import { ASK, STOPS, after, captionSide, markedAt, sceneOf, spoken } from './core/tour';
+import { RATES, stopsOf } from './core/voices';
 import { canSpeak, hush, say } from './narrator';
 import { measure, useSpot } from './spots';
-import { useStored } from './store';
+import { peek, useStored } from './store';
 import { Button } from './ui';
 
 const NATIVE = Platform.OS !== 'web', DIM = 'rgba(6, 12, 24, 0.72)', PAD = 6;
@@ -66,12 +69,32 @@ export function Tour({ c, width, top = 0, bottom = 0, onDone, openLesson, closeL
     const waits = [60, 450, 900].map((ms) => setTimeout(look, ms));
     return () => { on = false; waits.forEach(clearTimeout); };
   }, [at]);
-  // Each stop is read aloud, unless the tour is muted.
+  // Each stop is read aloud, unless the tour is muted, sentence by sentence as in a lesson. Where the
+  // voice is in the text is followed, so that the sentence and the word being said can be marked.
+  const [place, setPlace] = useState(null);
   useEffect(() => {
+    setPlace(null);
     if (!stop || quiet) return undefined;
-    const wait = setTimeout(() => say(spoken(stop), settings), 250);
-    return () => { clearTimeout(wait); hush(); };
+    const text = spoken(stop), rate = speedOf(settings.rate, peek('learner').grade), letter = 75 * RATES.normal / (RATES[rate] || RATES.normal);
+    const reading = followAll({ text, from: 0, stops: stopsOf(text, text), letter, voice: `${settings.voice}|${rate}` });
+    let over = false, shown = '';
+    const look = () => {
+      const spot = over ? null : reading.at(Date.now()), now = spot && `${spot.index}`;
+      if (spot && now !== shown) { shown = now; setPlace(spot.index); }
+    };
+    const ticker = setInterval(look, 120);
+    const wait = setTimeout(() => say(reading.says, settings, {
+      onStart: (k) => { if (!over) { reading.start(k, Date.now()); look(); } },
+      // when he has said it all, the marks go
+      onDone: (k) => { if (!over) { reading.done(k, Date.now()); if (k === reading.says.length - 1) { over = true; setPlace(null); } } },
+      onBoundary: (k, e) => { if (!over && e && Number.isFinite(e.charIndex)) { reading.call(k, e.charIndex, Date.now()); look(); } },
+    }), 250);
+    return () => { over = true; clearTimeout(wait); clearInterval(ticker); reading.stop(Date.now()); hush(); };
   }, [at, quiet]);
+  // The words of the stop, with the sentence being read shaded and the word being said marked.
+  const marked = stop ? markedAt(stop, place) : null;
+  const words = marked && marked.pieces.map((piece, k) => <Text key={k} testID={piece.mark ? `tour-${piece.mark}` : undefined} style={piece.mark === 'word' ? { backgroundColor: c.pop, color: c.onPop } : piece.mark === 'sentence' ? { backgroundColor: c.line } : null}>{piece.text}</Text>);
+  const titleLook = marked && marked.title ? { backgroundColor: c.line } : null;
   const leave = () => { hush(); onDone(); };
   const go = (by) => { const to = after(at, by); if (to === null) leave(); else setAt(to); };
   const full = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 };
@@ -126,8 +149,8 @@ export function Tour({ c, width, top = 0, bottom = 0, onDone, openLesson, closeL
             <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
               <Mascot pose="point" size={60} />
               <View accessible accessibilityRole="header" accessibilityLabel={spoken(stop)} style={{ flex: 1 }}>
-                <Text style={{ color: c.ink, fontSize: 20, lineHeight: 26, fontWeight: '800' }}>{stop.title}</Text>
-                <Text style={{ color: c.ink, fontSize: 16, lineHeight: 23, marginTop: 4 }}>{stop.text}</Text>
+                <Text style={{ color: c.ink, fontSize: 20, lineHeight: 26, fontWeight: '800' }}><Text testID={titleLook ? 'tour-title-read' : undefined} style={titleLook}>{stop.title}</Text></Text>
+                <Text style={{ color: c.ink, fontSize: 16, lineHeight: 23, marginTop: 4 }}>{words}</Text>
               </View>
             </View>
             {buttons}
@@ -152,12 +175,12 @@ export function Tour({ c, width, top = 0, bottom = 0, onDone, openLesson, closeL
               // the pictures of a page come in one after the other, as the scenes of a lesson do
               : stop.icons.map((name, k) => <Rise key={`${stop.key} ${name}`} delay={160 * k} from={26}><View style={{ width: tile, height: tile, borderRadius: tile * 0.28, alignItems: 'center', justifyContent: 'center', backgroundColor: c.panel }}><Icon name={name} size={Math.round(tile * 0.66)} /></View></Rise>)}
           </View>
-          <Text style={{ color: c.ink, fontSize: 26, lineHeight: 32, fontWeight: '800', textAlign: 'center' }}>{stop.title}</Text>
+          <Text style={{ color: c.ink, fontSize: 26, lineHeight: 32, fontWeight: '800', textAlign: 'center' }}><Text testID={titleLook ? 'tour-title-read' : undefined} style={titleLook}>{stop.title}</Text></Text>
           {/* his words stand in his speech bubble, and on a page of pictures he stands beside it */}
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6, marginTop: 12 }}>
             {!stop.pico && <Mascot pose="point" size={72} />}
             <View testID="tour-bubble" style={{ flex: 1, borderRadius: 18, borderBottomLeftRadius: stop.pico ? 18 : 4, backgroundColor: c.panel, padding: 14 }}>
-              <Text style={{ color: c.ink, fontSize: 17, lineHeight: 25, textAlign: stop.pico ? 'center' : 'left' }}>{stop.text}</Text>
+              <Text style={{ color: c.ink, fontSize: 17, lineHeight: 25, textAlign: stop.pico ? 'center' : 'left' }}>{words}</Text>
             </View>
           </View>
         </View>

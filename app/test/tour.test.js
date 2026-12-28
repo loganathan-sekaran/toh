@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { ASK, END, GUIDE, STEPS, STOPS, after, captionSide, due, sceneOf, spoken } = require('../core/tour');
+const { ASK, END, GUIDE, STEPS, STOPS, after, captionSide, due, markedAt, sceneOf, spoken } = require('../core/tour');
 
 test('every page of the tour has a title, a short text and pictures that the app has', () => {
   const pictures = fs.readFileSync(path.join(__dirname, '..', 'Mascot.js'), 'utf8');
@@ -77,4 +77,29 @@ test('Professor Pico introduces himself first, and speaks the whole tour himself
   }
   // and he says "I" on the pages about what he does
   assert.ok(STEPS.filter((step) => /\b(I|me|my)\b/.test(step.text)).length >= STEPS.length - 1);
+});
+
+test('while a stop is read aloud, its title, then the sentence and the word being said are marked', () => {
+  const stop = { title: 'Mute', text: 'One press turns every sound off. The next press brings it back.' };
+  const whole = [{ text: stop.text, mark: null }];
+  // nothing is read
+  assert.deepEqual(markedAt(stop, null), { title: false, pieces: whole });
+  assert.deepEqual(markedAt(stop, undefined), { title: false, pieces: whole });
+  // the title is read: "Mute. " comes before the text
+  assert.deepEqual(markedAt(stop, 0), { title: true, pieces: whole });
+  assert.deepEqual(markedAt(stop, 5), { title: true, pieces: whole });
+  // the first word of the text
+  let m = markedAt(stop, 6);
+  assert.equal(m.title, false);
+  assert.deepEqual(m.pieces, [{ text: 'One', mark: 'word' }, { text: ' press turns every sound off.', mark: 'sentence' }, { text: ' The next press brings it back.', mark: null }]);
+  // a word in the second sentence
+  m = markedAt(stop, 6 + stop.text.indexOf('next'));
+  assert.deepEqual(m.pieces.filter((p) => p.mark === 'word').map((p) => p.text), ['next']);
+  assert.equal(m.pieces.filter((p) => p.mark).map((p) => p.text).join(''), 'The next press brings it back.');
+  assert.equal(m.pieces[0].mark, null);
+  // the pieces are always the whole text, in order
+  for (let i = 0; i < spoken(stop).length; i++) assert.equal(markedAt(stop, i).pieces.map((p) => p.text).join(''), stop.text);
+  // where the device does not say which word it is, the sentence alone is marked
+  m = markedAt(stop, 6, false);
+  assert.deepEqual(m.pieces.map((p) => p.mark), ['sentence', null]);
 });

@@ -1,7 +1,7 @@
 // The tour: it asks first, reads each stop aloud unless it is muted, shows the controls where they
 // stand, can be skipped at every stop, and can be taken again from Settings.
-import { screen } from '@testing-library/react-native';
-import { LEARNER, heard, pass, press, start, stored } from './app';
+import { act, screen } from '@testing-library/react-native';
+import { LEARNER, heard, pass, press, start, stored, textOf } from './app';
 import { GUIDE, STEPS, STOPS, spoken } from '../core/tour';
 
 // Where the controls stand is told by the phone. Here every control that is known stands in one place,
@@ -16,7 +16,8 @@ afterAll(() => { global.tour = undefined; });
 afterEach(() => { jest.useRealTimers(); });
 
 const fresh = { ...LEARNER, toured: false };
-const said = () => heard().filter((text) => text !== '(stopped)');
+// What the voice was given, put together: it is handed over sentence by sentence.
+const said = () => { const all = heard().filter((text) => text !== '(stopped)'); return all.length ? [all.join(' ')] : []; };
 
 test('the tour asks before it begins, and then reads each page aloud', async () => {
   await start({ learner: fresh, settings: { sound: true, effects: 'off' } });
@@ -33,6 +34,27 @@ test('the tour asks before it begins, and then reads each page aloud', async () 
   expect(screen.getByText(STEPS[0].title)).toBeTruthy();
   expect(said()).toEqual([spoken(STOPS[0])]);
   expect(screen.queryByText('‹ Back')).toBeNull();
+  // as in a lesson, what is being read is marked: first the title
+  expect(screen.queryByTestId('tour-title-read')).toBeNull();
+  await act(async () => { global.voice.start(); });
+  await pass(150);
+  expect(textOf(screen.getByTestId('tour-title-read'))).toBe(STOPS[0].title);
+  expect(screen.queryByTestId('tour-word')).toBeNull();
+  // then the first sentence of the text, and in it the word that is being said
+  await act(async () => { global.voice.finish(); });
+  await act(async () => { global.voice.start(); global.voice.word(0); });
+  await pass(150);
+  expect(screen.queryByTestId('tour-title-read')).toBeNull();
+  expect(textOf(screen.getByTestId('tour-word'))).toBe('I');
+  expect(`I${textOf(screen.getByTestId('tour-sentence'))}`).toBe(STOPS[0].text.split('. ')[0] + '.');
+  await act(async () => { global.voice.word(5); });
+  await pass(150);
+  expect(textOf(screen.getByTestId('tour-word'))).toBe('your');
+  // when everything has been said, the marks go
+  for (let k = 0; k < 6; k++) await act(async () => { global.voice.finish(); });
+  await pass(150);
+  expect(screen.queryByTestId('tour-word')).toBeNull();
+  expect(screen.queryByTestId('tour-sentence')).toBeNull();
   await press(screen.getByText('Next ›'));
   await pass(400);
   expect(said()).toEqual([spoken(STOPS[1])]);
