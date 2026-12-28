@@ -1,9 +1,11 @@
-// The hands-on labs: a table to clean, a line to move, a learning rate to set (see core/handsOn.js).
+// The hands-on labs: a table to clean, a line to move, a learning rate to set, pairs to join, something
+// to build from parts, sentences to label for a model, and a mix of examples to choose (see core/handsOn.js).
 // Nothing is picked from answers here. The learner does something, sees what comes of it, and is scored
 // by the result. Each calls `onDone(score, notes, said)` when the learner says that it is finished.
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { GOAL, HEIGHTS, RATES, START, TILTS, cleaned, descend, fitError, fixScore, heightOf, lineRight, tiltOf, tuneScore, verdictOf } from './core/handsOn';
+import { GOAL, HEIGHTS, RATES, START, TILTS, balanceScore, buildScore, cleaned, descend, fitError, fixScore, heightOf, lineRight, pairsScore, replyOf, teachScore, tiltOf, tuneScore, verdictOf } from './core/handsOn';
+import { shuffled } from './core/labs';
 import { Button, Slider } from './ui';
 
 // ---- A table to clean. Tap a value, then say what to do with it.
@@ -109,6 +111,118 @@ function TuneLab({ c, onDone }) {
   );
 }
 
-export function HandsOn({ lab, c, width, onDone }) {
-  return lab.kind === 'fix' ? <FixLab lab={lab} c={c} onDone={onDone} /> : lab.kind === 'line' ? <LineLab lab={lab} c={c} width={width} onDone={onDone} /> : <TuneLab c={c} onDone={onDone} />;
+// ---- Things that belong together. Tap one on the left, then its partner on the right.
+function PairsLab({ lab, c, onDone, seed }) {
+  const order = shuffled(lab.pairs.map((_, k) => k), seed + 5);
+  const [picked, setPicked] = useState(null), [joined, setJoined] = useState([]), [misses, setMisses] = useState([]), [last, setLast] = useState(null);
+  const join = (right) => {
+    if (picked === null) return;
+    if (right === picked) {
+      const all = [...joined, picked];
+      setJoined(all); setLast({ ok: true, k: picked }); setPicked(null);
+      if (all.length === lab.pairs.length) onDone(pairsScore(lab.pairs.length, misses), [...new Set(misses)].map((k) => ({ row: k, ok: false, text: `${lab.pairs[k].left}: ${lab.pairs[k].right.toLowerCase()}. ${lab.pairs[k].why}` })), null);
+    } else { setMisses((list) => [...list, picked]); setLast({ ok: false, k: picked }); }
+  };
+  const box = (on, done) => ({ minHeight: 52, borderRadius: 12, borderWidth: 2, borderColor: done ? c.best : on ? c.accent : c.line, backgroundColor: done || on ? c.panel : 'transparent', paddingHorizontal: 8, paddingVertical: 6, justifyContent: 'center', opacity: done ? 0.6 : 1 });
+  return (
+    <View>
+      <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+        <View style={{ flex: 2, gap: 8 }}>
+          {lab.pairs.map((pair, k) => { const done = joined.includes(k); return (
+            <Pressable key={k} onPress={() => setPicked(picked === k ? null : k)} disabled={done} accessibilityRole="button" accessibilityState={{ selected: picked === k, disabled: done }} accessibilityLabel={`${pair.left}${done ? ', joined' : ''}`} style={box(picked === k, done)}>
+              <Text style={{ color: c.ink, fontSize: 15, lineHeight: 20, fontWeight: '800' }}>{done ? '✓ ' : ''}{pair.left}</Text>
+            </Pressable>); })}
+        </View>
+        <View style={{ flex: 3, gap: 8 }}>
+          {order.map((k) => { const done = joined.includes(k); return (
+            <Pressable key={k} onPress={() => join(k)} disabled={done || picked === null} accessibilityRole="button" accessibilityState={{ disabled: done || picked === null }} accessibilityLabel={`${lab.pairs[k].right}${done ? ', joined' : ''}`} style={box(false, done)}>
+              <Text style={{ color: c.ink, fontSize: 14, lineHeight: 19, fontWeight: '600' }}>{lab.pairs[k].right}</Text>
+            </Pressable>); })}
+        </View>
+      </View>
+      <Text accessibilityLiveRegion="polite" style={{ color: last && !last.ok ? c.circles : c.soft, fontSize: 15, lineHeight: 21, fontWeight: '700', marginTop: 10 }}>
+        {last ? (last.ok ? `✓ ${lab.pairs[last.k].why}` : `✕ That is not what ${lab.pairs[last.k].left.replace(/^A /, 'a ')} does. Try another.`) : 'Tap one on the left, then its partner on the right.'} {joined.length} of {lab.pairs.length} joined.
+      </Text>
+    </View>
+  );
+}
+
+// ---- Something to put together from parts.
+function BuildLab({ lab, c, onDone }) {
+  const [chosen, setChosen] = useState([]);
+  const toggle = (k) => setChosen((list) => (list.includes(k) ? list.filter((n) => n !== k) : list.length < lab.slots ? [...list, k] : list));
+  const finish = () => { const score = buildScore(lab, chosen); onDone({ right: score.right, of: score.of }, score.notes, `What came back: "${replyOf(lab, score.right)}"`); };
+  return (
+    <View>
+      <View accessible accessibilityLabel={`What you have put together: ${chosen.length ? chosen.map((k) => lab.parts[k].text).join(', ') : 'nothing yet'}`} style={{ minHeight: 76, borderRadius: 14, borderWidth: 1.5, borderColor: c.line, backgroundColor: c.panel, padding: 12, marginTop: 10 }}>
+        <Text style={{ color: c.soft, fontSize: 13, fontWeight: '700' }}>{chosen.length} of {lab.slots} parts</Text>
+        <Text style={{ color: c.ink, fontSize: 16, lineHeight: 23, fontWeight: '700', marginTop: 2 }}>{chosen.length ? `${chosen.map((k) => lab.parts[k].text).join(' ')}.` : 'Tap the parts below to put them together.'}</Text>
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+        {lab.parts.map((part, k) => { const on = chosen.includes(k); return (
+          <Pressable key={k} onPress={() => toggle(k)} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={part.text}
+            style={{ minHeight: 44, borderRadius: 22, borderWidth: 2, borderColor: on ? c.accent : c.line, backgroundColor: on ? c.accent : 'transparent', paddingHorizontal: 14, paddingVertical: 8, justifyContent: 'center' }}>
+            <Text style={{ color: on ? c.onAccent : c.ink, fontSize: 15, lineHeight: 20, fontWeight: '700' }}>{part.text}</Text>
+          </Pressable>); })}
+      </View>
+      <View style={{ marginTop: 12 }}><Button c={c} main disabled={chosen.length < lab.slots} title={chosen.length < lab.slots ? `Choose ${lab.slots - chosen.length} more` : 'Send it'} onPress={finish} /></View>
+    </View>
+  );
+}
+
+// ---- Sentences to label. Then a small model learns from the labels, and is tried on new sentences.
+function TeachLab({ lab, c, onDone }) {
+  const [given, setGiven] = useState([]), labelled = lab.items.filter((_, k) => given[k] !== undefined).length;
+  const set = (k, label) => setGiven((list) => { const next = list.slice(); next[k] = next[k] === label ? undefined : label; return next; });
+  const finish = () => { const score = teachScore(lab, given); onDone({ right: score.right, of: score.of }, score.notes, `You labelled ${score.labelled} of ${lab.items.length} as they are. The model you taught got ${score.right} of ${score.of} new ones right.`); };
+  return (
+    <View>
+      <View style={{ gap: 8, marginTop: 10 }}>
+        {lab.items.map((item, k) => (
+          <View key={k} style={{ borderRadius: 12, borderWidth: 1.5, borderColor: given[k] === undefined ? c.line : c.accent, backgroundColor: c.panel, padding: 10, gap: 6 }}>
+            <Text style={{ color: c.ink, fontSize: 15, lineHeight: 21 }}>{item.text}</Text>
+            <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 8 }}>
+              {lab.groups.map((name, label) => { const on = given[k] === label; return (
+                <Pressable key={label} onPress={() => set(k, label)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${name}: ${item.text}`}
+                  style={{ flex: 1, minHeight: 40, borderRadius: 20, borderWidth: 2, borderColor: on ? c.accent : c.line, backgroundColor: on ? c.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                  <Text style={{ color: on ? c.onAccent : c.ink, fontSize: 14, fontWeight: '800' }}>{name}</Text>
+                </Pressable>); })}
+            </View>
+          </View>
+        ))}
+      </View>
+      <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 10 }}>{labelled} of {lab.items.length} labelled. What has no label teaches nothing.</Text>
+      <View style={{ marginTop: 8 }}><Button c={c} main disabled={labelled === 0} title="Teach the model with these labels" onPress={finish} /></View>
+    </View>
+  );
+}
+
+// ---- Ten examples to take from two groups of people.
+function BalanceLab({ lab, c, onDone }) {
+  const [fromB, setFromB] = useState(0), score = balanceScore(lab, fromB), bar = (name, got) => (
+    <View key={name} style={{ marginTop: 8 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ color: c.ink, fontSize: 15, fontWeight: '700' }}>{name}</Text><Text style={{ color: got >= 8 ? c.best : c.circles, fontSize: 15, fontWeight: '800' }}>{got} of {score.of} right</Text></View>
+      <View style={{ height: 14, borderRadius: 7, backgroundColor: c.line, overflow: 'hidden', marginTop: 3 }}><View style={{ width: `${(100 * got) / score.of}%`, height: 14, backgroundColor: got >= 8 ? c.best : c.circles }} /></View>
+    </View>
+  );
+  const finish = () => onDone({ right: score.right, of: score.of }, [], `With ${lab.budget - fromB} recordings of ${lab.names[0].toLowerCase()} and ${fromB} of ${lab.names[1].toLowerCase()}, the model got ${score.a} of ${score.of} right for the one and ${score.b} of ${score.of} for the other. A model is as fair as it is to the group it serves worst.`);
+  return (
+    <View>
+      <View style={{ borderRadius: 14, borderWidth: 1.5, borderColor: c.line, backgroundColor: c.panel, padding: 12, marginTop: 10 }}>
+        <Text testID="balance-mix" style={{ color: c.ink, fontSize: 16, fontWeight: '800' }}>{lab.budget - fromB} from {lab.names[0]}, {fromB} from {lab.names[1]}</Text>
+        <Slider c={c} label={`Recordings from ${lab.names[1]}`} text={`${fromB} of ${lab.budget}`} count={lab.budget + 1} value={fromB} onChange={setFromB} />
+        <Text style={{ color: c.soft, fontSize: 14, fontWeight: '700' }}>How the model does, tried on new speakers:</Text>
+        {bar(lab.names[0], score.a)}
+        {bar(lab.names[1], score.b)}
+      </View>
+      <View style={{ marginTop: 12 }}><Button c={c} main title="Train it with this mix" onPress={finish} /></View>
+    </View>
+  );
+}
+
+const KINDS = { fix: FixLab, line: LineLab, tune: TuneLab, pairs: PairsLab, build: BuildLab, teach: TeachLab, balance: BalanceLab };
+// `seed` changes with every run, for what is mixed.
+export function HandsOn({ lab, c, width, onDone, seed = 1 }) {
+  const Kind = KINDS[lab.kind];
+  return <Kind lab={lab} c={c} width={width} onDone={onDone} seed={seed} />;
 }
