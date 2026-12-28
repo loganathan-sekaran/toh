@@ -1,11 +1,13 @@
 // The hands-on labs: a table to clean, a line to move, a learning rate to set, pairs to join, something
-// to build from parts, sentences to label for a model, and a mix of examples to choose (see core/handsOn.js).
+// to build from parts, sentences to label for a model, a mix of examples to choose, and steps to put in order
+// by dragging them, which is in OrderLab.js (see core/handsOn.js).
 // Nothing is picked from answers here. The learner does something, sees what comes of it, and is scored
 // by the result. Each calls `onDone(score, notes, said)` when the learner says that it is finished.
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { GOAL, HEIGHTS, RATES, START, TILTS, balanceScore, buildScore, cleaned, columnWidths, descend, fitError, fixScore, heightOf, isNumeric, lineRight, pairsScore, replyOf, shownValue, teachScore, tiltOf, tuneScore, verdictOf } from './core/handsOn';
 import { shuffled } from './core/labs';
+import { OrderLab, firstOrder } from './OrderLab';
 import { Button, Field, Slider } from './ui';
 import { useWork } from './useWork';
 
@@ -240,7 +242,7 @@ function BalanceLab({ lab, c, onDone, work }) {
   );
 }
 
-const KINDS = { fix: FixLab, line: LineLab, tune: TuneLab, pairs: PairsLab, build: BuildLab, teach: TeachLab, balance: BalanceLab };
+const KINDS = { fix: FixLab, line: LineLab, tune: TuneLab, pairs: PairsLab, build: BuildLab, teach: TeachLab, balance: BalanceLab, order: OrderLab };
 // How each kind of work begins.
 const FIRST = { fix: { acts: {} }, line: { tilt: START.tilt, height: START.height }, tune: { step: 1 }, pairs: { joined: [], misses: [] }, build: { chosen: [] }, teach: { given: {} }, balance: { fromB: 0 } };
 // A step back, a step forward, and back to how it was at first. Beginning again can be taken back too.
@@ -256,6 +258,6 @@ function WorkBar({ work, c }) {
 // `seed` changes with every run, for what is mixed. The work itself is kept, see useWork.js. Joined pairs
 // cannot be taken back: only a pair joined at the first try counts.
 export function HandsOn({ lab, c, width, onDone, seed = 1 }) {
-  const Kind = KINDS[lab.kind], work = useWork(lab.id, FIRST[lab.kind]);
+  const Kind = KINDS[lab.kind], work = useWork(lab.id, lab.kind === 'order' ? firstOrder(lab) : FIRST[lab.kind]);
   return <>{lab.kind !== 'pairs' && <WorkBar work={work} c={c} />}<Kind lab={lab} c={c} width={width} onDone={onDone} seed={seed} work={work} /></>;
 }

@@ -89,7 +89,7 @@ test('the dataset cleanup lesson has tables to clean by hand, and a duplicate co
   }
 });
 
-test('a run of cards asks for every card and every step once, cards mixed by the seed', () => {
+test('a run of cards asks for every card and every step once, mixed by the seed', () => {
   for (const lab of Object.values(LABS)) for (const task of lab.tasks.filter((t) => !HANDS_ON.includes(t.kind))) {
     const run = plan(task, 3);
     assert.equal(run.length, sizeOf(task));
@@ -98,20 +98,19 @@ test('a run of cards asks for every card and every step once, cards mixed by the
   const cards = LABS.rules.tasks[1];
   assert.deepEqual(plan(cards, 3), plan(cards, 3));
   assert.notDeepEqual(plan(cards, 3), plan(cards, 4));
-  assert.deepEqual(plan(LABS.project.tasks[1], 3), LABS.project.tasks[1].steps.map((_, k) => k)); // the places of an order, one after the other
   assert.deepEqual(shuffled([1, 2, 3, 4, 5], 9).sort(), [1, 2, 3, 4, 5]);
   assert.deepEqual(labsOf('digits'), []);
   // the labs of the app are of several kinds, and three of them are done by hand, not answered
   const kinds = new Set(Object.values(LABS).flatMap((lab) => lab.tasks.map((task) => task.kind)));
   assert.deepEqual([...kinds].sort(), ['balance', 'build', 'fix', 'line', 'order', 'pairs', 'sort', 'teach', 'tune']);
-  assert.deepEqual(HANDS_ON, ['fix', 'line', 'tune', 'pairs', 'build', 'teach', 'balance']);
+  assert.deepEqual(HANDS_ON, ['fix', 'line', 'tune', 'pairs', 'build', 'teach', 'balance', 'order']);
   // and every lesson begins with one that is done by hand
   for (const [key, lab] of Object.entries(LABS)) assert.ok(HANDS_ON.includes(lab.tasks[0].kind), key);
   assert.equal(sizeOf(LABS.numbers.tasks[0]), 10);
   assert.equal(sizeOf(LABS.basics.tasks[0]), LABS.basics.tasks[0].test.length);
 });
 
-test('the steps of an order task are offered mixed, and the right one is the one whose turn it is', () => {
+test('the steps of an order task are offered mixed, and a card belongs in one bin', () => {
   const task = LABS.project.tasks[1];
   for (const seed of [1, 2, 3, 4, 5]) {
     const mix = offered(task, seed);
@@ -119,8 +118,6 @@ test('the steps of an order task are offered mixed, and the right one is the one
     assert.ok(mix.some((n, i) => n !== i));
   }
   assert.deepEqual(offered({ steps: ['only'] }, 1), [0]);
-  assert.equal(isRight(task, 2, 2), true);
-  assert.equal(isRight(task, 2, 3), false);
   const cards = LABS.rules.tasks[1];
   assert.equal(isRight(cards, 0, cards.cards[0].bin), true);
   assert.equal(isRight(cards, 0, 1 - cards.cards[0].bin), false);
@@ -198,13 +195,12 @@ test('the advanced labs of a lesson open when its regular labs are passed', () =
   assert.equal(hardOpen(undefined, undefined), true);
 });
 
-test('the result of cards and steps says what was missed, where it belongs and why', () => {
+test('the result of cards says what was missed, where it belongs and why', () => {
   const cards = LABS.basics.tasks[2];
   assert.deepEqual(missed(cards, [1, 0], [1, 0]), []);
   assert.deepEqual(missed(cards, [1, 0], [2, 0]), [{ row: 1, ok: false, text: 'Grouping shoppers who buy alike, with no groups given: Unsupervised. There are no labels. The model finds the groups itself.' }]);
   // a card that ends its own sentence gets no colon
   assert.equal(missed(LABS.prompts.tasks[1], [0], [0])[0].text, '"Tell me about animals." Too vague. Which animals, how much, and for whom? It has to guess.');
-  assert.deepEqual(missed(LABS.tools.tasks[2], [0, 1], [0, 4]), [{ row: 1, ok: false, text: 'Step 2: Load the table with pandas' }]);
 });
 
 test('words that a lesson never explains are explained in its lab', () => {

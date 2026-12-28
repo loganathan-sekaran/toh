@@ -11,13 +11,8 @@ function shuffled(list, seed) {
   return out;
 }
 
-// What a run of one lab goes through, one thing to decide after the other: the number of a card, or of
-// the place in the order that is asked for. The rows of a table keep their order, because a second
-// copy of a row can only be seen as one after the first.
-function plan(task, seed = 1) {
-  const numbers = (task.kind === 'order' ? task.steps : task.cards).map((_, k) => k);
-  return task.kind === 'order' || task.columns ? numbers : shuffled(numbers, seed);
-}
+// What a run of cards goes through, one after the other: the numbers of the cards, mixed.
+const plan = (task, seed = 1) => shuffled(task.cards.map((_, k) => k), seed);
 // The steps of an order task as they are offered: mixed, and never in the right order already.
 function offered(task, seed = 1) {
   const numbers = task.steps.map((_, k) => k);
@@ -26,15 +21,14 @@ function offered(task, seed = 1) {
 }
 // How much there is to get right in a lab: its cards or steps, the rows of a table that need something,
 // the new dots a line is tried on, or the ten points of a tuning.
-const HANDS_ON = ['fix', 'line', 'tune', 'pairs', 'build', 'teach', 'balance'];
+const HANDS_ON = ['fix', 'line', 'tune', 'pairs', 'build', 'teach', 'balance', 'order'];
 const sizeOf = (task) => (task.kind === 'order' ? task.steps.length : task.kind === 'fix' ? task.cards.filter((card) => card.bin !== 0).length : task.kind === 'line' ? task.test.length : task.kind === 'tune' ? 10 : task.kind === 'pairs' ? task.pairs.length : task.kind === 'build' ? task.slots : task.kind === 'teach' ? task.test.length : task.kind === 'balance' ? task.testA.length : task.cards.length);
-// Whether an answer is right: the bin of a card, or the step that comes at this place.
-const isRight = (task, item, answer) => (task.kind === 'order' ? answer === item : task.cards[item].bin === answer);
+// Whether an answer is right: the bin of the card.
+const isRight = (task, item, answer) => task.cards[item].bin === answer;
 
-// What was missed in a run of cards or steps, for its result: each with where it belongs, and why.
+// What was missed in a run of cards, for its result: each with where it belongs, and why.
 function missed(task, steps, answers) {
   return steps.filter((item, k) => !isRight(task, item, answers[k])).map((item) => {
-    if (task.kind === 'order') return { row: item, ok: false, text: `Step ${item + 1}: ${task.steps[item]}` };
     const card = task.cards[item];
     return { row: item, ok: false, text: `${card.text}${/[.?!)"]$/.test(card.text) ? '' : ':'} ${task.bins[card.bin]}. ${card.why}` };
   });
