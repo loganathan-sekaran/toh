@@ -59,7 +59,7 @@ function Run({ lab, number, count, c, best, onDone, onLeave, onNext, onward, onH
   const LETTERS = 'ABCDEFGH', choices = lab.kind === 'order' ? (mix || []).filter((n) => n >= at).map((n) => lab.steps[n]) : lab.bins;
   const words = () => {
     if (score) return `Accuracy ${accuracy(score)} percent. ${verdict(score)}${said ? ` ${said}` : ''}`;
-    if (hands) return lab.ask;
+    if (hands) return [lab.ask, ...(lab.facts || [])].join(' ');
     if (answered) return lab.kind === 'order' ? (good ? 'Right.' : `Not yet. Next comes: ${lab.steps[item]}`) : `${good ? 'Right.' : `Not quite. It belongs in: ${lab.bins[lab.cards[item].bin]}.`} ${lab.cards[item].why}`;
     const shown = lab.kind === 'order' ? '' : `${lab.cards[item].text.replace(/"/g, '')}${/[.?!]"?$/.test(lab.cards[item].text) ? '' : '.'}`;
     return `${lab.ask} ${shown} ${choices.map((name, k) => `${LETTERS[k]}: ${name}.`).join(' ')}`.replace(/\s+/g, ' ');

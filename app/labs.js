@@ -17,9 +17,11 @@
 const sort = (title, ask, bins, cards, more = {}) => ({ kind: 'sort', title, ask, bins, cards: cards.map(([text, bin, why]) => (Array.isArray(text) ? { cells: text, bin, why } : { text, bin, why })), ...more });
 const order = (title, ask, steps, why) => ({ kind: 'order', title, ask, steps, why });
 // A table to clean by hand. A row is [cells, what to do, why, column, right value]: the last two for a row
-// whose value in that column is to be corrected, and after them other values that are as good. `model` names two columns and some true pairs: then a
+// whose value in that column is to be corrected, and after them other values that are as good, and the unit the
+// value is in when it is not that of the column: it is shown beside the value. `facts` says what else has to be known
+// to put the table right: nothing may come up only in the result. `model` names two columns and some true pairs: then a
 // line is fitted to the cleaned table, and how far it is off says how good the cleaning was.
-const fix = (title, ask, columns, rows, more = {}) => ({ kind: 'fix', title, ask, columns, cards: rows.map(([cells, bin, why, at, to, also]) => ({ cells, bin, why, ...(bin === FIX ? { at, to, ...(also ? { also } : {}) } : {}) })), ...more });
+const fix = (title, ask, columns, rows, more = {}) => ({ kind: 'fix', title, ask, columns, cards: rows.map(([cells, bin, why, at, to, also, unit]) => ({ cells, bin, why, ...(bin === FIX ? { at, to, ...(also ? { also } : {}), ...(unit ? { unit } : {}) } : {}) })), ...more });
 // Two groups of dots to part with a line: [x, y, group], x and y from 0 to 1. The line is set on the
 // `train` dots and then meets the `test` dots.
 const line = (title, ask, axes, groups, train, test, why, more = {}) => ({ kind: 'line', title, ask, axes, groups, train: train.map(([x, y, group]) => ({ x, y, group })), test: test.map(([x, y, group]) => ({ x, y, group })), why, ...more });
@@ -55,7 +57,7 @@ const LABS = {
       ['Photos with the name of the animal on each', 0, 'Each example comes with its right answer, the label.'],
       ['Grouping shoppers who buy alike, with no groups given', 1, 'There are no labels. The model finds the groups itself.'],
       ['A robot that gets a point each time it stays upright', 2, 'It tries, and a reward tells it how well that went.'],
-      ['House prices learned from houses that were sold', 0, 'The price of each sold house is the right answer to learn from.'],
+      ['House prices learned from sold houses, each with its price', 0, 'The price of each sold house is the right answer to learn from.'],
       ['A program that learns a game by playing it a million times', 2, 'Winning and losing are the reward. Nobody shows it the best move.'],
       ['Sorting news stories into topics nobody named', 1, 'No story has a label. Similar stories end up together.'],
     ]),
@@ -104,7 +106,7 @@ const LABS = {
       'Examples first, a test part kept back, then training, then an honest test, and learning goes on while it is used.'),
   ] },
   numbers: { title: 'Read the numbers', intro: 'Set a learning rate by hand, then read results like a model builder.', tasks: [
-    tune('Set the learning rate', 'A model walks downhill to make its loss small. Set the learning rate so that the loss is under 0.01 after as few steps as you can.',
+    tune('Set the learning rate', 'A model walks downhill to make its loss small. Set the learning rate so that the loss is under 0.01 as soon as you can: two steps earn full marks.',
       'Too small, and it crawls. Too large, and it jumps over the lowest point, further each time. In between there is a rate that arrives quickly.'),
     sort('Good sign or warning sign?', 'What does this number tell you?', ['Good sign', 'Warning sign'], [
       ['The loss falls with every round of training', 0, 'A falling loss means the mistakes are getting smaller.'],
@@ -139,7 +141,7 @@ const LABS = {
     ], { hard: true }),
   ] },
   prompts: { title: 'Write a better prompt', intro: 'Build a prompt from parts and see what comes back, then judge prompts.', tasks: [
-    build('Build a prompt', 'You want a birthday message for your grandmother. Put a prompt together from four parts.', 4, [
+    build('Build a prompt', 'You want a birthday message for your grandmother, who grows roses in her garden. Put a prompt together from four parts.', 4, [
       ['Write a birthday message', true, 'It says what you want done.'],
       ['for my grandmother, who loves her garden', true, 'It says who it is for, and something to make it hers.'],
       ['in four warm sentences', true, 'It says how long, and in what tone.'],
@@ -153,7 +155,7 @@ const LABS = {
       'Happy birthday, Grandma! I hope your day is as lovely as you are. Have a wonderful time.',
       'Happy birthday, dear Grandma! Your garden shows how much love you put into everything. Thank you for all you have grown, flowers and family alike. May your roses bloom brighter than ever this year.',
     ]),
-    sort('Clear or vague?', 'Will a chatbot know what you want from this?', ['Clear', 'Too vague'], [
+    sort('Clear or vague?', 'Will a chatbot know what you want? Where a prompt says "this", the text is sent along with it.', ['Clear', 'Too vague'], [
       ['"Tell me about animals."', 1, 'Which animals, how much, and for whom? It has to guess.'],
       ['"Explain photosynthesis to a ten-year-old in five sentences."', 0, 'It names the topic, the reader and the length.'],
       ['"Make it better."', 1, 'Better in what way? Shorter, friendlier, more exact?'],
@@ -163,17 +165,17 @@ const LABS = {
       ['"Is it good?"', 1, 'What "it" is and what "good" means are both missing.'],
       ['"Check this sum step by step and say where I went wrong."', 0, 'It says what to do and how to show the answer.'],
     ]),
-    order('A prompt in good order', 'Put the parts of a good prompt in a sensible order.', ['Who the answer is for', 'What you want done', 'The text or facts to work with', 'The shape of the answer', 'What to do when unsure'],
+    order('A prompt in good order', 'Put the parts of a good prompt in order. Begin with the reader, and hand over the material before you say how the answer shall look.', ['Who the answer is for', 'What you want done', 'The text or facts to work with', 'The shape of the answer', 'What to do when unsure'],
       'Start with the reader and the task, give the material, then say how the answer should look and what to do when it does not know.'),
-    sort('Repair the prompt', 'What does this prompt still need most?', ['Say who it is for', 'Say the shape', 'Give the material', 'Good as it is'], [
+    sort('Repair the prompt', 'What does this prompt need first? Check the material, then the reader, then the shape.', ['Say who it is for', 'Say the shape', 'Give the material', 'Good as it is'], [
       ['"Explain how vaccines work."', 0, 'For a child or for a nurse? The answer differs completely.'],
-      ['"Summarise the report."', 2, 'No report was given. It can only invent one.'],
+      ['"Summarise the report." (Nothing is attached.)', 2, 'No report was given. It can only invent one.'],
       ['"Tell a ten-year-old about volcanoes."', 1, 'How long, and as a story or a list? The shape is open.'],
       ['"For a ten-year-old, list five facts about volcanoes, one line each."', 3, 'Reader, task and shape are all there.'],
-      ['"Is my answer right?"', 2, 'It has seen neither the question nor your answer.'],
+      ['"Is my answer right?" (Nothing is attached.)', 2, 'It has seen neither the question nor your answer.'],
       ['"Describe our solar system."', 0, 'Without a reader it cannot choose the level.'],
       ['"Give ideas for a class trip for twelve-year-olds near Chennai."', 1, 'How many ideas, and how much about each?'],
-      ['"In three polite sentences, decline the invitation below."', 3, 'Task, tone, length and material are all given.'],
+      ['"Decline this invitation in three polite sentences." (It is attached.)', 3, 'Task, tone, length and material are all given.'],
     ], { hard: true }),
   ] },
   data: { title: 'Look at a dataset', intro: 'Label data and teach a model with it, then look closer at datasets.', tasks: [
@@ -211,7 +213,7 @@ const LABS = {
       ['The age of the patient', 0, 'Known beforehand, and it may matter.'],
       ['The final diagnosis code of the doctor', 1, 'This is the answer itself under another name.'],
       ['For how many days the patient has been coughing', 0, 'Something the patient can say on arrival.'],
-      ['The number of the flu ward the patient was sent to', 1, 'Only flu patients go there. The ward is known because of the answer.'],
+      ['The number of the flu ward the patient was sent to afterwards', 1, 'Only flu patients go there. The ward is known because of the answer.'],
       ['The month of the year', 0, 'Flu has seasons, and the date is known.'],
       ['A copy of the same patient in the test set', 1, 'Then the test checks memory, not learning.'],
     ], { hard: true }),
@@ -219,15 +221,15 @@ const LABS = {
   cleaning: { title: 'Clean a dataset', intro: 'Clean small tables by hand: find what is wrong, correct what can be corrected, and remove what cannot be used.', tasks: [
     fix('Pupils of a class', 'This table shall teach a model to predict height from age. Find what is wrong in it and put it right.', ['Name', 'Age', 'Height (cm)', 'Sex'], [
       [['Asha', '11', '142', 'girl'], KEEP, 'Every value is there and looks sensible.'],
-      [['Ravi', '12', '1.50', 'boy'], FIX, 'The height is in metres, the others are in centimetres. It is 150.', 2, '150'],
+      [['Ravi', '12', '1.50', 'boy'], FIX, 'The height is in metres, the others are in centimetres. It is 150.', 2, '150', null, 'm'],
       [['Meena', '11', '', 'girl'], REMOVE, 'The height is what the model shall learn, and it is missing. This row cannot teach that.'],
       [['Asha', '11', '142', 'girl'], REMOVE, 'The same pupil a second time. A duplicate counts her twice.'],
-      [['Karthik', '112', '148', 'boy'], FIX, 'An age of 112 is a typing slip. The record says 12.', 1, '12', ['11']],
+      [['Karthik', '112', '148', 'boy'], FIX, 'An age of 112 is a typing slip. The school register says 12.', 1, '12'],
       [['Divya', '12', '151', 'Girl'], FIX, 'The same thing written another way. One form for all: girl.', 3, 'girl'],
-      [['Arun', '13', '171', 'boy'], KEEP, 'Tall for his age, but possible. A true outlier stays.'],
-      [['Priya', '12', '15', 'girl'], REMOVE, 'Fifteen centimetres is impossible, and nothing says what was meant.'],
+      [['Arun', '13', '171', 'boy'], KEEP, 'Tall for his age, but possible, and measured twice. A true outlier stays.'],
+      [['Priya', '12', '15', 'girl'], REMOVE, 'Fifteen centimetres is impossible, and she cannot be measured again.'],
       [['Sanjay', '11', '139', 'boy'], KEEP, 'Nothing wrong here.'],
-    ], { model: { x: 1, y: 2, unit: 'cm', truth: [[11, 141], [12, 149], [13, 158]] } }),
+    ], { model: { x: 1, y: 2, unit: 'cm', truth: [[11, 141], [12, 149], [13, 158]] }, facts: ['1 metre (m) is 100 centimetres (cm).', 'No two pupils have the same name.', 'The school register says that Karthik is 12.', 'Arun was measured twice: 171 cm both times.', 'Meena and Priya have moved away. They cannot be measured again.'] }),
     fix('Fruit photos with labels', 'This table lists photos for a model that names fruit. Find what is wrong in it and put it right.', ['File', 'What it shows', 'Label'], [
       [['001.jpg', 'a red apple', 'apple'], KEEP, 'The label fits the photo.'],
       [['002.jpg', 'a yellow banana', 'apple'], FIX, 'A wrong label. The photo shows a banana.', 2, 'banana'],
@@ -237,7 +239,7 @@ const LABS = {
       [['006.jpg', 'an apple and a banana together', 'apple'], REMOVE, 'One label cannot be right for two fruits. It would teach something false.'],
       [['001.jpg', 'a red apple', 'apple'], REMOVE, 'The same file again: a duplicate.'],
       [['007.jpg', 'a banana, cut in slices', 'banana'], KEEP, 'Unusual but correct. The model should see such cases too.'],
-    ]),
+    ], { facts: ['Each photo gets one label, and only one.', 'Labels are written in small letters, with no space after them.', 'None of these photos can be taken again.'] }),
     sort('Before you train', 'Is this a good habit when cleaning data?', ['Good habit', 'Bad habit'], [
       ['Clean a copy and keep the original untouched', 0, 'Then every step can be checked and done again.'],
       ['Delete every unusual value without looking', 1, 'Some unusual values are true, and the most interesting ones.'],
@@ -248,16 +250,16 @@ const LABS = {
     ]),
     fix('Weather records', 'This table shall teach a model to predict rain. Find what is wrong in it and put it right.', ['Date', 'City', 'Temp (°C)', 'Rain (mm)'], [
       [['2024-03-01', 'Chennai', '31', '0'], KEEP, 'Complete and sensible.'],
-      [['01/03/2024', 'Madurai', '33', '0'], FIX, 'The date is written another way. In the form of the others it is 2024-03-01.', 0, '2024-03-01'],
+      [['01/03/2024', 'Madurai', '33', '0'], FIX, 'The day comes first here. In the form of the others it is 2024-03-01.', 0, '2024-03-01'],
       [['2024-03-02', 'chennai', '30', '2'], FIX, 'For a computer, chennai and Chennai are two cities. One spelling for all.', 1, 'Chennai'],
-      [['2024-03-02', 'Chennai', '86', '0'], FIX, 'Eighty-six is the same day in Fahrenheit. In Celsius it is 30.', 2, '30'],
-      [['2024-03-03', 'Chennai', '32', '-5'], REMOVE, 'Rain cannot be negative, and rain is what the model shall learn. Nothing says the true value.'],
+      [['2024-03-02', 'Madurai', '86', '0'], FIX, 'The temperature is in Fahrenheit, the others are in Celsius. It is 30.', 2, '30', null, '°F'],
+      [['2024-03-03', 'Chennai', '32', '-5'], REMOVE, 'Rain cannot be negative, and rain is what the model shall learn. Nobody knows the true value.'],
       [['2024-03-03', 'Ooty', '14', '12'], KEEP, 'Cool and wet, but Ooty is a hill town. A true outlier stays.'],
       [['2024-02-30', 'Madurai', '34', '0'], REMOVE, 'The thirtieth of February does not exist, so nobody knows which day this was.'],
       [['2024-03-04', 'Chennai', '31', '0.0'], KEEP, 'Read as numbers, 0.0 and 0 are the same value.'],
       [['2024-03-01', 'Chennai', '31', '0'], REMOVE, 'The first row once more: a duplicate.'],
       [['2024-03-05', 'Madurai', '', '4'], FIX, 'A feature is missing but the rain is there. The usual value for that city and day goes in, with a note.', 2, '33', ['34', '33.5']],
-    ], { hard: true }),
+    ], { hard: true, facts: ['From °F to °C: take away 32, times 5, divided by 9.', 'In row 2, the date was written with the day first, then the month.', 'The rain gauge was broken when it wrote -5.', 'Ooty is a hill town, much cooler than the other two.', 'Early March in Madurai is usually 33 to 34 °C. It may fill in a missing temperature. Missing rain is never filled in.'] }),
   ] },
   networks: { title: 'Which network for which data?', intro: 'Match networks to jobs, then choose one for many different cases.', tasks: [
     pairs('Match the network to its job', 'Join each kind of network with the job it suits best.', [
@@ -362,7 +364,7 @@ const LABS = {
       ['Fine-tune a ready-made language model', 2, 'Large models are trained and adjusted with these libraries.'],
       ['Work on the same project with two friends', 3, 'Git merges everybody\'s changes and shows who changed what.'],
     ]),
-    order('A first project in Python', 'You want to train your first model on a table. What comes next?', ['Open a notebook', 'Load the table with pandas', 'Look at the data and clean it', 'Split it into training and test', 'Train a model with scikit-learn', 'Measure its accuracy on the test part', 'Save your work with Git'],
+    order('A first project in Python', 'You want to train your first model on a table, and to save the version that worked. What comes next?', ['Open a notebook', 'Load the table with pandas', 'Look at the data and clean it', 'Split it into training and test', 'Train a model with scikit-learn', 'Measure its accuracy on the test part', 'Save your work with Git'],
       'Load, look and clean before any training. Split before training, measure on the test part, and save the version that worked.'),
   ] },
   trust: { title: 'Fair, safe and honest', intro: 'Mix data fairly for two groups, then name problems and judge what to do.', tasks: [

@@ -22,10 +22,13 @@ function cleaned(task, acts = {}) {
 // a computer.
 const same = (a, b) => a === b || (a !== '' && b !== '' && Number.isFinite(Number(a)) && Number(a) === Number(b));
 const rightValue = (card, value) => [card.to, ...(card.also || [])].some((good) => same(good, value));
+// A value as it is shown: with its unit, where that is not the one of the column. The learner has to see it
+// before correcting it. What was written in its place is in the unit of the column.
+const shownValue = (card, col, value) => (value === '' ? '(empty)' : card.unit && col === card.at && value === card.cells[col] ? `${value} (${card.unit})` : value.replace(/ $/, '␣'));
 // How much room each column gets, against the others: enough for its longest word, so that no date and no
 // word breaks in two, and more for a column of long texts, which may go on in a second line.
 const columnWidths = (task) => task.columns.map((name, k) => {
-  const texts = [name, ...task.cards.map((card) => card.cells[k] || '(empty)'), ...task.cards.filter((card) => card.at === k).map((card) => card.to)];
+  const texts = [name, ...task.cards.map((card) => shownValue(card, k, card.cells[k])), ...task.cards.filter((card) => card.at === k).map((card) => card.to)];
   return 1 + Math.max(4, ...texts.flatMap((text) => text.split(' ')).map((word) => word.length), Math.min(14, Math.max(...texts.map((text) => text.length))) * 0.9);
 });
 // Whether a column holds numbers only, so that it can be filled in with the number keys.
@@ -147,4 +150,4 @@ function balanceScore(task, fromB) {
   return { right: Math.min(a, b), of: task.testA.length, a, b };
 }
 
-module.exports = { balanceScore, buildScore, pairsScore, predictWords, replyOf, teachScore, trainWords, FIX, GOAL, HEIGHTS, KEEP, RATES, REMOVE, START, TILTS, above, cleaned, columnWidths, descend, fitError, fixScore, heightOf, isNumeric, lineRight, tiltOf, tuneScore, verdictOf };
+module.exports = { balanceScore, buildScore, pairsScore, predictWords, replyOf, teachScore, trainWords, FIX, GOAL, HEIGHTS, KEEP, RATES, REMOVE, START, TILTS, above, cleaned, columnWidths, descend, fitError, fixScore, heightOf, isNumeric, lineRight, shownValue, tiltOf, tuneScore, verdictOf };
