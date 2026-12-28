@@ -7,8 +7,7 @@ import { Icon } from './Mascot';
 import { Bar } from './Motion';
 import { dayName, isPaid } from './core/journey';
 import { accuracy, better, hardOpen, isRight, labPassed, offered, plan, pointsFor, sizeOf, verdict } from './core/labs';
-import { enough, needOf, starsOf, starsText } from './core/stars';
-import { useWay } from './useWay';
+import { starsOf, starsText } from './core/stars';
 import { Stars } from './Stars';
 import { LABS, labsOf } from './labs';
 import { sound } from './sounds';
@@ -131,11 +130,9 @@ function Run({ lab, number, count, c, best, onDone, onLeave, onNext, bottom }) {
   );
 }
 
-export function LabTab({ lesson, c, bottom = 0, toQuiz }) {
+export function LabTab({ lesson, c, bottom = 0 }) {
   const labs = labsOf(lesson), about = LABS[lesson], [open, setOpen] = useState(null);
-  // First the quiz, then the labs, where stars are asked for at all. And the advanced labs after the regular ones.
-  const [progress] = useStored('progress'), [settings] = useStored('settings'), way = useWay(), need = needOf(settings.stars);
-  const quizFirst = need > 0 && !enough(progress[way.key(lesson)], need);
+  // The tab itself opens when the quiz is done (see core/flow.js). Here, the advanced labs wait for the regular ones.
   const [kept, change] = useStored('labs'), trip = useJourney();
   // A finished run: the better run stays, and it pays a few points for each right decision, once a day.
   const done = (id, hard) => (score) => {
@@ -144,7 +141,7 @@ export function LabTab({ lesson, c, bottom = 0, toQuiz }) {
     trip.learned(worth, once);
     return pays;
   };
-  const leap = hardOpen(kept.best, labs), shut = (lab) => quizFirst || (lab.hard && !leap);
+  const leap = hardOpen(kept.best, labs), shut = (lab) => lab.hard && !leap;
   if (open !== null) {
     const next = labs.findIndex((lab, k) => k > open && !shut(lab));
     return <Run key={open} lab={labs[open]} number={open + 1} count={labs.length} c={c} best={kept.best[labs[open].id]} bottom={bottom} onDone={done(labs[open].id, labs[open].hard)} onLeave={() => setOpen(null)} onNext={next >= 0 ? () => setOpen(next) : null} />;
@@ -154,14 +151,8 @@ export function LabTab({ lesson, c, bottom = 0, toQuiz }) {
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: bottom + 16 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Icon name="lab" size={40} /><View style={{ flex: 1 }}><Heading c={c}>{about.title}</Heading></View></View>
       <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21, marginTop: 4 }}>{about.intro} Each lab is scored by its accuracy and earns stars of its own. Two stars in one of them are needed to go on. {passed} of {labs.length} passed.</Text>
-      {quizFirst && (
-        <View style={{ borderRadius: 16, backgroundColor: c.panel, padding: 14, marginTop: 10, gap: 8 }}>
-          <Text style={{ color: c.ink, fontSize: 16, lineHeight: 22, fontWeight: '800' }}>First the quiz. The labs open when the quiz of this lesson has {need === 1 ? 'one star' : need === 2 ? 'two stars' : 'three stars'}.</Text>
-          {!!toQuiz && <View style={{ flexDirection: 'row' }}><Button c={c} main title="Go to the quiz" onPress={toQuiz} /></View>}
-        </View>
-      )}
       {labs.map((lab, k) => {
-        const best = kept.best[lab.id], ok = labPassed(best), locked = shut(lab), why = quizFirst ? 'Opens after the quiz' : 'Opens when the regular labs of this lesson are passed';
+        const best = kept.best[lab.id], ok = labPassed(best), locked = shut(lab), why = 'Opens when the regular labs of this lesson are passed';
         return (
           <Pressable key={lab.id} onPress={() => { sound('open'); setOpen(k); }} disabled={locked} accessibilityRole="button" accessibilityState={{ disabled: locked }} accessibilityLabel={`${lab.hard ? 'Advanced lab' : `Lab ${k + 1}`}: ${lab.title}. ${KIND[kindOf(lab)]}, ${sizeOf(lab)} ${unit(lab)}${lab.hard ? ', double points' : ''}. ${locked ? `Locked. ${why}` : best ? `Best accuracy ${accuracy(best)} percent, ${starsText(starsOf(best))}${ok ? ', passed' : ''}` : 'Not tried yet'}`}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, borderWidth: 2, borderColor: ok ? c.best : lab.hard ? c.pop : c.line, backgroundColor: c.panel, padding: 12, marginTop: 10, opacity: locked ? 0.55 : pressed ? 0.85 : 1 })}>

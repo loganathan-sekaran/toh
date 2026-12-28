@@ -621,7 +621,7 @@ function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, 
       </>
     ) },
   ];
-  return <LessonShell room={room} c={c} width={width} height={height} bottom={bottom} title={way.title(view.game, game.name)} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
+  return <LessonShell lesson={lesson} direct={!!jump} room={room} c={c} width={width} height={height} bottom={bottom} title={way.title(view.game, game.name)} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
 }
 
 // A class: ideas and a quiz, with nothing to train.
@@ -633,9 +633,9 @@ function ClassLesson({ c, width, height, room, bottom, active, onBack, lesson, t
     ) },
     { key: 'quiz', label: 'Quiz', quiet: true, alone: true, fill: true, render: () => <Practice lesson={lesson} c={c} active={active} onOver={quizOver} toIdeas={() => setTab('ideas')} toLab={() => setTab('lab')} /> },
     // hands-on labs, where the lesson has some. The youngest classes keep to the story and the quiz.
-    ...(hasLab(lesson) && !way.easy ? [{ key: 'lab', label: 'Lab', quiet: true, alone: true, fill: true, render: () => <LabTab lesson={lesson} c={c} bottom={0} toQuiz={() => setTab('quiz')} /> }] : []),
+    ...(hasLab(lesson) && !way.easy ? [{ key: 'lab', label: 'Lab', quiet: true, alone: true, fill: true, render: () => <LabTab lesson={lesson} c={c} bottom={0} /> }] : []),
   ];
-  return <LessonShell room={room} c={c} width={width} height={height} bottom={bottom} title={way.title(lesson, title)} onBack={onBack} tabs={tabs} tab={tab} setTab={setTab} />;
+  return <LessonShell lesson={lesson} direct={!!jump} room={room} c={c} width={width} height={height} bottom={bottom} title={way.title(lesson, title)} onBack={onBack} tabs={tabs} tab={tab} setTab={setTab} />;
 }
 
 let opened = false; // the opening is for the start of the app, not for a change of profile

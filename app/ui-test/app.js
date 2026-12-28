@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import App from '../App';
 
 // `toured`: the tour at the start has been seen. tour.test.js looks at it.
+const LESSON_KEYS = require('../path').LESSONS.map((lesson) => lesson.key);
 export const LEARNER = { name: 'Asha', asked: true, voiced: true, turned: true, level: 'some', grade: 'none', rating: 5, part: 0, toured: true };
 
 // Lets time pass, with everything that is due in it.
@@ -26,9 +27,9 @@ export const heard = () => { const fresh = global.voice.said.slice(read); read =
 // Lets the voice finish `n` of the things it was given, one after the other.
 export const speak = async (n = 1) => { for (let i = 0; i < n; i++) { await act(async () => { global.voice.finish(); }); await pass(20); } };
 
-// The first lab of every lesson with two stars or more, for tests that are about something else:
+// Every lab of every lesson with three stars, for tests that are about something else:
 // then the labs hold nothing up. lab.test.js looks at the labs themselves.
-export const LABS_DONE = { 'ai-tutor:labs': { best: Object.fromEntries(['basics', 'around', 'rules', 'numbers', 'prompts', 'data', 'cleaning', 'networks', 'project', 'tools', 'trust'].map((key) => [`${key}:0`, { right: 8, of: 8 }])) } };
+export const LABS_DONE = { 'ai-tutor:labs': { best: Object.fromEntries(['basics', 'around', 'rules', 'numbers', 'prompts', 'data', 'cleaning', 'networks', 'project', 'tools', 'trust'].flatMap((key) => [0, 1, 2, 3].map((k) => [`${key}:${k}`, { right: 8, of: 8 }]))) } };
 // `again` starts the app once more with everything it has kept, as after closing it or installing an update.
 export async function start({ learner = LEARNER, settings = {}, extra = {}, again = false } = {}) {
   jest.useFakeTimers();
@@ -36,7 +37,8 @@ export async function start({ learner = LEARNER, settings = {}, extra = {}, agai
   if (again) { await screen.unmount(); await pass(50); await render(<App />); await pass(100); const first = screen.queryByLabelText(/^Easy Learn AI\./); if (first) await press(first); await pass(1000); heard(); return screen; }
   for (const key of Object.keys(AsyncStorage.kept)) delete AsyncStorage.kept[key];
   // every lesson is open in the tests, unless one asks for stars: most of them open a lesson in the middle of the way
-  const keep = { 'ai-tutor:met': { times: 3 }, 'ai-tutor:settings': { sound: true, effects: 'off', stars: 0, ...settings }, ...extra };
+  // and every lesson counts as read to its end, so that its quiz is open: flow.test.js looks at the order of a lesson
+  const keep = { 'ai-tutor:met': { times: 3 }, 'ai-tutor:settings': { sound: true, effects: 'off', stars: 0, ...settings }, 'ai-tutor:reads': { done: Object.fromEntries(LESSON_KEYS.map((key) => [key, true])) }, ...extra };
   if (learner) keep['ai-tutor:learner'] = learner;
   for (const [key, value] of Object.entries(keep)) AsyncStorage.kept[key] = JSON.stringify(value);
   await render(<App />);
@@ -55,7 +57,12 @@ export const cardOf = async (name) => {
   for (const tab of screen.getAllByRole('tab')) { if (card()) break; await press(tab); }
   return card();
 };
-export const openLesson = async (name) => { await press(await cardOf(name)); await pass(400); };
+// A lesson that was read before opens on a menu of its steps. The tests go on into the lesson itself, as
+// they did before there was a menu, unless `menu` is 'keep': flow.test.js looks at the menu.
+export const openLesson = async (name, menu) => {
+  await press(await cardOf(name)); await pass(400);
+  if (menu !== 'keep' && screen.queryByTestId('flow-lesson')) { await press(screen.getByTestId('flow-lesson')); await pass(400); }
+};
 export const tab = async (name) => { await press(screen.getByRole('tab', { name })); await pass(400); };
 export const back = async () => { await press(screen.getByLabelText('Back to lessons')); await pass(600); };
 // After a quiz comes its score, and "Continue" leads to the screen with what comes next. This goes there,

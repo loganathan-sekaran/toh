@@ -155,5 +155,5 @@ export function TrainLesson({ lesson, c, width, height, room, bottom, active, on
       </>
     ) },
   ];
-  return <LessonShell room={room} c={c} width={width} height={height} bottom={bottom} title={way.title(lesson.key, lesson.name)} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
+  return <LessonShell lesson={lesson.key} direct={!!jump} room={room} c={c} width={width} height={height} bottom={bottom} title={way.title(lesson.key, lesson.name)} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
 }
