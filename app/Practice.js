@@ -9,6 +9,8 @@ import { buildChallenge, buildMix, buildRound, hasChallenge, hasMore } from './p
 import { challenged } from './core/journey';
 import { adviceOf, enough, needOf, starsOf, starsText } from './core/stars';
 import { Stars } from './Stars';
+import { Beat } from './Counters';
+import { LOOK, pressed, stateOf } from './core/readAloud';
 import { onAsk, taken } from './asks';
 import { useFlow } from './useFlow';
 import { labPassed, ready as labReady } from './core/labs';
@@ -35,11 +37,13 @@ import { useJourney } from './useJourney';
 // The speaker button reads the question and its choices aloud, as often as it is pressed, and then the
 // verdict. Whether that also happens by itself is a setting, and then a choice is read out when it is tapped. Left alone, only the younger classes hear it.
 const LETTERS = 'ABCD';
-export function Question({ question, picked, chosen = null, onChosen, c, grade, reveal = true, quiet = false, explain = null }) {
+// `label` says which question this is. The speaker button stands at the end of that line. `lead` is drawn
+// before the line, `note` under it, and `between` between the line and the question.
+export function Question({ question, picked, chosen = null, onChosen, c, grade, reveal = true, quiet = false, explain = null, label, lead = null, note = null, between = null }) {
   const { hi } = useName();
-  const [settings] = useStored('settings'), here = useContext(OnScreen), answered = picked !== undefined;
-  const auto = canSpeak && settings.sound && settings.readQuiz !== false && !quiet; // a quiz that is looked at again is read only when asked
-  // Whether he is reading just now. Then the reading can be stopped, or begun again from its start.
+  const [settings, change] = useStored('settings'), here = useContext(OnScreen), answered = picked !== undefined;
+  const on = settings.readQuiz !== false, auto = canSpeak && settings.sound && on && !quiet; // a quiz that is looked at again is read only when asked
+  // Whether he is reading just now.
   const [reading, setReading] = useState(false), turn = useRef(0);
   const speak = (text) => {
     hush();
@@ -59,28 +63,30 @@ export function Question({ question, picked, chosen = null, onChosen, c, grade, 
     return () => { clearTimeout(timer); stop(); };
   }, [question, answered, here, auto]);
   useEffect(() => { if (answered && !quiet) sound(question.options[picked].right ? 'right' : 'wrong'); }, [answered]);
+  // The one button: it reads, or stops him and turns read aloud off for the questions that follow, or turns it on again.
+  const state = stateOf({ on, reading }), look = LOOK[state];
+  const press = () => { const does = pressed(state); if (does.stop) stop(); if (does.set !== undefined) change({ readQuiz: does.set }); if (does.read && !(does.set && settings.sound && !quiet)) read(); }; // turned on with the voice on, it begins by itself
   const big = isSmall(grade);
   return (
     <>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        {lead}
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: c.soft, fontSize: 14, fontWeight: '700' }}>{label}</Text>
+          {note}
+        </View>
+        {/* one round button with three states, shown by its picture alone: see core/readAloud.js */}
+        {canSpeak && (
+          <Pressable onPress={press} accessibilityRole="button" accessibilityLabel={look.label} accessibilityHint={answered ? 'Reads the verdict and its reason' : 'Reads the question and its answers'} testID={`read-${state}`}
+            style={({ pressed: down }) => ({ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: state === 'speaking' ? c.pop : c.panel, borderWidth: 1.5, borderColor: state === 'off' ? c.line : c.accent, opacity: down ? 0.7 : 1 })}>
+            <Beat on={state === 'speaking'}><Icon name={look.icon} size={26} /></Beat>
+          </Pressable>
+        )}
+      </View>
+      {between}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
         <Text accessibilityRole="header" style={{ flex: 1, color: c.ink, fontSize: big ? 23 : 18, lineHeight: big ? 31 : 25, fontWeight: '800' }}>{question.ask}</Text>
       </View>
-      {canSpeak && (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-          <Pressable onPress={read} accessibilityRole="button" accessibilityLabel={reading ? 'Read again from the start' : 'Read aloud'} accessibilityHint={answered ? 'Reads the verdict and its reason' : 'Reads the question and its answers'}
-            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, borderRadius: 22, paddingHorizontal: 14, backgroundColor: c.panel, borderWidth: 1.5, borderColor: c.accent, opacity: pressed ? 0.7 : 1 })}>
-            <Icon name="voice" size={22} />
-            <Text style={{ color: c.accent, fontSize: big ? 17 : 15, fontWeight: '800' }}>{reading ? 'Read again' : 'Read aloud'}</Text>
-          </Pressable>
-          {reading && (
-            <Pressable onPress={stop} accessibilityRole="button" accessibilityLabel="Stop reading"
-              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, borderRadius: 22, paddingHorizontal: 14, backgroundColor: c.panel, borderWidth: 1.5, borderColor: c.circles, opacity: pressed ? 0.7 : 1 })}>
-              <View style={{ width: 14, height: 14, borderRadius: 3, backgroundColor: c.circles }} />
-              <Text style={{ color: c.ink, fontSize: big ? 17 : 15, fontWeight: '800' }}>Stop reading</Text>
-            </Pressable>
-          )}
-        </View>
-      )}
       <View accessibilityRole="radiogroup" style={{ gap: 8, marginTop: 12 }}>
         {question.options.map((option, i) => {
           const mine = answered ? picked === i : chosen === i, right = option.right && (reveal || mine), show = answered && (mine || right);
@@ -207,8 +213,8 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
             );
           })}
         </View>
-        <Text style={{ color: c.soft, fontSize: 14, fontWeight: '700', marginTop: 12 }}>Question {looking + 1} of {seen.of}. {wasRight(item) ? 'You got it right.' : 'You missed this one.'}</Text>
-        <Question key={`seen-${looking}`} grade={way.grade} question={item} picked={item.picked} c={c} reveal quiet explain={explained(item)} />
+        <View style={{ height: 12 }} />
+        <Question key={`seen-${looking}`} label={`Question ${looking + 1} of ${seen.of}. ${wasRight(item) ? 'You got it right.' : 'You missed this one.'}`} grade={way.grade} question={item} picked={item.picked} c={c} reveal quiet explain={explained(item)} />
       </>
     );
     foot = (
@@ -323,13 +329,11 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
     );
     body = (
       <>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          {!answered && <Mascot key={`${at}-${rat}`} pose="think" size={60} />}
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: c.soft, fontSize: 14, fontWeight: '700' }}>{retrying ? `Second try: question ${rat + 1} of ${missedAt.length}` : `${hard ? 'Deep dive question' : 'Question'} ${at + 1} of ${round.length}${question.again ? '. You missed this one before' : ''}`}</Text>
-            {retrying && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>{way.easy ? 'Try it once more. It is just for practice.' : 'This is for learning. It adds no points, and your score stays as it is.'}</Text>}
-          </View>
-        </View>
+        <Question key={`${index}-${retrying}`} grade={way.grade}
+          lead={!answered ? <Mascot key={`${at}-${rat}`} pose="think" size={60} /> : null}
+          label={retrying ? `Second try: question ${rat + 1} of ${missedAt.length}` : `${hard ? 'Deep dive question' : 'Question'} ${at + 1} of ${round.length}${question.again ? '. You missed this one before' : ''}`}
+          note={retrying && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>{way.easy ? 'Try it once more. It is just for practice.' : 'This is for learning. It adds no points, and your score stays as it is.'}</Text>}
+          between={<>
         {seen && !hard && !retrying && at === 0 && !answered && (
           <Pressable onPress={() => setLooking(missedIn(seen)[0] || 0)} accessibilityRole="button" accessibilityLabel={`Review my last quiz: ${seen.right} of ${seen.of} correct`}
             style={{ alignSelf: 'flex-start', minHeight: 44, borderRadius: 22, paddingHorizontal: 14, marginTop: 8, justifyContent: 'center', backgroundColor: c.panel, borderWidth: 1.5, borderColor: c.line }}>
@@ -351,7 +355,8 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
         <View accessible accessibilityRole="progressbar" accessibilityLabel={`Quiz progress: ${done} of ${total} answered`} accessibilityValue={{ min: 0, max: total, now: done }} style={{ marginTop: 8, marginBottom: 2 }}>
           <Bar value={done / total} c={c} height={8} back={c.line} />
         </View>
-        <Question key={`${index}-${retrying}`} grade={way.grade} question={question} picked={picked} chosen={chosen} onChosen={setChosen} reveal={retrying} explain={explained(question)} c={c} />
+          </>}
+          question={question} picked={picked} chosen={chosen} onChosen={setChosen} reveal={retrying} explain={explained(question)} c={c} />
         <View style={{ marginTop: 12 }}>
           {answered && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
