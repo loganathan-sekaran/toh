@@ -189,3 +189,29 @@ test('the ring around a lesson says how far the lesson, its quiz and its labs ar
   expect(screen.getAllByTestId('ring-lesson-lit', { includeHiddenElements: true }).length).toBe(8 + 8 + 4);
   expect(screen.getAllByTestId('ring-quiz-lit', { includeHiddenElements: true }).length).toBe(8 + 4);
 });
+
+test('with several profiles on a phone, the buttons at the top are pictures alone, so that the title keeps its room', async () => {
+  const { Dimensions } = require('react-native'), { act } = require('@testing-library/react-native');
+  const before = Dimensions.get('window');
+  const at = (width, height) => act(async () => { Dimensions.set({ window: { ...before, width, height }, screen: { ...before, width, height } }); });
+  const two = { 'ai-tutor:profiles': { active: 'first', list: ['first', 'p2'], before: null } };
+  try {
+    await at(360, 760);
+    await start({ settings: { sound: false }, extra: two });
+    // the words are gone, and the buttons still say what they are
+    expect(screen.queryByText('Switch')).toBeNull();
+    expect(screen.queryByText('Settings')).toBeNull();
+    expect(screen.getByLabelText('Switch profile')).toBeTruthy();
+    expect(screen.getByText('Easy Learn AI').props.numberOfLines).toBe(2);
+    await press(screen.getByLabelText('Settings'));
+    await pass(400);
+    expect(screen.getByLabelText('Goals settings')).toBeTruthy();
+    // one learner alone keeps the word, and so does a wide screen with several
+    await start({ settings: { sound: false } });
+    expect(screen.getByText('Settings')).toBeTruthy();
+    await at(800, 1100);
+    await start({ settings: { sound: false }, extra: two });
+    expect(screen.getByText('Switch')).toBeTruthy();
+    expect(screen.getByText('Settings')).toBeTruthy();
+  } finally { await at(before.width, before.height); }
+});

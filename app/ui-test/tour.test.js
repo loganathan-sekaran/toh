@@ -186,3 +186,76 @@ test('with the voice on, the quiz behind the tour is not read aloud: only the to
   await pass(800);
   expect(behind('Question 1 of 6')).toBe(false);
 });
+
+// Goes through the welcome of a new profile up to its last page, where the first lesson is offered.
+async function throughWelcome() {
+  await press(screen.getByText('Go on without a name'));
+  await press(screen.getByText('Go on in portrait'));
+  await press(screen.getByText('I like it this way'));
+  await press(screen.getByText('I am new'));
+  expect(screen.getByText('Start this lesson')).toBeTruthy();
+}
+async function addProfile() {
+  await start({ settings: { sound: false } }); // somebody who knows the app already
+  expect(screen.queryByText('Shall I show you around?')).toBeNull();
+  await press(screen.getByText('Settings'));
+  await pass(400);
+  await press(screen.getByText('Add a profile')); // the row in Settings
+  await pass(400);
+  await press(screen.getAllByText('Add a profile').pop());
+  await pass(1000);
+  await throughWelcome();
+}
+
+test('a new profile gets the tour before its first lesson, and the lesson opens when the tour is over', async () => {
+  await addProfile();
+  heard();
+  await press(screen.getByText('Start this lesson'));
+  await pass(1500);
+  // the tour asks first: the lesson is not open yet, and nothing of it is read
+  expect(screen.getByText('Shall I show you around?')).toBeTruthy();
+  expect(screen.queryByLabelText('Back to lessons', { includeHiddenElements: true })).toBeNull();
+  expect(said()).toEqual([]);
+  await press(screen.getByText('Start it muted'));
+  for (let k = 0; k < STOPS.length - 1; k++) await press(screen.getByText('Next ›'));
+  await pass(1000);
+  await press(screen.getByText('Start learning'));
+  await pass(1000);
+  // now the lesson that was chosen is open, and begins
+  expect(screen.queryByText(/^Tour: /)).toBeNull();
+  expect(screen.getByLabelText('Back to lessons')).toBeTruthy();
+  expect(said().join(' ')).toMatch(/What is AI\?/);
+});
+
+test('a new profile that skips the tour, at the question or inside its lesson, goes on to the lesson it chose', async () => {
+  await addProfile();
+  await press(screen.getByText('Start this lesson'));
+  await pass(1500);
+  await press(screen.getByLabelText('Skip the tour'));
+  await pass(1000);
+  expect(screen.getByLabelText('Back to lessons')).toBeTruthy();
+  // skipped while the tour has a lesson open for its controls
+  await addProfile();
+  await press(screen.getByText('Start this lesson'));
+  await pass(1500);
+  await press(screen.getByText('Start it muted'));
+  for (let k = 0; k < STEPS.length + GUIDE.findIndex((g) => g.where === 'lesson') + 1; k++) await press(screen.getByText('Next ›'));
+  await pass(1000);
+  await press(screen.getByLabelText('Skip the tour'));
+  await pass(1000);
+  expect(screen.getByLabelText('Back to lessons')).toBeTruthy();
+  // the tour does not come again after it
+  await press(screen.getByLabelText('Back to lessons'));
+  await pass(1000);
+  expect(screen.queryByText('Shall I show you around?')).toBeNull();
+});
+
+test('a new profile that wants to see all lessons first gets the tour on the home screen, and no lesson after it', async () => {
+  await addProfile();
+  await press(screen.getByText('See all lessons first'));
+  await pass(1500);
+  await press(screen.getByLabelText('Skip the tour'));
+  await pass(1000);
+  expect(screen.queryByLabelText('Back to lessons')).toBeNull();
+  expect(screen.getByText('Settings')).toBeTruthy();
+});
