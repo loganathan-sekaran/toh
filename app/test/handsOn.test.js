@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { LABS } = require('../labs');
-const { isNumeric, balanceScore, buildScore, pairsScore, predictWords, replyOf, teachScore, trainWords, GOAL, HEIGHTS, RATES, START, TILTS, above, cleaned, descend, fitError, fixScore, heightOf, lineRight, tiltOf, tuneScore, verdictOf } = require('../core/handsOn');
+const { isNumeric, balanceScore, buildScore, pairsScore, predictWords, replyOf, teachScore, trainWords, GOAL, HEIGHTS, RATES, START, TILTS, above, cleaned, descend, fitError, fixScore, heightOf, lineRight, shownValue, tiltOf, tuneScore, verdictOf } = require('../core/handsOn');
 
 const pupils = LABS.cleaning.tasks[0];
 // what a careful learner does with a table: corrects what can be corrected, removes what cannot be used
@@ -170,9 +170,9 @@ test('a written value counts when it is right: as a number, or another value tha
   assert.equal(one(1, 2, '15').right, 0);
   assert.match(one(1, 2, '15').notes.find((n) => n.row === 1).text, /you wrote "15", and "150" is right/);
   assert.equal(one(1, 2, '').right, 0);
-  // an age of 112 can be a slip for 11 as well as for 12
+  // an age of 112 could be a slip for 11 as well: the register, which is shown with the table, says 12
   assert.equal(one(4, 1, '12').right, 1);
-  assert.equal(one(4, 1, '11').right, 1);
+  assert.equal(one(4, 1, '11').right, 0);
   assert.equal(one(4, 1, '21').right, 0);
   // capital letters count, as they do for a computer
   assert.equal(one(5, 3, 'girl').right, 1);
@@ -193,4 +193,34 @@ test('the columns of a table have room for their longest word on a narrow phone,
       assert.ok((widths[k] / all) * ROOM >= longest * LETTER, `${table.title}, ${name}: ${((widths[k] / all) * ROOM).toFixed(0)} for ${longest} letters`);
     });
   }
+});
+
+test('a value in another unit is shown with that unit, and what is written in its place is not', () => {
+  const card = pupils.cards[1];
+  assert.equal(shownValue(card, 2, '1.50'), '1.50 (m)');
+  assert.equal(shownValue(card, 2, '150'), '150');
+  assert.equal(shownValue(card, 1, '12'), '12');
+  assert.equal(shownValue(pupils.cards[2], 2, ''), '(empty)');
+  assert.equal(shownValue({ cells: ['Orange '], bin: 1, at: 0, to: 'orange' }, 0, 'Orange '), 'Orange␣');
+});
+
+test('everything needed to put a table right is shown with it, before the result', () => {
+  const tables = Object.values(LABS).flatMap((lab) => lab.tasks).filter((task) => task.kind === 'fix');
+  for (const task of tables) {
+    assert.ok(task.facts && task.facts.length > 0 && task.facts.length <= 6, task.title);
+    for (const fact of task.facts) assert.ok(fact.length <= 130, fact);
+    const facts = task.facts.join(' ');
+    task.cards.forEach((card, row) => {
+      if (card.bin !== 1) return;
+      // the right value stands in another row or in the facts, or the unit is shown and the facts say how to convert it
+      const seen = [facts, ...task.cards.filter((_, k) => k !== row).flatMap((other) => other.cells)].some((text) => text.toLowerCase().includes(card.to.toLowerCase()));
+      assert.ok(card.unit ? facts.includes(card.unit) : seen || card.cells.some((cell) => cell.includes(card.to)), `${task.title}, row ${row + 1}: ${card.to}`);
+      // a reason that speaks of another unit or of a register must not be the first to do so
+      if (/metres|Fahrenheit/.test(card.why)) assert.ok(card.unit, card.why);
+      if (/register|record/.test(card.why)) assert.match(facts, /register|record/);
+    });
+  }
+  // two rows for the same day and town have to be the same row twice, or nobody could tell which one is right
+  const weather = tables.find((task) => task.title === 'Weather records'), spots = weather.cards.filter((card) => card.bin !== 2).map((card) => { const cells = card.cells.slice(); if (card.bin === 1) cells[card.at] = card.to; return `${cells[0]} ${cells[1]}`; });
+  assert.equal(new Set(spots).size, spots.length);
 });

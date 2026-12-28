@@ -4,7 +4,7 @@
 // by the result. Each calls `onDone(score, notes, said)` when the learner says that it is finished.
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { GOAL, HEIGHTS, RATES, START, TILTS, balanceScore, buildScore, cleaned, columnWidths, descend, fitError, fixScore, heightOf, isNumeric, lineRight, pairsScore, replyOf, teachScore, tiltOf, tuneScore, verdictOf } from './core/handsOn';
+import { GOAL, HEIGHTS, RATES, START, TILTS, balanceScore, buildScore, cleaned, columnWidths, descend, fitError, fixScore, heightOf, isNumeric, lineRight, pairsScore, replyOf, shownValue, teachScore, tiltOf, tuneScore, verdictOf } from './core/handsOn';
 import { shuffled } from './core/labs';
 import { Button, Field, Slider } from './ui';
 import { useWork } from './useWork';
@@ -18,7 +18,7 @@ function FixLab({ lab, c, onDone, work }) {
   const pick = (cell) => { setPicked(cell); setWriting(null); };
   // What was written takes the place of the value. The same as before is no change at all.
   const save = () => { const value = writing.trim(); act(value === lab.cards[picked.row].cells[picked.col] ? null : { act: 'fix', col: picked.col, value }); };
-  const place = picked && `Row ${picked.row + 1}, ${lab.columns[picked.col]}`, first = picked && lab.cards[picked.row].cells[picked.col];
+  const place = picked && `Row ${picked.row + 1}, ${lab.columns[picked.col]}`, first = picked && shownValue(lab.cards[picked.row], picked.col, lab.cards[picked.row].cells[picked.col]);
   const finish = () => {
     const score = fixScore(lab, acts), model = lab.model;
     // what a model learns from the table, before and after: a line through two of its columns
@@ -29,10 +29,17 @@ function FixLab({ lab, c, onDone, work }) {
   const done = Object.keys(acts).length;
   return (
     <View>
+      {/* everything that has to be known to put the table right: the result brings nothing new */}
+      {!!lab.facts && (
+        <View style={{ borderRadius: 12, backgroundColor: c.panel, paddingHorizontal: 12, paddingVertical: 8, marginTop: 8 }}>
+          <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 14, lineHeight: 20, fontWeight: '800' }}>Good to know</Text>
+          {lab.facts.map((fact) => <Text key={fact} style={{ color: c.ink, fontSize: 14, lineHeight: 20 }}>•  {fact}</Text>)}
+        </View>
+      )}
       {/* a value is written above the table, where the keyboard does not cover it */}
       {writing !== null && (
         <View style={{ borderRadius: 14, borderWidth: 2, borderColor: c.accent, padding: 12, marginTop: 8 }}>
-          <Text style={{ color: c.ink, fontSize: 15, lineHeight: 21, fontWeight: '800' }}>{place}: what should it be?</Text>
+          <Text style={{ color: c.ink, fontSize: 15, lineHeight: 21, fontWeight: '800' }}>{place}: what should it be? It was {first}.</Text>
           <Field c={c} value={writing} onChange={setWriting} onSubmit={save} label={`New value for ${place}`} placeholder="Write the right value" max={24} autoFocus keyboardType={isNumeric(lab, picked.col) ? 'numeric' : 'default'} />
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
             <Button c={c} main grow title="Save" onPress={save} />
@@ -51,9 +58,9 @@ function FixLab({ lab, c, onDone, work }) {
             {row.cells.map((cell, k) => {
               const on = !!picked && picked.row === r && picked.col === k, marked = row.changed === k;
               return (
-                <Pressable key={k} onPress={() => pick(on ? null : { row: r, col: k })} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`Row ${r + 1}, ${lab.columns[k]}: ${cell === '' ? 'empty' : cell}${row.gone ? ', row removed' : marked ? ', corrected' : ''}`}
+                <Pressable key={k} onPress={() => pick(on ? null : { row: r, col: k })} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`Row ${r + 1}, ${lab.columns[k]}: ${cell === '' ? 'empty' : shownValue(lab.cards[r], k, cell).replace('␣', ' ')}${row.gone ? ', row removed' : marked ? ', corrected' : ''}`}
                   style={{ flex: widths[k], minHeight: 36, justifyContent: 'center', paddingRight: 4, borderRadius: 6, borderWidth: on ? 2 : 0, borderColor: c.accent, backgroundColor: marked ? c.pop : 'transparent' }}>
-                  <Text style={{ color: marked ? c.onPop : c.ink, fontSize: 13, lineHeight: 17, fontWeight: marked ? '800' : '500', textDecorationLine: row.gone ? 'line-through' : 'none' }}>{cell === '' ? '(empty)' : cell.replace(/ $/, '␣')}</Text>
+                  <Text style={{ color: marked ? c.onPop : c.ink, fontSize: 13, lineHeight: 17, fontWeight: marked ? '800' : '500', textDecorationLine: row.gone ? 'line-through' : 'none' }}>{shownValue(lab.cards[r], k, cell)}</Text>
                 </Pressable>
               );
             })}
@@ -62,14 +69,14 @@ function FixLab({ lab, c, onDone, work }) {
       </View>
       {picked && writing === null ? (
         <View style={{ borderRadius: 14, borderWidth: 1.5, borderColor: c.line, padding: 12, marginTop: 10, gap: 8 }}>
-          <Text style={{ color: c.ink, fontSize: 15, lineHeight: 21, fontWeight: '800' }}>{place}: {first === '' ? '(empty)' : first.replace(/ $/, '␣')}</Text>
+          <Text style={{ color: c.ink, fontSize: 15, lineHeight: 21, fontWeight: '800' }}>{place}: {first}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             <Button c={c} title="Correct this value" onPress={() => setWriting(rows[picked.row].cells[picked.col])} />
             <Button c={c} title="Remove the row" onPress={() => act({ act: 'remove' })} />
             {!!acts[picked.row] && <Button c={c} title={acts[picked.row].act === 'remove' ? 'Bring the row back' : 'Put the old value back'} onPress={() => act(null)} />}
           </View>
         </View>
-      ) : <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 10 }}>Tap a value that looks wrong. A row that is fine needs nothing. {done === 0 ? 'Nothing changed yet.' : `${done} ${done === 1 ? 'row' : 'rows'} changed.`}</Text>}
+      ) : <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 10 }}>Tap a value that looks wrong. If nobody can know the true value, remove the row. Changing a row that is fine costs a point. {done === 0 ? 'Nothing changed yet.' : `${done} ${done === 1 ? 'row' : 'rows'} changed.`}</Text>}
       <View style={{ marginTop: 12 }}><Button c={c} main title="The table is clean: train on it" onPress={finish} /></View>
     </View>
   );
@@ -161,7 +168,7 @@ function PairsLab({ lab, c, onDone, seed, work }) {
         </View>
       </View>
       <Text accessibilityLiveRegion="polite" style={{ color: last && !last.ok ? c.circles : c.soft, fontSize: 15, lineHeight: 21, fontWeight: '700', marginTop: 10 }}>
-        {last ? (last.ok ? `✓ ${lab.pairs[last.k].why}` : `✕ That is not what ${lab.pairs[last.k].left.replace(/^A /, 'a ')} does. Try another.`) : 'Tap one on the left, then its partner on the right.'} {joined.length} of {lab.pairs.length} joined.
+        {last ? (last.ok ? `✓ ${lab.pairs[last.k].why}` : `✕ That is not what ${lab.pairs[last.k].left.replace(/^A /, 'a ')} does. Try another.`) : 'Tap one on the left, then its partner on the right. A pair counts when it is right at the first try.'} {joined.length} of {lab.pairs.length} joined.
       </Text>
     </View>
   );

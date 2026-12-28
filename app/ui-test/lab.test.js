@@ -31,7 +31,7 @@ async function clean(table, skip = []) {
     const card = table.cards[r];
     if (card.bin === 0 || skip.includes(r)) continue;
     const col = card.bin === 1 ? card.at : 0;
-    await press(screen.getByLabelText(`Row ${r + 1}, ${table.columns[col]}: ${card.cells[col] === '' ? 'empty' : card.cells[col]}`));
+    await press(screen.getByLabelText(`Row ${r + 1}, ${table.columns[col]}: ${card.cells[col] === '' ? 'empty' : `${card.cells[col]}${card.unit && card.at === col ? ` (${card.unit})` : ''}`}`));
     if (card.bin === 1) await write(card.to); else await press(screen.getByText('Remove the row'));
   }
 }
@@ -50,14 +50,18 @@ test('a table is cleaned by hand: find what is wrong, correct or remove it, and 
   expect(screen.queryAllByRole('radio').length).toBe(0);
   expect(screen.getByText(/Tap a value that looks wrong\..*Nothing changed yet\.$/)).toBeTruthy();
   // a value is tapped, and then it is said what to do with it
-  await press(screen.getByLabelText('Row 2, Height (cm): 1.50'));
-  expect(screen.getByText('Row 2, Height (cm): 1.50')).toBeTruthy();
+  // everything that is needed is said before, not only in the result: the unit, and what else is known
+  expect(screen.getByText('Good to know')).toBeTruthy();
+  for (const fact of lab('cleaning', 0).facts) expect(screen.getByText(`•  ${fact}`)).toBeTruthy();
+  expect(screen.getByText('1.50 (m)')).toBeTruthy();
+  await press(screen.getByLabelText('Row 2, Height (cm): 1.50 (m)'));
+  expect(screen.getByText('Row 2, Height (cm): 1.50 (m)')).toBeTruthy();
   await press(screen.getByText('Correct this value'));
   // a text field with the keyboard for numbers, holding what stands there now. Nothing is filled in for the learner
   const field = screen.getByLabelText('New value for Row 2, Height (cm)');
   expect(field.props).toMatchObject({ value: '1.50', autoFocus: true, keyboardType: 'numeric' });
   await press(screen.getByText('Cancel'));
-  expect(screen.getByLabelText('Row 2, Height (cm): 1.50')).toBeTruthy();
+  expect(screen.getByLabelText('Row 2, Height (cm): 1.50 (m)')).toBeTruthy();
   // what is written stands in the table, right or wrong
   await write('15');
   expect(screen.getByLabelText('Row 2, Height (cm): 15, corrected')).toBeTruthy();
@@ -368,7 +372,7 @@ test('pairs are joined by hand: a wrong pair is told, and only pairs joined at t
   await toLabs('AI around you');
   await press(screen.getByLabelText(/^Lab 1: Which AI is behind it\?\. Join the pairs, 6 pairs\./));
   const task = lab('around', 0);
-  expect(screen.getByText(/Tap one on the left, then its partner on the right\. 0 of 6 joined\./)).toBeTruthy();
+  expect(screen.getByText(/Tap one on the left, then its partner on the right\. A pair counts when it is right at the first try\. 0 of 6 joined\./)).toBeTruthy();
   // nothing is joined before something on the left is picked
   expect(screen.getByLabelText(task.pairs[0].right).props.accessibilityState.disabled).toBe(true);
   // a wrong partner first
@@ -474,7 +478,7 @@ test('the work on a table is still there after leaving the lab, after its result
   await press(screen.getByText('Run this lab again'));
   expect(screen.getByLabelText('Row 2, Height (cm): 150, corrected')).toBeTruthy();
   await press(screen.getByLabelText('Start over'));
-  expect(screen.getByLabelText('Row 2, Height (cm): 1.50')).toBeTruthy();
+  expect(screen.getByLabelText('Row 2, Height (cm): 1.50 (m)')).toBeTruthy();
 });
 
 test('changes can be undone and redone, and starting over can be taken back as well', async () => {
@@ -482,7 +486,7 @@ test('changes can be undone and redone, and starting over can be taken back as w
   await press(screen.getByLabelText(/^Lab 1: Pupils of a class\./));
   const off = (name) => screen.getByLabelText(name).props.accessibilityState.disabled;
   expect([off('Undo'), off('Redo'), off('Start over')]).toEqual([true, true, true]);
-  await press(screen.getByLabelText('Row 2, Height (cm): 1.50'));
+  await press(screen.getByLabelText('Row 2, Height (cm): 1.50 (m)'));
   await write('150');
   await press(screen.getByLabelText('Row 1, Name: Asha'));
   await press(screen.getByText('Remove the row')); // a mistake
@@ -492,13 +496,13 @@ test('changes can be undone and redone, and starting over can be taken back as w
   await press(screen.getByLabelText('Redo'));
   expect(screen.getByLabelText('Row 1, Name: Asha, row removed')).toBeTruthy();
   await press(screen.getByLabelText('Start over'));
-  expect(screen.getByLabelText('Row 2, Height (cm): 1.50')).toBeTruthy();
+  expect(screen.getByLabelText('Row 2, Height (cm): 1.50 (m)')).toBeTruthy();
   await press(screen.getByLabelText('Undo'));
   expect(screen.getByLabelText('Row 2, Height (cm): 150, corrected')).toBeTruthy();
   // a value can be put back on its own too
   await press(screen.getByLabelText('Row 2, Height (cm): 150, corrected'));
   await press(screen.getByText('Put the old value back'));
-  expect(screen.getByLabelText('Row 2, Height (cm): 1.50')).toBeTruthy();
+  expect(screen.getByLabelText('Row 2, Height (cm): 1.50 (m)')).toBeTruthy();
 });
 
 test('cards that were answered are still answered when a lab is opened again', async () => {
