@@ -4,6 +4,8 @@ module.exports = {
   preset: 'jest-expo',
   testMatch: ['<rootDir>/ui-test/**/*.test.js'],
   setupFilesAfterEnv: ['<rootDir>/ui-test/setup.js'],
+  // the first test of a file also loads the whole app, which takes seconds on the machine of the check
+  testTimeout: 30000,
   collectCoverageFrom: ['*.js', 'lessons/*.js', '!jest.config.js', '!index.js', '!models.js', '!films.js'],
   coverageReporters: ['text-summary', 'lcovonly'],
   // every screen has to stay tested: the run fails below this
