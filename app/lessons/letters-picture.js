@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { LETTERS } from '../core/letters';
+import { useKept } from '../useKept';
 import { Button, Chances, Field, Heading, styles } from '../ui';
 
 const name = (i) => (i === 0 ? 'end' : LETTERS[i]);
@@ -33,7 +34,7 @@ export function Stage({ sim, size, c, width }) {
 }
 
 export function Test({ sim, c }) {
-  const [start, setStart] = useState('wh'), [made, setMade] = useState([]);
+  const [start, setStart] = useKept('letters.start', 'wh'), [made, setMade] = useState([]);
   const text = start.toLowerCase().replace(/[^a-z]/g, '').slice(0, 12), seen = sim.read(`.${text}`), { p } = seen[seen.length - 1];
   const invent = () => setMade(Array.from({ length: 8 }, () => sim.invent(Math.random, text)));
   return (

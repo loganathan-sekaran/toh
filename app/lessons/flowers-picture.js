@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Text, View } from 'react-native';
 import { GROUPS, Plot, askEverywhere } from '../Plot';
 import { Confusion } from '../Scores';
 import { HIGH, INPUTS, KINDS, LOW, MEASURES } from '../core/flowers';
 import { highest } from '../core/nn';
+import { useKept } from '../useKept';
 import { Heading, Slider, percent, styles } from '../ui';
 
 const place = (cm, i) => (2 * (cm - LOW[i]) / (HIGH[i] - LOW[i]) - 1) * 0.92;
@@ -27,7 +28,7 @@ export function Scores({ sim, c, width }) {
 
 // Make up a flower with the sliders and see what the model calls it.
 export function Test({ sim, c }) {
-  const [cm, setCm] = useState([5.8, 3.0, 4.4, 1.4]), p = sim.fromCm(cm), used = INPUTS[sim.settings.inputs].use;
+  const [cm, setCm] = useKept('flowers.cm', [5.8, 3.0, 4.4, 1.4]), p = sim.fromCm(cm), used = INPUTS[sim.settings.inputs].use;
   return (
     <View style={styles.block}>
       <Heading c={c}>Make up a flower</Heading>

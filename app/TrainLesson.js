@@ -2,7 +2,7 @@
 // controls, and tabs for the ideas, scores, quiz and design. A lesson only brings its words,
 // its settings and its picture.
 import { useLessonTab } from './useLessonTab';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Button, Choices, Heading, Segments, Slider, styles } from './ui';
 import { Concepts } from './Concepts';
@@ -15,6 +15,8 @@ import { Measure, Trend, Verdict } from './Scores';
 import { PICTURES } from './lessons/pictures';
 import { Practice } from './Practice';
 import { SPEEDS, SPEED_NAMES, useSim } from './useSim';
+import { useStored } from './store';
+import { useKept } from './useKept';
 import { useJourney } from './useJourney';
 import { useTrainingSounds } from './useTrainingSounds';
 import { useWay } from './useWay';
@@ -24,8 +26,8 @@ import { POINTS } from './core/journey';
 const said = (setting, value) => (setting.options ? setting.options[value].name : setting.show ? setting.show(value) : String(value));
 
 function LessonSettings({ lesson, t, c, onStart }) {
-  const [draft, setDraft] = useState(t.settings);
-  useEffect(() => { setDraft(t.settings); }, [t.runId]);
+  const [draft, setDraft] = useKept(`design.${lesson.key}`, t.settings), shown = useRef(t.runId);
+  useEffect(() => { if (shown.current !== t.runId) setDraft(t.settings); shown.current = t.runId; }, [t.runId]);
   const main = lesson.measures.find((m) => m.main), now = t.marks[t.marks.length - 1];
   const runs = [...t.runs, ...(t.sim.steps > 0 ? [{ settings: t.settings, step: t.sim.steps, scores: now, current: true }] : [])];
   return (
@@ -104,7 +106,9 @@ export function TrainLesson({ lesson, c, width, height, room, bottom, active, on
   useTrainingSounds(t.playing, t.done && t.sim.steps > 0);
   const { Stage, Watch, Test } = PICTURES[lesson.key];
   const size = Math.round(Math.max(150, Math.min(300, width - 32, height * (tab === 'ideas' ? 0.22 : 0.33))));
-  const begin = (settings, seed) => { t.start(settings, seed); setTab('watch'); };
+  // a new start clears what the learner gave to the old model, where a lesson says so: `clears` names it (see useKept.js)
+  const [, change] = useStored('tries'), start = (settings, seed) => { if (lesson.clears) change((all) => ({ ...all, kept: { ...all.kept, [lesson.clears]: [] } })); t.start(settings, seed); };
+  const begin = (settings, seed) => { start(settings, seed); setTab('watch'); };
   const shared = { sim: t.sim, settings: t.settings, marks: t.marks, c, width, show: t.show };
 
   // He points at the start, watches while it trains, and at the end reacts to the result.
@@ -122,7 +126,7 @@ export function TrainLesson({ lesson, c, width, height, room, bottom, active, on
   const transport = (
     <View style={[styles.buttons, { paddingHorizontal: 16, marginTop: 8 }]}>
       {t.sim.finished
-        ? <Button c={c} main grow title={lesson.noLuck ? 'Again' : 'Again, new luck'} onPress={() => { t.start(t.settings, t.seed + 1); t.setPlaying(true); }} />
+        ? <Button c={c} main grow title={lesson.noLuck ? 'Again' : 'Again, new luck'} onPress={() => { start(t.settings, t.seed + 1); t.setPlaying(true); }} />
         : <Button c={c} main grow title={t.playing ? 'Pause' : t.sim.steps === 0 ? (way.easy ? 'Go!' : lesson.go || 'Train') : t.done && !lesson.go ? 'Train more' : 'Go on'} onPress={() => t.setPlaying(!t.playing)} />}
       <Button c={c} grow title="One step" disabled={!!t.sim.finished} onPress={t.step} />
     </View>

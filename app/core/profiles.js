@@ -1,7 +1,7 @@
 // More than one person on the same device. Each profile has values of its own. The first one keeps
 // the names from before there were profiles, so what someone had already is theirs.
 const FIRST = 'first', PREFIX = 'ai-tutor:';
-const PERSONAL = ['settings', 'lab', 'learner', 'journey', 'progress', 'quizzes', 'challenges', 'labs', 'reads'];
+const PERSONAL = ['settings', 'lab', 'learner', 'journey', 'progress', 'quizzes', 'challenges', 'labs', 'reads', 'tries'];
 const storageKey = (name, id) => (PERSONAL.includes(name) && id !== FIRST ? `${PREFIX}p-${id}:${name}` : PREFIX + name);
 
 // { active, list, before }: who is using the app, everybody, and who was before a new one was added.

@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
+import { useKept } from '../useKept';
 import { Button, Field, Heading, styles } from '../ui';
 
 function Note({ note, c, top }) {
@@ -34,8 +35,12 @@ export function Stage({ sim, size, c }) {
 }
 
 export function Test({ sim, c, show }) {
-  const [note, setNote] = useState(''), [ask, setAsk] = useState('Can children swim on Sunday?'), r = ask.trim() ? sim.ask(ask) : null;
-  const add = () => { if (note.trim().length < 4) return; sim.add(note.trim()); setNote(''); show(); };
+  const [note, setNote] = useState(''), [ask, setAsk] = useKept('rag.ask', 'Can children swim on Sunday?'), [own, setOwn] = useKept('rag.notes', []);
+  // The learner's own notes go into the library again when the lesson is opened another time. Starting
+  // again clears them out, as it always did (see `clears` in rag.js).
+  useEffect(() => { const fresh = own.filter((text) => !sim.notes.includes(text)); fresh.forEach((text) => sim.add(text)); if (fresh.length) show(); }, []);
+  const r = ask.trim() ? sim.ask(ask) : null;
+  const add = () => { if (note.trim().length < 4) return; sim.add(note.trim()); setOwn((list) => [...list, note.trim()].slice(-20)); setNote(''); show(); };
   return (
     <View style={styles.block}>
       <Heading c={c}>Your own question</Heading>

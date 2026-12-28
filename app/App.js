@@ -18,6 +18,7 @@ import { TrainLesson } from './TrainLesson';
 import { BY_KEY } from './lessons';
 import { Settings as AppSettings } from './Settings';
 import { loadStore, removeProfile, useStored } from './store';
+import { useKept } from './useKept';
 import { useJourney } from './useJourney';
 import { useTrainingSounds } from './useTrainingSounds';
 import { sound } from './sounds';
@@ -422,9 +423,9 @@ function AboutModel({ model, c }) {
 }
 
 function Settings({ t, c }) {
-  const [draft, setDraft] = useState(t.view.settings);
+  const [draft, setDraft] = useKept(`design.${t.view.game}`, t.view.settings), shown = useRef(t.view.runId);
   // A run started elsewhere (a "try it" button) shows its settings here too.
-  useEffect(() => { setDraft(t.view.settings); }, [t.view.runId]);
+  useEffect(() => { if (shown.current !== t.view.runId) setDraft(t.view.settings); shown.current = t.view.runId; }, [t.view.runId]);
   return (
     <View style={styles.block}>
       <Heading c={c}>Choose the model</Heading>

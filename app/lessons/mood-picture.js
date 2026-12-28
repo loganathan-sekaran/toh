@@ -1,6 +1,6 @@
-import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { GROUPS } from '../Plot';
+import { useKept } from '../useKept';
 import { Button, Chances, Field, Heading, styles } from '../ui';
 
 const HAPPY = GROUPS[1], SAD = GROUPS[0];
@@ -63,7 +63,7 @@ export function Watch({ sim, c, show }) {
 }
 
 export function Test({ sim, c }) {
-  const [text, setText] = useState('the party was not boring'), read = sim.read(text);
+  const [text, setText] = useKept('mood.text', 'the party was not boring'), read = sim.read(text);
   return (
     <View style={styles.block}>
       <Heading c={c}>Write your own</Heading>

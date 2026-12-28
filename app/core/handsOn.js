@@ -5,29 +5,42 @@
 //   tune   a learning rate is set, and a real descent shows whether it crawls, arrives or explodes
 
 // ---- fix. A row of the table is { cells, bin, why, at }: `bin` is 0 to keep it, 1 to correct the value in
-// column `at` (to `to`), 2 to remove the row. What the learner did is { row: { act: 'fix', col } } or
+// column `at` (to `to`), 2 to remove the row. What the learner did is { row: { act: 'fix', col, value } } or
 // { row: { act: 'remove' } }. A row that was not touched was kept.
 const KEEP = 0, FIX = 1, REMOVE = 2;
 // The table as it stands after what was done: [{ cells, gone, changed }], `changed` the column corrected.
 function cleaned(task, acts = {}) {
   return task.cards.map((card, row) => {
     const did = acts[row], cells = card.cells.slice();
-    // a correction puts the right value there, where there is one to put
-    if (did && did.act === 'fix' && card.bin === FIX && did.col === card.at) cells[card.at] = card.to;
+    // what the learner wrote stands there now, whether it is right or not
+    if (did && did.act === 'fix') cells[did.col] = did.value;
     return { cells, gone: !!did && did.act === 'remove', changed: did && did.act === 'fix' ? did.col : null };
   });
 }
+// Whether what was written into a row is a right value for it: the one of the record, or another that is as
+// good (`also`). Numbers are compared as numbers, so 150.0 is 150. Capital letters count, as they do for
+// a computer.
+const same = (a, b) => a === b || (a !== '' && b !== '' && Number.isFinite(Number(a)) && Number(a) === Number(b));
+const rightValue = (card, value) => [card.to, ...(card.also || [])].some((good) => same(good, value));
+// How much room each column gets, against the others: enough for its longest word, so that no date and no
+// word breaks in two, and more for a column of long texts, which may go on in a second line.
+const columnWidths = (task) => task.columns.map((name, k) => {
+  const texts = [name, ...task.cards.map((card) => card.cells[k] || '(empty)'), ...task.cards.filter((card) => card.at === k).map((card) => card.to)];
+  return 1 + Math.max(4, ...texts.flatMap((text) => text.split(' ')).map((word) => word.length), Math.min(14, Math.max(...texts.map((text) => text.length))) * 0.9);
+});
+// Whether a column holds numbers only, so that it can be filled in with the number keys.
+const isNumeric = (task, col) => task.cards.every((card) => /^-?[\d.]*$/.test(card.cells[col]));
 // How well it was cleaned: every row that needed something counts once, and is right when exactly that
-// was done. Touching a row that was fine takes one right one away again. `notes` say it row by row.
+// was done, with the right value where one was written. Touching a row that was fine takes one right one away again. `notes` say it row by row.
 function fixScore(task, acts = {}) {
   const notes = [];
   let right = 0, wrong = 0;
   task.cards.forEach((card, row) => {
     const did = acts[row];
     if (card.bin === KEEP) { if (did) { wrong++; notes.push({ row, ok: false, text: `Row ${row + 1} was fine. ${card.why}` }); } return; }
-    const ok = !!did && (card.bin === REMOVE ? did.act === 'remove' : did.act === 'fix' && did.col === card.at);
+    const ok = !!did && (card.bin === REMOVE ? did.act === 'remove' : did.act === 'fix' && did.col === card.at && rightValue(card, did.value));
     if (ok) right++;
-    notes.push({ row, ok, text: `Row ${row + 1}: ${ok ? '' : !did ? 'missed. ' : card.bin === REMOVE ? 'this row had to go. ' : did.act === 'remove' ? 'this could be corrected. ' : 'another value was wrong. '}${card.why}` });
+    notes.push({ row, ok, text: `Row ${row + 1}: ${ok ? '' : !did ? 'missed. ' : card.bin === REMOVE ? 'this row had to go. ' : did.act === 'remove' ? 'this could be corrected. ' : did.col !== card.at ? 'another value was wrong. ' : `you wrote "${did.value}", and "${card.to}" is right. `}${card.why}` });
   });
   const of = task.cards.filter((card) => card.bin !== KEEP).length;
   return { right: Math.max(0, right - wrong), of, notes, found: right, spoiled: wrong };
@@ -134,4 +147,4 @@ function balanceScore(task, fromB) {
   return { right: Math.min(a, b), of: task.testA.length, a, b };
 }
 
-module.exports = { balanceScore, buildScore, pairsScore, predictWords, replyOf, teachScore, trainWords, FIX, GOAL, HEIGHTS, KEEP, RATES, REMOVE, START, TILTS, above, cleaned, descend, fitError, fixScore, heightOf, lineRight, tiltOf, tuneScore, verdictOf };
+module.exports = { balanceScore, buildScore, pairsScore, predictWords, replyOf, teachScore, trainWords, FIX, GOAL, HEIGHTS, KEEP, RATES, REMOVE, START, TILTS, above, cleaned, columnWidths, descend, fitError, fixScore, heightOf, isNumeric, lineRight, tiltOf, tuneScore, verdictOf };

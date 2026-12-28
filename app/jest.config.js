@@ -4,7 +4,7 @@ module.exports = {
   preset: 'jest-expo',
   testMatch: ['<rootDir>/ui-test/**/*.test.js'],
   setupFilesAfterEnv: ['<rootDir>/ui-test/setup.js'],
-  collectCoverageFrom: ['*.js', 'lessons/pictures.js', '!jest.config.js', '!index.js', '!models.js', '!films.js'],
+  collectCoverageFrom: ['*.js', 'lessons/*.js', '!jest.config.js', '!index.js', '!models.js', '!films.js'],
   coverageReporters: ['text-summary', 'lcovonly'],
   // every screen has to stay tested: the run fails below this
   coverageThreshold: { global: { lines: 85, statements: 80 } },

@@ -18,7 +18,8 @@ const DEFAULTS = {
   journey: { ...EMPTY }, // days, badges, bookmarks: see core/journey.js
   progress: {}, // the best quiz score of each lesson: { lesson: { right, of } }
   reads: { done: {} }, // the lessons that were read to their end, by their own key: see core/flow.js
-  labs: { best: {} }, // the labs of the lessons: the best run of each, as { 'lesson:number': { right, of } } (see core/labs.js)
+  tries: { kept: {} }, // what was typed or set in the lessons: see useKept.js
+  labs: { best: {}, drafts: {} }, // the labs of the lessons: `drafts` the work in each so far (see core/work.js), and the best run of each, as { 'lesson:number': { right, of } } (see core/labs.js)
   challenges: { best: {}, days: {} }, // the challenge quizzes: the best score of each lesson, and the days one was taken
   quizzes: {}, // the last quiz of each lesson, to look at again: see core/review.js
 };

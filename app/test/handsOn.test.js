@@ -1,11 +1,11 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { LABS } = require('../labs');
-const { balanceScore, buildScore, pairsScore, predictWords, replyOf, teachScore, trainWords, GOAL, HEIGHTS, RATES, START, TILTS, above, cleaned, descend, fitError, fixScore, heightOf, lineRight, tiltOf, tuneScore, verdictOf } = require('../core/handsOn');
+const { isNumeric, balanceScore, buildScore, pairsScore, predictWords, replyOf, teachScore, trainWords, GOAL, HEIGHTS, RATES, START, TILTS, above, cleaned, descend, fitError, fixScore, heightOf, lineRight, tiltOf, tuneScore, verdictOf } = require('../core/handsOn');
 
 const pupils = LABS.cleaning.tasks[0];
 // what a careful learner does with a table: corrects what can be corrected, removes what cannot be used
-const perfect = (task) => Object.fromEntries(task.cards.map((card, row) => [row, card.bin === 1 ? { act: 'fix', col: card.at } : card.bin === 2 ? { act: 'remove' } : null]).filter(([, act]) => act));
+const perfect = (task) => Object.fromEntries(task.cards.map((card, row) => [row, card.bin === 1 ? { act: 'fix', col: card.at, value: card.to } : card.bin === 2 ? { act: 'remove' } : null]).filter(([, act]) => act));
 
 test('a table cleaned by hand: exactly what each row needed counts, and touching a good row costs', () => {
   assert.equal(pupils.kind, 'fix');
@@ -18,7 +18,7 @@ test('a table cleaned by hand: exactly what each row needed counts, and touching
   assert.equal(score.notes.length, 6);
   assert.ok(score.notes.every((note) => /missed\. /.test(note.text)));
   // the wrong thing done to a faulty row: removed what could be corrected, corrected what had to go, or the wrong value
-  score = fixScore(pupils, { 1: { act: 'remove' }, 2: { act: 'fix', col: 2 }, 4: { act: 'fix', col: 0 } });
+  score = fixScore(pupils, { 1: { act: 'remove' }, 2: { act: 'fix', col: 2, value: '140' }, 4: { act: 'fix', col: 0, value: 'Karthi' } });
   assert.equal(score.right, 0);
   assert.match(score.notes.find((n) => n.row === 1).text, /this could be corrected/);
   assert.match(score.notes.find((n) => n.row === 2).text, /this row had to go/);
@@ -37,10 +37,11 @@ test('the cleaned table shows the right value where a value was corrected, and m
   assert.equal(rows[5].cells[3], 'girl');
   assert.equal(rows[2].gone, true);
   assert.equal(rows[0].gone, false);
-  // a correction in the wrong place changes nothing, but is marked as done
-  const wrong = cleaned(pupils, { 0: { act: 'fix', col: 1 } });
-  assert.deepEqual(wrong[0].cells, pupils.cards[0].cells);
+  // what was written stands there, right or wrong, and in any column
+  const wrong = cleaned(pupils, { 0: { act: 'fix', col: 1, value: '99' }, 1: { act: 'fix', col: 2, value: '15' } });
+  assert.equal(wrong[0].cells[1], '99');
   assert.equal(wrong[0].changed, 1);
+  assert.equal(wrong[1].cells[2], '15');
   assert.deepEqual(cleaned(pupils).map((r) => r.cells), pupils.cards.map((c) => c.cells));
 });
 
@@ -160,4 +161,36 @@ test('a mix of examples from two groups: the model is as fair as it is to the gr
   assert.ok(balanceScore(task, 1).b < 10 && balanceScore(task, 9).a < 10);
   for (let n = 0; n <= 10; n++) { const s = balanceScore(task, n); assert.equal(s.right, Math.min(s.a, s.b)); }
   assert.equal(task.a.length, 10); assert.equal(task.b.length, 10);
+});
+
+test('a written value counts when it is right: as a number, or another value that is as good, but not in other letters', () => {
+  const one = (row, col, value, task = pupils) => fixScore(task, { [row]: { act: 'fix', col, value } });
+  assert.equal(one(1, 2, '150').right, 1);
+  assert.equal(one(1, 2, '150.0').right, 1);
+  assert.equal(one(1, 2, '15').right, 0);
+  assert.match(one(1, 2, '15').notes.find((n) => n.row === 1).text, /you wrote "15", and "150" is right/);
+  assert.equal(one(1, 2, '').right, 0);
+  // an age of 112 can be a slip for 11 as well as for 12
+  assert.equal(one(4, 1, '12').right, 1);
+  assert.equal(one(4, 1, '11').right, 1);
+  assert.equal(one(4, 1, '21').right, 0);
+  // capital letters count, as they do for a computer
+  assert.equal(one(5, 3, 'girl').right, 1);
+  assert.equal(one(5, 3, 'GIRL').right, 0);
+  // a made-up value for a row that has to go does not save it
+  assert.match(one(2, 2, '140').notes.find((n) => n.row === 2).text, /this row had to go/);
+  // which columns are filled in with the number keys
+  assert.deepEqual([0, 1, 2, 3].map((col) => isNumeric(pupils, col)), [false, true, true, false]);
+});
+
+test('the columns of a table have room for their longest word on a narrow phone, so that nothing breaks in two', () => {
+  const { columnWidths } = require('../core/handsOn');
+  const ROOM = 360 - 32 - 15 - 8 - 24, LETTER = 7.4; // what a phone 360 wide leaves for the columns, and a letter of the table at its widest
+  for (const table of LABS.cleaning.tasks.filter((t) => t.kind === 'fix')) {
+    const widths = columnWidths(table), all = widths.reduce((a, b) => a + b, 0);
+    table.columns.forEach((name, k) => {
+      const longest = Math.max(...table.cards.flatMap((card) => [card.cells[k], card.at === k ? card.to : '']).flatMap((t) => t.split(' ')).map((w) => w.length));
+      assert.ok((widths[k] / all) * ROOM >= longest * LETTER, `${table.title}, ${name}: ${((widths[k] / all) * ROOM).toFixed(0)} for ${longest} letters`);
+    });
+  }
 });
