@@ -16,6 +16,10 @@ afterAll(() => { global.tour = undefined; });
 afterEach(() => { jest.useRealTimers(); });
 
 const fresh = { ...LEARNER, toured: false };
+// Whether a text is drawn behind the tour: the tour is in front of everything, so what is behind it is
+// hidden from a screen reader, but it must not be folded away.
+const flat = (style) => [style].flat(9).reduce((all, part) => ({ ...all, ...part }), {});
+const behind = (text) => screen.queryAllByText(text, { includeHiddenElements: true }).some((node) => { for (let e = node; e; e = e.parent) if (e.props && e.props.style && flat(e.props.style).display === 'none') return false; return true; });
 // What the voice was given, put together: it is handed over sentence by sentence.
 const said = () => { const all = heard().filter((text) => text !== '(stopped)'); return all.length ? [all.join(' ')] : []; };
 
@@ -59,8 +63,15 @@ test('the tour asks before it begins, and then reads each page aloud', async () 
   await pass(400);
   expect(said()).toEqual([spoken(STOPS[1])]);
   // muting the tour stops the voice, and the next pages are silent
+  await act(async () => { global.voice.start(); });
+  await pass(150);
+  expect(screen.getByTestId('tour-title-read')).toBeTruthy();
   await press(screen.getByLabelText('Mute the tour'));
   expect(heard()).toEqual(['(stopped)']);
+  // and what was marked is no longer marked
+  await pass(3000);
+  expect(screen.queryByTestId('tour-title-read')).toBeNull();
+  expect(screen.queryByTestId('tour-sentence')).toBeNull();
   await press(screen.getByText('Next ›'));
   await pass(400);
   expect(said()).toEqual([]);
@@ -84,17 +95,13 @@ test('"Start it muted" goes through the whole tour without a word: pages, contro
     // every page has a scene for what is said, as a lesson has
     expect(screen.getByTestId('tour-scene')).toBeTruthy();
     if (k === 0) {
-      // in silence the page is gone through all the same: the title first, then sentence by sentence
-      await pass(400);
-      expect(screen.getByTestId('tour-title-read')).toBeTruthy();
-      await pass(2500);
-      expect(screen.queryByTestId('tour-title-read')).toBeNull();
-      expect(STEPS[0].text).toContain(textOf(screen.getByTestId('tour-word')));
-      for (const part of screen.getAllByTestId('tour-sentence')) expect(STEPS[0].text).toContain(textOf(part));
-      // and when its time is over the marks go
-      await pass(60000);
-      expect(screen.queryByTestId('tour-word')).toBeNull();
-      expect(screen.queryByTestId('tour-sentence')).toBeNull();
+      // muted, nothing is marked: no title, no sentence and no word, however long it stays
+      for (const wait of [400, 2500, 20000]) {
+        await pass(wait);
+        expect(screen.queryByTestId('tour-title-read')).toBeNull();
+        expect(screen.queryByTestId('tour-word')).toBeNull();
+        expect(screen.queryByTestId('tour-sentence')).toBeNull();
+      }
     }
     await press(screen.getByText('Next ›'));
   }
@@ -114,6 +121,8 @@ test('"Start it muted" goes through the whole tour without a word: pages, contro
     }
     // the lesson behind the tour does not begin to read
     expect(said()).toEqual([]);
+    // for the read-aloud button the quiz of the lesson is shown, and for the rest its ideas
+    if (GUIDE[k].where === 'lesson') expect(behind('Question 1 of 6')).toBe(GUIDE[k].tab === 'quiz');
     await press(screen.getByText('Next ›'));
   }
   await pass(1000);
@@ -157,4 +166,23 @@ test('the tour can be skipped at the question and at a control, and Settings off
 test('the tour waits while a new learner is still being asked who they are', async () => {
   await start({ learner: null });
   expect(screen.queryByText('Shall I show you around?')).toBeNull();
+});
+
+test('with the voice on, the quiz behind the tour is not read aloud: only the tour speaks', async () => {
+  await start({ learner: fresh, settings: { sound: true, effects: 'off' } });
+  await press(screen.getByText('Start the tour'));
+  const at = STEPS.length + GUIDE.findIndex((g) => g.spot === 'read-aloud');
+  for (let k = 0; k < at; k++) await press(screen.getByText('Next ›'));
+  heard();
+  await pass(3000);
+  expect(screen.getByText('Reading a quiz aloud')).toBeTruthy();
+  expect(behind('Question 1 of 6')).toBe(true); // the quiz is in view behind it
+  expect(screen.getByTestId('tour-ring')).toBeTruthy(); // and its speaker is lit
+  const all = heard().filter((text) => text !== '(stopped)');
+  expect(all.join(' ')).toBe(spoken(STOPS[at]));
+  expect(all.some((text) => / A: /.test(text))).toBe(false);
+  // after the tour the lesson is closed again
+  await press(screen.getByLabelText('Skip the tour'));
+  await pass(800);
+  expect(behind('Question 1 of 6')).toBe(false);
 });

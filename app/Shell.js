@@ -13,7 +13,7 @@ import { Rise } from './Motion';
 import { sound } from './sounds';
 import { useWay } from './useWay';
 import { ask } from './asks';
-import { useTouring } from './calm';
+import { useTourTab, useTouring } from './calm';
 import { CONCEPTS } from './concepts';
 import { inQuiz, placeOf } from './core/journey';
 import { useFlow } from './useFlow';
@@ -69,7 +69,9 @@ export function LessonShell({ c, width, height, bottom, room, title, onBack, sta
   useEffect(() => { if (!seen) setHint(null); }, [seen]);
   useEffect(() => { if (direct || touring) setMenu(false); }, [direct, touring]);
   const way = useWay(), tabs = way.easy ? all.filter((t) => EASY_TABS[t.key] || t.easy).map((t) => ({ ...t, label: EASY_TABS[t.key] || t.label })) : all;
-  const current = tabs.find((t) => t.key === tab) || tabs[0];
+  // While the tour shows this lesson, the part it speaks about is in view, whatever tab was open.
+  const tourTab = useTourTab(), shownTab = touring && tabs.some((t) => t.key === tourTab) ? tourTab : tab;
+  const current = tabs.find((t) => t.key === shownTab) || tabs[0];
   const backSpot = useSpot('lesson-back'), tabsSpot = useSpot('lesson-tabs');
   const [visited, setVisited] = useState([current.key]);
   useEffect(() => { setVisited((list) => (list.includes(current.key) ? list : [...list, current.key])); }, [current.key]);

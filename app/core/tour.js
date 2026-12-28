@@ -27,7 +27,7 @@ const STEPS = [
 ];
 
 // The controls that are shown in their place. `spot` is the name the control is known by (see spots.js),
-// `where` the screen it is on, and `inside` the name of what it scrolls in, if it does: then the page is
+// `where` the screen it is on, `tab` the part of a lesson it is in when that is not its ideas, and `inside` the name of what it scrolls in, if it does: then the page is
 // moved until the control is in view.
 const GUIDE = [
   { spot: 'counters', where: 'home', title: 'Your counters', text: 'Days in a row, points, stars and badges. Tap them to see all your progress.' },
@@ -39,6 +39,7 @@ const GUIDE = [
   { spot: 'lesson-back', where: 'lesson', title: 'Back to the lessons', text: 'This brings you back to the home screen. The lesson remembers where you were.' },
   { spot: 'lesson-controls', where: 'lesson', title: 'While I explain', text: 'Here you show all my words, bookmark an idea, and switch the captions or my voice.' },
   { spot: 'lesson-tabs', where: 'lesson', title: 'The parts of a lesson', text: 'Ideas explains, Quiz tests you and earns stars, and Lab lets you practise by hand. Some lessons have more.' },
+  { spot: 'read-aloud', where: 'lesson', tab: 'quiz', title: 'Reading a quiz aloud', text: 'This speaker reads a question to you. Tap it while I read, and I stay silent from then on. Beside it you set my speed.' },
   { spot: 'lesson-counters', where: 'lesson', title: 'Counted while you learn', text: 'I show your streak and your points here too. Points fly in as you earn them.' },
 ];
 const END = { title: 'You are ready', text: 'That is all from me for now. You can take my tour again at any time: Settings, You, Tour of the app.' };
