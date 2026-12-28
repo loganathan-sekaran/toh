@@ -58,6 +58,11 @@ export const cardOf = async (name) => {
 export const openLesson = async (name) => { await press(await cardOf(name)); await pass(400); };
 export const tab = async (name) => { await press(screen.getByRole('tab', { name })); await pass(400); };
 export const back = async () => { await press(screen.getByLabelText('Back to lessons')); await pass(600); };
+// After a quiz comes its score, and "Continue" leads to the screen with what comes next. This goes there,
+// if it is not there yet.
+export const onward = async () => { const go = screen.queryByText('Continue ›'); if (go) await press(go); };
+// One of the steps on that screen, by its title.
+export const option = async (title) => { await onward(); return screen.getByText(title); };
 export const stored = (name) => JSON.parse(AsyncStorage.kept[`ai-tutor:${name}`] || 'null');
 
 export const textOf = (node) => (typeof node === 'string' || typeof node === 'number' ? String(node) : Array.isArray(node) ? node.map(textOf).join('') : node && node.props ? textOf(node.props.children) : '');

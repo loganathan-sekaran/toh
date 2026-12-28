@@ -7,9 +7,9 @@ import { useBusy } from './calm';
 import { CONCEPTS } from './concepts';
 import { buildChallenge, buildMix, buildRound, hasChallenge, hasMore } from './practice';
 import { challenged } from './core/journey';
-import { adviceOf, enough, needOf, starsOf } from './core/stars';
+import { adviceOf, enough, needOf, starsOf, starsText } from './core/stars';
 import { Stars } from './Stars';
-import { ready as labReady } from './core/labs';
+import { labPassed, ready as labReady } from './core/labs';
 import { labsOf } from './labs';
 import { POINTS, askKey, dayName, worth } from './core/journey';
 import { dayText, ideasToRead, kept, missed as missedIn, sound as shown, wasRight } from './core/review';
@@ -123,6 +123,7 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
   const [at, setAt] = useState(0);
   const [answers, setAnswers] = useState([]); // the choice made on each question so far
   const [earned, setEarned] = useState([]); // the points for each answer so far
+  const [onward, setOnward] = useState(false); // after the score: the screen with what comes next
   const scroller = useRef(null), openLesson = useContext(OpenLesson), here = useContext(OnScreen), [settings] = useStored('settings');
   // What is chosen but not yet checked. And the second try: when the round is through, the questions
   // that were missed come once more. That changes neither the score nor the points.
@@ -157,13 +158,14 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
     keepQuiz({ [lesson]: kept(round, answers, dayName(new Date())) });
     if (!best || right / round.length > best.right / best.of || (best.carried && right / round.length >= best.right / best.of)) change({ [lesson]: { right, of: round.length } });
   }, [over]);
+  useEffect(() => { setOnward(false); }, [over, round]);
 
   // When the quiz is over, the way goes on with the next lesson.
   // The next lesson opens when this one has the stars that are asked for (see core/stars.js).
   const score = { right: round.filter((question, i) => answers[i] !== undefined && question.options[answers[i]].right).length, of: round.length }, need = needOf(settings.stars);
   const good = over && !hard && (mix ? passed(score) : enough(score, need) || enough(progress[lesson], need));
   // A lesson with labs also asks for two stars in one of them before the next lesson opens.
-  const [labs] = useStored('labs'), owesLab = !mix && !way.easy && need > 0 && !labReady(labs.best, labsOf(name).map((lab) => lab.id));
+  const [labs] = useStored('labs'), labIds = labsOf(name).map((lab) => lab.id), owesLab = !mix && !way.easy && need > 0 && !labReady(labs.best, labIds);
   const following = good && !mix && !owesLab && openLesson ? nextAfter(way, name, progress) : null;
   const offered = !mix && hasChallenge(way, lesson) && (starsOf(progress[lesson]) >= 1 || (over && !hard && starsOf(score) >= 1)); // the challenge is open
   useEffect(() => {
@@ -214,7 +216,7 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
     const right = round.length - missed.length, ideas = [...new Set(missed.map((question) => question.idea).filter(Boolean))];
     const sum = earned.reduce((a, b) => a + b, 0) + perfectPaid.current;
     // The way on stays at the bottom of the screen, below what scrolls.
-    foot = following ? (
+    foot = !onward ? <View style={{ marginTop: 8 }}><Button c={c} main title="Continue ›" onPress={() => setOnward(true)} /></View> : following ? (
           <Pressable onPress={() => openLesson(following.key)} accessibilityRole="button" accessibilityLabel={`Next lesson: ${following.name}`}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, padding: 8, marginTop: 8, backgroundColor: good ? c.accent : c.panel, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
             <View style={{ width: 56, height: 56, borderRadius: 14, backgroundColor: c.board, alignItems: 'center', justifyContent: 'center' }}>{hasProp(following.key) ? <Prop name={following.key} size={50} rounds={2} /> : <Mascot pose={following.pose || (following.key === 'school' ? 'read' : 'point')} size={50} />}</View>
@@ -225,7 +227,45 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
             <Text style={{ color: good ? c.onAccent : c.ink, fontSize: 30, fontWeight: '800' }}>›</Text>
           </Pressable>
     ) : null;
-    body = (
+    // What comes next, one step under the other and in their order: the quiz, then the labs, then what
+    // goes deeper. A step that is not open yet says what opens it. The one step to take now stands out.
+    const hasLabs = !mix && !way.easy && !!toLab && labIds.length > 0, labsDone = labIds.filter((id) => labPassed(labs.best[id])).length, wants = need === 1 ? 'one star' : need === 2 ? 'two stars' : 'three stars';
+    const steps = hard ? [
+      { icon: 'challenge', title: 'Take the deep dive again', note: 'Harder questions, double points.', state: 'open', go: () => again() },
+      { icon: 'quiz', title: 'Back to the lesson quiz', note: 'The quiz that earns the stars.', state: 'open', go: () => again(false) },
+    ] : [
+      { icon: 'quiz', title: way.easy ? 'Play again' : mix ? 'Another mix' : 'Take the quiz again', note: mix ? 'A new mix of questions from your lessons.' : good ? `${starsText(starsOf(progress[lesson] || score))} so far. Your best score stays.` : `It needs ${wants} for the next lesson.`, state: good && !mix ? 'done' : 'now', go: () => again() },
+      hasLabs && { icon: 'lab', title: 'Go to the labs', note: !good ? `Opens when the quiz has ${wants}.` : owesLab ? 'The next step: two stars in one lab.' : `${labsDone} of ${labIds.length} labs passed.`, state: !good ? 'locked' : owesLab ? 'now' : 'done', go: toLab },
+      !mix && hasChallenge(way, lesson) && { icon: 'challenge', title: 'Take the deep dive quiz', note: offered ? 'Harder questions, double points.' : 'Opens when the quiz has a star.', state: offered ? 'open' : 'locked', go: () => again(true) },
+      seen && { icon: 'watch', title: way.easy ? 'See my answers' : 'Review my answers', note: 'Each question as you answered it, with the reasons.', state: 'open', go: () => setLooking(missedIn(seen)[0] || 0) },
+    ].filter(Boolean);
+    if (!mix) steps.push({ icon: 'ideas', title: way.easy ? 'Hear the story again' : 'Take the lesson again', note: 'From its first idea.', state: 'open', go: () => { restart(lesson); toIdeas(); } });
+    if (!mix && !hard && !following && (owesLab || !good) && nextAfter(way, name, progress)) steps.push({ icon: 'lock', title: 'Next lesson', note: !good ? `Opens when the quiz has ${wants}.` : 'Opens when one lab of this lesson has two stars.', state: 'locked' });
+    const nextScreen = (
+      <>
+        <Heading c={c}>What comes next</Heading>
+        {!hard && good && owesLab && <Text style={{ color: c.ink, fontSize: 16, lineHeight: 22, fontWeight: '800', marginTop: 6 }}>Now the lab: the next lesson opens when one lab of this lesson has two stars.</Text>}
+        {!mix && !hard && !good && <Text style={{ color: c.ink, fontSize: 15, lineHeight: 21, fontWeight: '700', marginTop: 6 }}>The next lesson opens with {wants}: {need === 3 ? 'every answer right' : need === 2 ? 'more than two thirds right' : 'more than a third right'}. Take the quiz again when you are ready.</Text>}
+        <View style={{ gap: 8, marginTop: 12 }}>
+          {steps.map((step) => {
+            const locked = step.state === 'locked', now = step.state === 'now';
+            return (
+              <Pressable key={step.title} onPress={step.go} disabled={locked} accessibilityRole="button" accessibilityState={{ disabled: locked }} accessibilityLabel={`${step.title}. ${step.note}`}
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, borderRadius: 16, borderWidth: 2, borderColor: now ? c.accent : step.state === 'done' ? c.best : c.line, backgroundColor: now ? c.accent : c.panel, paddingHorizontal: 12, paddingVertical: 8, opacity: locked ? 0.55 : pressed ? 0.85 : 1 })}>
+                <View style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: c.page }}><Icon name={locked ? 'lock' : step.icon} size={30} /></View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: now ? c.onAccent : c.ink, fontSize: 17, lineHeight: 22, fontWeight: '800' }}>{step.title}</Text>
+                  <Text style={{ color: now ? c.onAccent : c.soft, fontSize: 14, lineHeight: 19 }}>{step.note}</Text>
+                </View>
+                <Text style={{ color: now ? c.onAccent : step.state === 'done' ? c.best : c.ink, fontSize: 22, fontWeight: '800' }}>{step.state === 'done' ? '✓' : locked ? '' : '›'}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Pressable onPress={() => setOnward(false)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', marginTop: 6 }}><Text style={{ color: c.accent, fontSize: 15, fontWeight: '700' }}>‹ Back to my score</Text></Pressable>
+      </>
+    );
+    body = onward ? nextScreen : (
       <>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 6, marginBottom: 8 }}>
           <Mascot pose={passed({ right, of: round.length }) ? 'cap' : 'note'} size={120} />
@@ -250,20 +290,9 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
             : hasMore(lesson) ? 'Every answer was right. A new round brings different questions, and some come with new numbers.'
               : 'Every answer was right. A new round asks these again in a different order.'}
         </Text>
-        {over && !mix && good && !following && <Text style={{ color: c.best, fontSize: 17, lineHeight: 23, fontWeight: '800', marginTop: 12 }}>{hi('You have finished every lesson.')}</Text>}
-        {!mix && !hard && !good && <Text style={{ color: c.ink, fontSize: 15, lineHeight: 21, fontWeight: '700', marginTop: 10 }}>The next lesson opens with {need === 1 ? 'one star' : need === 2 ? 'two stars' : 'three stars'}: {need === 3 ? 'every answer right' : need === 2 ? 'more than two thirds right' : 'more than a third right'}. Take the quiz again when you are ready.</Text>}
+        {over && !mix && good && !following && !owesLab && <Text style={{ color: c.best, fontSize: 17, lineHeight: 23, fontWeight: '800', marginTop: 12 }}>{hi('You have finished every lesson.')}</Text>}
         {!mix && !hard && good && !!adviceOf(starsOf(score), way.easy) && <Text style={{ color: c.ink, fontSize: 16, lineHeight: 22, fontWeight: '800', marginTop: 10 }}>{adviceOf(starsOf(score), way.easy)}</Text>}
-        {!mix && !hard && good && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 10 }}>You can take the quiz again at any time, for more stars and more points. Your best score stays.</Text>}
-        {!hard && good && owesLab && <Text style={{ color: c.ink, fontSize: 16, lineHeight: 22, fontWeight: '800', marginTop: 10 }}>Now the lab: the next lesson opens when one lab of this lesson has two stars.</Text>}
         {hard && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 10 }}>The deep dive quiz pays double and has a score of its own. It changes nothing about the lesson's quiz.</Text>}
-        <View style={[styles.buttons, { flexWrap: 'wrap' }]}>
-          <Button c={c} main={!good || (!following && !owesLab) || (!mix && !hard && starsOf(score) === 1)} title={hard ? 'Take the deep dive again' : way.easy ? 'Play again' : mix ? 'Another mix' : 'Take the quiz again'} onPress={() => again()} />
-          {!hard && owesLab && !!toLab && <Button c={c} main={good} title="Go to the labs" onPress={toLab} />}
-          {hard && <Button c={c} title="Back to the lesson quiz" onPress={() => again(false)} />}
-          {!hard && offered && <Button c={c} title="Take the deep dive quiz" onPress={() => again(true)} />}
-          {seen && !hard && <Button c={c} title={way.easy ? 'See my answers' : 'Review my answers'} onPress={() => setLooking(missedIn(seen)[0] || 0)} />}
-          {!mix && <Button c={c} main={!hard && starsOf(score) === 1} title={way.easy ? 'Hear the story again' : 'Take the lesson again'} onPress={() => { restart(lesson); toIdeas(); }} />}
-        </View>
       </>
     );
   } else {

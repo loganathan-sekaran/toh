@@ -1,6 +1,6 @@
 // The backup in Google Drive: signing in, saving, saving by itself, restoring on another phone, signing out.
 import { screen } from '@testing-library/react-native';
-import { openLesson, pass, press, start, stored, tab } from './app';
+import { openLesson, option, pass, press, start, stored, tab } from './app';
 
 afterEach(() => { jest.useRealTimers(); global.fetch = undefined; });
 
@@ -142,7 +142,7 @@ test('a finished quiz is saved at once, a failed save is said and tried again, a
   expect(stored('sync')).toMatchObject({ pending: false, error: null });
   // Drive fails: the change stays marked as unsaved, and the failure is kept in words
   d.fail = 500;
-  await press(screen.getByText('Take the quiz again'));
+  await press((await option('Take the quiz again')));
   await press(screen.getAllByRole('radio')[0]);
   await press(screen.getByText(/^Check answer [A-D]$/));
   await pass(25000);

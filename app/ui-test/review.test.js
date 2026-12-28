@@ -1,7 +1,7 @@
 // Looking at the last quiz again: which questions were missed, with the reasons. And the best score stays.
 import { screen } from '@testing-library/react-native';
 import { PRACTICE } from '../practice';
-import { back, openLesson, pass, press, start, stored, tab } from './app';
+import { back, openLesson, option, pass, press, start, stored, tab } from './app';
 
 jest.mock('../practice', () => {
   const real = jest.requireActual('../practice');
@@ -39,7 +39,7 @@ test('after a quiz its questions can be looked at again, with what was answered 
   expect(screen.queryByLabelText(/^Review my last quiz/)).toBeNull(); // nothing to review before the first quiz
   const given = await quiz([1, 4]);
   expect(screen.getByText(/^4 of 6 correct/)).toBeTruthy();
-  await press(screen.getByText('Review my answers'));
+  await press((await option('Review my answers')));
   // it opens at the first question that was missed
   expect(screen.getByText('Your last quiz')).toBeTruthy();
   expect(screen.getByText(/^Question 2 of 6\. You missed this one\./)).toBeTruthy();
@@ -55,6 +55,9 @@ test('after a quiz its questions can be looked at again, with what was answered 
   expect(asked()).toBe(given[4].ask);
   await press(screen.getByText('Next ›'));
   await press(screen.getByText('Close the review'));
+  // it closes to where it was opened from, and the score is one step back
+  expect(screen.getByText('What comes next')).toBeTruthy();
+  await press(screen.getByText('‹ Back to my score'));
   expect(screen.getByText(/^4 of 6 correct/)).toBeTruthy();
   // looking at it changes nothing that was scored
   expect(stored('progress').basics).toEqual({ right: 4, of: 6 });
@@ -64,7 +67,7 @@ test('the last quiz is still there after the app was closed, and a worse quiz do
   await toQuiz();
   await quiz([2]);
   expect(stored('progress').basics).toEqual({ right: 5, of: 6 });
-  await press(screen.getByText('Take the quiz again'));
+  await press((await option('Take the quiz again')));
   const given = await quiz([0, 1, 2]);
   expect(stored('progress').basics).toEqual({ right: 5, of: 6 }); // the best one stays
   expect(stored('quizzes').basics).toMatchObject({ right: 3, of: 6 }); // the last one is what can be looked at
@@ -85,7 +88,7 @@ test('the last quiz is still there after the app was closed, and a worse quiz do
 test('leaving the lesson closes the review, and the daily mix keeps none', async () => {
   await toQuiz();
   await quiz([3]);
-  await press(screen.getByText('Review my answers'));
+  await press((await option('Review my answers')));
   await back();
   await openLesson('The basics');
   expect(screen.queryByText('Your last quiz')).toBeNull();
@@ -116,7 +119,7 @@ test('from a question, in the review or right after answering, a button leads to
   if (screen.queryByText(/^Check|^Next question/)) await answer(true);
   await pass(800);
   // and from the review, for a question that was missed
-  await press(screen.getByText('Review my answers'));
+  await press((await option('Review my answers')));
   const missed = asked();
   await press(screen.getByLabelText(`See where this is explained: ${ideaOf(missed)}`));
   await pass(600);

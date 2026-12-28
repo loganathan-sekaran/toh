@@ -1,7 +1,7 @@
 // The quiz: an answer is chosen, can be changed, and counts only when it is checked. What was missed
 // comes once more at the end, without points.
 import { screen } from '@testing-library/react-native';
-import { LABS_DONE, openLesson, pass, press, start, stored, tab } from './app';
+import { LABS_DONE, onward, openLesson, option, pass, press, start, stored, tab } from './app';
 import { PRACTICE } from '../practice';
 
 // Only questions that are written out, so that the test can know the right answer.
@@ -66,6 +66,7 @@ test('a wrong answer does not show the right one, and comes again at the end wit
   expect(screen.getByText(/On the second try you got 1 of 1/)).toBeTruthy();
   expect(stored('progress').basics).toEqual({ right: 5, of: 6 });
   // passed with one mistake: the next lesson is offered
+  await onward();
   expect(screen.getByLabelText('Next lesson: Data and datasets')).toBeTruthy();
 });
 
@@ -77,14 +78,18 @@ test('a quiz that is not passed says so, and can be taken again', async () => {
   expect(screen.getByText('3 of 6 correct, Asha')).toBeTruthy();
   // three of six is one star, which is what the next lesson asks for unless Settings say more
   expect(screen.getByLabelText('1 of 3 stars')).toBeTruthy();
-  expect(screen.getByLabelText('Next lesson: Data and datasets')).toBeTruthy();
   // one star is drawn dull, with no light behind it, and the learner is asked to go again
   expect(screen.getAllByTestId('star-won').length).toBe(1);
   expect(screen.getAllByTestId('star-open').length).toBe(2);
   expect(screen.queryByTestId('star-glow')).toBeNull();
   expect(screen.getByText('One star. Take the lesson again, or try the quiz once more, to get more stars.')).toBeTruthy();
-  expect(screen.getByText('Take the lesson again')).toBeTruthy();
-  await press(screen.getByText('Take the quiz again'));
+  // the score stands alone on its screen: what comes next is on the screen after it
+  expect(screen.queryByText('Take the quiz again')).toBeNull();
+  await onward();
+  expect(screen.getByText('What comes next')).toBeTruthy();
+  expect(screen.getByLabelText('Next lesson: Data and datasets')).toBeTruthy();
+  expect((await option('Take the lesson again'))).toBeTruthy();
+  await press((await option('Take the quiz again')));
   expect(screen.getByText('Question 1 of 6')).toBeTruthy();
 });
 
@@ -103,13 +108,20 @@ test('stars: none for a third right, and the next lesson stays shut until there 
   expect(screen.getByLabelText('0 of 3 stars')).toBeTruthy();
   expect(screen.queryByTestId('star-won')).toBeNull();
   expect(screen.queryByText(/^One star\./)).toBeNull();
+  await onward();
   expect(screen.queryByLabelText(/^Next lesson: /)).toBeNull();
+  await onward();
   expect(screen.getByText(/^The next lesson opens with one star: more than a third right\./)).toBeTruthy();
-  expect(screen.queryByText('Take the deep dive quiz')).toBeNull(); // the challenge needs a star too
-  await press(screen.getByText('Take the quiz again'));
+  // the steps come in their order: the labs and the deep dive wait for the quiz, and the next lesson for both
+  expect(screen.getByLabelText('Take the deep dive quiz. Opens when the quiz has a star.').props.accessibilityState.disabled).toBe(true);
+  expect(screen.getByLabelText('Go to the labs. Opens when the quiz has one star.').props.accessibilityState.disabled).toBe(true);
+  expect(screen.getByLabelText('Next lesson. Opens when the quiz has one star.').props.accessibilityState.disabled).toBe(true);
+  expect(screen.getByLabelText('Take the quiz again. It needs one star for the next lesson.')).toBeTruthy();
+  await press(screen.getByText('‹ Back to my score'));
+  expect(screen.getByLabelText('0 of 3 stars')).toBeTruthy();
+  await press((await option('Take the quiz again')));
   await quizWith(5);
   expect(screen.getByLabelText('2 of 3 stars')).toBeTruthy();
-  expect(screen.getByLabelText('Next lesson: Data and datasets')).toBeTruthy();
   // two stars are drawn with a light behind each, weaker than the light of three
   expect(screen.getAllByTestId('star-won').length).toBe(2);
   const two = screen.getAllByTestId('star-glow');
@@ -117,7 +129,9 @@ test('stars: none for a third right, and the next lesson stays shut until there 
   expect(screen.getByText('Two stars. One more try can bring the third star.')).toBeTruthy();
   const strength = (glow) => { const o = [glow.props.style].flat(9).reduce((all, part) => ({ ...all, ...part }), {}); return { opacity: typeof o.opacity === 'number' ? o.opacity : o.opacity.__getValue(), width: o.width }; };
   const weak = strength(two[0]);
-  await press(screen.getByText('Take the quiz again'));
+  await onward();
+  expect(screen.getByLabelText('Next lesson: Data and datasets')).toBeTruthy();
+  await press((await option('Take the quiz again')));
   await quizWith(6);
   expect(screen.getByLabelText('3 of 3 stars')).toBeTruthy();
   const three = screen.getAllByTestId('star-glow');
@@ -134,10 +148,13 @@ test('stars: with two stars asked for in Settings, one star does not open the ne
   await tab('Quiz');
   await quizWith(4);
   expect(screen.getByLabelText('1 of 3 stars')).toBeTruthy();
+  await onward();
   expect(screen.queryByLabelText(/^Next lesson: /)).toBeNull();
+  await onward();
   expect(screen.getByText(/^The next lesson opens with two stars: more than two thirds right\./)).toBeTruthy();
-  await press(screen.getByText('Take the quiz again'));
+  await press((await option('Take the quiz again')));
   await quizWith(5);
+  await onward();
   expect(screen.getByLabelText('Next lesson: Data and datasets')).toBeTruthy();
 });
 
@@ -147,8 +164,14 @@ test('a perfect quiz opens the next lesson from its card', async () => {
   await pass(3000);
   expect(screen.getByText('All correct, Asha')).toBeTruthy();
   // the way on to the next lesson stays at the bottom, outside what scrolls
-  expect(scrolls(screen.getByLabelText(/^Next lesson: /))).toBe(false);
   expect(scrolls(screen.getByText('All correct, Asha'))).toBe(true);
+  expect(scrolls(screen.getByText('Continue ›'))).toBe(false);
+  await onward();
+  expect(scrolls(screen.getByLabelText(/^Next lesson: /))).toBe(false);
+  // with the quiz and a lab done, both are ticked, and the deep dive is open
+  expect(screen.getByLabelText(/^Take the quiz again\. 3 of 3 stars so far\./)).toBeTruthy();
+  expect(screen.getByLabelText(/^Go to the labs\. 1 of 2 labs passed\.$/)).toBeTruthy();
+  expect(screen.getByLabelText('Take the deep dive quiz. Harder questions, double points.').props.accessibilityState.disabled).toBe(false);
   expect(stored('progress').basics).toEqual({ right: 6, of: 6 });
   await press(screen.getByLabelText('Next lesson: Data and datasets'));
   await pass(600);
@@ -249,7 +272,7 @@ test('the challenge quiz: open with one star, harder questions, double points, a
   await tab('Quiz');
   await quizWith(4);
   const before = stored('journey').points, total = (points) => Object.values(points).reduce((a, b) => a + b, 0);
-  await press(screen.getByText('Take the deep dive quiz'));
+  await press((await option('Take the deep dive quiz')));
   expect(screen.getByText('Deep dive question 1 of 5')).toBeTruthy();
   // its questions are those of challenge.js, with four answers each
   const asks = CHALLENGE.basics.map((q) => q.ask);
@@ -277,7 +300,7 @@ test('the challenge quiz: open with one star, harder questions, double points, a
   // the first challenge passed brings a badge
   expect(stored('journey').earned.challenge1).toBeTruthy();
   // back to the lesson's quiz, where the challenge is offered with its best score
-  await press(screen.getByText('Back to the lesson quiz'));
+  await press((await option('Back to the lesson quiz')));
   expect(screen.getByText('Question 1 of 6')).toBeTruthy();
   expect(screen.getByLabelText(/^Deep dive quiz: best 4 of 5\./)).toBeTruthy();
 });
@@ -288,9 +311,11 @@ test('after a quiz with its stars, a lesson whose labs are not done sends the le
   await tab('Quiz');
   await quizWith(6);
   expect(screen.getByLabelText('3 of 3 stars')).toBeTruthy();
+  await onward();
   expect(screen.getByText('Now the lab: the next lesson opens when one lab of this lesson has two stars.')).toBeTruthy();
+  await onward();
   expect(screen.queryByLabelText(/^Next lesson: /)).toBeNull();
-  await press(screen.getByText('Go to the labs'));
+  await press((await option('Go to the labs')));
   await pass(400);
   expect(screen.getByText('Is it AI, and how does it learn?')).toBeTruthy();
 });

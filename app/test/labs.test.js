@@ -144,3 +144,13 @@ test('the labs have badges of their own, and the advanced labs the higher ones',
   assert.deepEqual(standing({ a: full, b: low }, ['a', 'b', 'c']), { of: 3, passed: 1, tried: 2 });
   assert.deepEqual(standing(undefined, undefined), { of: 0, passed: 0, tried: 0 });
 });
+
+test('the advanced labs of a lesson open when its regular labs are passed', () => {
+  const { hardOpen } = require('../core/labs');
+  const labs = [{ id: 'a:0' }, { id: 'a:1' }, { id: 'a:2', hard: true }], ok = { right: 8, of: 10 }, low = { right: 5, of: 10 };
+  assert.equal(hardOpen({}, labs), false);
+  assert.equal(hardOpen({ 'a:0': ok }, labs), false);
+  assert.equal(hardOpen({ 'a:0': ok, 'a:1': low }, labs), false);
+  assert.equal(hardOpen({ 'a:0': ok, 'a:1': ok }, labs), true);
+  assert.equal(hardOpen(undefined, undefined), true);
+});
