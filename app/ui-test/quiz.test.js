@@ -170,7 +170,7 @@ test('a perfect quiz opens the next lesson from its card', async () => {
   expect(scrolls(screen.getByLabelText(/^Next lesson: /))).toBe(false);
   // with the quiz and a lab done, both are ticked, and the deep dive is open
   expect(screen.getByLabelText(/^Take the quiz again\. 3 of 3 stars so far\./)).toBeTruthy();
-  expect(screen.getByLabelText(/^Go to the labs\. 2 of 2 labs passed\.$/)).toBeTruthy();
+  expect(screen.getByLabelText(/^Go to the labs\. 3 of 3 labs passed\.$/)).toBeTruthy();
   expect(screen.getByLabelText('Take the deep dive quiz. Harder questions, double points.').props.accessibilityState.disabled).toBe(false);
   expect(stored('progress').basics).toEqual({ right: 6, of: 6 });
   await press(screen.getByLabelText('Next lesson: Data and datasets'));

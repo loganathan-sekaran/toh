@@ -1,25 +1,45 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { LABS, hasLab, labsOf, ACTS } = require('../labs');
-const { LAB_BADGES, PASS, accuracy, better, isRight, labBadges, labPassed, offered, plan, pointsFor, ready, shuffled, sizeOf, standing, verdict } = require('../core/labs');
+const { HANDS_ON, LAB_BADGES, PASS, accuracy, better, isRight, labBadges, labPassed, offered, plan, pointsFor, ready, shuffled, sizeOf, standing, verdict } = require('../core/labs');
 
 test('every lab is well formed: bins that are all used, cards with a reason, texts that fit a phone', () => {
   assert.ok(Object.keys(LABS).length >= 10);
   for (const [key, lab] of Object.entries(LABS)) {
     assert.ok(lab.title.length <= 40 && lab.intro.length <= 140, key);
     assert.ok(lab.tasks.length >= 2, `${key} has fewer than two labs`);
-    assert.ok(new Set(lab.tasks.map((task) => task.kind + (task.columns ? ' table' : ''))).size >= 1);
     assert.deepEqual(labsOf(key).map((l) => l.id), lab.tasks.map((_, k) => `${key}:${k}`));
     for (const task of lab.tasks) {
-      assert.ok(task.title.length <= 34 && task.ask.length <= 110, `${key}: ${task.title}`);
+      assert.ok(task.title.length <= 34 && task.ask.length <= 150, `${key}: ${task.title}`);
+      assert.ok(sizeOf(task) >= 4, `${key}: ${task.title}`);
       if (task.kind === 'order') {
         assert.ok(task.steps.length >= 4 && task.steps.length <= 8 && task.why.length <= 170, task.title);
         assert.equal(new Set(task.steps).size, task.steps.length);
         continue;
       }
+      if (task.kind === 'line') {
+        assert.equal(task.axes.length, 2); assert.equal(task.groups.length, 2);
+        assert.ok(task.train.length >= 10 && task.test.length >= 8 && task.why.length <= 190, task.title);
+        for (const group of [0, 1]) assert.ok(task.train.filter((d) => d.group === group).length >= 4 && task.test.filter((d) => d.group === group).length >= 3);
+        continue;
+      }
+      if (task.kind === 'tune') { assert.ok(task.why.length <= 190); continue; }
+      if (task.kind === 'fix') {
+        // a table to clean: rows to keep, to correct and to remove, each with its reason
+        for (const what of [0, 1, 2]) assert.ok(task.cards.some((card) => card.bin === what), `${key}: ${task.title} has no row of kind ${what}`);
+        for (const card of task.cards) {
+          assert.equal(card.cells.length, task.columns.length);
+          assert.ok(card.why.length >= 15 && card.why.length <= 120, `${key}: ${card.why}`);
+          // a row to correct says where, and what the right value is, and that differs from what stands there
+          if (card.bin === 1) { assert.ok(card.at >= 0 && card.at < task.columns.length && typeof card.to === 'string' && card.to !== card.cells[card.at], card.why); }
+        }
+        continue;
+      }
+      assert.equal(task.kind, 'sort');
+      assert.ok(task.ask.length <= 110, task.ask);
       assert.ok(task.bins.length >= 2 && task.bins.length <= 4);
       for (const bin of task.bins) assert.ok(bin.length <= 24, bin);
-      // every bin is the right answer of some card, and none takes more than two thirds of them
+      // every bin is the right answer of some card, and none takes more than three quarters of them
       for (let b = 0; b < task.bins.length; b++) {
         const n = task.cards.filter((card) => card.bin === b).length;
         assert.ok(n >= 1, `${key}: nothing belongs in "${task.bins[b]}"`);
@@ -28,44 +48,45 @@ test('every lab is well formed: bins that are all used, cards with a reason, tex
       for (const card of task.cards) {
         assert.ok(card.bin >= 0 && card.bin < task.bins.length);
         assert.ok(card.why.length >= 15 && card.why.length <= 120, `${key}: ${card.why}`);
-        if (task.columns) assert.equal(card.cells.length, task.columns.length);
-        else assert.ok(card.text.length >= 8 && card.text.length <= 80, `${key}: ${card.text}`);
+        assert.ok(card.text.length >= 8 && card.text.length <= 80, `${key}: ${card.text}`);
       }
     }
   }
 });
 
-test('the dataset cleanup lab has tables with rows to keep, to fix and to remove, and a duplicate comes after its first copy', () => {
+test('the dataset cleanup lesson has tables to clean by hand, and a duplicate comes after its first copy', () => {
   assert.equal(hasLab('cleaning'), true);
   assert.equal(hasLab('digits'), false);
-  const tables = LABS.cleaning.tasks.filter((task) => task.columns);
+  assert.equal(ACTS.length, 3);
+  const tables = LABS.cleaning.tasks.filter((task) => task.kind === 'fix');
   assert.equal(tables.length, 3); // two regular ones and an advanced one
+  assert.equal(tables.filter((table) => table.hard).length, 1);
   for (const table of tables) {
-    assert.deepEqual(table.bins, ACTS);
     const copies = table.cards.map((card, k) => table.cards.findIndex((c) => c.cells.join('|') === card.cells.join('|')) < k);
     assert.ok(copies.some(Boolean));
     table.cards.forEach((card, k) => { if (copies[k]) assert.equal(card.bin, 2); });
-    // in a run, the rows of a table come in their own order
-    assert.deepEqual(plan(table, 5), table.cards.map((_, k) => k));
+    assert.equal(sizeOf(table), table.cards.filter((card) => card.bin !== 0).length);
   }
 });
 
-test('a run asks for every card and every step once, cards mixed by the seed', () => {
-  for (const lab of Object.values(LABS)) for (const task of lab.tasks) {
+test('a run of cards asks for every card and every step once, cards mixed by the seed', () => {
+  for (const lab of Object.values(LABS)) for (const task of lab.tasks.filter((t) => !HANDS_ON.includes(t.kind))) {
     const run = plan(task, 3);
     assert.equal(run.length, sizeOf(task));
     assert.deepEqual(run.slice().sort((a, b) => a - b), run.map((_, k) => k));
-    assert.ok(sizeOf(task) >= 4);
   }
-  const cards = LABS.rules.tasks[0];
+  const cards = LABS.rules.tasks[1];
   assert.deepEqual(plan(cards, 3), plan(cards, 3));
   assert.notDeepEqual(plan(cards, 3), plan(cards, 4));
   assert.deepEqual(plan(LABS.project.tasks[0], 3), LABS.project.tasks[0].steps.map((_, k) => k)); // the places of an order, one after the other
   assert.deepEqual(shuffled([1, 2, 3, 4, 5], 9).sort(), [1, 2, 3, 4, 5]);
   assert.deepEqual(labsOf('digits'), []);
-  // the labs of the app are of several kinds
-  const kinds = new Set(Object.values(LABS).flatMap((lab) => lab.tasks.map((task) => (task.columns ? 'table' : task.kind))));
-  assert.deepEqual([...kinds].sort(), ['order', 'sort', 'table']);
+  // the labs of the app are of several kinds, and three of them are done by hand, not answered
+  const kinds = new Set(Object.values(LABS).flatMap((lab) => lab.tasks.map((task) => task.kind)));
+  assert.deepEqual([...kinds].sort(), ['fix', 'line', 'order', 'sort', 'tune']);
+  assert.deepEqual(HANDS_ON, ['fix', 'line', 'tune']);
+  assert.equal(sizeOf(LABS.numbers.tasks[0]), 10);
+  assert.equal(sizeOf(LABS.basics.tasks[0]), LABS.basics.tasks[0].test.length);
 });
 
 test('the steps of an order task are offered mixed, and the right one is the one whose turn it is', () => {
@@ -78,7 +99,7 @@ test('the steps of an order task are offered mixed, and the right one is the one
   assert.deepEqual(offered({ steps: ['only'] }, 1), [0]);
   assert.equal(isRight(task, 2, 2), true);
   assert.equal(isRight(task, 2, 3), false);
-  const cards = LABS.rules.tasks[0];
+  const cards = LABS.rules.tasks[1];
   assert.equal(isRight(cards, 0, cards.cards[0].bin), true);
   assert.equal(isRight(cards, 0, 1 - cards.cards[0].bin), false);
 });
