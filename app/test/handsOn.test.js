@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { LABS } = require('../labs');
-const { isNumeric, balanceScore, buildScore, pairsScore, predictWords, replyOf, teachScore, trainWords, GOAL, HEIGHTS, RATES, START, TILTS, above, cleaned, descend, fitError, fixScore, heightOf, lineRight, shownValue, tiltOf, tuneScore, verdictOf } = require('../core/handsOn');
+const { isNumeric, balanceScore, buildScore, pairsScore, predictWords, replyOf, teachScore, trainWords, GOAL, HEIGHTS, RATES, START, TILTS, above, cleaned, descend, fitError, fixScore, heightOf, lineRight, shownValue, following, moved, orderScore, tiltOf, tuneScore, verdictOf } = require('../core/handsOn');
 
 const pupils = LABS.cleaning.tasks[0];
 // what a careful learner does with a table: corrects what can be corrected, removes what cannot be used
@@ -235,4 +235,25 @@ test('the result names the value it speaks of, because the table is not in view 
   // where the first value is the wrong one, it is named once
   const weather = LABS.cleaning.tasks.find((task) => task.title === 'Weather records');
   assert.ok(fixScore(weather, {}).notes.some((n) => n.text.startsWith('Row 2 (01/03/2024): missed.')));
+});
+
+test('steps in order: one is moved among the others, and the whole order is scored at once', () => {
+  assert.deepEqual(moved([0, 1, 2, 3], 0, 2), [1, 2, 0, 3]);
+  assert.deepEqual(moved([0, 1, 2, 3], 3, 0), [3, 0, 1, 2]);
+  assert.deepEqual(moved([0, 1, 2], 1, 1), [0, 1, 2]);
+  const task = LABS.project.tasks[1], right = task.steps.map((_, k) => k), n = right.length;
+  const all = orderScore(task, right);
+  assert.equal(all.right, n); assert.equal(all.of, n);
+  assert.ok(all.notes.every((note) => note.ok));
+  // one step in a wrong place costs one, although every step after it lies one place off
+  const last = orderScore(task, moved(right, 0, n - 1));
+  assert.equal(last.right, n - 1);
+  assert.deepEqual(last.notes.filter((note) => !note.ok), [{ row: 0, ok: false, text: `Step 1: ${task.steps[0]}. You had it too late, at ${n}.` }]);
+  assert.match(orderScore(task, moved(right, n - 1, 0)).notes[n - 1].text, /You had it too early, at 1\.$/);
+  // backwards, only one can stay, and that is the one at its own place
+  assert.equal(orderScore(task, right.slice().reverse()).right, 1);
+  assert.deepEqual(following([2, 1, 0]), [1]);
+  assert.match(orderScore({ steps: ['a', 'b', 'c', 'd', 'e'] }, [3, 4, 2, 0, 1]).notes[2].text, /The steps around it were not in order\.$/);
+  // the notes give the right order, step by step
+  assert.deepEqual(last.notes.map((note) => note.row), right);
 });

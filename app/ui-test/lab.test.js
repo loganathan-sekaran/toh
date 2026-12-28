@@ -214,21 +214,65 @@ test('a wrong decision is told with the right bin and its reason, only the first
   expect(stored('labs').best['rules:1']).toEqual({ right: 10, of: 10 });
 });
 
-test('an order lab asks for what comes next, and "All labs" leaves a run', async () => {
+// The steps of an order lab as they lie, by their labels.
+const lying = (task) => task.steps.map((name) => ({ name, at: Number(screen.getByLabelText(new RegExp(`^Place \\d+ of ${task.steps.length}: ${name}$`)).props.accessibilityLabel.match(/\d+/)[0]) })).sort((a, b) => a.at - b.at).map((s) => s.name);
+const stepOf = (task, name) => screen.getByLabelText(new RegExp(`^Place \\d+ of ${task.steps.length}: ${name}$`));
+// Drags a step by so many places, as a finger does: down, along and up again.
+async function drag(task, name, by, { leave = false } = {}) {
+  let time = 1000, y = 300;
+  const touch = (pageY) => { time += 30; const point = { identifier: 0, target: 1, pageX: 100, pageY, locationX: 50, locationY: 20, timestamp: time }; return { nativeEvent: { ...point, touches: [point], changedTouches: [point] }, touchHistory: { numberActiveTouches: 1, indexOfSingleActiveTouch: 0, mostRecentTimeStamp: time, touchBank: [{ touchActive: true, startPageX: 100, startPageY: 300, startTimeStamp: 1000, currentPageX: 100, currentPageY: pageY, currentTimeStamp: time, previousPageX: 100, previousPageY: y, previousTimeStamp: time - 30 }] } }; };
+  await fireEvent(stepOf(task, name), 'responderGrant', touch(y));
+  for (const part of [0.5, 1]) { const to = 300 + by * 62 * part, event = touch(to); await fireEvent(stepOf(task, name), 'responderMove', event); y = to; }
+  if (!leave) { await fireEvent(stepOf(task, name), 'responderRelease', touch(y)); await pass(300); }
+}
+
+test('an order lab is put in order by dragging, and the whole order is checked at once', async () => {
   await toLabs('From idea to working model');
   await press(screen.getByLabelText(/^Lab 2: From idea to working model\. Put in order, 8 steps\./));
-  const task = lab('project', 1);
-  for (let k = 0; k < task.steps.length; k++) {
-    expect(screen.getByText(`Step ${k + 1} of ${task.steps.length}`)).toBeTruthy();
-    if (k === 0) {
-      // a wrong step first
-      await press(screen.getByRole('radio', { name: new RegExp(`^[A-H]: ${task.steps[3]}$`) }));
-      expect(screen.getByText(`✕ Not yet. Next comes: ${task.steps[0]}`)).toBeTruthy();
-    } else await press(screen.getByRole('radio', { name: new RegExp(`^[A-H]: ${task.steps[k]}$`) }));
-    await press(screen.getByText(k < task.steps.length - 1 ? 'Next ›' : 'See my accuracy'));
-  }
+  const task = lab('project', 1), n = task.steps.length, mixed = lying(task);
+  expect(screen.getByText('Hold a step and drag it up or down to its place.')).toBeTruthy();
+  expect(screen.queryAllByRole('radio').length).toBe(0); // nothing to pick from
+  expect(mixed).not.toEqual(task.steps);
+  // the others make room while a step is held, and nothing is kept until it is let go
+  await drag(task, mixed[0], 2, { leave: true });
+  expect(stored('drafts')).toBeNull();
+  expect(lying(task).indexOf(mixed[1])).toBe(0);
+  await fireEvent(stepOf(task, mixed[0]), 'responderTerminate', {});
+  await pass(300);
+  expect(lying(task)).toEqual(mixed);
+  await drag(task, mixed[0], 2);
+  expect(lying(task)).toEqual([mixed[1], mixed[2], mixed[0], ...mixed.slice(3)]);
+  // never beyond the ends, and back again by "Undo"
+  await drag(task, mixed[0], 40);
+  expect(lying(task)[n - 1]).toBe(mixed[0]);
+  await press(screen.getByLabelText('Undo'));
+  expect(lying(task)[2]).toBe(mixed[0]);
+  // without dragging, for a screen reader
+  await fireEvent(stepOf(task, mixed[0]), 'accessibilityAction', { nativeEvent: { actionName: 'up' } });
+  expect(lying(task)[1]).toBe(mixed[0]);
+  await fireEvent(stepOf(task, mixed[0]), 'accessibilityAction', { nativeEvent: { actionName: 'down' } });
+  expect(lying(task)[2]).toBe(mixed[0]);
+  // left and opened again, it lies as it was
+  const now = lying(task);
+  await press(screen.getByLabelText('Back to the labs of this lesson'));
+  await press(screen.getByLabelText(/^Lab 2: From idea to working model\./));
+  expect(lying(task)).toEqual(now);
+  // everything in order but the first step, which lies last
+  const wish = [...task.steps.slice(1), task.steps[0]];
+  for (let k = 0; k < n; k++) { const at = lying(task).indexOf(wish[k]); if (at !== k) await drag(task, wish[k], k - at); }
+  expect(lying(task)).toEqual(wish);
+  expect(screen.queryByText(/right|✓|✕/)).toBeNull(); // nothing is told before
+  await press(screen.getByText('Check my order'));
   expect(screen.getByLabelText('Accuracy: 87 percent. 7 of 8 right')).toBeTruthy();
+  expect(screen.getByText('7 of the 8 steps follow each other in the right order.')).toBeTruthy();
+  expect(screen.getByText(new RegExp(`Step 1: ${task.steps[0]}\\. You had it too late, at 8\\.$`))).toBeTruthy();
   expect(screen.getByText(task.why)).toBeTruthy();
+  // run again: the order is still there, to be made better
+  await press(screen.getByText('Run this lab again'));
+  expect(lying(task)).toEqual(wish);
+  await drag(task, task.steps[0], -7);
+  await press(screen.getByText('Check my order'));
+  expect(screen.getByLabelText('Accuracy: 100 percent. 8 of 8 right')).toBeTruthy();
   await press(screen.getByText('Next lab ›'));
   // a run that is left in the middle counts for nothing
   expect(screen.getByText('Lab 3 of 4: Sound step or mistake?')).toBeTruthy();
@@ -554,4 +598,14 @@ test('a card lab says what its words mean before the answer, and reads that alou
   const next = heard().join(' ');
   expect(next).toContain(task.ask);
   expect(next).not.toContain(task.facts[0]);
+});
+
+test('an order that was begun before steps were dragged begins afresh, and is read aloud with its steps', async () => {
+  await toLabs('AI around you', { settings: { sound: true, readQuiz: true, stars: 0 }, extra: { 'ai-tutor:drafts': { work: { 'around:2': { cards: { attempt: 1, at: 2, answers: [0, 1] } } } } } });
+  const task = lab('around', 2);
+  heard();
+  await press(screen.getByLabelText(/^Lab 3: How a suggestion is made/)); await pass(600);
+  const said = heard().join(' ');
+  expect(said).toContain(task.ask);
+  lying(task).forEach((name, k) => expect(said).toContain(`${k + 1}: ${name}.`));
 });

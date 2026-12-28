@@ -152,4 +152,31 @@ function balanceScore(task, fromB) {
   return { right: Math.min(a, b), of: task.testA.length, a, b };
 }
 
-module.exports = { balanceScore, buildScore, pairsScore, predictWords, replyOf, teachScore, trainWords, FIX, GOAL, HEIGHTS, KEEP, RATES, REMOVE, START, TILTS, above, cleaned, columnWidths, descend, fitError, fixScore, heightOf, isNumeric, lineRight, shownValue, tiltOf, tuneScore, verdictOf };
+// ---- order. Steps are put in order by moving them, and then the whole order is looked at. `order` holds the
+// numbers of the steps as they lie, and 0, 1, 2 ... is right.
+function moved(order, from, to) {
+  const out = order.slice();
+  out.splice(to, 0, ...out.splice(from, 1));
+  return out;
+}
+// The most steps that already follow each other rightly: the others would have to be moved. So one step
+// in a wrong place costs one, although it shifts all those after it. Where there is a choice, steps
+// that lie at their own place are taken.
+function following(order) {
+  const best = order.map((item, k) => ({ size: 1, own: item === k ? 1 : 0, items: [item] }));
+  const more = (a, b) => a.size > b.size || (a.size === b.size && a.own > b.own);
+  order.forEach((item, k) => {
+    for (let j = 0; j < k; j++) if (order[j] < item) { const way = { size: best[j].size + 1, own: best[j].own + (item === k ? 1 : 0), items: [...best[j].items, item] }; if (more(way, best[k])) best[k] = way; }
+  });
+  return best.reduce((a, b) => (more(b, a) ? b : a)).items;
+}
+function orderScore(task, order) {
+  const fine = following(order);
+  const notes = task.steps.map((text, item) => {
+    const ok = fine.includes(item), at = order.indexOf(item);
+    return { row: item, ok, text: `Step ${item + 1}: ${text}.${ok ? '' : at > item ? ` You had it too late, at ${at + 1}.` : at < item ? ` You had it too early, at ${at + 1}.` : ' The steps around it were not in order.'}` };
+  });
+  return { right: fine.length, of: task.steps.length, notes };
+}
+
+module.exports = { following, moved, orderScore, balanceScore, buildScore, pairsScore, predictWords, replyOf, teachScore, trainWords, FIX, GOAL, HEIGHTS, KEEP, RATES, REMOVE, START, TILTS, above, cleaned, columnWidths, descend, fitError, fixScore, heightOf, isNumeric, lineRight, shownValue, tiltOf, tuneScore, verdictOf };

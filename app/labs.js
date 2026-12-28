@@ -8,8 +8,8 @@
 //   teach   sentences are labelled, and a small model really learns from those labels
 //   balance ten examples are taken from two groups, and a model is tried on both
 //   sort    cards are put into bins, one after the other
-//   order   steps are put into their order, by tapping what comes next
-// All but the last two are done by hand and worked out, not picked from answers (see core/handsOn.js).
+//   order   steps are put into their order, by dragging them, and checked at once
+// All but the cards are done by hand and worked out, not picked from answers (see core/handsOn.js).
 // Each card says where it belongs (`bin`, a number) and why, which is shown after the answer.
 // The score of a lab is its accuracy: the share of first answers that were right. See core/labs.js.
 // A lab is known by its lesson and its number there: `cleaning:0`. A lab marked `hard` is an advanced one:
@@ -83,7 +83,7 @@ const LABS = {
       ['A tool that draws a picture from a sentence', 3, 'The picture is new. It is generated, not found.'],
       ['A bank noticing a strange payment', 0, 'It recognises a pattern that does not look like your usual payments.'],
     ], { facts: ['Recognising: saying what something is.', 'Predicting: estimating what will happen.', 'Recommending: picking what you may like.', 'Creating: making something new.'] }),
-    order('How a suggestion is made', 'A video app suggests what to watch. What happens, in order?', ['You watch some videos and skip others', 'The app records what you chose', 'A model compares you with viewers like you', 'It scores the videos you have not seen', 'The highest scores are shown to you'],
+    order('How a suggestion is made', 'A video app suggests what to watch. Put what happens in order.', ['You watch some videos and skip others', 'The app records what you chose', 'A model compares you with viewers like you', 'It scores the videos you have not seen', 'The highest scores are shown to you'],
       'Your choices are the data. The model finds people with similar choices and suggests what they liked.'),
   ] },
   rules: { title: 'Rules or learning?', intro: 'Let examples draw the line, then decide where rules are enough.', tasks: [
@@ -103,7 +103,7 @@ const LABS = {
       ['Converting kilometres to miles', 0, 'One multiplication. Learning would be a waste.'],
       ['Recommending a song you may like', 1, 'Taste has no formula. It is learned from what people listened to.'],
     ]),
-    order('Make a learned spam filter', 'A filter shall learn what spam is. What comes next?', ['Collect mails that people marked as spam or not', 'Keep a part of them back for testing', 'Train the model on the rest', 'Test it on the mails it has not seen', 'Use it, and keep collecting what people mark'],
+    order('Make a learned spam filter', 'A filter shall learn what spam is. Put the steps in order.', ['Collect mails that people marked as spam or not', 'Keep a part of them back for testing', 'Train the model on the rest', 'Test it on the mails it has not seen', 'Use it, and keep collecting what people mark'],
       'Examples first, a test part kept back, then training, then an honest test, and learning goes on while it is used.'),
   ] },
   numbers: { title: 'Read the numbers', intro: 'Set a learning rate by hand, then read results like a model builder.', tasks: [
@@ -325,7 +325,7 @@ const LABS = {
       'The model works, but nobody can say how well, or whether it still works next month.',
       'The model beats the baseline on mails it has never seen, and somebody will notice when it slips.',
     ]),
-    order('From idea to working model', 'What comes next in a real project?', ['Say exactly what question the model shall answer', 'Find or collect the data', 'Clean the data and split it', 'Build a simple baseline', 'Train a real model and compare', 'Look at the mistakes it makes', 'Run the final test once', 'Put it to work and keep watch'],
+    order('From idea to working model', 'Put the steps of a real project in order.', ['Say exactly what question the model shall answer', 'Find or collect the data', 'Clean the data and split it', 'Build a simple baseline', 'Train a real model and compare', 'Look at the mistakes it makes', 'Run the final test once', 'Put it to work and keep watch'],
       'The question comes before the data, a baseline before the big model, and the final test only once, just before it goes to work.'),
     sort('Sound step or mistake?', 'Is this a sound way to work?', ['Sound', 'A mistake'], [
       ['Trying many settings and checking each on the test set', 1, 'Then the test set has been used for choosing and no longer tells the truth.'],
@@ -365,7 +365,7 @@ const LABS = {
       ['Fine-tune a ready-made language model', 2, 'Large models are trained and adjusted with these libraries.'],
       ['Work on the same project with two friends', 3, 'Git merges everybody\'s changes and shows who changed what.'],
     ], { facts: ['scikit-learn also has ready tools to split data and to measure accuracy, the share of right answers.'] }),
-    order('A first project in Python', 'You want to train your first model on a table, and to save the version that worked. What comes next?', ['Open a notebook', 'Load the table with pandas', 'Look at the data and clean it', 'Split it into training and test', 'Train a model with scikit-learn', 'Measure how often it is right on the test part', 'Save your work with Git'],
+    order('A first project in Python', 'You want to train your first model on a table, and to save the version that worked. Put the steps in order.', ['Open a notebook', 'Load the table with pandas', 'Look at the data and clean it', 'Split it into training and test', 'Train a model with scikit-learn', 'Measure how often it is right on the test part', 'Save your work with Git'],
       'Load, look and clean before any training. Split before training, measure on the test part, and save the version that worked.'),
   ] },
   trust: { title: 'Fair, safe and honest', intro: 'Mix data fairly for two groups, then name problems and judge what to do.', tasks: [
