@@ -22,6 +22,8 @@ async function walk(grade, { train = [] } = {}) {
     }
     seen.push(`${lesson.key}: ${tabs.join(' ')}`);
     await back();
+    // jest writes down every call of a stand-in, with all that was drawn: over a whole walk that fills the memory
+    jest.clearAllMocks();
   }
   return seen;
 }
