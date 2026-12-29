@@ -32,7 +32,7 @@ const EASY = {
     name: 'What is AI?', about: 'Meet a machine that learns.',
     small: {
       ideas: [
-        idea('A machine that learns', 'Hello! I am Professor Pico. AI is a machine that can learn, a bit like you.', row(['🤖', '💡', '😀'], 'a learning machine')),
+        idea('A machine that learns', 'AI is a machine that can learn, a bit like you.', row(['🤖', '💡', '😀'], 'a learning machine')),
         idea('It learns from pictures', 'We show it many cats. Then it knows a cat when it sees one!', row(['🐱', '🐈', '🐱', '🤖'], 'many cats')),
         idea('It makes mistakes', 'First it gets things wrong. Then it tries again and gets better. Just like you!', row(['❌', '🔁', '✅'], 'try again')),
       ],
@@ -44,7 +44,7 @@ const EASY = {
     },
     young: {
       ideas: [
-        idea('What is AI?', 'I am Professor Pico. Most machines only do what a person has told them, step by step. AI is different. It can learn how to do something by itself.', flow(['examples', 'learning', 'answers'], 'it learns by itself')),
+        idea('What is AI?', 'Most machines only do what a person has told them, step by step. AI is different. It can learn how to do something by itself.', flow(['examples', 'learning', 'answers'], 'it learns by itself')),
         idea('Learning from examples', 'You learned what a dog is by seeing many dogs. A machine learns in the same way. We show it lots of examples, and it finds out what they have in common.', row(['🐶', '🐕', '🐩', '🐶', '🤖'], 'many examples')),
         idea('Guess, check, fix', 'The machine makes a guess. We check it. If the guess is wrong, the machine changes itself a little. It does this thousands of times, and the guesses get better.', flow(['guess', 'check', 'fix', 'guess'], 'again and again')),
         idea('A fair test', 'If you see the answers before a test, the test is not fair. So we test the machine with new pictures that it has never seen.', bars(['old pictures', 'new pictures'], [0.2, 0.2], [0.98, 0.9], 'new pictures count')),

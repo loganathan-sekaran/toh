@@ -256,3 +256,13 @@ test('badges for stars, for the stricter rule and for challenge quizzes', () => 
   assert.ok(has({}, { challenges: c }).includes('challengeAll')); // "f" has no challenge quiz
   assert.ok(!has({}, {}).includes('challengeAll'));
 });
+
+test('what was kept before the lessons had introductions still points to the same idea', () => {
+  const { introduced } = require('../core/journey');
+  const old = { days: { d: 1 }, heard: { maze: 4, 'data@7': 0 }, last: { lesson: 'maze', idea: 3 }, marks: [{ lesson: 'maze', idea: 0 }], places: { maze: { idea: 2, line: 1 } }, ever: { 'idea-maze@7-2': 1, 'idea-maze-9': 1, 'maze-3': 1, 'lab a:0': 1 } };
+  const now = introduced(old);
+  assert.deepEqual(now, { days: { d: 1 }, heard: { maze: 5, 'data@7': 0 }, last: { lesson: 'maze', idea: 4 }, marks: [{ lesson: 'maze', idea: 1 }], places: { maze: { idea: 3, line: 1 } }, ever: { 'idea-maze@7-3': 1, 'idea-maze-10': 1, 'maze-3': 1, 'lab a:0': 1 }, intros: true });
+  assert.equal(introduced(now), now, 'only once');
+  assert.equal(introduced(EMPTY), EMPTY);
+  assert.deepEqual(introduced({ days: {} }), { days: {}, heard: {}, last: null, marks: [], places: {}, ever: {}, intros: true });
+});

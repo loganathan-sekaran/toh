@@ -95,7 +95,7 @@ test('a lesson whose quiz was taken stays done, also while it is read again or i
   await press(screen.getByLabelText('Next sentence'));
   await pass(500);
   await back();
-  expect(await label('The basics')).toMatch(/Done, 3 of 3 stars, quiz 6 of 6\.( Labs passed: \d of \d\.)? Reading it again: idea 1 of 9\.$/);
+  expect(await label('The basics')).toMatch(/Done, 3 of 3 stars, quiz 6 of 6\.( Labs passed: \d of \d\.)? Reading it again: idea 1 of 10\.$/);
   expect(screen.queryByText('In progress')).toBeNull();
   // left in its quiz
   await openLesson('The basics');

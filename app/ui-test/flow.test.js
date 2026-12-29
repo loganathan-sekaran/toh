@@ -93,9 +93,9 @@ test('with the quiz and the labs done, the menu offers the deep dive quiz and le
 test('a lesson that is being read again offers to go on where it was, and "Take the lesson again" starts at its first idea', async () => {
   await start({ settings: { sound: true, effects: 'off', stars: 1 }, extra: { 'ai-tutor:progress': { basics: { right: 6, of: 6 } }, 'ai-tutor:journey': { places: { basics: { idea: 3, line: 0 } } } } });
   await openLesson('The basics', 'keep');
-  await press(screen.getByLabelText('Go on with the lesson. You were at idea 4 of 9.'));
+  await press(screen.getByLabelText('Go on with the lesson. You were at idea 5 of 10.'));
   await pass(600);
-  expect(screen.getByText('4/9')).toBeTruthy();
+  expect(screen.getByText('5/10')).toBeTruthy();
   // one that is at its beginning
   await start({ settings: { sound: true, effects: 'off', stars: 1 }, extra: { 'ai-tutor:progress': { data: { right: 6, of: 6 } } } });
   await openLesson('Data and datasets', 'keep');

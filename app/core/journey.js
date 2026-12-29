@@ -5,7 +5,22 @@
 //   points   in the journey: { '2026-12-26': 85 }, `missed`: questions to see again, `certified`: { certificate: day }
 //   progress { maze: { right: 5, of: 6 } }        the best quiz of each lesson
 const { needOf, starsOf } = require('./stars');
-const EMPTY = { days: {}, heard: {}, last: null, marks: [], earned: {}, points: {}, paid: {}, ever: {}, places: {}, missed: [], certified: {} };
+const EMPTY = { days: {}, heard: {}, last: null, marks: [], earned: {}, points: {}, paid: {}, ever: {}, places: {}, missed: [], certified: {}, intros: true };
+
+// Every lesson got an introduction as its first idea. What was kept before that counts its ideas without
+// it: a place, a bookmark, the furthest idea and the last one all move on by one. `intros` says that this
+// was done, and a new journey needs nothing.
+function introduced(journey) {
+  if (!journey || journey.intros) return journey;
+  const next = (list) => Object.fromEntries(Object.entries(list || {}).map(([lesson, place]) => [lesson, { ...place, idea: place.idea + 1 }]));
+  return {
+    ...journey, intros: true, places: next(journey.places),
+    heard: Object.fromEntries(Object.entries(journey.heard || {}).map(([lesson, n]) => [lesson, n > 0 ? n + 1 : n])),
+    marks: (journey.marks || []).map((mark) => ({ ...mark, idea: mark.idea + 1 })),
+    last: journey.last && Number.isInteger(journey.last.idea) ? { ...journey.last, idea: journey.last.idea + 1 } : journey.last || null,
+    ever: Object.fromEntries(Object.entries(journey.ever || {}).map(([name, v]) => [name.replace(/^(idea-.+-)(\d+)$/, (all, start, n) => start + (Number(n) + 1)), v])),
+  };
+}
 
 // A day is named by the clock on the learner's wall, not by world time.
 const two = (n) => String(n).padStart(2, '0');
@@ -204,4 +219,4 @@ const TEXTS = [
 ];
 const clock = (minutes) => `${two(Math.floor(minutes / 60))}:${two(minutes % 60)}`;
 
-module.exports = { EMPTY, BADGES, FIRSTS, ROWS, firstTry, firstsOf, rowOf, challenged, POINTS, RANKS, answered, askKey, award, half, worth, placed, unplaced, placeOf, quizzing, inQuiz, isPaid, bestDay, rank, rows, total, clock, dayBefore, dayName, deserved, lastDays, longest, passed, reminders, sameMark, share, streak, toggleMark };
+module.exports = { EMPTY, BADGES, introduced, FIRSTS, ROWS, firstTry, firstsOf, rowOf, challenged, POINTS, RANKS, answered, askKey, award, half, worth, placed, unplaced, placeOf, quizzing, inQuiz, isPaid, bestDay, rank, rows, total, clock, dayBefore, dayName, deserved, lastDays, longest, passed, reminders, sameMark, share, streak, toggleMark };
