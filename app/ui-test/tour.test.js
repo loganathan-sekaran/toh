@@ -224,7 +224,7 @@ test('a new profile gets the tour before its first lesson, and the lesson opens 
   // now the lesson that was chosen is open, and begins
   expect(screen.queryByText(/^Tour: /)).toBeNull();
   expect(screen.getByLabelText('Back to lessons')).toBeTruthy();
-  expect(said().join(' ')).toMatch(/What is AI\?/);
+  expect(said().join(' ')).toMatch(/Why learn about AI\?/);
 });
 
 test('a new profile that skips the tour, at the question or inside its lesson, goes on to the lesson it chose', async () => {

@@ -10,7 +10,7 @@ async function intoPageTwo() {
   await openLesson('The basics');
   await speak(spoken().length); // the whole first page
   await pass(1000);
-  expect(spoken()[0]).toBe('Learning from examples.');
+  expect(spoken()[0]).toBe('What is AI?');
   await speak(2);
   await pass(300);
 }
@@ -27,8 +27,8 @@ test('leaving a lesson and opening it again goes on at the same sentence', async
   await back();
   heard();
   await openLesson('The basics');
-  expect(screen.getByText('2/9')).toBeTruthy();
-  expect(spoken()[0]).toBe('A machine learns in a similar way.');
+  expect(screen.getByText('2/10')).toBeTruthy();
+  expect(spoken()[0]).toBe("Much of today's AI is different.");
 });
 
 test('after the app was closed and opened again, the lesson goes on where it was', async () => {
@@ -36,39 +36,39 @@ test('after the app was closed and opened again, the lesson goes on where it was
   await intoPageTwo();
   await start({ again: true });
   await openLesson('The basics');
-  expect(screen.getByText('2/9')).toBeTruthy();
+  expect(screen.getByText('2/10')).toBeTruthy();
   const now = spoken();
-  expect(now[0]).toBe('A machine learns in a similar way.');
+  expect(now[0]).toBe("Much of today's AI is different.");
   expect(now.join(' ')).not.toMatch(/Professor Pico/);
   // another lesson has its own place, the beginning
   await back();
   heard();
   await openLesson('Data and datasets');
-  expect(spoken()[0]).toBe('Let us begin, Asha. What is data?');
+  expect(spoken()[0]).toBe('Let us begin, Asha. Why data comes first.');
 });
 
 test('a lesson that was read to its end begins at the beginning next time', async () => {
   await start();
   await openLesson('The basics');
-  for (let page = 0; page < 8; page++) await press(screen.getByLabelText('Next page'));
-  expect(stored('journey').places.basics.idea).toBe(8);
+  for (let page = 0; page < 9; page++) await press(screen.getByLabelText('Next page'));
+  expect(stored('journey').places.basics.idea).toBe(9);
   heard();
   await start({ again: true });
   await openLesson('The basics');
-  expect(screen.getByText('9/9')).toBeTruthy();
+  expect(screen.getByText('10/10')).toBeTruthy();
   await speak(spoken().length);
   await pass(2000);
   expect(screen.getByText('You have finished this lesson, Asha.')).toBeTruthy();
   expect(stored('journey').places.basics).toBeUndefined();
   await start({ again: true });
   await openLesson('The basics');
-  expect(spoken()[0]).toBe('Let us begin, Asha. What is AI?');
+  expect(spoken()[0]).toBe('Let us begin, Asha. Why learn about AI?');
 });
 
 test('a lesson that was read to its end and left begins again when it is opened once more', async () => {
   await start();
   await openLesson('The basics');
-  for (let page = 0; page < 8; page++) await press(screen.getByLabelText('Next page'));
+  for (let page = 0; page < 9; page++) await press(screen.getByLabelText('Next page'));
   await speak(spoken().length + 6);
   await pass(60000);
   expect(screen.getByText('You have finished this lesson, Asha.')).toBeTruthy();
@@ -76,8 +76,8 @@ test('a lesson that was read to its end and left begins again when it is opened 
   await openLesson('The basics');
   await pass(300);
   expect(screen.queryByText('You have finished this lesson, Asha.')).toBeNull();
-  expect(screen.queryByText('9/9')).toBeNull();
-  expect(screen.getByText('1 of 9')).toBeTruthy();
+  expect(screen.queryByText('10/10')).toBeNull();
+  expect(screen.getByText('1 of 10')).toBeTruthy();
   await pass(8000);
   expect(screen.queryByText('You have finished this lesson, Asha.')).toBeNull();
 });
@@ -90,5 +90,5 @@ test('"Start again" forgets the place', async () => {
   expect(stored('journey').places.basics.idea).toBe(0);
   await start({ again: true });
   await openLesson('The basics');
-  expect(screen.queryByText('2/9')).toBeNull();
+  expect(screen.queryByText('2/10')).toBeNull();
 });

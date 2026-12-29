@@ -4,7 +4,9 @@ const { follow, followAll, forget } = require('../core/pace');
 const { CONCEPTS } = require('../concepts');
 const { spotAt, stopsOf } = require('../core/voices');
 
-const text = CONCEPTS.basics.map((k) => `${k.term}. ${k.say}`)[0], LETTER = 75;
+// a text with a short sentence first, a long one, and more to come
+const IDEA = { term: 'What is AI?', say: `Hello, I am Professor Pico. ${CONCEPTS.basics[1].say}` };
+const text = `${IDEA.term}. ${IDEA.say}`, LETTER = 75;
 // A voice that takes `slow` times the usual time, with a longer stop after each sentence. Returns when each word begins.
 const spokenAt = (from, slow) => {
   let t = 0;
@@ -61,7 +63,7 @@ test('a stop in the middle remembers the words so far', () => {
 });
 
 test('said sentence by sentence, the place never leaves the sentence being said', () => {
-  const idea = CONCEPTS.basics[0], stops = stopsOf(text, idea.say);
+  const idea = IDEA, stops = stopsOf(text, idea.say);
   for (const slow of [0.5, 1, 2.2]) for (const kind of ['none', 'rush', 'honest']) for (const from of [0, stops[2], text.indexOf(' ', stops[2]) + 1]) {
     forget();
     const f = followAll({ text, from, stops, letter: LETTER, voice: 'v' });
@@ -84,7 +86,7 @@ test('said sentence by sentence, the place never leaves the sentence being said'
 test('without usable calls, the marked word stays within a word or two of the voice', () => {
   for (const kind of ['none', 'rush']) {
     forget();
-    const idea = CONCEPTS.basics[0], stops = stopsOf(text, idea.say);
+    const idea = IDEA, stops = stopsOf(text, idea.say);
     let looked = 0, near = 0;
     for (let round = 0; round < 2; round++) {
       const f = followAll({ text, from: 0, stops, letter: LETTER, voice: 'v' });
@@ -116,7 +118,7 @@ test('a call that points at a space or into a word marks a whole word', () => {
 
 test('after a sentence is done, the place is the next sentence', () => {
   forget();
-  const idea = CONCEPTS.basics[0], stops = stopsOf(text, idea.say), f = followAll({ text, from: 0, stops, letter: LETTER, voice: 'v' });
+  const idea = IDEA, stops = stopsOf(text, idea.say), f = followAll({ text, from: 0, stops, letter: LETTER, voice: 'v' });
   f.start(0, 0); f.done(0, 900);
   assert.equal(f.at(950).index, stops[1], 'between two sentences');
   f.start(1, 1000);

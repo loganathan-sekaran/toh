@@ -15,6 +15,7 @@
 const { EASY } = require('./easy');
 const { SCHOOL } = require('./school');
 const { DEEPER } = require('./deeper');
+const { INTROS } = require('../intros');
 
 const CLASSES = ['kg', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
 const NONE = 'none', DEPTH = 'depth';
@@ -67,11 +68,13 @@ const hasWords = (lesson, grade) => !isEasy(grade) || !!EASY[lesson];
 // Adds the texts and questions of every class to those written for everybody.
 function addIdeas(concepts) {
   const plain = Object.keys(concepts);
+  // every lesson begins with what it is about and why it matters (see intros.js)
+  for (const lesson of plain) concepts[lesson] = [INTROS.full[lesson], ...concepts[lesson]];
   for (const grade of CLASSES) {
-    concepts[keyFor('school', grade)] = SCHOOL[grade].ideas;
+    concepts[keyFor('school', grade)] = [INTROS.school[grade], ...SCHOOL[grade].ideas];
     for (const lesson of plain.filter((l) => hasWords(l, grade))) {
       const n = number(grade), more = n >= 11 ? [DEEPER[lesson].twelve.idea] : n >= 9 ? [DEEPER[lesson].ten.idea] : [];
-      concepts[keyFor(lesson, grade)] = isEasy(grade) ? easyText(lesson, grade).ideas : [...concepts[lesson], ...more];
+      concepts[keyFor(lesson, grade)] = isEasy(grade) ? [INTROS.young[lesson], ...easyText(lesson, grade).ideas] : [...concepts[lesson], ...more];
     }
   }
   for (const lesson of plain) concepts[keyFor(lesson, DEPTH)] = [...concepts[lesson], DEEPER[lesson].ten.idea, DEEPER[lesson].twelve.idea];

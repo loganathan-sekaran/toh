@@ -2,7 +2,7 @@
 import { act, screen } from '@testing-library/react-native';
 import { back, heard, openLesson, pass, press, speak, start, tab } from './app';
 
-const BASICS = 'Let us begin, Asha. What is AI?', DATA = 'Let us begin, Asha. What is data?';
+const BASICS = 'Let us begin, Asha. Why learn about AI?', DATA = 'Let us begin, Asha. Why data comes first.';
 
 afterEach(() => { jest.useRealTimers(); });
 
@@ -22,8 +22,8 @@ test('when a page has been read, the next one follows by itself', async () => {
   const page = heard().length;
   await speak(page);
   await pass(1000);
-  expect(heard()[0]).toBe('Learning from examples.');
-  expect(screen.getByText('2/9')).toBeTruthy();
+  expect(heard()[0]).toBe('What is AI?');
+  expect(screen.getByText('2/10')).toBeTruthy();
 });
 
 test('he stops when the quiz is opened, and goes on from there when the ideas come back', async () => {
@@ -39,7 +39,7 @@ test('he stops when the quiz is opened, and goes on from there when the ideas co
   await pass(120000);
   expect(heard()).toEqual([]);
   await tab('Ideas');
-  expect(heard().filter((t) => t !== '(stopped)')[0]).toBe('Most programs follow rules that a person wrote down.'); // the question is cut off first
+  expect(heard().filter((t) => t !== '(stopped)')[0]).toBe('In this lesson I show you what AI is and how a machine learns.'); // the question is cut off first
 });
 
 test('a lesson that was left does not go on reading behind the next one', async () => {
@@ -56,7 +56,7 @@ test('a lesson that was left does not go on reading behind the next one', async 
   await speak(now.length);
   await pass(120000);
   const later = heard().filter((text) => text !== '(stopped)');
-  expect(later[0]).toBe('A dataset.');
+  expect(later[0]).toBe('What is data?');
   expect(later.join(' ')).not.toMatch(/Professor Pico|Most programs|Learning from examples/);
 });
 
@@ -80,13 +80,13 @@ test('pause stops him, and play goes on with the same sentence', async () => {
   await pass(60000);
   expect(heard()).toEqual([]);
   await press(screen.getByLabelText('Play'));
-  expect(heard()[0]).toBe('Most programs follow rules that a person wrote down.');
+  expect(heard()[0]).toBe('In this lesson I show you what AI is and how a machine learns.');
 });
 
 test('the last page ends the lesson, and nothing starts again by itself', async () => {
   await start();
   await openLesson('The basics');
-  for (let page = 0; page < 8; page++) await press(screen.getByLabelText('Next page'));
+  for (let page = 0; page < 9; page++) await press(screen.getByLabelText('Next page'));
   const last = heard().filter((text) => text !== '(stopped)');
   expect(last[last.length - 4]).toBe('The last idea. Where to go next.'); // the name is said at the beginning and at the end, not in between
   await speak(4);
@@ -107,7 +107,7 @@ test('with the voice off nothing is said, and the pages still turn', async () =>
   await openLesson('The basics');
   await pass(60000);
   expect(heard()).toEqual([]);
-  expect(screen.queryByText('1 of 9')).toBeNull();
+  expect(screen.queryByText('1 of 10')).toBeNull();
 });
 
 // He is in the middle of a sentence: the voice has begun it and has said the word at `letter`.
@@ -121,7 +121,7 @@ test('"sentence back" first begins the current sentence again, and only then goe
   await into(30); // well into "Most programs follow rules that a person wrote down."
   heard();
   await press(screen.getByLabelText('Previous sentence'));
-  expect(heard().filter((t) => t !== '(stopped)')[0]).toBe('Most programs follow rules that a person wrote down.');
+  expect(heard().filter((t) => t !== '(stopped)')[0]).toBe('In this lesson I show you what AI is and how a machine learns.');
   // pressed again at its beginning, it goes to the sentence before
   await press(screen.getByLabelText('Previous sentence'));
   expect(heard().filter((t) => t !== '(stopped)')[0]).toBe('Hello, I am Professor Pico.');
@@ -134,13 +134,13 @@ test('a tap on the caption says the sentence again, wherever he is in it', async
   await into(4);
   heard();
   await press(screen.getByLabelText('Say this sentence again'));
-  expect(heard().filter((t) => t !== '(stopped)')[0]).toBe('Most programs follow rules that a person wrote down.');
+  expect(heard().filter((t) => t !== '(stopped)')[0]).toBe('In this lesson I show you what AI is and how a machine learns.');
   await into(40);
   await press(screen.getByLabelText('Say this sentence again'));
-  expect(heard().filter((t) => t !== '(stopped)')[0]).toBe('Most programs follow rules that a person wrote down.');
+  expect(heard().filter((t) => t !== '(stopped)')[0]).toBe('In this lesson I show you what AI is and how a machine learns.');
   // and "next sentence" still goes on
   await press(screen.getByLabelText('Next sentence'));
-  expect(heard().filter((t) => t !== '(stopped)')[0]).toBe("Much of today's AI is different.");
+  expect(heard().filter((t) => t !== '(stopped)')[0]).toBe('AI already picks videos, translates and helps doctors.');
 });
 
 test('while he waits, "sentence back" also repeats the sentence he stopped in', async () => {
@@ -152,5 +152,5 @@ test('while he waits, "sentence back" also repeats the sentence he stopped in', 
   heard();
   await press(screen.getByLabelText('Previous sentence'));
   await press(screen.getByLabelText('Play'));
-  expect(heard().filter((t) => t !== '(stopped)')[0]).toBe('Most programs follow rules that a person wrote down.');
+  expect(heard().filter((t) => t !== '(stopped)')[0]).toBe('In this lesson I show you what AI is and how a machine learns.');
 });

@@ -3,7 +3,7 @@
 // anything, the values still work until the app is closed.
 import { useCallback, useSyncExternalStore } from 'react';
 import { isTesting } from './core/edition';
-import { EMPTY } from './core/journey';
+import { EMPTY, introduced } from './core/journey';
 import { ALONE, PERSONAL, added, removed, sound as checked, storageKey, switched } from './core/profiles';
 import { pack, unpack } from './core/backup';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -34,7 +34,7 @@ async function read(name, id) {
     const saved = JSON.parse(await AsyncStorage.getItem(storageKey(name, id)));
     // before there was a speed for young children, everybody began with the normal one
     if (name === 'settings' && saved && saved.rate === 'normal' && saved.screen === undefined) saved.rate = null;
-    if (saved && typeof saved === 'object') return { ...DEFAULTS[name], ...saved };
+    if (saved && typeof saved === 'object') return { ...DEFAULTS[name], ...(name === 'journey' ? introduced(saved) : saved) };
   } catch (e) { /* nothing saved, or storage is not allowed here */ }
   return DEFAULTS[name];
 }
@@ -84,7 +84,7 @@ export function restoreFrom(text) {
   try { AsyncStorage.multiRemove(old.flatMap((id) => PERSONAL.map((name) => storageKey(name, id)))).catch(() => {}); } catch (e) { /* nothing was kept */ }
   for (const id of Object.keys(people)) delete people[id];
   for (const id of back.profiles.list) {
-    people[id] = Object.fromEntries(PERSONAL.map((name) => [name, { ...DEFAULTS[name], ...back.people[id][name] }]));
+    people[id] = Object.fromEntries(PERSONAL.map((name) => [name, { ...DEFAULTS[name], ...(name === 'journey' ? introduced(back.people[id][name]) : back.people[id][name]) }]));
     for (const name of PERSONAL) { try { AsyncStorage.setItem(storageKey(name, id), JSON.stringify(people[id][name])).catch(() => {}); } catch (e) { /* kept until the app closes */ } }
   }
   values.themes = back.themes;

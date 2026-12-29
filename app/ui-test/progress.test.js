@@ -19,7 +19,7 @@ test('the home screen shows where to go on, and the progress screen what was rea
   await pass(3000); // badges and certificates are announced
   expect(stored('journey').earned.first).toBeTruthy();
   expect(Object.keys(stored('journey').certified).length).toBeGreaterThan(0);
-  expect(screen.getByText(/idea 3/)).toBeTruthy(); // go on with the maze
+  expect(screen.getByText(/idea 4/)).toBeTruthy(); // go on with the maze
   await press(screen.getByLabelText(/^Your progress/));
   await pass(600);
   // its parts are side by side: the overview first, the others one tab or one arrow away
@@ -47,9 +47,9 @@ test('the daily mix asks what was missed', async () => {
 test('"continue" opens the lesson at the idea that was left', async () => {
   await busy();
   await pass(3000);
-  await press(screen.getByText(/idea 3/));
+  await press(screen.getByText(/idea 4/));
   await pass(800);
-  expect(screen.getByText('3/6')).toBeTruthy();
+  expect(screen.getByText('4/7')).toBeTruthy();
   await layOut();
 });
 

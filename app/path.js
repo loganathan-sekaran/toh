@@ -17,7 +17,7 @@ const LEVELS = [
 
 // Lessons with screens of their own. The rest come from lessons/, which say their level.
 const OWN = [
-  { key: 'basics', level: 0, place: 0, name: 'The basics', kind: 'A short lesson', about: 'What AI is and how a machine learns, in nine short steps with a quiz.' },
+  { key: 'basics', level: 0, place: 0, name: 'The basics', kind: 'A short lesson', about: 'What AI is and how a machine learns, in ten short steps with a quiz.' },
   ...COURSES.filter((l) => l.level === 0),
   { key: 'networks', level: 0, place: 0, name: 'Which network when?', kind: 'A guide', about: 'The kinds of network, what data each suits, and how to choose between them.' },
   { key: 'digits', level: 2, place: 0, name: 'Handwritten digits', kind: 'Recognising pictures', about: 'A convolutional network learns to read digits. See its filters form.' },
