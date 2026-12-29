@@ -1,4 +1,5 @@
 // The Settings screen, in groups: who you are, your goals, how the app looks, the captions, Pico's voice, and the sounds.
+import { isTesting } from './core/edition';
 import { needOf } from './core/stars';
 import { useState } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
@@ -130,13 +131,16 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
         <View accessibilityLabel="Stars needed to go on"><Segments options={{ 0: 'All open', 1: '★', 2: '★★', 3: '★★★' }} value={String(needOf(settings.stars))} onChange={(v) => change({ stars: Number(v) })} c={c} /></View>
 
         </Part>
+        {/* only in the testing version, see core/edition.js */}
+        {isTesting() && (
         <Part>
         <View style={styles.block}>
           <Titled c={c}>Testing mode</Titled>
-          <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>For trying the app out: every lesson, quiz and lab is open at once, also the advanced ones, whatever was done before. Scores, stars and badges are still earned as usual. Turn it off to follow the order of the lessons.</Text>
+          <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>This is the testing version of the app. The one for learners has no testing mode. While it is on, every lesson, quiz and lab is open at once, also the advanced ones, whatever was done before. Scores, stars and badges are still earned as usual. Turn it off to follow the order of the lessons.</Text>
         </View>
         <View accessibilityLabel="Testing mode"><Segments options={{ on: 'On: all open', off: 'Off' }} value={settings.testing ? 'on' : 'off'} onChange={(v) => change({ testing: v === 'on' })} c={c} /></View>
         </Part>
+        )}
         <Part>
         <View style={styles.block}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Prop name="bell" size={40} /><Heading c={c}>Daily reminder</Heading></View>

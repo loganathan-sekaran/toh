@@ -169,6 +169,18 @@ cd android
 ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a -Pexpo.useLegacyPackaging=true
 ```
 
+This makes the testing version: Settings has a testing mode there that opens every lesson, quiz and lab, and it
+is on at first. **The version for learners** has no testing mode, whatever was switched on before. Say so
+to both commands that bundle the app, and clear what was bundled before, or the old choice stays in:
+
+```
+rm -rf "${TMPDIR:-/tmp}"/metro-* android/app/build/generated/assets
+EXPO_PUBLIC_EDITION=learner ./gradlew assembleRelease ...    # the APK, as above
+EXPO_PUBLIC_EDITION=learner npx expo export --platform web --clear && node scripts/web-page.js    # the page
+```
+
+Both have the same package name, so one is installed over the other and the progress stays.
+
 The APK is then `android/app/build/outputs/apk/release/app-release.apk`. It is for 64-bit phones, and
 `useLegacyPackaging` makes the file much smaller. It is signed with the debug key of the Expo
 template, which is fine for trying it out but not for a store. The folder `android/` is made afresh

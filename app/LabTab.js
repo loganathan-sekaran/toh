@@ -11,6 +11,7 @@ import { useReadAloud } from './ReadAloud';
 import { FirstTry } from './FirstTry';
 import { Shift, useShift } from './Motion';
 import { resultSound } from './core/transitions';
+import { testingOn } from './core/edition';
 import { dayName, worth } from './core/journey';
 import { HANDS_ON, accuracy, better, hardOpen, isRight, labPassed, missed, missedCards, plan, pointsFor, sizeOf, verdict } from './core/labs';
 import { starsOf, starsText } from './core/stars';
@@ -223,8 +224,8 @@ export function LabTab({ lesson, c, bottom = 0, onBack }) {
     trip.learned(full, once);
     return pays;
   };
-  const [{ testing }] = useStored('settings');
-  const leap = hardOpen(kept.best, labs) || !!testing, shut = (lab) => lab.hard && !leap; // in testing mode everything is open
+  const [settings] = useStored('settings');
+  const leap = hardOpen(kept.best, labs) || testingOn(settings), shut = (lab) => lab.hard && !leap; // in testing mode everything is open
   if (open !== null) {
     // What comes after this lab: the next regular lab that is still to pass. When they are all passed, the
     // way leads on from here, to the next lesson or back to the lessons, and an advanced lab is offered.
