@@ -1,6 +1,7 @@
 // The Quiz tab: a round of questions in a fresh order, with an explanation after each
 // answer, a score at the end, and as many rounds as you like.
-import { Bar } from './Motion';
+import { Bar, Shift, useShift } from './Motion';
+import { resultSound } from './core/transitions';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Pressable, ScrollView, Text, View } from 'react-native';
 import { useBusy } from './calm';
@@ -123,7 +124,9 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
   const last = (i) => (later[i] !== undefined ? later[i] : answers[i]), isGood = (i, pick) => pick !== undefined && !!round[i].options[pick].right;
   const firstMissed = round.map((question, i) => i).filter((i) => answers[i] !== undefined && !isGood(i, answers[i])), still = firstMissed.filter((i) => !isGood(i, last(i)));
   const retrying = at >= round.length && redo.length > 0, over = at >= round.length && !retrying;
-  const tryAgain = (places) => { setRedo(places); setRat(0); setTried([]); setChosen(null); setOnward(false); };
+  const [shift, go] = useShift(); // how the next screen of the quiz comes: a question, the score, what comes after it
+  const tryAgain = (places) => { go('retry'); setRedo(places); setRat(0); setTried([]); setChosen(null); setOnward(false); };
+  const restartQuiz = (tough) => { go('retry'); again(tough); };
   const again = (tough = hard) => { setLooking(null); setHard(tough); setRound(make(tough)); setAt(0); setAnswers([]); setEarned([]); setChosen(null); setRedo([]); setRat(0); setTried([]); setLater({}); setExtra(0); setFeat(null); paidPerfect.current = 0; };
   // Each answer is worth points once, and a wrong one comes back in the daily mix.
   useEffect(() => {
@@ -144,7 +147,7 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
   useEffect(() => {
     if (!over) return;
     const right = round.length - still.length, best = progress[lesson];
-    sound(right === round.length ? 'perfect' : passed({ right, of: round.length }) ? 'pass' : 'again');
+    sound(resultSound(right === round.length, passed({ right, of: round.length })));
     const bonus = hard ? `perfect-${lesson}!` : `perfect-${lesson}`;
     if (right === round.length) paidPerfect.current = worth(journey, times * POINTS.perfect, dayName(new Date()), bonus);
     learned(right === round.length ? times * POINTS.perfect : 0, bonus);
@@ -178,6 +181,7 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
     const ideas = !mix && CONCEPTS[lesson], index = ideas && question.idea ? ideas.findIndex((k) => k.term === question.idea) : -1;
     return index >= 0 && openLesson ? { term: question.idea, go: () => openLesson(name, index) } : null;
   };
+  const look = (i) => { if (i === looking) return; go(i > looking ? 'turn' : 'unturn'); setLooking(i); };
   let body, foot = null;
   if (looking !== null && seen) {
     // The last quiz, one question on each page, as it was answered. Nothing here counts or pays.
@@ -193,7 +197,7 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
           {seen.items.map((one, i) => {
             const ok = wasRight(one), on = i === looking;
             return (
-              <Pressable key={i} onPress={() => setLooking(i)} role="tab" aria-selected={on} accessibilityLabel={`Question ${i + 1}, ${ok ? 'right' : 'missed'}`}
+              <Pressable key={i} onPress={() => look(i)} role="tab" aria-selected={on} accessibilityLabel={`Question ${i + 1}, ${ok ? 'right' : 'missed'}`}
                 style={{ minWidth: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: on ? 3 : 2, borderColor: ok ? c.best : c.circles, backgroundColor: on ? (ok ? c.best : c.circles) : c.panel }}>
                 <Text style={{ color: on ? c.page : c.ink, fontSize: 15, fontWeight: '800' }}>{ok ? '✓' : '✕'} {i + 1}</Text>
               </Pressable>
@@ -206,8 +210,8 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
     );
     foot = (
       <View style={styles.buttons}>
-        <Button c={c} title="‹ Before" disabled={looking === 0} onPress={() => setLooking(looking - 1)} />
-        {looking < seen.of - 1 ? <Button c={c} main grow title="Next ›" onPress={() => setLooking(looking + 1)} /> : <Button c={c} main grow title="Close the review" onPress={() => setLooking(null)} />}
+        <Button c={c} title="‹ Before" disabled={looking === 0} onPress={() => look(looking - 1)} />
+        {looking < seen.of - 1 ? <Button c={c} main grow title="Next ›" onPress={() => look(looking + 1)} /> : <Button c={c} main grow title="Close the review" onPress={() => { go('close'); setLooking(null); }} />}
       </View>
     );
   } else if (over) {
@@ -218,7 +222,7 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
     // What is still missed can be put right at once, and then it counts in full.
     foot = !onward ? <View style={{ marginTop: 8, gap: 8 }}>
       {still.length > 0 && <Button c={c} main title={againTitle(still.length)} onPress={() => tryAgain(still)} />}
-      <Button c={c} main={still.length === 0} title="Continue ›" onPress={() => setOnward(true)} />
+      <Button c={c} main={still.length === 0} title="Continue ›" onPress={() => { go('rise'); setOnward(true); }} />
     </View> : following ? (
           <Pressable onPress={() => openLesson(following.key)} accessibilityRole="button" accessibilityLabel={`Next lesson: ${following.name}`}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, padding: 8, marginTop: 8, backgroundColor: good ? c.accent : c.panel, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
@@ -234,13 +238,13 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
     // goes deeper. A step that is not open yet says what opens it. The one step to take now stands out.
     const hasLabs = !mix && !way.easy && !!toLab && labIds.length > 0, labsDone = labIds.filter((id) => labPassed(labs.best[id])).length, wants = need === 1 ? 'one star' : need === 2 ? 'two stars' : 'three stars';
     const steps = hard ? [
-      { icon: 'challenge', title: 'Take the deep dive again', note: 'Harder questions, double points.', state: 'open', go: () => again() },
-      { icon: 'quiz', title: 'Back to the lesson quiz', note: 'The quiz that earns the stars.', state: 'open', go: () => again(false) },
+      { icon: 'challenge', title: 'Take the deep dive again', note: 'Harder questions, double points.', state: 'open', go: () => restartQuiz() },
+      { icon: 'quiz', title: 'Back to the lesson quiz', note: 'The quiz that earns the stars.', state: 'open', go: () => restartQuiz(false) },
     ] : [
-      { icon: 'quiz', title: way.easy ? 'Play again' : mix ? 'Another mix' : 'Take the quiz again', note: mix ? 'A new mix of questions from your lessons.' : good ? `${starsText(starsOf(progress[lesson] || score))} so far. Your best score stays.` : `It needs ${wants} for the next lesson.`, state: good && !mix ? 'done' : 'now', go: () => again() },
+      { icon: 'quiz', title: way.easy ? 'Play again' : mix ? 'Another mix' : 'Take the quiz again', note: mix ? 'A new mix of questions from your lessons.' : good ? `${starsText(starsOf(progress[lesson] || score))} so far. Your best score stays.` : `It needs ${wants} for the next lesson.`, state: good && !mix ? 'done' : 'now', go: () => restartQuiz() },
       hasLabs && { icon: 'lab', title: 'Go to the labs', note: !good ? `Opens when the quiz has ${wants}.` : owesLab ? 'The next step: two stars in one lab.' : `${labsDone} of ${labIds.length} labs passed.`, state: !good ? 'locked' : owesLab ? 'now' : 'done', go: toLab },
-      !mix && hasChallenge(way, lesson) && { icon: 'challenge', title: 'Take the deep dive quiz', note: offered ? 'Harder questions, double points.' : deep ? deep.note : '', state: offered ? 'open' : 'locked', go: () => again(true) },
-      seen && { icon: 'watch', title: way.easy ? 'See my answers' : 'Review my answers', note: 'Each question as you answered it, with the reasons.', state: 'open', go: () => setLooking(opensAt(seen)) },
+      !mix && hasChallenge(way, lesson) && { icon: 'challenge', title: 'Take the deep dive quiz', note: offered ? 'Harder questions, double points.' : deep ? deep.note : '', state: offered ? 'open' : 'locked', go: () => { go('dive'); again(true); } },
+      seen && { icon: 'watch', title: way.easy ? 'See my answers' : 'Review my answers', note: 'Each question as you answered it, with the reasons.', state: 'open', go: () => { go('open'); setLooking(opensAt(seen)); } },
     ].filter(Boolean);
     if (!mix) steps.push({ icon: 'ideas', title: way.easy ? 'Hear the story again' : 'Take the lesson again', note: 'From its first idea.', state: 'open', go: () => { restart(lesson); toIdeas(); } });
     if (!mix && !hard && !following && (owesLab || !good) && nextAfter(way, name, progress)) steps.push({ icon: 'lock', title: 'Next lesson', note: !good ? `Opens when the quiz has ${wants}.` : 'Opens when one lab of this lesson has two stars.', state: 'locked' });
@@ -265,7 +269,7 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
             );
           })}
         </View>
-        <Pressable onPress={() => setOnward(false)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', marginTop: 6 }}><Text style={{ color: c.accent, fontSize: 15, fontWeight: '700' }}>‹ Back to my score</Text></Pressable>
+        <Pressable onPress={() => { go('close'); setOnward(false); }} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', marginTop: 6 }}><Text style={{ color: c.accent, fontSize: 15, fontWeight: '700' }}>‹ Back to my score</Text></Pressable>
       </>
     );
     body = onward ? nextScreen : (
@@ -317,8 +321,9 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
     const end = retrying ? rat === redo.length - 1 : at === round.length - 1, more = !retrying && end && firstMissed.length > 0;
     const next = () => {
       setChosen(null);
-      if (retrying) { if (end) setRedo([]); else setRat(rat + 1); return; }
+      if (retrying) { go(end ? 'reveal' : 'turn'); if (end) setRedo([]); else setRat(rat + 1); return; }
       if (more) tryAgain(firstMissed); // the missed ones come at once
+      else go(end ? 'reveal' : 'turn');
       setAt(at + 1);
     };
     const total = retrying ? redo.length : round.length, done = (retrying ? rat : at) + (answered ? 1 : 0);
@@ -337,19 +342,19 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
           note={retrying && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>{way.easy ? 'Try it once more. It still counts!' : 'Get it right now, and it counts in full.'}</Text>}
           between={<>
         {seen && !hard && !retrying && at === 0 && !answered && (
-          <Pressable onPress={() => setLooking(opensAt(seen))} accessibilityRole="button" accessibilityLabel={`Review my last quiz: ${seen.right} of ${seen.of} correct`}
+          <Pressable onPress={() => { go('open'); setLooking(opensAt(seen)); }} accessibilityRole="button" accessibilityLabel={`Review my last quiz: ${seen.right} of ${seen.of} correct`}
             style={{ alignSelf: 'flex-start', minHeight: 44, borderRadius: 22, paddingHorizontal: 14, marginTop: 8, justifyContent: 'center', backgroundColor: c.panel, borderWidth: 1.5, borderColor: c.line }}>
             <Text style={{ color: c.accent, fontSize: 15, fontWeight: '800' }}>Review my last quiz: {seen.right} of {seen.of} ›</Text>
           </Pressable>
         )}
         {offered && !hard && !retrying && at === 0 && !answered && (
-          <Pressable onPress={() => again(true)} accessibilityRole="button" accessibilityLabel={`Deep dive quiz${challenges.best[lesson] ? `: best ${challenges.best[lesson].right} of ${challenges.best[lesson].of}` : ''}. Harder questions, double points`}
+          <Pressable onPress={() => { go('dive'); again(true); }} accessibilityRole="button" accessibilityLabel={`Deep dive quiz${challenges.best[lesson] ? `: best ${challenges.best[lesson].right} of ${challenges.best[lesson].of}` : ''}. Harder questions, double points`}
             style={{ alignSelf: 'flex-start', minHeight: 44, borderRadius: 22, paddingHorizontal: 14, marginTop: 8, justifyContent: 'center', backgroundColor: c.pop }}>
             <Text style={{ color: c.onPop, fontSize: 15, fontWeight: '800' }}>Deep dive quiz{challenges.best[lesson] ? `: best ${challenges.best[lesson].right} of ${challenges.best[lesson].of}` : ', double points'} ›</Text>
           </Pressable>
         )}
         {hard && !retrying && at === 0 && !answered && (
-          <Pressable onPress={() => again(false)} accessibilityRole="button" style={{ alignSelf: 'flex-start', minHeight: 44, borderRadius: 22, paddingHorizontal: 14, marginTop: 8, justifyContent: 'center', backgroundColor: c.panel, borderWidth: 1.5, borderColor: c.line }}>
+          <Pressable onPress={() => { go('close'); again(false); }} accessibilityRole="button" style={{ alignSelf: 'flex-start', minHeight: 44, borderRadius: 22, paddingHorizontal: 14, marginTop: 8, justifyContent: 'center', backgroundColor: c.panel, borderWidth: 1.5, borderColor: c.line }}>
             <Text style={{ color: c.accent, fontSize: 15, fontWeight: '800' }}>‹ Back to the lesson quiz</Text>
           </Pressable>
         )}
@@ -375,7 +380,7 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
   }
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16 }}>{body}</ScrollView>
+      <Shift shift={shift}><ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16 }}>{body}</ScrollView></Shift>
       {foot && <View style={{ paddingHorizontal: 16, paddingBottom: 10, borderTopWidth: 1, borderColor: c.line }}>{foot}</View>}
     </View>
   );

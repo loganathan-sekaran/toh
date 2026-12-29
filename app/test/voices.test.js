@@ -64,11 +64,13 @@ test('sounds: off is off, small ones stay small, and his voice comes first', () 
     assert.ok(loudness('soft', name, false) < loudness('full', name, false) && loudness('full', name, false) <= 1);
     assert.ok(loudness('soft', name, true) < loudness('soft', name, false) / 2);
   }
-  assert.ok(SMALL.every((n) => files.includes(n)) && loudness('soft', 'tab', false) < loudness('soft', 'pass', false));
+  assert.ok(SMALL.every((n) => files.includes(n)) && loudness('soft', 'slide', false) < loudness('soft', 'pass', false));
   assert.equal(loudness(undefined, 'right', false), loudness('soft', 'right', false), 'settings from before there were sounds');
   // every sound that is asked for exists, and every file is used
   const root = path.join(__dirname, '..'), code = [...fs.readdirSync(root), ...fs.readdirSync(path.join(root, 'lessons')).map((f) => `lessons/${f}`)].filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
   const asked = new Set([...code.matchAll(/[sS]ound\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g)].flatMap((m) => [...m[1].matchAll(/'([a-z]+)'/g)].map((x) => x[1])));
+  // the moves from one screen to another name theirs in one place
+  for (const [, name] of fs.readFileSync(path.join(root, 'core/transitions.js'), 'utf8').matchAll(/'([a-z]+)'/g)) asked.add(name);
   for (const name of files) assert.ok(asked.has(name), `${name} is never played`);
 });
 

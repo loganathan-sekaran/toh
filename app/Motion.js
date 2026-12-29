@@ -1,11 +1,12 @@
 // Small movements that tie the screens together: something that rises into place, a page that
 // slides in, a bar that grows, and the opening when the app starts. All of them stand still
 // if the device or the Settings screen asks for calm.
-import { useContext, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Platform, Pressable, Text, View } from 'react-native';
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Animated, Easing, Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Mascot, OnScreen, useMayMove } from './Mascot';
 import { hush, say } from './narrator';
 import { Prop } from './Prop';
+import { MOVES } from './core/transitions';
 import { greets } from './core/mute';
 import { APP } from './core/names';
 import { sound, soundsOn } from './sounds';
@@ -27,23 +28,50 @@ export function Rise({ children, delay = 0, from = 18, when, style }) {
   return <Animated.View style={[{ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [from, 0] }) }] }, style]}>{children}</Animated.View>;
 }
 
-// A whole screen. It slides in when it opens: pages from the right, and the home screen from
-// the left when you come back to it. `quiet` leaves out the very first time.
-export function Page({ open, from = 1, quiet = false, children }) {
-  const may = useMayMove(), v = useRef(new Animated.Value(quiet || !may ? 1 : 0)).current, before = useRef(false);
-  useEffect(() => {
+// ---- One screen gives way to another (see core/transitions.js).
+// `const [shift, go] = useShift()`: `go('turn')` plays the sound of that move and starts it in every <Shift>
+// that is given `shift`. It is called where the content changes, so that the new content is what moves in.
+export function useShift() {
+  const [shift, setShift] = useState(null);
+  const go = useCallback((name) => { if (!name) return; if (MOVES[name].sound) sound(MOVES[name].sound); setShift((old) => ({ name, n: old ? old.n + 1 : 1 })); }, []);
+  return [shift, go];
+}
+// The style of a move at `v`, which runs from 0 to 1.
+const moving = (v, move, width) => {
+  const at = (from, to) => v.interpolate({ inputRange: [0, 1], outputRange: [from, to] });
+  return { opacity: v.interpolate({ inputRange: [0, 0.6], outputRange: [0, 1], extrapolate: 'clamp' }), transform: [{ translateX: at(move.x * width, 0) }, { translateY: at(move.y, 0) }, { scale: at(move.scale, 1) }] };
+};
+const starts = (v, move) => (move.spring ? Animated.spring(v, { toValue: 1, friction: 6, tension: 80, useNativeDriver: NATIVE }) : Animated.timing(v, { toValue: 1, duration: move.ms, easing: OUT, useNativeDriver: NATIVE }));
+
+export function Shift({ shift, children, style }) {
+  const may = useMayMove(), { width } = useWindowDimensions(), v = useRef(new Animated.Value(1)).current;
+  // before it is painted, so that the new content is never seen standing at its place first
+  useLayoutEffect(() => {
+    if (!shift || !may) { v.setValue(1); return undefined; }
+    v.setValue(0);
+    const run = starts(v, MOVES[shift.name]);
+    run.start();
+    return () => run.stop();
+  }, [shift && shift.n]);
+  return <View style={[{ flex: 1, overflow: 'hidden' }, style]}><Animated.View style={[{ flex: 1 }, moving(v, MOVES[shift ? shift.name : 'open'], Math.min(width, 720))]}>{children}</Animated.View></View>;
+}
+
+// A whole screen, which moves in when it opens: `move` says how. `quiet` leaves out the very first time.
+export function Page({ open, move = 'open', quiet = false, children }) {
+  const may = useMayMove(), { width } = useWindowDimensions(), v = useRef(new Animated.Value(quiet || !may ? 1 : 0)).current, before = useRef(false);
+  useLayoutEffect(() => {
     if (!open) return undefined;
     const still = !may || (quiet && !before.current);
     before.current = true;
     if (still) { v.setValue(1); return undefined; }
     v.setValue(0);
-    const run = Animated.timing(v, { toValue: 1, duration: 280, easing: OUT, useNativeDriver: NATIVE });
+    const run = starts(v, MOVES[move]);
     run.start();
     return () => { run.stop(); v.setValue(1); };
   }, [open]);
   return (
     <OnScreen.Provider value={open}>
-      <Animated.View style={{ flex: 1, display: open ? 'flex' : 'none', opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.2, 1] }), transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [70 * from, 0] }) }] }}>{children}</Animated.View>
+      <Animated.View style={[{ flex: 1, display: open ? 'flex' : 'none' }, moving(v, MOVES[move], Math.min(width, 720))]}>{children}</Animated.View>
     </OnScreen.Provider>
   );
 }

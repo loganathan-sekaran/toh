@@ -683,7 +683,7 @@ function Lessons() {
   // A screen opens or closes. How deep each one lies tells which.
   const depth = lesson || ['settings', 'progress', 'mix', 'profiles'].includes(screen) ? 1 : screen ? 2 : 0, was = useRef({ depth, place: null }), at = `${lesson}-${screen}`;
   useEffect(() => {
-    if (entered && was.current.place !== null && was.current.place !== at) sound(depth < was.current.depth ? 'back' : 'open');
+    if (entered && was.current.place !== null && was.current.place !== at) sound(depth < was.current.depth ? 'back' : lesson ? 'dive' : 'open');
     was.current = { depth, place: at };
   }, [at, entered]);
   const shared = { c, width, height, ...room, room, bottom: insets.bottom, onBack: () => setLesson(null) };
@@ -699,11 +699,11 @@ function Lessons() {
       {screen === 'progress' && <Page open><Progress c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} open={open} openSettings={() => setScreen('settings')} openCertificate={(id) => { setCertificate(id); setScreen('certificate'); }} /></Page>}
       {screen === 'certificate' && <Page open><Certificate id={certificate} c={c} width={width} bottom={insets.bottom} onBack={() => setScreen('progress')} openName={() => setScreen('name')} /></Page>}
       {screen === 'mix' && <Page open><DailyMix c={c} width={width} bottom={insets.bottom} onBack={() => setScreen(null)} /></Page>}
-      <Page open={!lesson && !asking && !screen} from={-1} quiet><Home c={c} width={width} bottom={insets.bottom} open={open} started={started} entered={entered} openWelcome={() => setScreen('welcome')} openSettings={() => setScreen('settings')} openProgress={() => setScreen('progress')} openMix={() => setScreen('mix')} openProfiles={() => setScreen('profiles')} /></Page>
+      <Page open={!lesson && !asking && !screen} move="close" quiet><Home c={c} width={width} bottom={insets.bottom} open={open} started={started} entered={entered} openWelcome={() => setScreen('welcome')} openSettings={() => setScreen('settings')} openProgress={() => setScreen('progress')} openMix={() => setScreen('mix')} openProfiles={() => setScreen('profiles')} /></Page>
       {started.filter((id) => gradeOf(id) === way.grade).map((id) => {
         const key = baseOf(id), active = lesson === key, given = { ...shared, active, jump: jump && jump.lesson === id ? jump : null };
         return (
-          <Page key={id} open={active}>
+          <Page key={id} open={active} move="dive">
             {key === 'lab' ? <Lab {...given} width={width} />
               : key === 'school' ? <ClassLesson {...given} lesson="school" title="" />
               : PLAIN[key] ? <ClassLesson {...given} lesson={key} title={PLAIN[key]} />

@@ -9,6 +9,8 @@ import { firstOrder } from './OrderLab';
 import { Bar } from './Motion';
 import { useReadAloud } from './ReadAloud';
 import { FirstTry } from './FirstTry';
+import { Shift, useShift } from './Motion';
+import { resultSound } from './core/transitions';
 import { dayName, worth } from './core/journey';
 import { HANDS_ON, accuracy, better, hardOpen, isRight, labPassed, missed, missedCards, plan, pointsFor, sizeOf, verdict } from './core/labs';
 import { starsOf, starsText } from './core/stars';
@@ -55,9 +57,11 @@ function Run({ lab, number, count, c, best, onDone, onFirst, onLeave, onNext, on
   const resumed = !!before && before.at < steps.length && before.answers.length <= before.at + 1;
   const [at, setAt] = useState(resumed ? before.at : 0), [answers, setAnswers] = useState(resumed ? before.answers : []), [score, setScore] = useState(null), [paid, setPaid] = useState(0), [notes, setNotes] = useState([]), [said, setSaid] = useState(null);
   const item = steps[at], picked = answers[at], answered = !hands && picked !== undefined, good = answered && isRight(lab, item, picked);
+  const [shift, go] = useShift(); // how the next card comes, and the result
+  const show = (done) => { go('reveal'); sound(resultSound(done.right === done.of, labPassed(done))); setScore(done); setPaid(onDone(done)); };
   // a hands-on lab says itself how it went
   const [feat, setFeat] = useState(null); // all right in the very first run: how often that was so far, and in a row
-  const finished = (done, rows = [], words = null) => { setFeat(onFirst(done.right === done.of)); setNotes(rows); setSaid(words); setScore(done); setPaid(onDone(done)); };
+  const finished = (done, rows = [], words = null) => { setFeat(onFirst(done.right === done.of)); setNotes(rows); setSaid(words); show(done); };
   const pick = (answer) => {
     if (answered) return;
     sound(isRight(lab, item, answer) ? 'right' : 'wrong');
@@ -65,24 +69,24 @@ function Run({ lab, number, count, c, best, onDone, onFirst, onLeave, onNext, on
     setAnswers((list) => [...list, answer]);
   };
   const next = () => {
-    if (at < steps.length - 1) { setAt(at + 1); return; }
+    if (at < steps.length - 1) { go('turn'); setAt(at + 1); return; }
     // what was right in the run before stays right when only the missed cards are tried again
     const left = missedCards(lab, steps, answers), done = { right: sizeOf(lab) - left.length, of: sizeOf(lab) };
     setFeat(onFirst(done.right === done.of));
-    setNotes(missed(lab, steps, answers)); setScore(done); setPaid(onDone(done));
+    setNotes(missed(lab, steps, answers)); show(done);
   };
   useEffect(() => { if (!hands && !score && answers.length > 0) keepCards(lab.id, { attempt, at, answers, ...(only ? { only } : {}) }); }, [attempt, at, answers]);
   // The result of joined pairs and of cards ends that run. Other work stays, to be gone on with.
   const lasting = hands && lab.kind !== 'pairs';
   useEffect(() => { if (score && !lasting) forget(lab.id); }, [score]);
-  const back = () => { setScore(null); setNotes([]); setSaid(null); };
+  const back = () => { go('retry'); setScore(null); setNotes([]); setSaid(null); };
   // Only what was missed, once more: the missed cards, or the pairs that were not joined at once.
   const missedNow = notes.filter((note) => !note.ok).map((note) => note.row), retry = !lasting && missedNow.length > 0;
   const redo = () => {
     if (hands) beginWith(lab.id, { joined: lab.pairs.map((_, k) => k).filter((k) => !missedNow.includes(k)), misses: [] }); else setOnly(missedNow);
-    setAttempt(attempt + 1); setAt(0); setAnswers([]); back();
+    setAttempt(attempt + 1); setAt(0); setAnswers([]); back(); // which brings the lab in again
   };
-  const again = () => { forget(lab.id); setOnly(null); setAttempt(attempt + 1); setAt(0); setAnswers([]); setScore(null); setNotes([]); setSaid(null); };
+  const again = () => { go('retry'); forget(lab.id); setOnly(null); setAttempt(attempt + 1); setAt(0); setAnswers([]); setScore(null); setNotes([]); setSaid(null); };
   // What is read aloud: the task and what is shown, with the choices by their letters, and after the
   // answer whether it was right, and why.
   const LETTERS = 'ABCDEFGH', orderNow = () => ((draftOf(lab.id) || {}).now || firstOrder(lab)).order;
@@ -110,7 +114,7 @@ function Run({ lab, number, count, c, best, onDone, onFirst, onLeave, onNext, on
     return (
       <View style={{ flex: 1 }}>
         {top}
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, alignItems: 'center' }}>
+        <Shift shift={shift}><ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, alignItems: 'center' }}>
           <Stars count={starsOf(score)} size={52} />
           <View accessible accessibilityLabel={`Accuracy: ${percent} percent. ${score.right} of ${score.of} right`} style={{ alignItems: 'center' }}>
             <Text style={{ color: labPassed(score) ? c.best : c.ink, fontSize: 64, lineHeight: 72, fontWeight: '800' }}>{percent}%</Text>
@@ -130,7 +134,7 @@ function Run({ lab, number, count, c, best, onDone, onFirst, onLeave, onNext, on
           )}
           {!!lab.why && <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21, textAlign: 'center', marginTop: 10 }}>{lab.why}</Text>}
           <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 10 }}>Your best run of this lab: {accuracy(kept)}%. {labPassed(kept) ? 'It is passed.' : 'A lab is passed with two stars: more than two thirds right.'}</Text>
-        </ScrollView>
+        </ScrollView></Shift>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 16, paddingTop: 8, paddingBottom: bottom + 8, borderTopWidth: 1, borderColor: c.line }}>
           {/* what was done by hand is still there, to be made better: "Start over" beside it begins afresh */}
           {retry && <View style={{ flexBasis: '100%' }}><Button c={c} main title={missedNow.length === 1 ? 'Try the missed one again' : `Try the ${missedNow.length} missed ones again`} onPress={redo} /></View>}
@@ -147,7 +151,7 @@ function Run({ lab, number, count, c, best, onDone, onFirst, onLeave, onNext, on
     return (
       <View style={{ flex: 1 }}>
         {top}
-        <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottom + 16 }}>
+        <Shift shift={shift}><ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottom + 16 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             {/* the task in a few lines, so that what is done by hand has the room */}
             <Text accessibilityRole="header" style={{ flex: 1, color: c.ink, fontSize: 16, lineHeight: 22, fontWeight: '700' }}>{lab.ask}</Text>
@@ -155,7 +159,7 @@ function Run({ lab, number, count, c, best, onDone, onFirst, onLeave, onNext, on
           </View>
           <Facts lab={lab} c={c} />
           <HandsOn key={attempt} lab={lab} c={c} width={Math.min(width, 720)} onDone={finished} seed={attempt} />
-        </ScrollView>
+        </ScrollView></Shift>
       </View>
     );
   }
@@ -171,7 +175,7 @@ function Run({ lab, number, count, c, best, onDone, onFirst, onLeave, onNext, on
         </View>
         <Bar value={(at + (answered ? 1 : 0)) / steps.length} c={c} height={8} back={c.line} />
       </View>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12 }}>
+      <Shift shift={shift}><ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12 }}>
         <Heading c={c}>{lab.ask}</Heading>
         {!answered && <Facts lab={lab} c={c} />}
         <View style={{ borderRadius: 16, backgroundColor: c.panel, padding: 16, marginTop: 10, minHeight: 86, justifyContent: 'center' }}>
@@ -196,7 +200,7 @@ function Run({ lab, number, count, c, best, onDone, onFirst, onLeave, onNext, on
             <Text style={{ color: c.ink, fontSize: 15, lineHeight: 21, marginTop: 4 }}>{lab.cards[item].why}</Text>
           </View>
         )}
-      </ScrollView>
+      </ScrollView></Shift>
       <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: bottom + 8, borderTopWidth: 1, borderColor: c.line }}>
         <Button c={c} main disabled={!answered} title={at < steps.length - 1 ? 'Next ›' : 'See my accuracy'} onPress={next} />
       </View>
@@ -205,7 +209,9 @@ function Run({ lab, number, count, c, best, onDone, onFirst, onLeave, onNext, on
 }
 
 export function LabTab({ lesson, c, bottom = 0, onBack }) {
-  const labs = labsOf(lesson), about = LABS[lesson], [open, setOpen] = useState(null);
+  const labs = labsOf(lesson), about = LABS[lesson], [open, setOpened] = useState(null);
+  // into a lab, on to the next one, and back to the list
+  const [shift, go] = useShift(), setOpen = (k) => { go(k === null ? 'close' : open === null ? 'dive' : 'forward'); setOpened(k); };
   const openLesson = useContext(OpenLesson), way = useWay(), [progress] = useStored('progress');
   // The tab itself opens when the quiz is done (see core/flow.js). Here, the advanced labs wait for the regular ones.
   const [kept, change] = useStored('labs'), trip = useJourney();
@@ -226,19 +232,19 @@ export function LabTab({ lesson, c, bottom = 0, onBack }) {
     const next = todo(false), allDone = labs.filter((lab) => !lab.hard).every((lab) => labPassed(kept.best[lab.id])), extra = allDone ? todo(true) : undefined;
     const following = allDone && openLesson ? nextAfter(way, lesson, progress) : null;
     const onward = !allDone ? null : following ? { title: `Next lesson: ${following.name} ›`, go: () => openLesson(following.key) } : onBack ? { title: 'Back to the lessons ›', go: onBack } : null;
-    return <Run key={open} lab={labs[open]} number={open + 1} count={labs.length} c={c} best={kept.best[labs[open].id]} bottom={bottom} onDone={done(labs[open].id, labs[open].hard)} onLeave={() => setOpen(null)}
+    return <Shift shift={shift}><Run key={open} lab={labs[open]} number={open + 1} count={labs.length} c={c} best={kept.best[labs[open].id]} bottom={bottom} onDone={done(labs[open].id, labs[open].hard)} onLeave={() => setOpen(null)}
       onFirst={(perfect) => trip.firstRun(`lab ${labs[open].id}`, perfect, !!kept.best[labs[open].id])}
-      onNext={next !== undefined ? () => setOpen(next) : null} onward={onward} onHard={extra !== undefined ? () => setOpen(extra) : null} onHome={following ? onBack : null} />;
+      onNext={next !== undefined ? () => setOpen(next) : null} onward={onward} onHard={extra !== undefined ? () => setOpen(extra) : null} onHome={following ? onBack : null} /></Shift>;
   }
   const passed = labs.filter((lab) => labPassed(kept.best[lab.id])).length;
   return (
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: bottom + 16 }}>
+    <Shift shift={shift}><ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: bottom + 16 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Icon name="lab" size={40} /><View style={{ flex: 1 }}><Heading c={c}>{about.title}</Heading></View></View>
       <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21, marginTop: 4 }}>{about.intro} Each lab is scored by its accuracy and earns stars of its own. Two stars in one of them are needed to go on. {passed} of {labs.length} passed.</Text>
       {labs.map((lab, k) => {
         const best = kept.best[lab.id], ok = labPassed(best), locked = shut(lab), why = 'Opens when the regular labs of this lesson are passed';
         return (
-          <Pressable key={lab.id} onPress={() => { sound('open'); setOpen(k); }} disabled={locked} accessibilityRole="button" accessibilityState={{ disabled: locked }} accessibilityLabel={`${lab.hard ? 'Advanced lab' : `Lab ${k + 1}`}: ${lab.title}. ${KIND[kindOf(lab)]}, ${sizeText(lab)}${lab.hard ? ', double points' : ''}. ${locked ? `Locked. ${why}` : best ? `Best accuracy ${accuracy(best)} percent, ${starsText(starsOf(best))}${ok ? ', passed' : ''}` : draftOf(lab.id) ? 'Begun: go on where you were' : 'Not tried yet'}`}
+          <Pressable key={lab.id} onPress={() => setOpen(k)} disabled={locked} accessibilityRole="button" accessibilityState={{ disabled: locked }} accessibilityLabel={`${lab.hard ? 'Advanced lab' : `Lab ${k + 1}`}: ${lab.title}. ${KIND[kindOf(lab)]}, ${sizeText(lab)}${lab.hard ? ', double points' : ''}. ${locked ? `Locked. ${why}` : best ? `Best accuracy ${accuracy(best)} percent, ${starsText(starsOf(best))}${ok ? ', passed' : ''}` : draftOf(lab.id) ? 'Begun: go on where you were' : 'Not tried yet'}`}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, borderWidth: 2, borderColor: ok ? c.best : lab.hard ? c.pop : c.line, backgroundColor: c.panel, padding: 12, marginTop: 10, opacity: locked ? 0.55 : pressed ? 0.85 : 1 })}>
             <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: ok ? c.best : lab.hard ? c.pop : c.accent }}>{locked ? <Icon name="lock" size={26} /> : lab.hard && !ok ? <Icon name="challenge" size={28} /> : <Text style={{ color: '#ffffff', fontSize: 19, fontWeight: '800' }}>{ok ? '✓' : k + 1}</Text>}</View>
             <View style={{ flex: 1 }}>
@@ -253,6 +259,6 @@ export function LabTab({ lesson, c, bottom = 0, onBack }) {
           </Pressable>
         );
       })}
-    </ScrollView>
+    </ScrollView></Shift>
   );
 }
