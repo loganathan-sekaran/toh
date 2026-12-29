@@ -11,7 +11,7 @@
 //   order   steps are put into their order, by dragging them, and checked at once
 // All but the cards are done by hand and worked out, not picked from answers (see core/handsOn.js).
 // Each card says where it belongs (`bin`, a number) and why, which is shown after the answer.
-// The score of a lab is its accuracy: the share of first answers that were right. See core/labs.js.
+// The score of a lab is its accuracy: the share that is right, also when what was missed is tried again. See core/labs.js.
 // A lab is known by its lesson and its number there: `cleaning:0`. A lab marked `hard` is an advanced one:
 // harder cases for those who want to leap ahead. It pays double and has badges of its own.
 const sort = (title, ask, bins, cards, more = {}) => ({ kind: 'sort', title, ask, bins, cards: cards.map(([text, bin, why]) => (Array.isArray(text) ? { cells: text, bin, why } : { text, bin, why })), ...more });

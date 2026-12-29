@@ -95,7 +95,7 @@ function verdictOf(losses) {
 const tuneScore = (losses) => { const { reached } = verdictOf(losses); return { right: reached === null ? (verdictOf(losses).kind === 'explodes' ? 0 : 2) : reached <= 2 ? 10 : reached <= 5 ? 8 : reached <= 10 ? 6 : 4, of: 10 }; };
 
 // ---- pairs. Things that belong together are joined: `misses` are the numbers of the pairs that were
-// joined wrongly at least once. A pair counts when it was joined right at the first try.
+// joined wrongly at least once in this run. The missed pairs can be joined again in another one.
 const pairsScore = (count, misses) => ({ right: count - new Set(misses).size, of: count });
 
 // ---- build. Something is put together from parts, `slots` of them. Each part is { text, good, why }.

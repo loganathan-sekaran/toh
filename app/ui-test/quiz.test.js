@@ -1,5 +1,5 @@
 // The quiz: an answer is chosen, can be changed, and counts only when it is checked. What was missed
-// comes once more at the end, without points.
+// comes once more at the end, and counts in full when it is right then.
 import { screen } from '@testing-library/react-native';
 import { LABS_DONE, onward, openLesson, option, pass, press, start, stored, tab } from './app';
 import { PRACTICE } from '../practice';
@@ -46,28 +46,73 @@ test('a tap only chooses: it can be changed, and nothing counts before Check', a
   expect(stored('journey').points[Object.keys(stored('journey').points)[0]]).toBeGreaterThanOrEqual(10);
 });
 
-test('a wrong answer does not show the right one, and comes again at the end without points', async () => {
+test('a wrong answer does not show the right one, and comes again at the end, where it counts in full', async () => {
   await toQuiz();
   await answer(false); await check();
   expect(screen.getByText(/^✕ Not quite\. You can try this one again at the end\./)).toBeTruthy();
   expect(screen.queryByText(/^✓ /)).toBeNull();
   await press(screen.getByText('Next question'));
   for (let i = 1; i < 6; i++) { await answer(true); await check(); await press(screen.getByText(i < 5 ? 'Next question' : 'Try the missed one again')); }
-  const before = stored('journey').points;
-  expect(screen.getByText('Second try: question 1 of 1')).toBeTruthy();
-  expect(screen.getByText(/It adds no points, and your score stays as it is/)).toBeTruthy();
+  const sum = () => Object.values(stored('journey').points).reduce((a, b) => a + b, 0), before = sum(), noted = stored('journey').missed;
+  expect(screen.getByText('Another try: question 1 of 1')).toBeTruthy();
+  expect(screen.getByText('Get it right now, and it counts in full.')).toBeTruthy();
   await answer(true); await check();
   expect(screen.getByText(/^✓ Correct this time\./)).toBeTruthy();
-  expect(stored('journey').points).toEqual(before);
+  expect(sum() - before).toBe(10);
+  expect(stored('journey').missed).toEqual(noted); // it still comes back in the daily mix
   await press(screen.getByText('See my score'));
   await pass(3000);
-  expect(screen.getByText('5 of 6 correct, Asha')).toBeTruthy();
-  expect(screen.getByLabelText('Your score: 5 of 6')).toBeTruthy(); // large, in the middle
-  expect(screen.getByText(/On the second try you got 1 of 1/)).toBeTruthy();
-  expect(stored('progress').basics).toEqual({ right: 5, of: 6 });
-  // passed with one mistake: the next lesson is offered
+  expect(screen.getByText('All correct, Asha')).toBeTruthy();
+  expect(screen.getByLabelText('Your score: 6 of 6')).toBeTruthy(); // large, in the middle
+  expect(screen.getByLabelText('3 of 3 stars')).toBeTruthy();
+  expect(screen.getByText('+80 points')).toBeTruthy(); // six answers, and all of them right
+  expect(sum() - before).toBe(30);
+  expect(screen.getByText('You put 1 of 1 missed question right on another try. That counts in full.')).toBeTruthy();
+  expect(stored('progress').basics).toEqual({ right: 6, of: 6 });
+  // but it was not all right at the first try
+  expect(screen.queryByText('All right at the very first try!')).toBeNull();
+  expect(stored('journey').firsts).toEqual({ 'quiz basics': 0 });
   await onward();
   expect(screen.getByLabelText('Next lesson: Data and datasets')).toBeTruthy();
+});
+
+test('what is still missed can be tried again from the score, until everything is right', async () => {
+  await toQuiz();
+  for (let i = 0; i < 6; i++) { await answer(i > 1); await check(); await press(screen.getByText(i < 5 ? 'Next question' : 'Try the 2 missed ones again')); }
+  await answer(false); await check(); await press(screen.getByText('Next question'));
+  await answer(true); await check(); await press(screen.getByText('See my score'));
+  await pass(800);
+  expect(screen.getByLabelText('Your score: 5 of 6')).toBeTruthy();
+  expect(stored('progress').basics).toEqual({ right: 5, of: 6 });
+  expect(screen.getByText('Try the missed one again now: you can still get full marks.')).toBeTruthy();
+  expect(screen.getByText('Continue ›')).toBeTruthy(); // nobody has to
+  await press(screen.getByText('Try the missed one again'));
+  expect(screen.getByText('Another try: question 1 of 1')).toBeTruthy();
+  await answer(true); await check(); await press(screen.getByText('See my score'));
+  await pass(3000);
+  expect(screen.getByLabelText('Your score: 6 of 6')).toBeTruthy();
+  expect(screen.queryByText(/again now/)).toBeNull();
+  expect(screen.getByText('+80 points')).toBeTruthy();
+  expect(stored('progress').basics).toEqual({ right: 6, of: 6 });
+  // a worse quiz after it leaves the best score as it is
+  await press((await option('Take the quiz again')));
+  await quizWith(2);
+  expect(screen.getByLabelText('Your score: 2 of 6')).toBeTruthy();
+  expect(stored('progress').basics).toEqual({ right: 6, of: 6 });
+});
+
+test('a quiz that is all right in its very first run is counted, with a badge, and a repeated one is not', async () => {
+  await toQuiz();
+  for (let i = 0; i < 6; i++) { await answer(true); await check(); await press(screen.getByText(i < 5 ? 'Next question' : 'See my score')); }
+  await pass(3000);
+  expect(screen.getByText('All right at the very first try!')).toBeTruthy();
+  expect(screen.getByText('That is your first one.')).toBeTruthy();
+  expect(stored('journey')).toMatchObject({ firsts: { 'quiz basics': 1 }, row: { now: 1, best: 1 } });
+  expect(stored('journey').earned.once1).toBeTruthy();
+  await press((await option('Take the quiz again')));
+  await quizWith(6);
+  expect(screen.queryByText('All right at the very first try!')).toBeNull();
+  expect(stored('journey').row).toEqual({ now: 1, best: 1 });
 });
 
 test('a quiz that is not passed says so, and can be taken again', async () => {
@@ -93,10 +138,10 @@ test('a quiz that is not passed says so, and can be taken again', async () => {
   expect(screen.getByText('Question 1 of 6')).toBeTruthy();
 });
 
-// A whole quiz with so many right answers, through the second try, to the result.
+// A whole quiz with so many right answers, where another try does not help either, to the result.
 async function quizWith(right) {
   for (let i = 0; i < 6; i++) { await answer(i < right); await check(); await press(screen.getByText(/^Next question$|^See my score$|^Try the/)); }
-  for (let i = right; i < 6; i++) { await answer(true); await check(); await press(screen.getByText(/^Next question$|^See my score$/)); }
+  for (let i = right; i < 6; i++) { await answer(false); await check(); await press(screen.getByText(/^Next question$|^See my score$/)); }
   await pass(3000);
 }
 
@@ -312,7 +357,8 @@ test('the challenge quiz: open with one star, harder questions, double points, a
     await check();
     await press(screen.getByText(/^Next question$|^See my score$|^Try the/));
   }
-  await press(screen.getAllByRole('radio')[0]); await check(); await press(screen.getByText(/^See my score$/));
+  const lastAsk = screen.getAllByRole('header').map(textOf).find((t) => asks.includes(t)), lastOne = CHALLENGE.basics.find((q) => q.ask === lastAsk);
+  await press(screen.getAllByRole('radio').find((r) => !lastOne.options.some((o) => o.right && textOf(r).includes(o.text)))); await check(); await press(screen.getByText(/^See my score$/));
   await pass(3000);
   expect(screen.getByText('Deep dive quiz')).toBeTruthy();
   expect(screen.getByText('4 of 5 correct, Asha')).toBeTruthy();

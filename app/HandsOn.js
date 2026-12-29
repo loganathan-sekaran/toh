@@ -163,7 +163,7 @@ function PairsLab({ lab, c, onDone, seed, work }) {
         </View>
       </View>
       <Text accessibilityLiveRegion="polite" style={{ color: last && !last.ok ? c.circles : c.soft, fontSize: 15, lineHeight: 21, fontWeight: '700', marginTop: 10 }}>
-        {last ? (last.ok ? `✓ ${lab.pairs[last.k].why}` : `✕ That is not what ${lab.pairs[last.k].left.replace(/^A /, 'a ')} does. Try another.`) : 'Tap one on the left, then its partner on the right. A pair counts when it is right at the first try.'} {joined.length} of {lab.pairs.length} joined.
+        {last ? (last.ok ? `✓ ${lab.pairs[last.k].why}` : `✕ That is not what ${lab.pairs[last.k].left.replace(/^A /, 'a ')} does. Try another.`) : 'Tap one on the left, then its partner on the right. A pair counts when it is right at once. What you miss can be tried again.'} {joined.length} of {lab.pairs.length} joined.
       </Text>
     </View>
   );
@@ -256,7 +256,7 @@ function WorkBar({ work, c }) {
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>{item('Undo', '↶', work.canUndo, work.undo)}{item('Redo', '↷', work.canRedo, work.redo)}{item('Start over', '⟲', work.changed, work.restart)}</View>;
 }
 // `seed` changes with every run, for what is mixed. The work itself is kept, see useWork.js. Joined pairs
-// cannot be taken back: only a pair joined at the first try counts.
+// cannot be taken back: only a pair joined at once counts, and the others can be tried again.
 export function HandsOn({ lab, c, width, onDone, seed = 1 }) {
   const Kind = KINDS[lab.kind], work = useWork(lab.id, lab.kind === 'order' ? firstOrder(lab) : FIRST[lab.kind]);
   return <>{lab.kind !== 'pairs' && <WorkBar work={work} c={c} />}<Kind lab={lab} c={c} width={width} onDone={onDone} seed={seed} work={work} /></>;

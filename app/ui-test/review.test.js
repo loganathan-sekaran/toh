@@ -24,11 +24,11 @@ async function answer(well) {
   await press(screen.getByText(/^Next question|^See my score|^Try the/));
   return { ask, chosen };
 }
-// A whole quiz with the given questions wrong (counted from 0), through the second try, to the score.
+// A whole quiz with the given questions wrong (counted from 0), wrong again on another try, to the score.
 async function quiz(wrong = []) {
   const given = [];
   for (let i = 0; i < 6; i++) given.push(await answer(!wrong.includes(i)));
-  for (let i = 0; i < wrong.length; i++) await answer(true);
+  for (let i = 0; i < wrong.length; i++) await answer(false);
   await pass(800);
   return given;
 }
@@ -115,11 +115,12 @@ test('from a question, in the review or right after answering, a button leads to
   expect(asked()).toBe(first);
   await press(screen.getByText('Next question'));
   for (let i = 1; i < 6; i++) await answer(i !== 3);
-  await answer(true); // the second try at what was missed
+  await answer(true); // another try at what was missed
   if (screen.queryByText(/^Check|^Next question/)) await answer(true);
   await pass(800);
-  // and from the review, for a question that was missed
+  // and from the review, which opens at the question that was missed at first
   await press((await option('Review my answers')));
+  expect(screen.getByText(/You got it right on another try\. At first you chose: /)).toBeTruthy();
   const missed = asked();
   await press(screen.getByLabelText(`See where this is explained: ${ideaOf(missed)}`));
   await pass(600);

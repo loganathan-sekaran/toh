@@ -10,6 +10,8 @@ const MEDALS = {
   maker: require('./assets/badges/maker.png'), reader: require('./assets/badges/reader.png'), all: require('./assets/badges/all.png'),
   stars3: require('./assets/badges/stars3.png'), strict: require('./assets/badges/strict.png'), challenge1: require('./assets/badges/challenge1.png'), challenge5: require('./assets/badges/challenge5.png'),
   lab1: require('./assets/badges/lab1.png'), lab5: require('./assets/badges/lab5.png'), labSharp: require('./assets/badges/labSharp.png'), labAll: require('./assets/badges/labAll.png'), labLeap: require('./assets/badges/labLeap.png'), labMaster: require('./assets/badges/labMaster.png'),
+  once1: require('./assets/badges/once1.png'), once5: require('./assets/badges/once5.png'), once15: require('./assets/badges/once15.png'), once30: require('./assets/badges/once30.png'),
+  row3: require('./assets/badges/row3.png'), row5: require('./assets/badges/row5.png'), row10: require('./assets/badges/row10.png'),
   challengeDays: require('./assets/badges/challengeDays.png'), challengeAll: require('./assets/badges/challengeAll.png'),
 };
 export const Medal = ({ id, size, earned = true }) => (

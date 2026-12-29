@@ -22,6 +22,8 @@ export function useWork(id, first) {
     canUndo: work.past.length > 0, canRedo: work.future.length > 0, changed: JSON.stringify(work.now) !== JSON.stringify(first),
   };
 }
+// Begins the work of a lab from something that was right before, such as the pairs that were joined well.
+export const beginWith = (id, now) => keep(id, begun(now));
 // The cards of a lab as far as they were answered: read once, when the lab is opened.
 export const cardsOf = (id) => { const kept = draftOf(id); return kept && kept.cards ? kept.cards : null; };
 export const keepCards = (id, cards) => keep(id, { cards });

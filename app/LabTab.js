@@ -1,5 +1,5 @@
 // The Lab tab of a lesson: several small labs of different kinds, each done by hand and scored by
-// itself. A lab is scored by its accuracy, the share of first answers that were right, and the best
+// itself. A lab is scored by its accuracy, the share that is right, and the best
 // run of each stays. The labs are written in labs.js, and laid out and scored in core/labs.js.
 import { useContext, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
@@ -8,8 +8,9 @@ import { HandsOn } from './HandsOn';
 import { firstOrder } from './OrderLab';
 import { Bar } from './Motion';
 import { useReadAloud } from './ReadAloud';
-import { dayName, isPaid } from './core/journey';
-import { HANDS_ON, accuracy, better, hardOpen, isRight, labPassed, missed, plan, pointsFor, sizeOf, verdict } from './core/labs';
+import { FirstTry } from './FirstTry';
+import { dayName, worth } from './core/journey';
+import { HANDS_ON, accuracy, better, hardOpen, isRight, labPassed, missed, missedCards, plan, pointsFor, sizeOf, verdict } from './core/labs';
 import { starsOf, starsText } from './core/stars';
 import { Stars } from './Stars';
 import { LABS, labsOf } from './labs';
@@ -19,7 +20,7 @@ import { useJourney } from './useJourney';
 import { nextAfter } from './path';
 import { OpenLesson } from './Shell';
 import { useWay } from './useWay';
-import { cardsOf, draftOf, forget, keepCards } from './useWork';
+import { beginWith, cardsOf, draftOf, forget, keepCards } from './useWork';
 import { Button, Heading } from './ui';
 
 const KIND = { fix: 'Clean the table by hand', line: 'Move the line', tune: 'Set it by hand', pairs: 'Join the pairs', build: 'Build it from parts', teach: 'Label and teach', balance: 'Choose the mix', sort: 'Sort the cards', order: 'Put in order' };
@@ -45,32 +46,43 @@ function Facts({ lab, c }) {
 
 // After its result a run leads on: `onNext` to the next lab that is still to do, `onward` to what comes after
 // the labs when they are all done ({ title, go }), `onHard` to an advanced lab, and `onHome` back to the lessons.
-function Run({ lab, number, count, c, best, onDone, onLeave, onNext, onward, onHard, onHome, bottom }) {
+function Run({ lab, number, count, c, best, onDone, onFirst, onLeave, onNext, onward, onHard, onHome, bottom }) {
   const hands = HANDS_ON.includes(lab.kind), { width } = useWindowDimensions(); // done by hand, and scored by what comes of it: see HandsOn.js
   // what was answered before is there again, when the lab was left in the middle
   const before = useRef(hands ? null : cardsOf(lab.id)).current;
-  const [attempt, setAttempt] = useState(before ? before.attempt : 1), steps = hands ? [] : plan(lab, attempt);
+  const [attempt, setAttempt] = useState(before ? before.attempt : 1), [only, setOnly] = useState(before && before.only ? before.only : null); // `only`: the cards that were missed, tried again
+  const steps = hands ? [] : plan(lab, attempt).filter((n) => !only || only.includes(n));
   const resumed = !!before && before.at < steps.length && before.answers.length <= before.at + 1;
   const [at, setAt] = useState(resumed ? before.at : 0), [answers, setAnswers] = useState(resumed ? before.answers : []), [score, setScore] = useState(null), [paid, setPaid] = useState(0), [notes, setNotes] = useState([]), [said, setSaid] = useState(null);
   const item = steps[at], picked = answers[at], answered = !hands && picked !== undefined, good = answered && isRight(lab, item, picked);
   // a hands-on lab says itself how it went
-  const finished = (done, rows = [], words = null) => { setNotes(rows); setSaid(words); setScore(done); setPaid(onDone(done)); };
+  const [feat, setFeat] = useState(null); // all right in the very first run: how often that was so far, and in a row
+  const finished = (done, rows = [], words = null) => { setFeat(onFirst(done.right === done.of)); setNotes(rows); setSaid(words); setScore(done); setPaid(onDone(done)); };
   const pick = (answer) => {
     if (answered) return;
     sound(isRight(lab, item, answer) ? 'right' : 'wrong');
+    if (!isRight(lab, item, answer)) onFirst(false); // one miss settles how the very first run went
     setAnswers((list) => [...list, answer]);
   };
   const next = () => {
     if (at < steps.length - 1) { setAt(at + 1); return; }
-    const done = { right: steps.filter((n, k) => isRight(lab, n, answers[k])).length, of: sizeOf(lab) };
+    // what was right in the run before stays right when only the missed cards are tried again
+    const left = missedCards(lab, steps, answers), done = { right: sizeOf(lab) - left.length, of: sizeOf(lab) };
+    setFeat(onFirst(done.right === done.of));
     setNotes(missed(lab, steps, answers)); setScore(done); setPaid(onDone(done));
   };
-  useEffect(() => { if (!hands && !score && answers.length > 0) keepCards(lab.id, { attempt, at, answers }); }, [attempt, at, answers]);
+  useEffect(() => { if (!hands && !score && answers.length > 0) keepCards(lab.id, { attempt, at, answers, ...(only ? { only } : {}) }); }, [attempt, at, answers]);
   // The result of joined pairs and of cards ends that run. Other work stays, to be gone on with.
   const lasting = hands && lab.kind !== 'pairs';
   useEffect(() => { if (score && !lasting) forget(lab.id); }, [score]);
   const back = () => { setScore(null); setNotes([]); setSaid(null); };
-  const again = () => { forget(lab.id); setAttempt(attempt + 1); setAt(0); setAnswers([]); setScore(null); setNotes([]); setSaid(null); };
+  // Only what was missed, once more: the missed cards, or the pairs that were not joined at once.
+  const missedNow = notes.filter((note) => !note.ok).map((note) => note.row), retry = !lasting && missedNow.length > 0;
+  const redo = () => {
+    if (hands) beginWith(lab.id, { joined: lab.pairs.map((_, k) => k).filter((k) => !missedNow.includes(k)), misses: [] }); else setOnly(missedNow);
+    setAttempt(attempt + 1); setAt(0); setAnswers([]); back();
+  };
+  const again = () => { forget(lab.id); setOnly(null); setAttempt(attempt + 1); setAt(0); setAnswers([]); setScore(null); setNotes([]); setSaid(null); };
   // What is read aloud: the task and what is shown, with the choices by their letters, and after the
   // answer whether it was right, and why.
   const LETTERS = 'ABCDEFGH', orderNow = () => ((draftOf(lab.id) || {}).now || firstOrder(lab)).order;
@@ -106,6 +118,8 @@ function Run({ lab, number, count, c, best, onDone, onLeave, onNext, onward, onH
           </View>
           <Text style={{ color: c.ink, fontSize: 17, lineHeight: 24, fontWeight: '700', textAlign: 'center', marginTop: 12 }}>{verdict(score)}</Text>
           {paid > 0 && <Text style={{ color: c.best, fontSize: 20, fontWeight: '800', marginTop: 6 }}>+{paid} points</Text>}
+          {score.right < score.of && <Text style={{ color: c.ink, fontSize: 15, lineHeight: 21, textAlign: 'center', marginTop: 6 }}>{retry ? 'Try what you missed again now' : 'Run it again now and put it right'}: you can still get full marks.</Text>}
+          {!!feat && <FirstTry feat={feat} c={c} />}
           {/* what came of it, worked out from what was done */}
           {!!said && <Text style={{ color: c.ink, fontSize: 16, lineHeight: 23, textAlign: 'center', marginTop: 10 }}>{said}</Text>}
           {notes.length > 0 && (
@@ -115,15 +129,16 @@ function Run({ lab, number, count, c, best, onDone, onLeave, onNext, onward, onH
             </View>
           )}
           {!!lab.why && <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21, textAlign: 'center', marginTop: 10 }}>{lab.why}</Text>}
-          <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 10 }}>Your best run of this lab: {accuracy(kept)}%. {labPassed(kept) ? 'It is passed.' : 'A lab is passed with two stars: more than two thirds right.'} {hands ? '' : 'Only the first answer to each one counts.'}</Text>
+          <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 10 }}>Your best run of this lab: {accuracy(kept)}%. {labPassed(kept) ? 'It is passed.' : 'A lab is passed with two stars: more than two thirds right.'}</Text>
         </ScrollView>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 16, paddingTop: 8, paddingBottom: bottom + 8, borderTopWidth: 1, borderColor: c.line }}>
           {/* what was done by hand is still there, to be made better: "Start over" beside it begins afresh */}
+          {retry && <View style={{ flexBasis: '100%' }}><Button c={c} main title={missedNow.length === 1 ? 'Try the missed one again' : `Try the ${missedNow.length} missed ones again`} onPress={redo} /></View>}
           <Button c={c} grow title="Run this lab again" onPress={lasting ? back : again} />
           {/* on to the next lab that is open, or back to the list */}
           {!!onHard && <Button c={c} grow title="Advanced lab ›" onPress={onHard} />}
           {!!onward && !!onHome && <Button c={c} grow title="Back to the lessons" onPress={onHome} />}
-          <Button c={c} main grow title={onNext ? 'Next lab ›' : onward ? onward.title : 'All labs ›'} onPress={onNext || (onward ? onward.go : onLeave)} />
+          <Button c={c} main={!retry} grow title={onNext ? 'Next lab ›' : onward ? onward.title : 'All labs ›'} onPress={onNext || (onward ? onward.go : onLeave)} />
         </View>
       </View>
     );
@@ -194,11 +209,12 @@ export function LabTab({ lesson, c, bottom = 0, onBack }) {
   const openLesson = useContext(OpenLesson), way = useWay(), [progress] = useStored('progress');
   // The tab itself opens when the quiz is done (see core/flow.js). Here, the advanced labs wait for the regular ones.
   const [kept, change] = useStored('labs'), trip = useJourney();
-  // A finished run: the better run stays, and it pays a few points for each right decision, once a day.
+  // A finished run: the better run stays, and it pays a few points for each right
+  // decision, once a day. Put right on the same day, it pays what was missing.
   const done = (id, hard) => (score) => {
     change((all) => ({ ...all, best: { ...all.best, [id]: better(all.best[id], score) } }));
-    const once = `lab ${id}`, worth = pointsFor(score, hard), pays = isPaid(trip.journey, once, dayName(new Date())) ? 0 : worth;
-    trip.learned(worth, once);
+    const once = `lab ${id}`, full = pointsFor(score, hard), pays = worth(trip.journey, full, dayName(new Date()), once);
+    trip.learned(full, once);
     return pays;
   };
   const [{ testing }] = useStored('settings');
@@ -211,6 +227,7 @@ export function LabTab({ lesson, c, bottom = 0, onBack }) {
     const following = allDone && openLesson ? nextAfter(way, lesson, progress) : null;
     const onward = !allDone ? null : following ? { title: `Next lesson: ${following.name} ›`, go: () => openLesson(following.key) } : onBack ? { title: 'Back to the lessons ›', go: onBack } : null;
     return <Run key={open} lab={labs[open]} number={open + 1} count={labs.length} c={c} best={kept.best[labs[open].id]} bottom={bottom} onDone={done(labs[open].id, labs[open].hard)} onLeave={() => setOpen(null)}
+      onFirst={(perfect) => trip.firstRun(`lab ${labs[open].id}`, perfect, !!kept.best[labs[open].id])}
       onNext={next !== undefined ? () => setOpen(next) : null} onward={onward} onHard={extra !== undefined ? () => setOpen(extra) : null} onHome={following ? onBack : null} />;
   }
   const passed = labs.filter((lab) => labPassed(kept.best[lab.id])).length;

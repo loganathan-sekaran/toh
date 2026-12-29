@@ -3,7 +3,7 @@ import { askedOf, enough } from './core/stars';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Pager } from './Pager';
-import { BADGES, RANKS, bestDay, clock, lastDays, longest, passed, rows, share } from './core/journey';
+import { BADGES, RANKS, firstsOf, rowOf, bestDay, clock, lastDays, longest, passed, rows, share } from './core/journey';
 import { CONCEPTS } from './concepts';
 import { Icon, Mascot } from './Mascot';
 import { Beat } from './Counters';
@@ -129,14 +129,14 @@ export function Progress({ c, width, bottom, onBack, open, openSettings, openCer
           <View style={{ marginTop: 4 }}><Bar value={rank.share} c={c} colour={c.bar} height={12} /></View>
           <Text style={{ color: c.soft, fontSize: 15, marginTop: 4 }}>{rank.next ? `${rank.missing} more to become ${rank.next === 'Explorer' || rank.next === 'Expert' ? 'an' : 'a'} ${rank.next}.` : 'The highest rank there is.'}</Text>
           <PointDays points={journey.points} goal={settings.goal} c={c} />
-          <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 8 }}>Points stand for effort: 5 for a new idea, 10 for a right answer, 20 more for a perfect round, 15 for a training, 30 for a working model in the Lab. Each question pays once a day.</Text>
+          <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 8 }}>Points stand for effort: 5 for a new idea, 10 for a right answer, 20 more for a perfect round, 15 for a training, 30 for a working model in the Lab. Each question pays once a day, and in full again on another day.</Text>
         </View>
         </>}
         {part === 'records' && <>
         <View style={block}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Prop name="trophy" size={64} rounds={4} /><Heading c={c}>Your records</Heading></View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-            {[['Best day', bestDay(journey.points), 'points'], ['Today', pointsToday, 'points'], ['Longest streak', best, best === 1 ? 'day' : 'days'], ['Perfect quizzes', way.lessons.filter((l) => { const b = progress[way.key(l.key)]; return b && b.right === b.of; }).length, `of ${way.lessons.length} lessons`]].map(([name, n, unit]) => (
+            {[['Best day', bestDay(journey.points), 'points'], ['Today', pointsToday, 'points'], ['Perfect first tries', firstsOf(journey), 'quizzes and labs'], ['First tries in a row', rowOf(journey).now, `perfect now, ${rowOf(journey).best} at best`], ['Longest streak', best, best === 1 ? 'day' : 'days'], ['Perfect quizzes', way.lessons.filter((l) => { const b = progress[way.key(l.key)]; return b && b.right === b.of; }).length, `of ${way.lessons.length} lessons`]].map(([name, n, unit]) => (
               <View key={name} style={{ flexGrow: 1, flexBasis: '45%', borderRadius: 14, backgroundColor: c.panel, padding: 12 }}>
                 <Text style={{ color: c.soft, fontSize: 14, fontWeight: '700' }}>{name}</Text>
                 <Text style={{ color: c.ink, fontSize: 24, lineHeight: 29, fontWeight: '800' }}>{n}</Text>

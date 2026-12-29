@@ -179,7 +179,7 @@ test('a learning rate is set by hand: too small crawls, too large explodes, and 
   expect(stored('labs').best['numbers:0']).toEqual({ right: 10, of: 10 }); // the better run stays
 });
 
-test('a wrong decision is told with the right bin and its reason, only the first answer counts, and the better run stays', async () => {
+test('a wrong decision is told with the right bin and its reason, an answer stands, and the better run stays', async () => {
   await toLabs('Rules or learning?');
   await press(screen.getByLabelText(/^Lab 2: Which fits the job\?/));
   const task = lab('rules', 1);
@@ -200,17 +200,19 @@ test('a wrong decision is told with the right bin and its reason, only the first
   expect(task.cards.filter((card) => screen.queryByText(new RegExp(`${card.why.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`))).length).toBe(4);
   expect(screen.getByText(/A lab is passed with two stars: more than two thirds right\./)).toBeTruthy();
   expect(stored('labs').best['rules:1']).toEqual({ right: 6, of: 10 });
-  // once more, all right: it pays nothing more today, and the better run stays
+  expect(screen.getByText('+24 points')).toBeTruthy();
+  // once more, all right on the same day: it pays what was missing, and the better run stays
   await press(screen.getByText('Run this lab again'));
   for (let k = 0; k < task.cards.length; k++) { await answerCard(task, true); await press(screen.getByText(k < task.cards.length - 1 ? 'Next ›' : 'See my accuracy')); }
   expect(screen.getByLabelText('Accuracy: 100 percent. 10 of 10 right')).toBeTruthy();
-  expect(screen.queryByText(/^\+\d+ points$/)).toBeNull();
+  expect(screen.getByText('+16 points')).toBeTruthy();
   expect(stored('labs').best['rules:1']).toEqual({ right: 10, of: 10 });
-  // a worse run after it does not take that away
+  // a worse run after it does not take that away, and brings nothing
   await press(screen.getByText('Run this lab again'));
   for (let k = 0; k < task.cards.length; k++) { await answerCard(task, false); await press(screen.getByText(k < task.cards.length - 1 ? 'Next ›' : 'See my accuracy')); }
   expect(screen.getByLabelText('Accuracy: 0 percent. 0 of 10 right')).toBeTruthy();
   expect(screen.getByText(/Your best run of this lab: 100%\. It is passed\./)).toBeTruthy();
+  expect(screen.queryByText(/^\+\d+ points$/)).toBeNull();
   expect(stored('labs').best['rules:1']).toEqual({ right: 10, of: 10 });
 });
 
@@ -415,11 +417,11 @@ test('while a regular lab is still to pass, the result leads to that lab, also w
   expect(screen.getByText('Lab 1 of 3: Teach it to tell ripe from unripe')).toBeTruthy(); // the one that is left
 });
 
-test('pairs are joined by hand: a wrong pair is told, and only pairs joined at the first try count', async () => {
+test('pairs are joined by hand: a wrong pair is told, and the missed ones can be joined again', async () => {
   await toLabs('AI around you');
   await press(screen.getByLabelText(/^Lab 1: Which AI is behind it\?\. Join the pairs, 6 pairs\./));
   const task = lab('around', 0);
-  expect(screen.getByText(/Tap one on the left, then its partner on the right\. A pair counts when it is right at the first try\. 0 of 6 joined\./)).toBeTruthy();
+  expect(screen.getByText(/Tap one on the left, then its partner on the right\. A pair counts when it is right at once\. What you miss can be tried again\. 0 of 6 joined\./)).toBeTruthy();
   // nothing is joined before something on the left is picked
   expect(screen.getByLabelText(task.pairs[0].right).props.accessibilityState.disabled).toBe(true);
   // a wrong partner first
@@ -433,6 +435,16 @@ test('pairs are joined by hand: a wrong pair is told, and only pairs joined at t
   expect(screen.getByLabelText('Accuracy: 83 percent. 5 of 6 right')).toBeTruthy();
   expect(screen.getByText(new RegExp(`${task.pairs[0].left}: `))).toBeTruthy(); // the one that was missed is said again, with its reason
   expect(stored('labs').best['around:0']).toEqual({ right: 5, of: 6 });
+  expect(screen.getByText('+20 points')).toBeTruthy();
+  // only that one again: the others stay joined, and the lost points come too
+  await press(screen.getByText('Try the missed one again'));
+  expect(screen.getByLabelText(`${task.pairs[1].left}, joined`)).toBeTruthy();
+  expect(screen.getByLabelText(task.pairs[0].left).props.accessibilityState.disabled).toBe(false);
+  await press(screen.getByLabelText(task.pairs[0].left)); await press(screen.getByLabelText(task.pairs[0].right));
+  expect(screen.getByLabelText('Accuracy: 100 percent. 6 of 6 right')).toBeTruthy();
+  expect(screen.getByText('+4 points')).toBeTruthy();
+  expect(stored('labs').best['around:0']).toEqual({ right: 6, of: 6 });
+  expect(stored('journey').firsts).toEqual({ 'lab around:0': 0 });
 });
 
 test('a prompt is built from parts, and what comes back depends on the parts that were chosen', async () => {
@@ -608,4 +620,49 @@ test('an order that was begun before steps were dragged begins afresh, and is re
   const said = heard().join(' ');
   expect(said).toContain(task.ask);
   lying(task).forEach((name, k) => expect(said).toContain(`${k + 1}: ${name}.`));
+});
+
+test('only the missed cards are tried again, as often as needed, also after leaving the lab', async () => {
+  await toLabs('Rules or learning?');
+  const task = lab('rules', 1), n = task.cards.length, sum = () => Object.values((stored('journey') || { points: {} }).points).reduce((a, b) => a + b, 0), before = sum();
+  await press(screen.getByLabelText(/^Lab 2: Which fits the job\?/));
+  const missed = [];
+  for (let k = 0; k < n; k++) { const card = await answerCard(task, k > 1); if (k < 2) missed.push(card.text); await press(screen.getByText(k < n - 1 ? 'Next ›' : 'See my accuracy')); }
+  expect(screen.getByLabelText('Accuracy: 80 percent. 8 of 10 right')).toBeTruthy();
+  expect(screen.getByText('Try what you missed again now: you can still get full marks.')).toBeTruthy();
+  expect(screen.getByText('Next lab ›')).toBeTruthy(); // nobody has to
+  await press(screen.getByText('Try the 2 missed ones again'));
+  expect(screen.getByText('Card 1 of 2')).toBeTruthy();
+  expect(missed).toContain((await answerCard(task, true)).text);
+  await press(screen.getByText('Next ›'));
+  // left in the middle, and gone on with
+  await press(screen.getByLabelText('Back to the labs of this lesson'));
+  await press(screen.getByLabelText(/^Lab 2: Which fits the job\?/));
+  expect(screen.getByText('Card 2 of 2')).toBeTruthy();
+  await answerCard(task, false);
+  await press(screen.getByText('See my accuracy'));
+  expect(screen.getByLabelText('Accuracy: 90 percent. 9 of 10 right')).toBeTruthy();
+  await press(screen.getByText('Try the missed one again'));
+  await answerCard(task, true);
+  await press(screen.getByText('See my accuracy'));
+  expect(screen.getByLabelText('Accuracy: 100 percent. 10 of 10 right')).toBeTruthy();
+  expect(screen.queryByText(/Try the missed/)).toBeNull();
+  expect(sum() - before).toBe(40); // four points for each of the ten cards, as in one good run
+  expect(stored('labs').best['rules:1']).toEqual({ right: 10, of: 10 });
+  expect(screen.queryByText('All right at the very first try!')).toBeNull();
+  // the whole lab again has all its cards
+  await press(screen.getByText('Run this lab again'));
+  expect(screen.getByText('Card 1 of 10')).toBeTruthy();
+});
+
+test('labs that are all right in their very first run are counted, and how many in a row', async () => {
+  await toLabs('From idea to working model', { extra: { 'ai-tutor:journey': { days: {}, heard: {}, last: null, marks: [], earned: {}, points: {}, paid: {}, ever: {}, places: {}, missed: [], certified: {}, firsts: { 'quiz basics': 1, 'quiz data': 1 }, row: { now: 2, best: 2 } } } });
+  const task = lab('project', 2);
+  await press(screen.getByLabelText(/^Lab 3: Sound step or mistake\?/));
+  for (let k = 0; k < task.cards.length; k++) { await answerCard(task, true); await press(screen.getByText(k < task.cards.length - 1 ? 'Next ›' : 'See my accuracy')); }
+  expect(screen.getByText('All right at the very first try!')).toBeTruthy();
+  expect(screen.getByText('That is 3 so far, and 3 in a row.')).toBeTruthy();
+  await pass(500);
+  expect(stored('journey').row).toEqual({ now: 3, best: 3 });
+  expect(Object.keys(stored('journey').earned)).toEqual(expect.arrayContaining(['once1', 'row3']));
 });

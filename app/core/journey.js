@@ -60,20 +60,39 @@ const placeOf = (journey, lesson, ideas) => { const p = (journey.places || {})[l
 const quizzing = (journey, lesson, on) => { const was = !!(journey.quizzing || {})[lesson]; if (was === !!on) return journey; const { [lesson]: gone, ...rest } = journey.quizzing || {}; return { ...journey, quizzing: on ? { ...rest, [lesson]: true } : rest }; };
 const inQuiz = (journey, lesson) => !!(journey.quizzing || {})[lesson];
 
-// Adds points to a day. `once` names something that pays only once a day, such as training
-// the same lesson again and again.
-// What has paid on an earlier day pays half from then on: going over something again is worth a
-// reward, but something new is worth more. `ever` holds everything that has paid.
+// Adds points to a day. `once` names something that pays only once a day, such as a question. When it
+// went better later on the same day, it pays what was still missing: `gave` is what it paid today. So a
+// lab that is put right at once brings its lost points.
+// On another day it pays in full again, however often it was done before: trying again is what clears up a
+// lesson. Only reading an idea once more pays half. `ever` holds everything that has paid.
 const half = (n) => Math.floor(n / 2);
-const worth = (journey, n, day, once) => (!once ? n : isPaid(journey, once, day) ? 0 : (journey.ever || {})[once] ? half(n) : n);
+const worth = (journey, n, day, once) => {
+  if (!once) return n;
+  const full = once.startsWith('idea-') && (journey.ever || {})[once] ? half(n) : n;
+  return isPaid(journey, once, day) ? Math.max(0, full - ((journey.gave || {})[once] ?? full)) : full;
+};
 function award(journey, full, day, once) {
   const n = worth(journey, full, day, once);
   if (n === 0) return journey;
   const paid = Object.fromEntries(Object.entries(journey.paid).filter(([, d]) => d === day)); // yesterday's no longer matter
-  return { ...journey, points: { ...journey.points, [day]: (journey.points[day] || 0) + n }, paid: once ? { ...paid, [once]: day } : paid, ever: once ? { ...journey.ever, [once]: 1 } : journey.ever || {} };
+  const gave = Object.fromEntries(Object.entries(journey.gave || {}).filter(([name]) => paid[name]));
+  return { ...journey, points: { ...journey.points, [day]: (journey.points[day] || 0) + n }, paid: once ? { ...paid, [once]: day } : paid, gave: once ? { ...gave, [once]: (gave[once] || 0) + n } : gave, ever: once ? { ...journey.ever, [once]: 1 } : journey.ever || {} };
 }
 const isPaid = (journey, once, day) => journey.paid[once] === day;
 const askKey = (from) => `${from.lesson}-${from.index}`; // a question pays once a day, so that repeating an easy one brings nothing
+
+// ---- Right at the first try. `firsts` holds how the very first run of each quiz and lab went: 1 when all of it
+// was right, and 0 when not. `before` says that it was already done at some time before this was counted.
+// `row` is how many of them in a row were all right: now, and at best. A first run with a miss ends the
+// row. Trying again neither adds to it nor ends it.
+function firstTry(journey, what, perfect, before = false) {
+  if ((journey.firsts || {})[what] !== undefined) return journey;
+  const good = perfect && !before, row = journey.row || { now: 0, best: 0 }, now = before ? row.now : good ? row.now + 1 : 0;
+  return { ...journey, firsts: { ...journey.firsts, [what]: good ? 1 : 0 }, row: { now, best: Math.max(row.best, now) } };
+}
+const firstsOf = (journey) => Object.values(journey.firsts || {}).filter((n) => n === 1).length;
+const rowOf = (journey) => journey.row || { now: 0, best: 0 };
+const FIRSTS = [1, 5, 15, 30], ROWS = [3, 5, 10]; // so many bring a badge
 
 // ---- Questions to see again. A wrong answer puts one on the list, a right one takes it off.
 const sameAsk = (a, b) => a.lesson === b.lesson && a.index === b.index;
@@ -116,6 +135,13 @@ const BADGES = [
   { id: 'challengeDays', name: 'Deep dive streak', how: 'Take a deep dive quiz on 3 days in a row.' },
   { id: 'challengeAll', name: 'Deep network', how: 'Pass the deep dive quiz of every lesson that has one.' },
   ...LAB_BADGES,
+  { id: 'once1', name: 'One shot', how: 'Get a quiz or a lab all right at the very first try.' },
+  { id: 'once5', name: 'Quick learner', how: 'Get 5 quizzes or labs all right at the very first try.' },
+  { id: 'once15', name: 'Sharp mind', how: 'Get 15 quizzes or labs all right at the very first try.' },
+  { id: 'once30', name: 'Natural intelligence', how: 'Get 30 quizzes or labs all right at the very first try.' },
+  { id: 'row3', name: 'Falling loss', how: 'Get 3 quizzes or labs in a row all right at the first try.' },
+  { id: 'row5', name: 'Low loss', how: 'Get 5 quizzes or labs in a row all right at the first try.' },
+  { id: 'row10', name: 'Zero loss', how: 'Get 10 quizzes or labs in a row all right at the first try.' },
 ];
 // Which badges the stored data deserves. `lessons` is [{ key, level, hard }], where `hard` says that the
 // lesson has a challenge quiz. `more` holds the challenge quizzes taken ({ best: { lesson: { right, of } },
@@ -140,6 +166,8 @@ function deserved(journey, progress, lessons, more = {}) {
   if (offered.length > 0 && offered.every((l) => passed(hard[l.key]))) got.add('challengeAll');
   // the labs: `more.labs` is { best, ids, hard }, the best runs, the names of the labs on this learner's way, and the advanced ones among them
   if (more.labs) for (const id of labBadges(more.labs.best, more.labs.ids, more.labs.hard)) got.add(id);
+  for (const n of FIRSTS) if (firstsOf(journey) >= n) got.add(`once${n}`);
+  for (const n of ROWS) if (rowOf(journey).best >= n) got.add(`row${n}`);
   return BADGES.filter((b) => got.has(b.id)).map((b) => b.id);
 }
 
@@ -176,4 +204,4 @@ const TEXTS = [
 ];
 const clock = (minutes) => `${two(Math.floor(minutes / 60))}:${two(minutes % 60)}`;
 
-module.exports = { EMPTY, BADGES, challenged, POINTS, RANKS, answered, askKey, award, half, worth, placed, unplaced, placeOf, quizzing, inQuiz, isPaid, bestDay, rank, rows, total, clock, dayBefore, dayName, deserved, lastDays, longest, passed, reminders, sameMark, share, streak, toggleMark };
+module.exports = { EMPTY, BADGES, FIRSTS, ROWS, firstTry, firstsOf, rowOf, challenged, POINTS, RANKS, answered, askKey, award, half, worth, placed, unplaced, placeOf, quizzing, inQuiz, isPaid, bestDay, rank, rows, total, clock, dayBefore, dayName, deserved, lastDays, longest, passed, reminders, sameMark, share, streak, toggleMark };
