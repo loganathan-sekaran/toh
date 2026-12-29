@@ -273,7 +273,7 @@ const TRUST = [
   idea('Bias', 'A model learns the habits in its data, the unfair ones too. If past decisions favoured one group, a model trained on them will do the same. This is called bias. It has to be looked for on purpose, group by group.',
     bars(['group one', 'group two'], [0.9, 0.55], 'the score for each group'), 'Word meanings has an idea called It learns our habits too.'),
   idea('Privacy', 'Data about people is not just numbers. Names, faces, health and messages belong to someone. Use only what you are allowed to, keep it safe, and remove what you do not need. Many countries have laws about this.',
-    flow(['ask', 'use little', 'keep safe', 'delete'], 'it belongs to someone'), 'Your name and picture in this app stay on your device.'),
+    flow(['ask', 'use little', 'keep safe', 'delete'], 'it belongs to someone'), 'Your name and picture stay on your device, unless you make a backup.'),
   idea('Made-up answers', 'A chatbot writes what sounds likely, and that is not always true. It can invent facts, quotes and sources that look real. Check anything important against a source you trust before you rely on it.',
     flow(['likely words', 'sounds right', 'check it'], 'likely is not the same as true'), 'The next word explains why it makes things up.'),
   idea('Fakes', 'Models can now make pictures, voices and videos of things that never happened. That is fun, and it is also a way to fool people. Ask where something comes from. Never make a fake of a real person to deceive or to hurt.',

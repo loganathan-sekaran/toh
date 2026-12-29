@@ -120,7 +120,14 @@ function placement(rating, right, of) {
   if (share >= 0.8) return share === 1 && b < 2 ? b + 1 : b;
   return share >= 0.5 ? Math.max(0, b - 1) : 0;
 }
-const startAt = (part, way) => Math.floor(way.length / 3 * part);
+// It is the first lesson of a layer, because the later ones of a layer build on it: the layer that lies at a
+// third or two thirds of the way, or the next one where that is still the very first layer.
+function startAt(part, way) {
+  const about = Math.floor(way.length / 3 * part);
+  if (about === 0) return 0;
+  const begins = way.map((l, i) => i).filter((i) => i > 0 && way[i].level !== way[i - 1].level);
+  return begins.filter((i) => i <= about).pop() || begins[0] || about;
+}
 
 // Its name for a class, in a lesson's title.
 const titleFor = (lesson, grade, usual) => (lesson === 'school' ? SCHOOL[grade].name : isEasy(grade) ? EASY[lesson].name : usual);

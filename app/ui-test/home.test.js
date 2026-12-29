@@ -106,8 +106,9 @@ test('a lesson whose quiz was taken stays done, also while it is read again or i
 
 test('stars lock the way: what follows the first lesson without its stars cannot be opened', async () => {
   const way = wayFor({ grade: 'none', part: 0 }), second = way.lessons[1], third = way.lessons[2];
-  const label = async (name) => (await cardOf(new RegExp(`^${name}\\.`))).props.accessibilityLabel;
-  const disabled = async (name) => !!(await cardOf(new RegExp(`^${name}\\.`))).props.accessibilityState.disabled;
+  const plain = (name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const label = async (name) => (await cardOf(new RegExp(`^${plain(name)}\\.`))).props.accessibilityLabel;
+  const disabled = async (name) => !!(await cardOf(new RegExp(`^${plain(name)}\\.`))).props.accessibilityState.disabled;
   // a new learner: only the first lesson is open
   await start({ settings: { sound: false, stars: 1 } });
   expect(await disabled('The basics')).toBe(false);
@@ -167,9 +168,9 @@ test('the pages of the home screen have a picture on their tabs', async () => {
 test('the ring around a lesson says how far the lesson, its quiz and its labs are', async () => {
   await start({ settings: { sound: false, stars: 1 }, extra: {
     'ai-tutor:reads': { done: {} },
-    'ai-tutor:progress': { basics: { right: 6, of: 6 }, data: { right: 1, of: 6 } },
-    'ai-tutor:labs': { best: { 'basics:0': { right: 10, of: 10 }, 'basics:1': { right: 8, of: 8 }, 'basics:2': { right: 6, of: 6 }, 'data:0': { right: 8, of: 8 } } },
-    'ai-tutor:journey': { heard: { basics: 9, data: 9, cleaning: 4 } },
+    'ai-tutor:progress': { basics: { right: 6, of: 6 }, around: { right: 1, of: 6 } },
+    'ai-tutor:labs': { best: { 'basics:0': { right: 10, of: 10 }, 'basics:1': { right: 8, of: 8 }, 'basics:2': { right: 6, of: 6 }, 'around:0': { right: 8, of: 8 } } },
+    'ai-tutor:journey': { heard: { basics: 9, around: 9, rules: 4 } },
   } });
   await press(screen.getByRole('tab', { name: 'The network: all lessons, layer by layer' }));
   await pass(400);
@@ -186,7 +187,7 @@ test('the ring around a lesson says how far the lesson, its quiz and its labs ar
   // not begun
   expect(rings[3]).toBe('lesson not begun, quiz not taken, labs not begun');
   // the marks are lit as far as each part is done
-  expect(screen.getAllByTestId('ring-lesson-lit', { includeHiddenElements: true }).length).toBe(8 + 8 + 4);
+  expect(screen.getAllByTestId('ring-lesson-lit', { includeHiddenElements: true }).length).toBe(8 + 8 + 6);
   expect(screen.getAllByTestId('ring-quiz-lit', { includeHiddenElements: true }).length).toBe(8 + 4);
 });
 

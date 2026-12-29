@@ -73,7 +73,7 @@ test('a wrong answer does not show the right one, and comes again at the end, wh
   expect(screen.queryByText('All right at the very first try!')).toBeNull();
   expect(stored('journey').firsts).toEqual({ 'quiz basics': 0 });
   await onward();
-  expect(screen.getByLabelText('Next lesson: Data and datasets')).toBeTruthy();
+  expect(screen.getByLabelText('Next lesson: AI around you')).toBeTruthy();
 });
 
 test('what is still missed can be tried again from the score, until everything is right', async () => {
@@ -132,7 +132,7 @@ test('a quiz that is not passed says so, and can be taken again', async () => {
   expect(screen.queryByText('Take the quiz again')).toBeNull();
   await onward();
   expect(screen.getByText('What comes next')).toBeTruthy();
-  expect(screen.getByLabelText('Next lesson: Data and datasets')).toBeTruthy();
+  expect(screen.getByLabelText('Next lesson: AI around you')).toBeTruthy();
   expect((await option('Take the lesson again'))).toBeTruthy();
   await press((await option('Take the quiz again')));
   expect(screen.getByText('Question 1 of 6')).toBeTruthy();
@@ -175,7 +175,7 @@ test('stars: none for a third right, and the next lesson stays shut until there 
   const strength = (glow) => { const o = [glow.props.style].flat(9).reduce((all, part) => ({ ...all, ...part }), {}); return { opacity: typeof o.opacity === 'number' ? o.opacity : o.opacity.__getValue(), width: o.width }; };
   const weak = strength(two[0]);
   await onward();
-  expect(screen.getByLabelText('Next lesson: Data and datasets')).toBeTruthy();
+  expect(screen.getByLabelText('Next lesson: AI around you')).toBeTruthy();
   await press((await option('Take the quiz again')));
   await quizWith(6);
   expect(screen.getByLabelText('3 of 3 stars')).toBeTruthy();
@@ -200,7 +200,7 @@ test('stars: with two stars asked for in Settings, one star does not open the ne
   await press((await option('Take the quiz again')));
   await quizWith(5);
   await onward();
-  expect(screen.getByLabelText('Next lesson: Data and datasets')).toBeTruthy();
+  expect(screen.getByLabelText('Next lesson: AI around you')).toBeTruthy();
 });
 
 test('a perfect quiz opens the next lesson from its card', async () => {
@@ -218,9 +218,9 @@ test('a perfect quiz opens the next lesson from its card', async () => {
   expect(screen.getByLabelText(/^Go to the labs\. 3 of 3 labs passed\.$/)).toBeTruthy();
   expect(screen.getByLabelText('Take the deep dive quiz. Harder questions, double points.').props.accessibilityState.disabled).toBe(false);
   expect(stored('progress').basics).toEqual({ right: 6, of: 6 });
-  await press(screen.getByLabelText('Next lesson: Data and datasets'));
+  await press(screen.getByLabelText('Next lesson: AI around you'));
   await pass(600);
-  expect(screen.getByText('Data and datasets')).toBeTruthy();
+  expect(screen.getByText('AI around you')).toBeTruthy();
 });
 
 test('one speaker button: it reads the question and its lettered answers, and a press while he reads stops him', async () => {

@@ -21,7 +21,7 @@ const STEPS = [
   { key: 'mix', icons: ['bookmark', 'reminder', 'goals'], title: 'Coming back each day',
     text: 'In Fine-tuning I bring back the questions you missed. Bookmarks keep ideas you want to see again. A daily goal and a reminder from me help you keep your streak.' },
   { key: 'sound', icons: ['voice', 'mute', 'captions'], title: 'Voice, sound and captions',
-    text: 'The speaker button on the home screen mutes me and every sound with one press, and the next press brings us back. Captions show every word I say. In a quiz, tap Read aloud and I read the question to you.' },
+    text: 'The speaker button on the home screen mutes me and every sound with one press, and the next press brings us back. Captions show every word I say. In a quiz, tap the speaker and I read the question to you.' },
   { key: 'settings', icons: ['settings', 'look', 'cloud'], title: 'Make it yours',
     text: 'In Settings you tell me your name and level, and choose themes, colours and my voice. Others who share this phone get profiles of their own. Sign in with Google there to keep your progress safe in your Drive.' },
 ];

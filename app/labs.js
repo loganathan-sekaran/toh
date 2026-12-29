@@ -89,8 +89,8 @@ const LABS = {
   rules: { title: 'Rules or learning?', intro: 'Let examples draw the line, then decide where rules are enough.', tasks: [
     line('Spam or not: draw the line', 'No rule was written here. Move the line so that the spam is above it and the normal mail below.', ['Links in the mail', 'Words in capitals'], ['Normal mail', 'Spam'],
       [[0.33, 0.73, 0], [0.8, 0.86, 1], [0.36, 0.45, 0], [0.75, 0.72, 1], [0.19, 0.29, 0], [0.51, 0.76, 1], [0.37, 0.63, 0], [0.74, 0.77, 1], [0.38, 0.41, 0], [0.43, 0.87, 1], [0.23, 0.44, 0], [0.64, 0.95, 1], [0.45, 0.47, 0], [0.52, 0.85, 1]],
-      [[0.47, 0.6, 0], [0.77, 0.62, 1], [0.26, 0.5, 0], [0.75, 0.77, 1], [0.37, 0.68, 0], [0.7, 0.81, 1], [0.58, 0.25, 0], [0.77, 0.8, 1], [0.43, 0.39, 0], [0.5, 0.55, 1]],
-      'Nobody wrote "more than three links is spam". The line came from the examples, and a few mails near it will always land on the wrong side.'),
+      [[0.47, 0.6, 0], [0.77, 0.62, 1], [0.26, 0.5, 0], [0.75, 0.77, 1], [0.37, 0.68, 0], [0.7, 0.81, 1], [0.58, 0.25, 0], [0.77, 0.8, 1], [0.43, 0.39, 0], [0.5, 0.72, 1]],
+      'Nobody wrote "more than three links is spam". The line came from the examples, and a mail that lies close to it can still land on the wrong side.'),
     sort('Which fits the job?', 'Would you write rules for this, or let a model learn it?', ['Write rules', 'Let it learn'], [
       ['Working out the tax on a bill', 0, 'The law gives the exact rule. A model could only get it wrong.'],
       ['Telling a cat from a dog in a photo', 1, 'Nobody can write down what makes a cat in pixels. Examples can show it.'],

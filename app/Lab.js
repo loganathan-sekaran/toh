@@ -362,7 +362,7 @@ export function Lab({ c, width, bottom, active, onBack }) {
           </Pressable>
         ))}
         {later.map((t) => <Text key={t.kind} style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 10 }}>{KINDS[t.kind].name}: opens when you finish {way.levels[t.level].name}.</Text>)}
-        <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 16 }}>What you make stays on this device.</Text>
+        <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 16 }}>What you make stays on this device, unless you make a backup.</Text>
       </ScrollView>
     </View>
   );

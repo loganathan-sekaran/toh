@@ -240,7 +240,7 @@ function Settings({ t, c }) {
   );
 }
 
-const KINDS = { training: 'A training picture', unseen: 'A picture it has never seen', moved: 'Moved to the right', drawn: 'Your drawing' };
+const KINDS = { training: 'A training picture', unseen: 'Not seen in training', moved: 'Moved to the right', drawn: 'Your drawing' };
 
 function verdict({ example, taught, settings, notice }) {
   if (notice) return notice;

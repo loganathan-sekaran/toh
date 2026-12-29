@@ -175,7 +175,7 @@ const DIGITS = [
   (random) => {
     const train = between(random, 30, 55), unseen = train - between(random, 0, 4);
     return q('The error, and each correction', `After 600 corrections it scores ${train}% on its training pictures and ${unseen}% on new ones. What is the likeliest cause?`,
-      'It has not learned enough yet: the learning rate is too small or it needs longer', 'Both scores are low and close together, so it is not memorising. Of these three, not having learned enough yet is the one that fits.',
+      'It has not learned enough yet: the learning rate is too small or it needs longer', 'Both scores are low and close together, so it is not memorising. That is what a model looks like that has not learned enough yet.',
       ['Overfitting', 'Overfitting shows a high training score and a low unseen one. Here both are low.'],
       ['Too many training pictures', 'More pictures do not hold the training score down like this.'], ['The test pictures are too easy', 'Then the score on new pictures would be high. Both scores are low here.']);
   },
@@ -257,7 +257,9 @@ const NO_ORDER = ['Recurrent network', 'That reads a sequence in order. A pictur
 const NOT_NEIGHBOURS = ['Convolutional network', 'Its filters look for patterns among neighbours. The columns of a table are not neighbours in that sense.'];
 const NOT_SEQUENCE = ['Recurrent network', 'The rows of this table are separate cases, not steps of one sequence.'];
 const TABLE = ['Lookup table', 'It can only answer for inputs it has stored exactly, and new ones are never exactly the same.'];
-const LABELLER = ['A network that only labels its input', 'Labelling says what something is. It does not make anything new.'];
+const ONLY_LABELS = 'A network that only labels its input';
+const LABELLER = [ONLY_LABELS, 'Labelling says what something is. It does not make anything new.'];
+const ONE_LABEL = [ONLY_LABELS, 'It gives one label for the whole input. Here whole sentences have to come back.'];
 const FIXED_SIZE = ['Dense network', 'It takes an input of one fixed size. This input is a sequence, and its length varies.'];
 const NO_GRID = ['Convolutional network', 'Its filters are made for pictures. Nothing here is asked to be recognised in a grid.'];
 const NEEDS_LABELS = ['A network trained on labelled examples', 'There are no labels to train it on.'];
@@ -266,8 +268,8 @@ const CASES = [
     ['X-ray pictures, to find broken bones', 'Convolutional network', 'It is a picture task, so filters that find a pattern anywhere are the natural fit.', PIXELS, NO_ORDER, TABLE],
     ['a table of house sizes, ages and prices, to predict the price', 'Dense network', 'Plain rows of numbers have no grid or order to exploit, so a dense network is the usual start.', NOT_NEIGHBOURS, NOT_SEQUENCE, TABLE],
     ['a table of customers with age, income and visits, to predict who will leave', 'Dense network', 'It is a table of numbers with no special layout, the home ground of a dense network.', NOT_NEIGHBOURS, NOT_SEQUENCE, TABLE]],
-  [['long recordings of speech, to write down what was said', 'Recurrent network or transformer', 'Speech unfolds over time and varies in length, so it needs a network that reads a sequence.', TABLE, LABELLER, FIXED_SIZE],
-    ['sentences in one language, to translate into another', 'Recurrent network or transformer', 'Both the input and the output are sequences of words, where order matters and length varies.', TABLE, LABELLER, FIXED_SIZE]],
+  [['long recordings of speech, to write down what was said', 'Recurrent network or transformer', 'Speech unfolds over time and varies in length, so it needs a network that reads a sequence.', TABLE, ONE_LABEL, FIXED_SIZE],
+    ['sentences in one language, to translate into another', 'Recurrent network or transformer', 'Both the input and the output are sequences of words, where order matters and length varies.', TABLE, ONE_LABEL, FIXED_SIZE]],
   [['machine readings with no labels, to notice when something unusual happens', 'Autoencoder', 'It needs no labels: it learns what normal readings look like, and the ones it cannot rebuild well are the unusual ones.', NEEDS_LABELS, TABLE, ['Generative network', 'Nothing new has to be made here. The task is to notice what is unusual.']],
     ['thousands of face photos, to create new faces that do not exist', 'Generative network', 'Making new examples is what generative networks are trained for.', LABELLER, TABLE, ['Autoencoder alone', 'It rebuilds the faces it is given. Making convincing new ones takes a generative network.']]],
 ];

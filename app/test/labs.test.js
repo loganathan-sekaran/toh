@@ -218,3 +218,17 @@ test('words that a lesson never explains are explained in its lab', () => {
     }
   }
 });
+
+test('full marks can be reached in every lab that is worked out: a line, a rate and a mix that get everything right', () => {
+  const { HEIGHTS, RATES, TILTS, balanceScore, descend, heightOf, lineRight, teachScore, tiltOf, tuneScore } = require('../core/handsOn');
+  const steps = (n) => Array.from({ length: n }, (_, k) => k);
+  let seen = 0;
+  for (const key of Object.keys(LABS)) for (const task of labsOf(key)) {
+    // the line that parts the dots it is set on: with some of these, every new dot is right as well
+    if (task.kind === 'line') { seen++; assert.ok(steps(TILTS).some((t) => steps(HEIGHTS).some((h) => [task.train, task.test].every((dots) => lineRight(dots, tiltOf(t), heightOf(h)) === dots.length))), task.title); }
+    if (task.kind === 'tune') { seen++; assert.ok(RATES.some((rate) => { const score = tuneScore(descend(rate)); return score.right === score.of; }), task.title); }
+    if (task.kind === 'balance') { seen++; assert.ok(steps(task.budget + 1).some((n) => { const score = balanceScore(task, n); return score.right === score.of; }), task.title); }
+    if (task.kind === 'teach') { seen++; const score = teachScore(task, task.items.map((item) => item.label)); assert.equal(score.right, score.of, task.title); }
+  }
+  assert.ok(seen >= 5);
+});

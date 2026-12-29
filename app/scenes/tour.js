@@ -29,7 +29,7 @@ module.exports = {
   // Voice, sound and captions
   'The speaker button on the home screen mutes me and every sound with one press, and the next press brings us back.': [model('speaker', 26, 30, 34, { go: [['mutes', { o: 0.35 }], ['back', { o: 1 }]] }), model('cross', 26, 30, 22, { on: 'mutes', off: 'back' }), pico('point', 74, 30, 34, { go: [['mutes', { o: 0.4 }], ['back', { o: 1 }]] })],
   'Captions show every word I say.': [pico('read', 24, 26, 34), chip('every word I say', 62, 44, { tone: 'navy', size: 5.2, on: 'word' }), chip('CC', 78, 18, { tone: 'teal', size: 6, on: 'Captions' })],
-  'In a quiz, tap Read aloud and I read the question to you.': [model('exam', 20, 30, 28), chip('Read aloud', 52, 18, { tone: 'teal', on: 'Read' }), model('speaker', 52, 40, 20, { on: 'aloud' }), pico('read', 84, 30, 30, { on: 'question' })],
+  'In a quiz, tap the speaker and I read the question to you.': [model('exam', 20, 30, 28), model('speaker', 52, 30, 26, { on: 'speaker' }), pico('read', 84, 30, 30, { on: 'question' })],
   // Make it yours
   'In Settings you tell me your name and level, and choose themes, colours and my voice.': [model('gear', 16, 30, 24), ...chips([['name', 'name', { tone: 'navy' }], ['level', 'level', { tone: 'teal' }]], 44, 16, 22, { size: 4.8 }), ...models([['ball_pink', 'themes'], ['ball_blue', 'colours'], ['ball_yellow', 'colours']], 40, 40, 11, 10), model('speaker', 86, 38, 18, { on: 'voice' })],
   'Others who share this phone get profiles of their own.': [model('phone', 50, 30, 28), model('child', 18, 32, 26, { on: 'Others' }), model('girl', 82, 32, 26, { on: 'profiles' })],

@@ -295,7 +295,7 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
         <Text style={[styles.body, { color: c.ink }]}>
           {hard ? (missed.length === 0 ? 'Every answer was right, on questions that go beyond the lesson. That is real understanding.' : 'These questions go beyond the lesson. The reason under each answer says why, and the lesson gives the ground for it.')
             : way.easy ? (missed.length === 0 ? 'Every answer was right. You are a star!' : passed({ right, of: round.length }) ? 'Well done! Only one was wrong.' : 'Good try! Look at the story again, and then play once more.')
-            : mix ? (missed.length > 0 ? 'What you missed comes back in another mix.' : firstMissed.length > 0 ? 'Every answer is right now. What you missed at first comes back in another mix.' : 'Every answer was right. The questions you missed before are off the list.') : missed.length > 0 ? `${ideas.length ? `Worth another look in Ideas: ${ideas.join(', ')}. ` : ''}I have noted what you missed for your Daily mix.`
+            : mix ? (missed.length > 0 ? 'What you missed comes back in another mix.' : firstMissed.length > 0 ? 'Every answer is right now. What you missed at first comes back in another mix.' : 'Every answer was right. The questions you missed before are off the list.') : missed.length > 0 ? `${ideas.length ? `Worth another look in Ideas: ${ideas.join(', ')}. ` : ''}I have noted what you missed for Fine-tuning, on the home screen.`
             : hasMore(lesson) ? 'Every answer was right. A new round brings different questions, and some come with new numbers.'
               : 'Every answer was right. A new round asks these again in a different order.'}
         </Text>
