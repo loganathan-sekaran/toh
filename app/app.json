@@ -2,7 +2,7 @@
   "expo": {
     "name": "Easy Learn AI",
     "slug": "ai-tutor",
-    "version": "1.72.0",
+    "version": "1.73.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -18,7 +18,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "package": "org.vishag.easylearnai",
-      "versionCode": 88,
+      "versionCode": 89,
       "permissions": [],
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",

@@ -5,7 +5,7 @@ import App from '../App';
 
 // `toured`: the tour at the start has been seen. tour.test.js looks at it.
 const LESSON_KEYS = require('../path').LESSONS.map((lesson) => lesson.key);
-export const LEARNER = { name: 'Asha', asked: true, voiced: true, turned: true, level: 'some', grade: 'none', rating: 5, part: 0, toured: true };
+export const LEARNER = { name: 'Asha', asked: true, voiced: true, turned: true, level: 'some', grade: 'none', rating: 5, part: 0, stage: 'work', knows: [], toured: true };
 
 // Lets time pass, with everything that is due in it.
 // A celebration (a badge, a goal, a rank) is a screen of its own that waits for "Continue". The tests tap it

@@ -64,10 +64,10 @@ test('turning back at the sign-in changes nothing, and a failure is said in a li
 
 test('on another phone the backup in the Drive is offered, restored after asking once more, and then kept up by itself', async () => {
   const first = { kind: 'easy-learn-ai-backup', version: 1, made: '2026-12-26', profiles: { active: 'first', list: ['first'] }, themes: { own: [] },
-    people: { first: { learner: { name: 'Asha', asked: true, voiced: true, turned: true, level: 'some', grade: 'none', rating: 5, part: 0 }, settings: { sound: false, stars: 0, effects: 'off' }, progress: { basics: { right: 5, of: 6 }, data: { right: 4, of: 6 } }, journey: {} } } };
+    people: { first: { learner: { name: 'Asha', asked: true, voiced: true, turned: true, level: 'some', grade: 'none', rating: 5, part: 0, stage: 'work' }, settings: { sound: false, stars: 0, effects: 'off' }, progress: { basics: { right: 5, of: 6 }, data: { right: 4, of: 6 } }, journey: {} } } };
   const d = drive({ id: 'f1', text: JSON.stringify(first), modifiedTime: '2026-12-26T08:00:00.000Z' });
   global.google.signedIn = null; global.google.account = { email: 'asha@example.com', name: 'Asha' };
-  await start({ learner: { name: 'New', asked: true, voiced: true, turned: true, level: 'new', grade: 'none', rating: 1, part: 0 }, settings: { sound: false } });
+  await start({ learner: { name: 'New', asked: true, voiced: true, turned: true, level: 'new', grade: 'none', rating: 1, part: 0, stage: 'work' }, settings: { sound: false } });
   await toBackup();
   await press(screen.getByText('Sign in with Google'));
   await settle();

@@ -66,15 +66,15 @@ test('the page is still there after a lesson was opened and left', async () => {
   expect(chosen()).toBe('The network: all lessons, layer by layer');
 });
 
-test('a child has a page for the lessons of higher classes, and bookmarks get a page once there are some', async () => {
+test('a child has a page for the lessons for older learners, and bookmarks get a page once there are some', async () => {
   const way = wayFor({ grade: '3', part: 0 });
   await start({ learner: { ...LEARNER, grade: '3' }, settings: { sound: false } });
-  expect(tabs()).toContain(`${way.later.length} lessons for higher classes`);
+  expect(tabs()).toContain(`${way.later.length} more lessons, not on your way`);
   expect(tabs()).not.toContain('Bookmarks');
   await press(screen.getByLabelText('The network: all lessons, layer by layer'));
   expect(screen.queryByRole('header', { name: way.levels[5].name })).toBeNull(); // a level without a lesson for this class is not on the path
-  await press(screen.getByLabelText(/lessons for higher classes$/));
-  expect(screen.getByText('For higher classes')).toBeTruthy();
+  await press(screen.getByLabelText(/more lessons, not on your way$/));
+  expect(screen.getByText('For later')).toBeTruthy();
   for (const lesson of way.later) expect(screen.getByText(lesson.name)).toBeTruthy();
   await start({ settings: { sound: false }, extra: { 'ai-tutor:journey': { marks: [{ lesson: 'basics', idea: 1 }] } } });
   await press(screen.getByLabelText('Bookmarks'));

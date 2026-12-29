@@ -2,7 +2,8 @@
 const { TRAINED } = require('./lessons');
 const { passed } = require('./core/journey');
 const { COURSES } = require('./courses');
-const { EASY_LEVELS, NONE, describe, hasWords, keyFor, isEasy, titleFor, number, onPath, schoolLesson, startAt } = require('./classes');
+const { EASY_LEVELS, NONE, describe, hasWords, keyFor, isEasy, titleFor, number, onPath: ofAge, schoolLesson, startAt } = require('./classes');
+const { needless } = require('./classes/stages');
 
 const LEVELS = [
   { name: 'Start here', about: 'No experience needed. Short lessons, nothing to set up.' },
@@ -33,13 +34,14 @@ const FIRST = ['basics', 'around', 'rules', 'numbers', 'data', 'cleaning', 'prom
 const place = (l) => 10 * l.level + (l.place === undefined ? 1 : l.place) + Math.max(0, FIRST.indexOf(l.key)) / 10;
 const LESSONS = [...OWN, ...TRAINED].sort((a, b) => place(a) - place(b));
 
-// The way for one class: its lessons in order, where it begins, and the names of its levels.
-function wayFor({ grade, part }) {
+// The way for one learner: its lessons in order, where it begins, and the names of its levels. What a grown-up
+// `knows` already is left out, and waits with the lessons for `later`.
+function wayFor({ grade, part, knows }) {
   // a lesson without words for the youngest classes is not shown to them
-  const own = number(grade) >= 0, all = own ? [schoolLesson(grade), ...LESSONS.filter((l) => hasWords(l.key, grade)).map((l) => describe(l, grade))] : LESSONS;
-  const lessons = all.filter((l) => onPath(l.key, grade)), start = startAt(part || 0, lessons);
+  const own = number(grade) >= 0, spare = own ? [] : needless(knows), onPath = (key) => ofAge(key, grade) && !spare.includes(key), all = own ? [schoolLesson(grade), ...LESSONS.filter((l) => hasWords(l.key, grade)).map((l) => describe(l, grade))] : LESSONS;
+  const lessons = all.filter((l) => onPath(l.key)), start = startAt(part || 0, lessons);
   const easy = isEasy(grade);
-  return { grade: grade || NONE, lessons, later: all.filter((l) => !onPath(l.key, grade)), start, easy, levels: easy ? EASY_LEVELS.map((name) => ({ name, about: null })) : LEVELS, key: (lesson) => keyFor(lesson, grade), title: (lesson, usual) => titleFor(lesson, grade, usual) };
+  return { grade: grade || NONE, lessons, later: all.filter((l) => !onPath(l.key)), start, easy, levels: easy ? EASY_LEVELS.map((name) => ({ name, about: null })) : LEVELS, key: (lesson) => keyFor(lesson, grade), title: (lesson, usual) => titleFor(lesson, grade, usual) };
 }
 
 // The lesson to go on with after `key`: the next one on the way that is not passed yet, or else one

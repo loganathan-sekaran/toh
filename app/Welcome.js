@@ -1,10 +1,12 @@
-// The welcome. Professor Pico asks for a name, how much the learner knows, in five levels, and then a few
-// questions, and writes the answers on his pad. Together they choose the first lesson. For a
-// child there is a class to choose instead. It can be opened again from the settings.
+// The welcome. Professor Pico asks for a name and for the stage of life the learner is in, which everybody
+// answers. A child then gives an age. A grown-up says what they know already, which is left out of their
+// lessons, and how much they know about AI, in five levels. Then come a few questions, and he writes the
+// answers on his pad. Together they choose the first lesson. It can be opened again from the settings.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { LONGEST, TITLES, calledOf, tidy, withName } from './core/names';
-import { CHILD, CLASSES, LEVELS, TEST, carry, isEasy, isSmall, keyFor, nameOf, number, placement, spoken, startAt, testLessons } from './classes';
+import { CHILD, LEVELS, TEST, carry, isEasy, isSmall, keyFor, nameOf, number, placement, spoken, startAt, testLessons } from './classes';
+import { KNOWN, STAGES, gradeFor, isGrown, needless, stageOf } from './classes/stages';
 import { canSpeak, hush, say } from './narrator';
 import { Avatar, AvatarChoice } from './Avatar';
 import { VoiceChoice } from './VoiceChoice';
@@ -13,7 +15,7 @@ import { Rise } from './Motion';
 import { Prop } from './Prop';
 import { Question } from './Practice';
 import { buildTest } from './practice';
-import { wayFor } from './path';
+import { LESSONS, wayFor } from './path';
 import { sound } from './sounds';
 import { useStored } from './store';
 import { useTheme } from './ui';
@@ -41,6 +43,21 @@ function Phone({ wide, c }) {
   );
 }
 
+// One of several answers. With `tick` (true or false) it is one that is switched on and off.
+function Choice({ title, about, on, tick, onPress }) {
+  const { c } = useTheme(), NIGHT = c.heroInk, box = tick !== undefined;
+  return (
+    <Pressable onPress={onPress} accessibilityRole={box ? 'checkbox' : 'button'} accessibilityState={box ? { checked: tick } : undefined} accessibilityLabel={`${title}. ${about}`}
+      style={({ pressed }) => ({ minHeight: 62, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: on || tick ? c.pop : '#ffffff', transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+      {box && <View style={{ width: 26, height: 26, borderRadius: 7, borderWidth: 2.5, borderColor: NIGHT, alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff' }}><Text style={{ color: NIGHT, fontSize: 17, lineHeight: 21, fontWeight: '800' }}>{tick ? '✓' : ''}</Text></View>}
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: on || tick ? c.onPop : NIGHT, fontSize: 18, lineHeight: 23, fontWeight: '800' }}>{title}</Text>
+        <Text style={{ color: on || tick ? c.onPop : '#4d4d5c', fontSize: 14, lineHeight: 19 }}>{about}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
 // What he has written down so far, as a sheet from his pad.
 function Notes({ lines }) {
   if (lines.length === 0) return null;
@@ -54,10 +71,13 @@ function Notes({ lines }) {
 export function Welcome({ width, height, bottom, onDone, onClose, again, nameOnly }) {
   const { c, light: LIGHT } = useTheme(), NIGHT = c.heroInk;
   const [learner, change] = useStored('learner'), [settings, setSettings] = useStored('settings');
-  const [step, setStep] = useState(nameOnly || (!again && !learner.asked) ? 'name' : !again && canTurn && !learner.turned ? 'screen' : !again && canSpeak && !learner.voiced ? 'voice' : 'level'), [name, setName] = useState(learner.name), [title, setTitle] = useState(learner.title), [level, setLevel] = useState(null), [, addProgress] = useStored('progress'), [, addJourney] = useStored('journey'), [grade, setGrade] = useState(null), [rating, setRating] = useState(null);
+  const [step, setStep] = useState(nameOnly || (!again && !learner.asked) ? 'name' : !again && canTurn && !learner.turned ? 'screen' : !again && canSpeak && !learner.voiced ? 'voice' : 'stage'), [name, setName] = useState(learner.name), [title, setTitle] = useState(learner.title), [level, setLevel] = useState(null), [, addProgress] = useStored('progress'), [, addJourney] = useStored('journey'), [grade, setGrade] = useState(null), [rating, setRating] = useState(null);
+  // Somebody who used the app before the stage was asked is asked for that alone, and keeps their level.
+  const catching = !again && learner.level !== null && !stageOf(learner);
+  const [stage, setStage] = useState(null), [knows, setKnows] = useState(stageOf(learner) && isGrown(learner.stage) ? learner.knows : KNOWN.filter((k) => k.usual).map((k) => k.key)), stageNow = STAGES.find((x) => x.key === stage);
   const [at, setAt] = useState(0), [answers, setAnswers] = useState([]), scroller = useRef(null);
-  const child = isEasy(grade), way = useMemo(() => wayFor({ grade, part: 0 }), [grade]);
-  const round = useMemo(() => (step !== 'test' ? [] : buildTest(testLessons(rating, way.lessons).map((l) => way.key(l.key)), TEST(grade), number(grade) >= 0 ? keyFor('school', grade) : null)), [step === 'test', grade, rating]);
+  const child = isEasy(grade), way = useMemo(() => wayFor({ grade, part: 0, knows }), [grade, knows]);
+  const round = useMemo(() => (step !== 'test' ? [] : buildTest(testLessons(rating, way.lessons).map((l) => way.key(l.key)), TEST(grade), number(grade) >= 0 ? keyFor('school', grade) : null)), [step === 'test', grade, rating]); // what they know does not change during the test
   const [result, setResult] = useState(null), [picking, setPicking] = useState(false), [choice, setChoice] = useState(null);
 
   const called = step === 'name' ? '' : calledOf({ name, title }), hi = (text) => withName(text, called);
@@ -65,10 +85,12 @@ export function Welcome({ width, height, bottom, onDone, onClose, again, nameOnl
     name: nameOnly ? 'What should I call you?' : 'Hello! I am Professor Pico. What should I call you?',
     screen: `How do you like to hold the phone? You can change it at any time in the settings.`,
     voice: settings.sound ? `This is how I sound. Which voice do you like, and how fast shall I speak? You can change both at any time in the settings.` : 'I will be quiet. How fast shall the lessons go? You can change it, and turn my voice on, at any time in the settings.',
-    level: again ? hi('How much do you know now?') : called ? `Nice to meet you, ${called}! How much do you know about AI already?` : 'Nice to meet you! How much do you know about AI already?',
-    class: 'Which class is the child in?',
+    stage: catching ? hi('One new question, so that the lessons fit you better.') : again ? hi('Who is learning?') : called ? `Nice to meet you, ${called}! Who is learning?` : 'Nice to meet you! Who is learning?',
+    age: 'How old is the learner?',
+    knows: 'What do you know well already? I leave out the lessons you do not need.',
+    level: again ? hi('How much do you know now?') : 'And how much do you know about AI already?',
     ready: 'Shall I ask you a few questions? Then I know where you can begin.',
-    rate: child ? 'How much do you know about robots that learn?' : `How much do you know already, about AI and the maths of ${nameOf(grade || 'kg').toLowerCase()}?`,
+    rate: child ? 'How much do you know about robots that learn?' : 'How much do you know already, about AI and the maths you have at school?',
     test: at === 0 ? 'Now a small test, just to see. It is fine not to know!' : 'And the next one.',
     done: `${hi('I have noted it all.')} Here is where you begin.`,
   }[step];
@@ -82,13 +104,19 @@ export function Welcome({ width, height, bottom, onDone, onClose, again, nameOnl
   useEffect(() => { if (scroller.current) scroller.current.scrollTo({ y: 0, animated: false }); }, [step, at]);
 
   const chosen = LEVELS.find((l) => l.key === level);
-  const lines = [step !== 'name' && called, chosen ? chosen.name : grade && nameOf(grade), !chosen && rating !== null && `Knows ${rating} out of 10`, result && `Test: ${result.right} of ${result.of} right`].filter(Boolean);
+  const lines = [step !== 'name' && called, stageNow && stageNow.name, chosen ? chosen.name : number(grade) > 0 && nameOf(grade), !chosen && rating !== null && `Knows ${rating} out of 10`, result && `Test: ${result.right} of ${result.of} right`].filter(Boolean);
   const save = (next) => {
     addProgress((p) => ({ ...p, ...carry(p, learner.grade || 'none', next.grade) }));
     addJourney((j) => ({ ...j, heard: { ...j.heard, ...carry(j.heard, learner.grade || 'none', next.grade) } }));
-    change(next);
+    change({ stage, knows: isGrown(stage) ? knows : [], ...next });
   };
-  const afterVoice = () => { hush(); if (learner.level !== null) onDone(null); else setStep('level'); };
+  const afterVoice = () => { hush(); if (learner.level !== null && stageOf(learner)) onDone(null); else setStep('stage'); };
+  const chooseStage = (x) => {
+    setStage(x.key); sound('pick');
+    if (x.grown) setStep('knows'); else if (x.ages.length === 1) { setGrade(gradeFor(x.ages[0])); setStep('rate'); } else setStep('age');
+  };
+  // Someone who was only asked for the stage goes straight back to the lessons.
+  const afterKnows = () => { if (catching) { hush(); change({ stage, knows }); onDone(null); } else setStep('level'); };
   const afterScreen = () => { if (canSpeak && !learner.voiced) setStep('voice'); else afterVoice(); };
   const giveName = (given) => {
     const next = given ? { name: tidy(name), title: tidy(name) ? title : '', asked: true } : { name: '', title: '', asked: true };
@@ -101,7 +129,16 @@ export function Welcome({ width, height, bottom, onDone, onClose, again, nameOnl
     if (l.rating > 0) { setStep('ready'); return; }
     save({ grade: l.set, level: l.key, rating: 0, part: 0, test: null }); setStep('done');
   };
-  const back = () => { if (step === 'name' || (step === 'level' && again)) onClose(); else if (step === 'level') setStep(canSpeak ? 'voice' : canTurn ? 'screen' : 'name'); else if (step === 'voice') setStep(canTurn ? 'screen' : 'name'); else if (step === 'screen') setStep('name'); else if (step === 'rate') { setRating(null); setGrade(null); setStep('class'); } else { setLevel(null); setRating(null); setGrade(null); setStep('level'); } };
+  const back = () => {
+    if (step === 'name' || (step === 'stage' && again)) onClose();
+    else if (step === 'stage') setStep(canSpeak ? 'voice' : canTurn ? 'screen' : 'name');
+    else if (step === 'voice') setStep(canTurn ? 'screen' : 'name');
+    else if (step === 'screen') setStep('name');
+    else if (step === 'age' || step === 'knows') { setStage(null); setStep('stage'); }
+    else if (step === 'level') setStep('knows');
+    else if (step === 'rate') { setRating(null); setGrade(null); if (stageNow.ages.length > 1) setStep('age'); else { setStage(null); setStep('stage'); } }
+    else { setLevel(null); setRating(null); setGrade(null); setStep('level'); }
+  };
   const finish = (part, test) => { setResult(test ? { ...test, part } : null); save({ grade, level: chosen ? chosen.key : CHILD, rating: rating === null ? 0 : rating, part, test }); };
   const next = () => {
     setChoice(null);
@@ -119,10 +156,10 @@ export function Welcome({ width, height, bottom, onDone, onClose, again, nameOnl
       <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" contentContainerStyle={{ width: across, alignSelf: 'center', paddingHorizontal: beside ? 0 : 16, paddingTop: beside ? 6 : 12, paddingBottom: bottom + 24, ...(beside ? { flexDirection: 'row', gap: 16 } : {}) }}>
         <View style={beside ? { flex: 1 } : null}>
         <View style={{ minHeight: 44, flexDirection: 'row', justifyContent: 'space-between' }}>
-          {step === 'rate' || step === 'ready' || step === 'class' || (step === 'name' && onClose) || step === 'level' || step === 'voice' || step === 'screen' ? <Pressable onPress={back} accessibilityRole="button" style={{ minHeight: 44, minWidth: 60, justifyContent: 'center' }}><Text style={{ color: '#ffffff', fontSize: 17, fontWeight: '700' }}>‹ Back</Text></Pressable> : <View />}
+          {step === 'rate' || step === 'ready' || step === 'age' || step === 'knows' || (step === 'stage' && !catching) || (step === 'name' && onClose) || step === 'level' || step === 'voice' || step === 'screen' ? <Pressable onPress={back} accessibilityRole="button" style={{ minHeight: 44, minWidth: 60, justifyContent: 'center' }}><Text style={{ color: '#ffffff', fontSize: 17, fontWeight: '700' }}>‹ Back</Text></Pressable> : <View />}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Mascot key={step} pose={step === 'name' ? 'wave' : step === 'voice' ? 'close' : step === 'level' ? 'point' : step === 'class' ? 'point' : step === 'done' ? 'cap' : 'note'} size={step === 'test' ? 96 : beside ? 120 : Math.min(150, height * 0.2)} />
+          <Mascot key={step} pose={step === 'name' ? 'wave' : step === 'voice' ? 'close' : ['stage', 'age', 'level'].includes(step) ? 'point' : step === 'done' ? 'cap' : 'note'} size={step === 'test' ? 96 : beside ? 120 : Math.min(150, height * 0.2)} />
           <View style={{ flex: 1, gap: 8 }}>
             <View style={{ backgroundColor: '#ffffff', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 11 }}><Text accessibilityRole="header" accessibilityLiveRegion="polite" style={{ color: NIGHT, fontSize: 18, lineHeight: 24, fontWeight: '800' }}>{ask}</Text></View>
             {step !== 'test' && <Notes lines={lines} />}
@@ -200,7 +237,6 @@ export function Welcome({ width, height, bottom, onDone, onClose, again, nameOnl
                 <Text style={{ color: '#4d4d5c', fontSize: 14, lineHeight: 19 }}>{l.about}</Text>
               </Pressable>
             ))}
-            <Pressable onPress={() => setStep('class')} accessibilityRole="button" style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center' }}><Text style={{ color: '#ffffff', fontSize: 15, fontWeight: '700', textDecorationLine: 'underline', textAlign: 'center' }}>Setting it up for a child? KG to class 12</Text></Pressable>
             <Text style={{ color: '#ffffff', fontSize: 14, lineHeight: 20, textAlign: 'center' }}>Your answers stay on this device, unless you make a backup.</Text>
           </Rise>
         )}
@@ -212,16 +248,37 @@ export function Welcome({ width, height, bottom, onDone, onClose, again, nameOnl
           </Rise>
         )}
 
-        {step === 'class' && (
+        {step === 'stage' && (
+          <Rise when style={{ marginTop: 18, gap: 9 }}>
+            {STAGES.map((x) => <Choice key={x.key} title={x.name} about={x.about} on={again && stageOf(learner) === x.key} onPress={() => chooseStage(x)} />)}
+            <Text style={{ color: '#ffffff', fontSize: 14, lineHeight: 20, textAlign: 'center' }}>Setting it up for somebody else? Choose for the one who will learn. Your answers stay on this device, unless you make a backup.</Text>
+          </Rise>
+        )}
+
+        {step === 'age' && (
           <Rise when style={{ marginTop: 18 }}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {CLASSES.map((g) => (
-                <Pressable key={g} onPress={() => { setGrade(g); setStep('rate'); }} accessibilityRole="button" accessibilityLabel={nameOf(g)}
-                  style={({ pressed }) => ({ width: g === 'kg' ? 2 * tile + 8 : tile, height: 62, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: again && learner.grade === g ? c.pop : '#ffffff', transform: [{ scale: pressed ? 0.94 : 1 }] })}>
-                  <Text style={{ color: NIGHT, fontSize: 25, fontWeight: '800' }}>{g === 'kg' ? 'KG' : g}</Text>
+              {stageNow.ages.map((age) => (
+                <Pressable key={age} onPress={() => { setGrade(gradeFor(age)); setStep('rate'); }} accessibilityRole="button" accessibilityLabel={`${age} years old`}
+                  style={({ pressed }) => ({ width: tile, height: 62, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff', transform: [{ scale: pressed ? 0.94 : 1 }] })}>
+                  <Text style={{ color: NIGHT, fontSize: 25, fontWeight: '800' }}>{age}</Text>
                 </Pressable>
               ))}
             </View>
+            <Text style={{ color: '#ffffff', fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 12 }}>The words, the maths and the lessons are chosen for this age.</Text>
+          </Rise>
+        )}
+
+        {step === 'knows' && (
+          <Rise when style={{ marginTop: 18, gap: 9 }}>
+            {KNOWN.map((k) => {
+              const on = knows.includes(k.key);
+              return <Choice key={k.key} title={k.name} about={k.about} tick={on} onPress={() => { sound('pick'); setKnows(on ? knows.filter((x) => x !== k.key) : [...knows, k.key]); }} />;
+            })}
+            <Text accessibilityLiveRegion="polite" style={{ color: '#ffffff', fontSize: 15, lineHeight: 21, textAlign: 'center' }}>
+              {needless(knows).length ? `Left out: ${LESSONS.filter((l) => needless(knows).includes(l.key)).map((l) => l.name.replace(/\?$/, '')).join(', ')}. You find them on the page Extra.` : 'Nothing is left out: you get every lesson.'}
+            </Text>
+            <Big title="Go on" onPress={afterKnows} />
           </Rise>
         )}
 
