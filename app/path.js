@@ -19,14 +19,18 @@ const LEVELS = [
 const OWN = [
   { key: 'basics', level: 0, place: 0, name: 'The basics', kind: 'A short lesson', about: 'What AI is and how a machine learns, in ten short steps with a quiz.' },
   ...COURSES.filter((l) => l.level === 0),
-  { key: 'networks', level: 0, place: 0, name: 'Which network when?', kind: 'A guide', about: 'The kinds of network, what data each suits, and how to choose between them.' },
+  { key: 'networks', level: 1, place: 2, name: 'Which network when?', kind: 'A guide', about: 'The kinds of network, what data each suits, and how to choose between them.' },
   { key: 'digits', level: 2, place: 0, name: 'Handwritten digits', kind: 'Recognising pictures', about: 'A convolutional network learns to read digits. See its filters form.' },
   { key: 'river', level: 4, place: 2, name: 'River crossing', kind: 'Reinforcement learning', about: 'The farmer, wolf, goat and cabbage. A puzzle where memorising is enough.' },
   ...COURSES.filter((l) => l.level > 0),
   { key: 'hanoi', level: 4, place: 2, name: 'Tower of Hanoi', kind: 'Reinforcement learning', about: 'A network finds the rule on small towers and uses it on big ones.' },
 ];
 // In the order they are taught. `place` puts a lesson before (0) or after (2) those of lessons/ on its level.
-const place = (l) => 10 * l.level + (l.place === undefined ? 1 : l.place);
+// The first layer goes from daily life to the data: where AI is met, when it is needed, the numbers it is
+// judged by, and only then what it learns from. The kinds of network come after the first models, when a
+// neuron and a layer have been seen.
+const FIRST = ['basics', 'around', 'rules', 'numbers', 'data', 'cleaning', 'prompts'];
+const place = (l) => 10 * l.level + (l.place === undefined ? 1 : l.place) + Math.max(0, FIRST.indexOf(l.key)) / 10;
 const LESSONS = [...OWN, ...TRAINED].sort((a, b) => place(a) - place(b));
 
 // The way for one class: its lessons in order, where it begins, and the names of its levels.

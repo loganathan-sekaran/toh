@@ -265,19 +265,19 @@ const NETWORKS = [
     term: 'Attention and transformers',
     say: 'Attention lets every piece of the input look directly at every other piece, and decide which ones matter. Networks built on it are called transformers. They are the choice for language, and are what large language models are made of.',
     picture: { kind: 'cards', count: 9, note: 'each piece looks at the others' },
-    see: 'A lesson on attention is planned.',
+    see: 'Where to look is the lesson about attention.',
   },
   {
     term: 'Autoencoder',
     say: 'An autoencoder squeezes its input into a few numbers and then rebuilds it. It needs no labels. Choose it to compress data, to remove noise, or to spot something unusual, because unusual things rebuild badly.',
     picture: { kind: 'flow', boxes: ['picture', 'squeeze', 'few numbers', 'rebuild', 'picture'], note: 'squeeze, then rebuild' },
-    see: 'A lesson on autoencoders is planned.',
+    see: 'Squeeze and rebuild trains one.',
   },
   {
     term: 'Generative networks',
     say: 'Some networks make new things. In a generative adversarial network, one network produces fakes and another tries to catch them, and each improves the other. Choose a generative network to create pictures, sound or text.',
     picture: { kind: 'flow', boxes: ['forger', 'fake', 'detective', 'verdict'], note: 'two networks compete' },
-    see: 'A lesson on this is planned.',
+    see: 'Forger and detective trains such a pair.',
   },
   {
     term: 'When not to use a network',

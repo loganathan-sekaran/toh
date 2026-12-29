@@ -159,7 +159,7 @@ export function Welcome({ width, height, bottom, onDone, onClose, again, nameOnl
             {picking && <View style={{ backgroundColor: LIGHT.page, borderRadius: 20, padding: 14, marginTop: 6 }}><AvatarChoice learner={learner} c={LIGHT} onChange={(photo) => change({ photo })} /></View>}
             {!!tidy(name) && <Big title={nameOnly ? `Call me ${calledOf({ name, title })}` : `I am ${calledOf({ name, title })}`} onPress={() => giveName(true)} />}
             <Pressable onPress={() => giveName(false)} accessibilityRole="button" style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center', marginTop: 6 }}><Text style={{ color: '#ffffff', fontSize: 15, fontWeight: '700', textDecorationLine: 'underline' }}>Go on without a name</Text></Pressable>
-            <Text style={{ color: '#ffffff', fontSize: 14, lineHeight: 20, textAlign: 'center' }}>Your name and picture stay on this device.</Text>
+            <Text style={{ color: '#ffffff', fontSize: 14, lineHeight: 20, textAlign: 'center' }}>Your name and picture stay on this device, unless you make a backup.</Text>
           </Rise>
         )}
 
@@ -201,7 +201,7 @@ export function Welcome({ width, height, bottom, onDone, onClose, again, nameOnl
               </Pressable>
             ))}
             <Pressable onPress={() => setStep('class')} accessibilityRole="button" style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center' }}><Text style={{ color: '#ffffff', fontSize: 15, fontWeight: '700', textDecorationLine: 'underline', textAlign: 'center' }}>Setting it up for a child? KG to class 12</Text></Pressable>
-            <Text style={{ color: '#ffffff', fontSize: 14, lineHeight: 20, textAlign: 'center' }}>Your answers stay on this device.</Text>
+            <Text style={{ color: '#ffffff', fontSize: 14, lineHeight: 20, textAlign: 'center' }}>Your answers stay on this device, unless you make a backup.</Text>
           </Rise>
         )}
 

@@ -38,7 +38,7 @@ export function AvatarChoice({ learner, onChange, c }) {
           return <Pressable key={pic} onPress={() => onChange({ pic })} role="radio" aria-checked={on} aria-label={pic.replace('_', ' ')} style={{ borderRadius: 30, borderWidth: 3, borderColor: on ? c.accent : 'transparent', padding: 1 }}><Avatar learner={{ photo: { pic }, name: '' }} size={48} /></Pressable>;
         })}
       </View>
-      <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>A photo stays on this device.</Text>
+      <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>A photo stays on this device, unless you make a backup.</Text>
     </View>
   );
 }

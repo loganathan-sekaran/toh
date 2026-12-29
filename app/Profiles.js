@@ -49,7 +49,7 @@ export function Profiles({ c, width, bottom, onBack, openName }) {
         })}
         <View style={{ marginTop: 16 }}><Button c={c} main title="Add a profile" onPress={() => { sound('open'); addProfile(); }} /></View>
         <View style={{ marginTop: 20 }}><Heading c={c}>Good to know</Heading></View>
-        <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>The app opens with the profile that was used last. Profiles stay on this device and have no password, so anybody using it can open each of them.</Text>
+        <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>The app opens with the profile that was used last. Profiles stay on this device, unless you make a backup, and have no password, so anybody using it can open each of them.</Text>
       </ScrollView>
     </View>
   );

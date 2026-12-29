@@ -104,7 +104,7 @@ function Run({ lab, number, count, c, best, onDone, onFirst, onLeave, onNext, on
   const top = (
     <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <Text numberOfLines={1} style={{ flex: 1, color: c.soft, fontSize: 14, fontWeight: '700' }}>{lab.hard ? 'Advanced lab' : `Lab ${number} of ${count}`}: {lab.title}</Text>
+        <Text numberOfLines={2} style={{ flex: 1, color: c.soft, fontSize: 14, lineHeight: 18, fontWeight: '700' }}>{lab.hard ? 'Advanced lab' : `Lab ${number} of ${count}`}: {lab.title}</Text>
         {!!score && buttons}
         <Pressable onPress={onLeave} accessibilityRole="button" accessibilityLabel="Back to the labs of this lesson" style={{ minHeight: 40, justifyContent: 'center', paddingLeft: 8 }}><Text style={{ color: c.accent, fontSize: 15, fontWeight: '700' }}>All labs</Text></Pressable>
       </View>
