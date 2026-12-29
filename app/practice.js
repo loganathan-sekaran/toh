@@ -5,7 +5,7 @@
 // takes a random-number source, so the numbers differ from one round to the next.
 // `idea` names the idea in concepts.js to go back to if the question is missed.
 
-const { between, pick, q } = require('./quiz-tools');
+const { between, pick, plain, q } = require('./quiz-tools');
 const { TRAINED } = require('./lessons');
 const { addQuestions, baseOf, gradeOf, questionsIn } = require('./classes');
 const { CHALLENGE } = require('./challenge');
@@ -179,7 +179,7 @@ const DIGITS = [
       ['Overfitting', 'Overfitting shows a high training score and a low unseen one. Here both are low.'],
       ['Too many training pictures', 'More pictures do not hold the training score down like this.'], ['The test pictures are too easy', 'Then the score on new pictures would be high. Both scores are low here.']);
   },
-  (random) => {
+  plain('maths', (random) => {
     const total = pick(random, [200, 300, 400, 500]), right = Math.round(total * between(random, 80, 97) / 100);
     const share = Math.round(1000 * right / total) / 10;
     return q('Accuracy', `It answers ${right} of ${total} unseen pictures correctly. What is its accuracy?`,
@@ -187,7 +187,7 @@ const DIGITS = [
       [`${Math.round(1000 * (total - right) / total) / 10}%`, 'That is the share it got wrong, which is the error rate.'],
       [`${right}%`, 'That is the count of right answers, not the share.'],
       [`${Math.round(share / 2 * 10) / 10}%`, `Divide the right answers by all the pictures: ${right} out of ${total}.`]);
-  },
+  }),
 ];
 
 const BASICS = [
@@ -223,13 +223,13 @@ const BASICS = [
     'Learning by trying (reinforcement learning)', 'Nobody shows it the right moves. It finds out from the results.',
     ['Learning with answers (supervised learning)', 'That needs every example to come with its correct answer.'],
     ['Finding groups (unsupervised learning)', 'That is for examples with no answers and no score.'], ['Learning by copying (imitation)', 'Nobody shows it how to play. It finds out by its own tries what scores well.']),
-  (random) => {
+  plain('maths', (random) => {
     const total = pick(random, [10, 20, 50]), right = Math.round(total * pick(random, [0.6, 0.7, 0.8, 0.9]));
     return q('The real test', `A model is shown ${total} new pictures and gets ${right} right. How many did it get wrong?`,
       String(total - right), `${total} take away ${right}. Those mistakes are what it still has to learn from.`,
       [String(right), 'That is how many it got right.'],
       [String(total), 'That is how many it was shown.'], [String(total + right), 'That adds them. Take the right ones away from all of them.']);
-  },
+  }),
 ];
 
 DIGITS.push(
@@ -337,9 +337,10 @@ function ask(from, random) {
   const item = PRACTICE[from.lesson][from.index], question = typeof item === 'function' ? item(random) : item;
   return { ...question, from, options: shuffled(question.options, random) };
 }
-const everyOf = (lesson) => PRACTICE[lesson].map((_, index) => ({ lesson, index }));
-function buildRound(lesson, random = Math.random, count = questionsIn(gradeOf(lesson))) {
-  return shuffled(everyOf(lesson), random).slice(0, count).map((from) => ask(from, random));
+// `known` names what the learner knows already: questions about that alone are left out.
+const everyOf = (lesson, known = []) => PRACTICE[lesson].map((_, index) => ({ lesson, index })).filter(({ index }) => !known.includes(PRACTICE[lesson][index].known));
+function buildRound(lesson, random = Math.random, count = questionsIn(gradeOf(lesson)), known = []) {
+  return shuffled(everyOf(lesson, known), random).slice(0, count).map((from) => ask(from, random));
 }
 
 // The challenge quiz of a lesson: harder questions, for those who want them (see challenge.js). They
@@ -354,20 +355,20 @@ function buildChallenge(lesson, random = Math.random) {
 
 // The daily mix: up to four questions that were missed before, filled up with others from the
 // lessons that were already practised.
-function buildMix(missed, lessons, random = Math.random, count = 6) {
+function buildMix(missed, lessons, random = Math.random, count = 6, known = []) {
   const valid = missed.filter((m) => PRACTICE[m.lesson] && PRACTICE[m.lesson][m.index]), again = shuffled(valid, random).slice(0, 4);
-  const others = shuffled(lessons.filter((l) => PRACTICE[l]).flatMap(everyOf), random).filter((o) => !again.some((a) => a.lesson === o.lesson && a.index === o.index));
+  const others = shuffled(lessons.filter((l) => PRACTICE[l]).flatMap((l) => everyOf(l, known)), random).filter((o) => !again.some((a) => a.lesson === o.lesson && a.index === o.index));
   return shuffled([...again, ...others.slice(0, count - again.length)], random).map((from) => ({ ...ask(from, random), again: again.includes(from) }));
 }
 
 // Whether a new round of this lesson can bring questions the last one did not have.
-const hasMore = (lesson, count = questionsIn(gradeOf(lesson))) => PRACTICE[lesson].length > count;
+const hasMore = (lesson, known = [], count = questionsIn(gradeOf(lesson))) => everyOf(lesson, known).length > count;
 
 // The small test at the start: questions from several lessons, each lesson asked at most once
 // while there are others.
 // `own` is the lesson with the maths of the class, which brings the first questions, if there is one.
-function buildTest(lessons, count, own, random = Math.random) {
-  const first = shuffled(lessons.filter((l) => l !== own), random).map((l) => shuffled(everyOf(l).filter((f) => !own || f.index < PRACTICE[l].length - 1), random));
+function buildTest(lessons, count, own, random = Math.random, known = []) {
+  const first = shuffled(lessons.filter((l) => l !== own), random).map((l) => shuffled(everyOf(l, known).filter((f) => !own || f.index < PRACTICE[l].length - 1), random));
   const froms = own ? shuffled(everyOf(own), random).slice(0, Math.floor(count / 2)) : [];
   for (let k = 0; froms.length < count && k < 12; k++) for (const list of first) if (list[k] && froms.length < count) froms.push(list[k]);
   return froms.map((from) => ask(from, random));

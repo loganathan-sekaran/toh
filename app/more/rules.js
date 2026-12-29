@@ -44,7 +44,7 @@ module.exports = {
       ['Nothing, it is better in every way', 'It needs data, and it makes mistakes a written rule would not.'],
       ['A person who can state the rule exactly', 'That is what the written rule needs.'],
       ['It only works for the cases that were written down', 'That is the limit of the written rule.']),
-    q('Choosing between them', 'A shop gives 10 percent off above 50 pounds. Written rule or learning?',
+    q('Choosing between them', 'A shop gives 10 percent off to everybody who spends more than 50. Written rule or learning?',
       'A written rule, since it can be stated exactly', 'One line says it all, and it is right every time.',
       ['Learning, from the receipts of last year', 'That could only come close to a rule that is already known.'],
       ['Learning, because shops are complicated', 'This rule is simple, whatever the shop is like.'],

@@ -77,7 +77,7 @@ export function Welcome({ width, height, bottom, onDone, onClose, again, nameOnl
   const [stage, setStage] = useState(null), [knows, setKnows] = useState(stageOf(learner) && isGrown(learner.stage) ? learner.knows : KNOWN.filter((k) => k.usual).map((k) => k.key)), stageNow = STAGES.find((x) => x.key === stage);
   const [at, setAt] = useState(0), [answers, setAnswers] = useState([]), scroller = useRef(null);
   const child = isEasy(grade), way = useMemo(() => wayFor({ grade, part: 0, knows }), [grade, knows]);
-  const round = useMemo(() => (step !== 'test' ? [] : buildTest(testLessons(rating, way.lessons).map((l) => way.key(l.key)), TEST(grade), number(grade) >= 0 ? keyFor('school', grade) : null)), [step === 'test', grade, rating]); // what they know does not change during the test
+  const round = useMemo(() => (step !== 'test' ? [] : buildTest(testLessons(rating, way.lessons).map((l) => way.key(l.key)), TEST(grade), number(grade) >= 0 ? keyFor('school', grade) : null, undefined, way.known)), [step === 'test', grade, rating]); // what they know does not change during the test
   const [result, setResult] = useState(null), [picking, setPicking] = useState(false), [choice, setChoice] = useState(null);
 
   const called = step === 'name' ? '' : calledOf({ name, title }), hi = (text) => withName(text, called);

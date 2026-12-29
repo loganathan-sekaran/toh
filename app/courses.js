@@ -5,7 +5,7 @@
 //
 // The tools lesson names real products. They change faster than the ideas do, so it says what each
 // is for and keeps away from version numbers and prices.
-const { between, q } = require('./quiz-tools');
+const { between, plain, q } = require('./quiz-tools');
 const { MORE } = require('./more');
 
 const idea = (term, say, picture, see) => ({ term, say, picture, see });
@@ -71,13 +71,13 @@ const DATA_QUIZ = [
     'A hundred photos of different cats', 'Variety shows what all cats have in common.',
     ['A thousand photos of the same cat', 'It would learn that one cat, and little about others.'],
     ['One very sharp photo', 'One example cannot show what varies from cat to cat.'], ['A hundred copies of one good photo', 'Copies add nothing new. The model has to see how cats differ.']),
-  (random) => {
+  plain('maths', (random) => {
     const total = between(random, 2, 9) * 1000, share = [10, 20, 25][between(random, 0, 2)], held = total * share / 100;
     return q('Training, validation, test', `A dataset has ${total.toLocaleString('en')} examples, and ${share} percent are kept back as the test set. How many are left for the rest?`,
       (total - held).toLocaleString('en'), `${share} percent of ${total.toLocaleString('en')} is ${held.toLocaleString('en')}, and those stay hidden.`,
       [held.toLocaleString('en'), 'That is the test set itself.'],
       [total.toLocaleString('en'), 'Then nothing would be kept back.'], [(total + held).toLocaleString('en'), 'That adds the test set. It has to be taken away.']);
-  },
+  }),
 ];
 
 const CLEANING = [
@@ -138,13 +138,13 @@ const CLEANING_QUIZ = [
     'So it can be checked, and repeated on new data', 'New data has to be cleaned in exactly the same way as the old.',
     ['To use more disc space', 'The space is the price, not the purpose.'],
     ['Because the original is always wrong', 'The original is the only record of what was really collected.'], ['Because cleaning is faster on a copy', 'It is no faster. The copy keeps the original safe and the steps checkable.']),
-  (random) => {
+  plain('maths', (random) => {
     const rare = between(random, 1, 5), total = 100;
     return q('A fair mix', `Of ${total} examples, ${rare} say "yes" and the rest say "no". A model always answers "no". How often is it right?`,
       `${total - rare} times in ${total}`, 'It is right on every "no", and misses every single "yes".',
       [`${rare} times in ${total}`, 'That is how often "yes" would have been right.'],
       [`${total} times in ${total}`, `It is wrong on the ${rare === 1 ? 'one example that says' : `${rare} examples that say`} "yes".`], [`${Math.round(total / 2)} times in ${total}`, 'It would be half only if both answers were equally common.']);
-  },
+  }),
 ];
 
 const PROJECT = [
@@ -257,10 +257,10 @@ const TOOLS_QUIZ = [
     'They do a great many small sums at once', 'Training is the same simple arithmetic repeated billions of times, which suits them well.',
     ['They show the results on a much better screen', 'No screen is involved at all.'],
     ['They hold more data', 'Their strength is doing many sums in parallel.'], ['They need no electricity', 'They use a lot of it. Their strength is doing many sums at once.']),
-  q('Git and GitHub', 'What does Git do?',
+  plain('software', q('Git and GitHub', 'What does Git do?',
     'It keeps every version of your code', 'So you can see what changed, go back, and work with others.',
     ['It trains models', 'It only looks after files.'],
-    ['It cleans data', 'It does not look inside your data.'], ['It draws charts of the results', 'Charts come from other libraries. Git keeps versions.']),
+    ['It cleans data', 'It does not look inside your data.'], ['It draws charts of the results', 'Charts come from other libraries. Git keeps versions.'])),
   q('A way to begin', 'What is a sensible first project after this app?',
     'A small table, cleaned with pandas, with a scikit-learn model', 'Small, quick to finish, and it has every step of a real project.',
     ['Training a chatbot from nothing', 'That takes machines and data that only a few have.'],

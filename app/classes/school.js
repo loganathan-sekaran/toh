@@ -115,18 +115,18 @@ const SCHOOL = {
   5: {
     name: 'Decimals in a picture', about: 'From white to black in small steps.',
     ideas: [
-      idea('Between nought and one', 'White paper is nought. Black ink is one. Grey lies in between. A light grey is nought point two, and a dark grey is nought point eight.', bars(['light grey: 0.2', 'grey: 0.5', 'dark grey: 0.8'], [0, 0, 0], [0.2, 0.5, 0.8], 'how much ink')),
-      idea('Adding decimals', 'The machine gives points to words. Nice gets nought point six, and sunny gets nought point three. Together that is nought point nine. Quite happy!', { kind: 'words', words: ['nice', 'and', 'sunny'], weights: [0.6, 0, 0.3], note: '0.6 and 0.3' }),
-      idea('Tiny steps', 'When the machine learns, it changes its numbers by tiny steps, maybe nought point nought one at a time. A hundred such steps make one whole.', row(['🐜', '👣', '👣', '👣'], 'tiny steps add up')),
+      idea('Between zero and one', 'White paper is zero. Black ink is one. Grey lies in between. A light grey is zero point two, and a dark grey is zero point eight.', bars(['light grey: 0.2', 'grey: 0.5', 'dark grey: 0.8'], [0, 0, 0], [0.2, 0.5, 0.8], 'how much ink')),
+      idea('Adding decimals', 'The machine gives points to words. Nice gets zero point six, and sunny gets zero point three. Together that is zero point nine. Quite happy!', { kind: 'words', words: ['nice', 'and', 'sunny'], weights: [0.6, 0, 0.3], note: '0.6 and 0.3' }),
+      idea('Tiny steps', 'When the machine learns, it changes its numbers by tiny steps, maybe zero point zero one at a time. A hundred such steps make one whole.', row(['🐜', '👣', '👣', '👣'], 'tiny steps add up')),
       idea('Area', 'A picture that is twenty squares wide and thirty squares high has six hundred squares. Make it twice as wide and twice as high, and it has four times as many.', bars(['20 by 30', '40 by 60'], [0, 0], [0.25, 1], 'four times as many')),
     ],
     sums: [
       (r) => { const a = between(r, 1, 6), b = between(r, 1, 9 - a); return sum('Adding decimals', `One word gets 0.${a} points and another 0.${b}. How many points is that together?`, ((a + b) / 10).toFixed(1), `${a} tenths and ${b} tenths are ${a + b} tenths.`, [[`0.0${a + b}`, 'Those are hundredths. We added tenths.'], [String(a + b), 'That is far more than one. Mind the point.']]); },
-      (r) => { const w = between(r, 2, 6) * 10, h = between(r, 2, 6) * 10; return sum('Area', `A picture is ${w} squares wide and ${h} squares high. How many squares does it have?`, w * h, `${w} times ${h} is ${w * h}.`, [[2 * (w + h), 'That is the way around it, the perimeter.'], [w + h, 'Multiply, do not add.'], [w * h / 10, 'One nought is missing.']]); },
+      (r) => { const w = between(r, 2, 6) * 10, h = between(r, 2, 6) * 10; return sum('Area', `A picture is ${w} squares wide and ${h} squares high. How many squares does it have?`, w * h, `${w} times ${h} is ${w * h}.`, [[2 * (w + h), 'That is the way around it, the perimeter.'], [w + h, 'Multiply, do not add.'], [w * h / 10, 'One zero is missing.']]); },
       (r) => { const n = between(r, 2, 9); return sum('Tiny steps', `Each step is 0.01. How far do ${n * 10} steps go?`, `0.${n}`, `${n * 10} hundredths are ${n} tenths.`, [[`0.0${n}`, `That is only ${n} steps.`], [String(n), `That would take ${n * 100} steps.`]]); },
     ],
     quiz: [
-      q('Between nought and one', 'Which grey is the darkest?', '0.75', '75 hundredths is more than 70 hundredths and more than 9 hundredths.', ['0.7', '0.7 is 70 hundredths, a bit less than 75.'], ['0.09', 'That is only 9 hundredths, nearly white.'], ['0.5', '0.5 is in the middle. 0.75 is darker.']),
+      q('Between zero and one', 'Which grey is the darkest?', '0.75', '75 hundredths is more than 70 hundredths and more than 9 hundredths.', ['0.7', '0.7 is 70 hundredths, a bit less than 75.'], ['0.09', 'That is only 9 hundredths, nearly white.'], ['0.5', '0.5 is in the middle. 0.75 is darker.']),
       q('Area', 'A picture gets twice as wide and twice as high. How many squares does it have now?', '4 times as many', '2 times 2 is 4.', ['2 times as many', 'It got wider and also higher.'], ['The same number', 'A bigger picture has more squares.'], ['8 times as many', 'Twice in two directions is 2 times 2, which is 4.']),
     ],
   },
@@ -174,7 +174,7 @@ const SCHOOL = {
       idea('A neuron is an equation', 'You know linear equations with one variable. A neuron is just that. The output y is w times x plus b. The input is x, and the neuron has to find w and b.', flow(['x', 'times w', 'plus b', 'y'], 'one neuron')),
       idea('Its graph is a straight line', 'Draw all the outputs of a neuron and you get a straight line. The weight w says how steep it is. The number b says where it crosses the upright axis.', { kind: 'dots', dots: [[-0.7, -0.5], [-0.3, -0.15], [0.1, 0.1], [0.5, 0.4], [0.8, 0.7]], line: [[-0.2, -0.6], [0.8, 0.05]], note: 'w tilts, b lifts' }),
       idea('Squares punish big mistakes', 'We square each error before adding. An error of two becomes four, and an error of ten becomes a hundred. So a model that learns this way fears big errors most.', bars(['error 2, squared', 'error 5, squared', 'error 10, squared'], [0, 0, 0], [0.04, 0.25, 1], 'big errors weigh far more')),
-      idea('Powers and huge numbers', 'Large language models have billions of weights. One billion is ten to the power of nine. With powers we can write and compare such numbers.', bars(['thousand', 'million', 'billion'], [0, 0, 0], [0.33, 0.67, 1], 'three more noughts each time')),
+      idea('Powers and huge numbers', 'Large language models have billions of weights. One billion is ten to the power of nine. With powers we can write and compare such numbers.', bars(['thousand', 'million', 'billion'], [0, 0, 0], [0.33, 0.67, 1], 'three more zeros each time')),
     ],
     sums: [
       (r) => { const w = between(r, 2, 7), b = between(r, -5, 6) || 1, x = between(r, 2, 9), y = w * x + b; return sum('A neuron is an equation', `y = ${w}x ${b < 0 ? '-' : '+'} ${Math.abs(b)}. What is y for x = ${x}?`, y, `${w} times ${x} is ${w * x}, ${b < 0 ? 'minus' : 'plus'} ${Math.abs(b)} is ${y}.`, [[w * (x + b), 'That adds before multiplying. Multiply first.'], [w * x - b, 'The sign of b got lost.'], [w + x + b, 'The weight multiplies x.']]); },
@@ -183,7 +183,7 @@ const SCHOOL = {
     ],
     quiz: [
       q('Its graph is a straight line', 'The neuron makes w larger. What happens to the line?', 'It gets steeper', 'w is the slope.', ['It moves up', 'That is what a larger b does.'], ['It bends', 'A single neuron always draws a straight line.'], ['It gets flatter', 'A smaller w makes it flatter. A larger w makes it steeper.']),
-      q('Powers and huge numbers', 'A model has 7 × 10⁹ weights. How many is that?', '7 billion', '10⁹ is a one with nine noughts.', ['7 million', 'A million is 10⁶.'], ['63', 'That multiplies by 9. The 9 counts the noughts.'], ['70 billion', 'That would be 7 × 10¹⁰.']),
+      q('Powers and huge numbers', 'A model has 7 × 10⁹ weights. How many is that?', '7 billion', '10⁹ is a one with nine zeros.', ['7 million', 'A million is 10⁶.'], ['63', 'That multiplies by 9. The 9 counts the zeros.'], ['70 billion', 'That would be 7 × 10¹⁰.']),
       q('Squares punish big mistakes', 'Model A has errors 5 and 5, model B has 1 and 9. Which has the smaller sum of squares?', 'Model A', 'A has 25 + 25 = 50. B has 1 + 81 = 82.', ['Model B', 'Its error of 9 alone brings 81.'], ['They are equal', 'The errors add up to 10 in both, but the squares do not.'], ['It depends on the order', 'The order of adding does not change a sum.']),
     ],
   },
@@ -191,7 +191,7 @@ const SCHOOL = {
     name: 'Coordinates and borders', about: 'Which side of the line?',
     ideas: [
       idea('Every example is a point', 'Give each example two numbers, say the length and the width of a leaf. Then it is a point with two coordinates. With more numbers it is a point in a space of more dimensions.', show('flowers', 'each flower is a point')),
-      idea('A line as a border', 'The equation a x plus b y plus c equals nought is a line. Put a point into the left side. If the result is positive, it lies on one side, if negative, on the other. A single neuron decides exactly like this.', { kind: 'dots', dots: [[-0.6, 0.5, 0], [-0.4, 0.7, 0], [-0.7, 0, 0], [0.5, -0.4, 1], [0.7, 0.1, 1], [0.3, -0.7, 1]], line: [[0.1, 0.4], [1.1, 0.1]], note: 'positive here, negative there' }),
+      idea('A line as a border', 'The equation a x plus b y plus c equals zero is a line. Put a point into the left side. If the result is positive, it lies on one side, if negative, on the other. A single neuron decides exactly like this.', { kind: 'dots', dots: [[-0.6, 0.5, 0], [-0.4, 0.7, 0], [-0.7, 0, 0], [0.5, -0.4, 1], [0.7, 0.1, 1], [0.3, -0.7, 1]], line: [[0.1, 0.4], [1.1, 0.1]], note: 'positive here, negative there' }),
       idea('Distance means similarity', 'By the theorem of Pythagoras you get the distance between two points from their coordinates. Close points are similar examples. The nearest neighbour method uses nothing else.', show('clusters', 'near means alike')),
       idea('Chances from experiments', 'Toss a coin a hundred times and count. The share of heads is the experimental probability. We measure a model in the same way, by counting how often it is right.', bars(['after 10 tosses', 'after 100', 'after 1000'], [0, 0, 0], [0.7, 0.54, 0.5], 'it settles with more tries')),
     ],
@@ -209,7 +209,7 @@ const SCHOOL = {
   10: {
     name: 'Probability and statistics', about: 'Why a model speaks in chances.',
     ideas: [
-      idea('Scores become chances', 'A classifier gives each answer a probability between nought and one, and together they make one. So if spam gets nought point eight, not spam gets nought point two.', bars(['spam', 'not spam'], [0.5, 0.5], [0.8, 0.2], 'together they make one')),
+      idea('Scores become chances', 'A classifier gives each answer a probability between zero and one, and together they make one. So if spam gets zero point eight, not spam gets zero point two.', bars(['spam', 'not spam'], [0.5, 0.5], [0.8, 0.2], 'together they make one')),
       idea('Mean, median and outliers', 'One absurd value pulls the mean far away, but hardly moves the median. If your data has such outliers, a model trained on squared errors is pulled away too.', bars(['median', 'mean with an outlier'], [0.3, 0.3], [0.3, 0.8], 'one value pulls the mean')),
       idea('Quadratics have a lowest point', 'Plot the squared error against one weight. The curve is a parabola, open at the top. Training means rolling down to its lowest point.', { kind: 'dots', dots: [[-0.9, 0.8], [-0.6, 0.15], [-0.3, -0.25], [0, -0.4], [0.3, -0.25], [0.6, 0.15], [0.9, 0.8]], movers: [[[-0.9, 0.8], [0, -0.4], 1]], note: 'the lowest point is the best weight' }),
       idea('Accuracy can deceive', 'If one letter in a hundred is spam, a model that always says not spam is right ninety nine times in a hundred, and useless. So also ask how many of the spam letters it finds.', bars(['accuracy', 'spam found'], [0, 0], [0.99, 0.02], 'right, and useless')),
@@ -229,7 +229,7 @@ const SCHOOL = {
     name: 'Slopes that teach', about: 'Derivatives, the engine of learning.',
     ideas: [
       idea('The derivative of the error', 'The derivative tells how the error changes when you turn a weight a little. If it is positive, turning up makes things worse. So you turn the other way.', { kind: 'dots', dots: [[-0.9, 0.8], [-0.6, 0.15], [-0.3, -0.25], [0, -0.4], [0.3, -0.25], [0.6, 0.15], [0.9, 0.8]], line: [[-1.4, -0.4], [0, -0.4]], note: 'the tangent becomes level' }),
-      idea('Gradient descent', 'The new weight is the old weight minus the learning rate times the derivative. At the lowest point the derivative is nought, and the weight stays where it is.', flow(['derivative', 'times rate', 'subtract', 'repeat'], 'the whole of training')),
+      idea('Gradient descent', 'The new weight is the old weight minus the learning rate times the derivative. At the lowest point the derivative is zero, and the weight stays where it is.', flow(['derivative', 'times rate', 'subtract', 'repeat'], 'the whole of training')),
       idea('Limits of the step', 'The derivative only holds in a tiny neighbourhood. Take too large a step and the curve has bent away under you. That is why a large learning rate can make the error explode.', bars(['tiny step', 'good step', 'huge step'], [0.6, 0.6, 0.6], [0.5, 0.08, 1], 'the error that is left')),
       idea('Counting possibilities', 'Three discs on three pegs can be placed in three times three times three ways, which is twenty seven. For ten discs there are fifty nine thousand and forty nine. Such growth is why a table is not enough and a model has to find rules.', show('hanoi', '3 to the power of discs')),
     ],
@@ -248,7 +248,7 @@ const SCHOOL = {
     name: 'Matrices and the chain rule', about: 'A network, written in one line.',
     ideas: [
       idea('A layer is a matrix', 'Put the weights of a layer in a matrix, one row for each neuron. Multiply it by the input vector and you have the outputs of all neurons at once. A network is mostly this, again and again.', show('networks', 'each layer is one matrix')),
-      idea('The dot product', 'Each entry of that product is a dot product. It is large when two vectors point the same way, and nought when they are perpendicular. Attention and word maps use it to measure how well two things fit.', show('attention', 'how well do they fit?')),
+      idea('The dot product', 'Each entry of that product is a dot product. It is large when two vectors point the same way, and zero when they are perpendicular. Attention and word maps use it to measure how well two things fit.', show('attention', 'how well do they fit?')),
       idea('The chain rule is backpropagation', 'A network is a function of a function of a function. By the chain rule, the derivatives of the parts multiply. Backpropagation does exactly this, from the last layer back to the first.', { kind: 'flow', boxes: ['x', 'layer 1', 'layer 2', 'error'], backwards: true, note: 'derivatives multiply on the way back' }),
       idea('Bayes and belief', 'How likely is an illness after a positive test? That depends on how rare it is. The theorem of Bayes turns old belief and new evidence into new belief, and that is learning in its purest form.', bars(['before the test', 'after a positive test'], [0.01, 0.01], [0.01, 0.09], 'evidence changes belief')),
     ],

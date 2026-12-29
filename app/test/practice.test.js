@@ -97,14 +97,14 @@ test('the starting test and what follows from it', () => {
 test('the way grows from class to class', () => {
   let before = [];
   for (const grade of CLASSES) {
-    const { lessons, later, levels } = wayFor({ grade, part: 0 }), keys = lessons.map((l) => l.key);
-    assert.ok(before.every((k) => keys.includes(k)), grade);
+    const { lessons, later, levels, spare } = wayFor({ grade, part: 0 }), keys = lessons.map((l) => l.key);
+    assert.ok(before.every((k) => keys.includes(k) || spare.includes(k)), grade); // only what their own maths lesson says goes
     assert.equal(lessons.length + later.length, LESSONS.filter((l) => hasWords(l.key, grade)).length + 1, grade); // each lesson that has words for the class, and the lesson of the class itself
     if (isEasy(grade)) assert.ok(LESSONS.some((l) => !hasWords(l.key, grade)), grade); // the youngest have no words for some
     for (const l of [...lessons, ...later]) assert.ok(l.name && l.about && levels[l.level], `${grade}: ${l.key}`);
     before = keys;
   }
-  assert.equal(before.length, LESSONS.length + 1);
+  assert.equal(before.length, LESSONS.length); // the lesson of the class more, "Numbers you need" less
   assert.equal(isEasy('5'), true); assert.equal(isEasy('6'), false);
 });
 

@@ -5,7 +5,7 @@ module.exports = {
   course: { key: 'prompts', level: 0, place: 0, name: 'Talking to a chatbot', kind: 'A short lesson', about: 'How to ask so that the answer is useful: say what you want, give an example, and check what comes back.', pose: 'point' },
   from: 3,
   ideas: [
-    idea('It only knows what you tell it', 'A chatbot cannot see you, your homework or your plans. It has only the words you type. What you leave out, it has to guess, and it guesses the most common case.',
+    idea('It only knows what you tell it', 'A chatbot cannot see you, your work or your plans. It has only the words you type. What you leave out, it has to guess, and it guesses the most common case.',
       flow(['your words', 'its guess', 'its answer'], 'what you leave out is guessed'), 'The next word shows how such an answer is put together.'),
     idea('Say what you want, and for whom', 'Ask for a recipe and you get any recipe. Ask for a dinner for four without nuts, ready in half an hour, and you get one you can use. Say what you want, for whom, and how long it should be.',
       flow(['what', 'for whom', 'how long'], 'three things to say'), 'Looking things up answers best when the question is exact.'),
@@ -44,7 +44,7 @@ module.exports = {
       ['The whole report at once, as long as possible', 'Then a wrong turn at the start runs through all of it.'],
       ['Only the last sentence', 'The end depends on everything before it.'],
       ['The same question, typed five times', 'Five tries at once do not make a plan.']),
-    q('Check what comes back', 'A chatbot gives you a date and a quotation for your homework. What do you do?',
+    q('Check what comes back', 'A chatbot gives you a date and a quotation for something you are writing. What do you do?',
       'Check both against a source you trust', 'It writes what sounds right, which may be made up.',
       ['Use them, a computer does not make mistakes', 'This kind of program makes up details quite easily.'],
       ['Ask it whether it is sure, and trust the answer', 'It sounds just as sure when it is wrong.'],
