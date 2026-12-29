@@ -1,5 +1,5 @@
 const { QUESTIONS, Rag } = require('../core/rag');
-const { between, q } = require('../quiz-tools');
+const { between, plain, q } = require('../quiz-tools');
 
 const percent = (v) => `${Math.round(v * 100)}%`;
 module.exports = {
@@ -64,7 +64,7 @@ module.exports = {
     q('Finding by meaning', 'You ask "Where can I hire a bike?" and the note says "Bicycles can be rented". What finds it?', 'A search by meaning', 'Hire and rent, bike and bicycle are close in meaning.', ['A search for the same words', 'They share hardly a word.'], ['A search by length', 'Length says nothing about the topic.'], ['A search by date', 'The date does not connect "hire a bike" with "rented bicycles".']),
     q('Being allowed not to know', 'No note fits the question. What is the best answer?', 'I do not know', 'An honest gap is better than a confident mistake.', ['Whatever the closest note says', 'The closest can still be far off.'], ['Something that sounds likely', 'That is exactly what the notes were meant to prevent.'], ['The answer to another question', 'That does not help the person who asked.']),
     q('Why people like it', 'The library now opens at ten. What do you have to do?', 'Change the note', 'The next question already gets the new answer.', ['Train the model again', 'That is what you save yourself.'], ['Buy a bigger model', 'A bigger model does not know Millbury either.'], ['Nothing, the model will notice', 'It cannot notice. It reads what the note says.']),
-    (r) => { const n = between(r, 3, 6), w = between(r, 8, 15) * 10; return q('How many notes?', `Every note has ${w} words, and ${n} are fetched for each question. How many words must be read each time?`, String(n * w), `${n} notes of ${w} words each make ${n * w}.`, [String(w), 'That is a single note.'], [String(n + w), 'Multiply, do not add.'], [String(n * w * 2), 'Each note is read once, not twice.']); },
+    plain('maths', (r) => { const n = between(r, 3, 6), w = between(r, 8, 15) * 10; return q('How many notes?', `Every note has ${w} words, and ${n} are fetched for each question. How many words must be read each time?`, String(n * w), `${n} notes of ${w} words each make ${n * w}.`, [String(w), 'That is a single note.'], [String(n + w), 'Multiply, do not add.'], [String(n * w * 2), 'Each note is read once, not twice.']); }),
     q('Why people like it', 'What can you do with such an answer that you cannot do with one from memory?', 'Look at the note it came from', 'So you can check whether it is true.', ['Be sure it is always right', 'The note may be wrong, or the wrong one may be fetched.'], ['Get it without a question', 'Without a question there is nothing to search for.'], ['Make it shorter', 'Any answer can be shortened. Only this one shows its source.']),
   ],
 };

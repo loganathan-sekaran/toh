@@ -105,6 +105,18 @@ module.exports = {
   },
   easy: {
     name: 'AI around you', about: 'Where clever machines already help.',
+    small: {
+      ideas: [
+        idea('Clever helpers', 'Some machines can help you. They are in phones and in cars.', row(['📱', '🚗', '🤖'], 'clever helpers')),
+        idea('It finds your face', 'Look at the phone. It finds your face! It has seen many faces before.', row(['📱', '🙂', '✅'], 'a phone finds a face')),
+        idea('One thing each', 'This helper finds faces. That helper plays songs. Each one can do one thing.', row(['🙂', '🎵', '1️⃣'], 'one thing each')),
+      ],
+      quiz: [
+        q('Clever helpers', 'Where can a clever helper be?', '📱 In a phone', 'Yes! Phones have clever helpers.', ['🌳 In a tree', 'A tree is not a machine.'], ['🪨 In a stone', 'A stone cannot help you.'], ['🍎 In an apple', 'An apple is for eating.']),
+        q('It finds your face', 'What can the phone find?', '🙂 Your face', 'Yes! It has seen many faces.', ['👃 A smell', 'A phone cannot smell.'], ['💭 Your dream', 'Nobody can see a dream.'], ['🧦 Your lost sock', 'It looks for faces, not for socks.']),
+        q('One thing each', 'This helper finds faces. Can it play songs too?', '❌ No, it does one thing', 'Yes! Each helper does one thing.', ['✅ Yes, it can do all', 'It only learned faces.'], ['🎂 Only on birthdays', 'The day does not matter.'], ['😴 When it sleeps', 'A machine does not sleep.']),
+      ],
+    },
     young: {
       ideas: [
         idea('Clever helpers', 'AI is all around you. It hides inside phones, shops and cars. It is not one big robot. It is many little helpers.', row(['📱', '🛒', '🚗', '🤖'], 'helpers everywhere')),
@@ -116,7 +128,7 @@ module.exports = {
         q('Clever helpers', 'Where does AI hide?', '📱 In phones, shops and cars', 'Yes! It is in many things.', ['🌳 In trees', 'A tree has no machine in it.'], ['🪨 In stones', 'A stone cannot learn.'], ['☁️ Only in the sky', 'It is in things near you.']),
         q('Clever helpers', 'What is AI like?', '🤖 Many little helpers', 'Yes! Each one helps with one thing.', ['🦖 One big monster', 'It is not a monster at all.'], ['🧙 A wizard', 'There is no magic in it.'], ['🐕 A pet', 'It is a machine, not an animal.']),
         q('In a phone', 'What can a phone camera find?', '🙂 A face', 'Yes! It learned what faces look like.', ['👃 A smell', 'A camera cannot smell.'], ['🎵 A song', 'A camera sees. It does not hear.'], ['💭 A dream', 'Nobody can take a photo of a dream.']),
-        q('What you may like', 'How does a music app guess what you like?', '👍 It sees what you choose', 'Yes! Your choices teach it.', ['🎲 It rolls a dice', 'Then it would be wrong most times.'], ['👂 It asks your mum', 'It only sees what is chosen in the app.'], ['🔮 It looks into a glass ball', 'There is no magic in it.']),
+        q('What you may like', 'How does a music app guess what you like?', '👍 It sees what you choose', 'Yes! Your choices teach it.', ['🎲 It rolls a dice', 'Then it would be wrong most times.'], ['👂 It asks your parents', 'It only sees what is chosen in the app.'], ['🔮 It looks into a glass ball', 'There is no magic in it.']),
         q('One job each', 'A helper finds faces. Can it sing too?', '❌ No, it has one job', 'Yes. Each helper learned one thing.', ['✅ Yes, it can do all', 'It only knows what it learned.'], ['🎤 Only on Sundays', 'The day does not change what it knows.'], ['🎵 Yes, but only sad songs', 'It learned no songs at all.']),
       ],
     },

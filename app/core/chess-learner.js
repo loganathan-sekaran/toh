@@ -3,7 +3,7 @@
 // What it knows is a worth for each kind of piece ("pieces", 5 numbers), or for each kind on each
 // square ("places", 384 numbers). The worth of a position is the sum over its own pieces minus the
 // sum over the enemy's. Squeezed to between 0 and 1, it is the chance to win. At first every
-// number is nought, so it plays at random. After each game it looks at positions from the last
+// number is zero, so it plays at random. After each game it looks at positions from the last
 // games again, and turns the numbers so that they would have told the result better.
 //
 // To choose a move it tries each one, lets the captures that follow play out, and takes the best.

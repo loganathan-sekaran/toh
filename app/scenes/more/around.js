@@ -51,4 +51,13 @@ module.exports = {
   'The ideas behind neural networks are decades old.': [model('book', 30, 28, 34), model('hourglass', 68, 28, 30, { on: 'decades' })],
   'They began to work well when three things came together: huge amounts of data from the internet, graphics cards that do many sums at once, and better ways to train deep networks.': [model('globe', 18, 28, 28, { on: 'data' }), model('graphics_card', 50, 28, 30, { on: 'graphics' }), model('layers', 82, 28, 28, { on: 'train' })],
   'Take one away and progress slows.': [...bars([['data', 0.9, 0, 'teal'], ['cards', 0.9, 0, 'orange'], ['methods', 0.15, 'away', 'grey']], 30, 22, 20), model('snail', 84, 40, 20, { on: 'slows' })],
+  // the smallest children
+  'Some machines can help you.': [loop('machine', 34, 30, 42), model('child', 74, 30, 40, { on: 'you' })],
+  'They are in phones and in cars.': [model('phone', 28, 28, 36, { on: 'phones' }), model('car', 72, 32, 38, { on: 'cars' })],
+  'Look at the phone.': [model('phone', 50, 29, 46)],
+  'It finds your face!': [model('phone', 30, 29, 42), model('happy', 70, 28, 34, { on: 'face' })],
+  'It has seen many faces before.': [...models([['happy', 'many'], ['calm', 'faces'], ['sad', 'before']], 20, 28, 30, 26)],
+  'This helper finds faces.': [model('camera', 30, 28, 36), model('happy', 72, 28, 32, { on: 'faces' })],
+  'That helper plays songs.': [model('speaker', 34, 29, 36), text('♪', 72, 26, { on: 'songs' })],
+  'Each one can do one thing.': [model('camera', 26, 26, 28), model('speaker', 72, 26, 28), chip('one thing each', 50, 49, { tone: 'purple', on: 'thing' })],
 };

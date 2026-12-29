@@ -54,6 +54,10 @@ const FROM = {
 };
 for (const lesson of require('../more').MORE) FROM[lesson.course.key] = lesson.from;
 const onPath = (lesson, grade) => number(grade) < 0 || lesson === 'school' || number(grade) >= FROM[lesson];
+// What pupils know from school. From 12 on, their own lesson has percentages and averages, so that "Numbers you
+// need" would say it twice. From 13 on, a plain sum with percentages is no question any more.
+const doubled = (grade) => (number(grade) >= 7 ? ['numbers'] : []);
+const knownAt = (grade) => (number(grade) >= 8 ? ['maths'] : []);
 
 const keyFor = (lesson, grade) => (number(grade) < 0 && grade !== DEPTH ? lesson : `${lesson}@${grade}`);
 const baseOf = (key) => key.split('@')[0];
@@ -137,4 +141,4 @@ const titleFor = (lesson, grade, usual) => (lesson === 'school' ? SCHOOL[grade].
 // What a voice can read: without the little pictures.
 const spoken = (text) => text.replace(/\d\uFE0F?\u20E3/g, '').replace(/[\u2190-\u2BFF\uD800-\uDFFF\uFE0F\u200D\u20E3]/g, '').replace(/\s+/g, ' ').trim();
 
-module.exports = { CHILD, CLASSES, DEPTH, LEVELS, NONE, carry, choiceName, EASY_LEVELS, TEST, addIdeas, addQuestions, band, baseOf, describe, gradeOf, hasWords, isEasy, isSmall, keyFor, nameOf, number, onPath, placement, questionsIn, schoolLesson, speedOf, spoken, startAt, testLessons, titleFor, watchFor };
+module.exports = { CHILD, CLASSES, DEPTH, LEVELS, NONE, carry, choiceName, EASY_LEVELS, TEST, addIdeas, addQuestions, band, baseOf, describe, doubled, gradeOf, hasWords, isEasy, isSmall, keyFor, knownAt, nameOf, number, onPath, placement, questionsIn, schoolLesson, speedOf, spoken, startAt, testLessons, titleFor, watchFor };

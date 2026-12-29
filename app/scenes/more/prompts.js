@@ -3,7 +3,7 @@ const { arrow, bars, chip, chips, loop, model, models, pico, text } = require('.
 
 const bot = (x = 78, more) => loop('machine', x, 30, 32, more);
 module.exports = {
-  'A chatbot cannot see you, your homework or your plans.': [bot(24), model('child', 60, 30, 30, { on: 'you' }), model('exam', 84, 20, 18, { on: 'homework' }), model('cross', 44, 20, 14, { on: 'cannot' })],
+  'A chatbot cannot see you, your work or your plans.': [bot(24), model('child', 60, 30, 30, { on: 'you' }), model('exam', 84, 20, 18, { on: 'work' }), model('cross', 44, 20, 14, { on: 'cannot' })],
   'It has only the words you type.': [model('laptop', 26, 30, 34), chip('your words', 62, 28, { tone: 'navy', size: 5.6, on: 'words' })],
   'What you leave out, it has to guess, and it guesses the most common case.': [chip('a present', 20, 22, { tone: 'navy' }), model('question', 44, 24, 20, { on: 'guess' }), bot(72), loop('dice', 90, 16, 16, { on: 'guesses' })],
   'Ask for a recipe and you get any recipe.': [chip('a recipe', 22, 28, { tone: 'navy', size: 5.4 }), arrow(44, 28, 10, { tone: 'grey', on: 'get' }), model('cards', 70, 28, 30, { on: 'any' })],

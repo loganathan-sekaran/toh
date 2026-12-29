@@ -8,4 +8,9 @@ const q = (idea, ask, right, rightWhy, ...wrong) => ({
   idea, ask, options: [{ text: right, right: true, why: rightWhy }, ...wrong.map(([text, why]) => ({ text, why }))],
 });
 
-module.exports = { pick, between, q };
+// Marks a question, or the function that makes it, as one that says nothing new to people who know something
+// already: 'maths' for a plain sum with percentages or shares, 'software' for the tools of programmers. Those
+// who know it are asked the other questions (see `known` in path.js).
+const plain = (known, question) => Object.assign(question, { known });
+
+module.exports = { pick, between, plain, q };

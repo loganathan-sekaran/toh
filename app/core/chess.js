@@ -1,7 +1,7 @@
 // The rules of chess, complete: castling, en passant, promotion, and all the ways to draw.
 //
 // The board is 16 wide and 8 high in one array, of which the left half is used ("0x88"): a square
-// is off the board exactly when `square & 0x88` is not nought. a8 is 0, h1 is 119.
+// is off the board exactly when `square & 0x88` is not zero. a8 is 0, h1 is 119.
 // A piece is its kind plus its colour: 1 pawn, 2 knight, 3 bishop, 4 rook, 5 queen, 6 king, and
 // 8 more for black.
 const PAWN = 1, KNIGHT = 2, BISHOP = 3, ROOK = 4, QUEEN = 5, KING = 6, WHITE = 0, BLACK = 8;
