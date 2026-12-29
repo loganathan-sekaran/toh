@@ -1013,6 +1013,24 @@ def flask_with(mark):
     return sign
 
 
+def target_with(text):
+    """The sign of a badge for being right at the first try: a target, hit in the middle, with how many."""
+    def sign():
+        for k, (radius, shade) in enumerate(((0.78, "#ffffff"), (0.62, "#e8413c"), (0.46, "#ffffff"))):
+            cylinder(material("ring", shade, 0.35), radius, 0.12, (0, -0.14 - 0.06 * k, 1.0), rotation=(math.pi / 2, 0, 0), bevel=0.03)
+        words(material("mark", "#12282c", 0.5), text, (0, -0.36, 1.0), 0.66 if len(text) == 1 else 0.5)
+    return sign
+
+
+def curve_with(text):
+    """The sign of a badge for a row of perfect first tries: a loss curve that falls to nothing, with how many."""
+    def sign():
+        tube(material("axis", "#c9d3d6", 0.4), [(-0.62, -0.2, 1.52), (-0.62, -0.2, 0.56), (0.62, -0.2, 0.56)], 0.045)
+        tube(material("curve", "#ffc93c", 0.25), [(-0.5 + 1.08 * k / 24, -0.26, 0.64 + 0.86 * math.exp(-3.4 * k / 24)) for k in range(25)], 0.075)
+        words(material("mark", "#ffffff", 0.4), text, (0.2, -0.24, 1.2), 0.74 if len(text) == 1 else 0.6)
+    return sign
+
+
 def cap_sign():
     m = material("cap", "#ffffff", 0.5)
     slab(m, (0, -0.2, 0.86), [(-0.4, 0.16), (0.4, 0.16), (0.4, -0.22), (0, -0.36), (-0.4, -0.22)], 0.16)
@@ -1035,7 +1053,17 @@ BADGES = {
     "all": medal("#24356b", cap_sign),
     "lab1": medal("#12a594", flask_with("1"), "#d7dee4"), "lab5": medal("#2f7de1", flask_with("5")), "labSharp": medal("#e0457b", flask_with("star")), "labAll": medal("#5b2bb0", flask_with("tick")),
     "labLeap": medal("#24356b", flask_with("x2")), "labMaster": medal("#b4530a", flask_with("PRO")),
+    "once1": medal("#2f7de1", target_with("1"), "#d7dee4"), "once5": medal("#12a594", target_with("5")), "once15": medal("#7a4fd0", target_with("15")), "once30": medal("#24356b", target_with("30")),
+    "row3": medal("#0e5a5e", curve_with("3"), "#d7dee4"), "row5": medal("#a23a8f", curve_with("5")), "row10": medal("#1c2333", curve_with("10")),
 }
+
+def icon_target():
+    """A target hit in the middle: all right at the first try."""
+    for k, (radius, shade) in enumerate(((1.05, "#e8413c"), (0.8, "#ffffff"), (0.55, "#e8413c"), (0.28, "#ffc93c"))):
+        cylinder(material("ring", shade, 0.35), radius, 0.24, (0, -0.08 * k, 1.0), rotation=(math.pi / 2, 0, 0), bevel=0.05)
+    tube(material("shaft", "#12282c", 0.4), [(0.04, -0.4, 1.02), (0.78, -1.0, 1.62)], 0.05)
+    slab(material("feather", "#2f7de1", 0.35), (0.86, -1.05, 1.68), [(-0.2, -0.06), (0.08, 0.22), (0.3, 0.26), (0.24, 0.02), (-0.06, -0.2)], 0.06, 0.02)
+
 
 def icon_lock():
     """A padlock, for a lesson that is not open yet."""
@@ -1138,7 +1166,7 @@ def emblem7():
     box(material("clasp", YELLOW, 0.3), (0.32, 0.1, 0.3), (0, -0.5, 0.95), bevel=0.04)
 
 
-ICONS = [icon_streak, icon_points, icon_you, icon_profiles, icon_goals, icon_look, icon_colours, icon_captions, icon_speaker, icon_voice, icon_mute, icon_sounds, icon_backup, icon_cloud, icon_motion, icon_turn, icon_screen, icon_name, icon_bookmark, icon_badges, icon_reminder, icon_ideas, icon_watch, icon_inside, icon_scores, icon_test, icon_tries, icon_quiz, icon_design, icon_settings, icon_lock, icon_star, icon_star_off, icon_challenge, emblem0, emblem1, emblem2, emblem3, emblem4, emblem5, emblem6, emblem7]
+ICONS = [icon_target, icon_streak, icon_points, icon_you, icon_profiles, icon_goals, icon_look, icon_colours, icon_captions, icon_speaker, icon_voice, icon_mute, icon_sounds, icon_backup, icon_cloud, icon_motion, icon_turn, icon_screen, icon_name, icon_bookmark, icon_badges, icon_reminder, icon_ideas, icon_watch, icon_inside, icon_scores, icon_test, icon_tries, icon_quiz, icon_design, icon_settings, icon_lock, icon_star, icon_star_off, icon_challenge, emblem0, emblem1, emblem2, emblem3, emblem4, emblem5, emblem6, emblem7]
 # Props that are not tied to a lesson.
 def prop(name, build, **camera):
     def make():

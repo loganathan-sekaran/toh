@@ -1,5 +1,5 @@
 // The labs of the lessons (see labs.js): how a run of one lab is laid out and how it is scored. A lab is scored
-// by its accuracy, as a model is: the share of first answers that were right. It earns stars of its own,
+// by its accuracy, as a model is: the share that is right. What was missed can be tried again, and counts then. It earns stars of its own,
 // apart from those of the quiz, and the labs have badges of their own.
 const { seededRandom } = require('./digits');
 const { starsOf } = require('./stars');
@@ -26,9 +26,11 @@ const sizeOf = (task) => (task.kind === 'order' ? task.steps.length : task.kind 
 // Whether an answer is right: the bin of the card.
 const isRight = (task, item, answer) => task.cards[item].bin === answer;
 
+// The cards that were missed in a run, by their numbers.
+const missedCards = (task, steps, answers) => steps.filter((item, k) => !isRight(task, item, answers[k]));
 // What was missed in a run of cards, for its result: each with where it belongs, and why.
 function missed(task, steps, answers) {
-  return steps.filter((item, k) => !isRight(task, item, answers[k])).map((item) => {
+  return missedCards(task, steps, answers).map((item) => {
     const card = task.cards[item];
     return { row: item, ok: false, text: `${card.text}${/[.?!)"]$/.test(card.text) ? '' : ':'} ${task.bins[card.bin]}. ${card.why}` };
   });
@@ -43,7 +45,8 @@ const labPassed = (score) => starsOf(score) >= PASS;
 const verdict = (score) => (starsOf(score) === 3 ? 'Every decision was right. Well trained.' : accuracy(score) >= 90 ? 'Very accurate. One or two slips.' : labPassed(score) ? 'A good fit. Look at what you missed and run it again.' : 'Still underfitting: it has learned too little so far. Read the reasons, then run the lab again.');
 // The better of two runs stays: the higher accuracy.
 const better = (old, fresh) => (!old || accuracy(fresh) > accuracy(old) || (accuracy(fresh) === accuracy(old) && fresh.of > old.of) ? fresh : old);
-// Points for a run: a few for each right decision, and double in an advanced lab. A lab pays once a day.
+// Points for a run: a few for each right decision, and double in an advanced lab. A lab pays once a day, and what
+// was still missing when it is put right on the same day (see `worth` in journey.js).
 const LAB_POINTS = 4;
 const pointsFor = (score, hard = false) => (hard ? 2 : 1) * LAB_POINTS * score.right;
 // Whether the labs of a lesson let the next lesson open: one of them has two stars. A lesson without
@@ -77,4 +80,4 @@ const hardOpen = (best = {}, labs = []) => labs.filter((lab) => !lab.hard).every
 // How the labs of one lesson stand, for its card: how many there are and how many are passed.
 const standing = (best = {}, ids = []) => ({ of: ids.length, passed: ids.filter((id) => labPassed(best[id])).length, tried: ids.filter((id) => best[id]).length });
 
-module.exports = { HANDS_ON, hardOpen, LAB_BADGES, LAB_POINTS, PASS, accuracy, better, isRight, labBadges, labPassed, missed, offered, plan, pointsFor, ready, shuffled, sizeOf, standing, verdict };
+module.exports = { HANDS_ON, hardOpen, LAB_BADGES, LAB_POINTS, PASS, accuracy, better, isRight, labBadges, labPassed, missed, missedCards, offered, plan, pointsFor, ready, shuffled, sizeOf, standing, verdict };

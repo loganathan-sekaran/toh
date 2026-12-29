@@ -15,7 +15,7 @@ import { useFlow } from './useFlow';
 import { labPassed, ready as labReady } from './core/labs';
 import { labsOf } from './labs';
 import { POINTS, askKey, dayName, worth } from './core/journey';
-import { dayText, ideasToRead, kept, missed as missedIn, sound as shown, wasRight } from './core/review';
+import { dayText, ideasToRead, kept, missed as missedIn, opensAt, sound as shown, wasRight } from './core/review';
 import { Button, Heading, styles } from './ui';
 import { Icon, Mascot, OnScreen } from './Mascot';
 import { gradeOf, isEasy, isSmall, questionsIn, spoken } from './classes';
@@ -27,6 +27,7 @@ import { nextAfter, passed } from './path';
 import { restart } from './Concepts';
 import { OpenLesson } from './Shell';
 import { sound, soundsOn } from './sounds';
+import { FirstTry } from './FirstTry';
 import { useStored } from './store';
 import { useJourney } from './useJourney';
 
@@ -95,10 +96,12 @@ export function Question({ question, picked, chosen = null, onChosen, c, grade, 
   );
 }
 
+const againTitle = (n) => (n === 1 ? 'Try the missed one again' : `Try the ${n} missed ones again`);
+
 // `lesson` is a lesson's key, or 'mix' for the daily mix from all lessons practised so far.
 export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
   const { called, hi } = useName(), way = useWay(), mix = name === 'mix', lesson = mix ? name : way.key(name);
-  const { journey, learned, answer } = useJourney(), [progress, change] = useStored('progress');
+  const { journey, learned, answer, firstRun } = useJourney(), [progress, change] = useStored('progress');
   // The last quiz of this lesson is kept, to look at again. `looking` is the question shown of it, or null.
   const [quizzes, keepQuiz] = useStored('quizzes'), seen = !mix && shown(quizzes[lesson]) ? quizzes[lesson] : null, [looking, setLooking] = useState(null);
   // `hard`: the challenge quiz of the lesson is being taken, not its own. It pays double, keeps a score
@@ -110,19 +113,26 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
   const [answers, setAnswers] = useState([]); // the choice made on each question so far
   const [earned, setEarned] = useState([]); // the points for each answer so far
   const [onward, setOnward] = useState(false); // after the score: the screen with what comes next
+  const paidPerfect = useRef(0); // the points this round brings for being perfect
   const scroller = useRef(null), openLesson = useContext(OpenLesson), here = useContext(OnScreen), [settings] = useStored('settings');
-  // What is chosen but not yet checked. And the second try: when the round is through, the questions
-  // that were missed come once more. That changes neither the score nor the points.
-  const [chosen, setChosen] = useState(null), [second, setSecond] = useState([]), [rat, setRat] = useState(0);
-  const missedAt = round.map((question, i) => i).filter((i) => answers[i] !== undefined && !round[i].options[answers[i]].right);
-  const over = at >= round.length && rat >= missedAt.length, retrying = at >= round.length && !over;
-  const again = (tough = hard) => { setLooking(null); setHard(tough); setRound(make(tough)); setAt(0); setAnswers([]); setEarned([]); setChosen(null); setSecond([]); setRat(0); };
+  // What is chosen but not yet checked. When the round is through, the questions that were missed come once
+  // more, and from the score they can be tried again as often as it takes. What is right then counts in full.
+  // `redo` holds the places of the questions of such a turn, `rat` which of them is shown, `tried` the
+  // choices in it, and `later` the last choice for every question that was tried again.
+  const [chosen, setChosen] = useState(null), [redo, setRedo] = useState([]), [rat, setRat] = useState(0), [tried, setTried] = useState([]), [later, setLater] = useState({}), [extra, setExtra] = useState(0), [feat, setFeat] = useState(null);
+  const last = (i) => (later[i] !== undefined ? later[i] : answers[i]), isGood = (i, pick) => pick !== undefined && !!round[i].options[pick].right;
+  const firstMissed = round.map((question, i) => i).filter((i) => answers[i] !== undefined && !isGood(i, answers[i])), still = firstMissed.filter((i) => !isGood(i, last(i)));
+  const retrying = at >= round.length && redo.length > 0, over = at >= round.length && !retrying;
+  const tryAgain = (places) => { setRedo(places); setRat(0); setTried([]); setChosen(null); setOnward(false); };
+  const again = (tough = hard) => { setLooking(null); setHard(tough); setRound(make(tough)); setAt(0); setAnswers([]); setEarned([]); setChosen(null); setRedo([]); setRat(0); setTried([]); setLater({}); setExtra(0); setFeat(null); paidPerfect.current = 0; };
   // Each answer is worth points once, and a wrong one comes back in the daily mix.
   useEffect(() => {
     if (answers.length === 0) return;
     const question = round[answers.length - 1], right = !!question.options[answers[answers.length - 1]].right;
     setEarned((list) => [...list, right ? worth(journey, times * POINTS.right, dayName(new Date()), askKey(question.from)) : 0]);
     answer(question.from, right, times);
+    // the very first run of this quiz: one miss settles it, and else its last answer
+    if (!mix && (!right || answers.length === round.length)) setFeat(firstRun(`${hard ? 'deep' : 'quiz'} ${lesson}`, right && firstMissed.length === 0, !!(hard ? challenges.best[lesson] : progress[lesson])));
   }, [answers.length]);
   useEffect(() => { if (scroller.current) scroller.current.scrollTo({ y: 0, animated: false }); }, [at, rat, round, looking]);
   // A quiz that is left in the middle is not kept: it begins again when the lesson is opened once more.
@@ -130,25 +140,24 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
   useEffect(() => { if (over && onOver) onOver(); }, [over]);
   useBusy(here && active !== false && !over && (answers.length > 0 || chosen !== null)); // no celebration in the middle of a quiz
 
-  const perfectPaid = useRef(0); // the points this round brings for being perfect
   // A finished round is remembered if it is the best so far.
   useEffect(() => {
     if (!over) return;
-    const right = round.filter((question, i) => question.options[answers[i]].right).length, best = progress[lesson];
+    const right = round.length - still.length, best = progress[lesson];
     sound(right === round.length ? 'perfect' : passed({ right, of: round.length }) ? 'pass' : 'again');
     const bonus = hard ? `perfect-${lesson}!` : `perfect-${lesson}`;
-    perfectPaid.current = right === round.length ? worth(journey, times * POINTS.perfect, dayName(new Date()), bonus) : 0;
+    if (right === round.length) paidPerfect.current = worth(journey, times * POINTS.perfect, dayName(new Date()), bonus);
     learned(right === round.length ? times * POINTS.perfect : 0, bonus);
     if (hard) { keepChallenges(challenged(challenges, lesson, { right, of: round.length }, dayName(new Date()))); return; }
     if (mix) return;
-    keepQuiz({ [lesson]: kept(round, answers, dayName(new Date())) });
+    keepQuiz({ [lesson]: kept(round, round.map((question, i) => last(i)), dayName(new Date()), answers) });
     if (!best || right / round.length > best.right / best.of || (best.carried && right / round.length >= best.right / best.of)) change({ [lesson]: { right, of: round.length } });
   }, [over]);
   useEffect(() => { setOnward(false); }, [over, round]);
 
   // When the quiz is over, the way goes on with the next lesson.
   // The next lesson opens when this one has the stars that are asked for (see core/stars.js).
-  const score = { right: round.filter((question, i) => answers[i] !== undefined && question.options[answers[i]].right).length, of: round.length }, need = askedOf(settings);
+  const score = { right: round.filter((question, i) => isGood(i, last(i))).length, of: round.length }, need = askedOf(settings);
   const good = over && !hard && (mix ? passed(score) : enough(score, need) || enough(progress[lesson], need));
   // A lesson with labs also asks for two stars in one of them before the next lesson opens.
   const [labs] = useStored('labs'), labIds = labsOf(name).map((lab) => lab.id), owesLab = !mix && !way.easy && need > 0 && !labReady(labs.best, labIds);
@@ -192,7 +201,7 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
           })}
         </View>
         <View style={{ height: 12 }} />
-        <Question key={`seen-${looking}`} label={`Question ${looking + 1} of ${seen.of}. ${wasRight(item) ? 'You got it right.' : 'You missed this one.'}`} grade={way.grade} question={item} picked={item.picked} c={c} reveal quiet explain={explained(item)} />
+        <Question key={`seen-${looking}`} label={`Question ${looking + 1} of ${seen.of}. ${wasRight(item) ? (item.first === undefined ? 'You got it right.' : `You got it right on another try. At first you chose: ${item.options[item.first].text}`) : 'You missed this one.'}`} grade={way.grade} question={item} picked={item.picked} c={c} reveal quiet explain={explained(item)} />
       </>
     );
     foot = (
@@ -202,11 +211,15 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
       </View>
     );
   } else if (over) {
-    const missed = round.filter((question, i) => !question.options[answers[i]].right);
+    const missed = still.map((i) => round[i]), caught = firstMissed.length - still.length;
     const right = round.length - missed.length, ideas = [...new Set(missed.map((question) => question.idea).filter(Boolean))];
-    const sum = earned.reduce((a, b) => a + b, 0) + perfectPaid.current;
+    const sum = earned.reduce((a, b) => a + b, 0) + extra + paidPerfect.current;
     // The way on stays at the bottom of the screen, below what scrolls.
-    foot = !onward ? <View style={{ marginTop: 8 }}><Button c={c} main title="Continue ›" onPress={() => setOnward(true)} /></View> : following ? (
+    // What is still missed can be put right at once, and then it counts in full.
+    foot = !onward ? <View style={{ marginTop: 8, gap: 8 }}>
+      {still.length > 0 && <Button c={c} main title={againTitle(still.length)} onPress={() => tryAgain(still)} />}
+      <Button c={c} main={still.length === 0} title="Continue ›" onPress={() => setOnward(true)} />
+    </View> : following ? (
           <Pressable onPress={() => openLesson(following.key)} accessibilityRole="button" accessibilityLabel={`Next lesson: ${following.name}`}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, padding: 8, marginTop: 8, backgroundColor: good ? c.accent : c.panel, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
             <View style={{ width: 56, height: 56, borderRadius: 14, backgroundColor: c.board, alignItems: 'center', justifyContent: 'center' }}>{hasProp(following.key) ? <Prop name={following.key} size={50} rounds={2} /> : <Mascot pose={following.pose || (following.key === 'school' ? 'read' : 'point')} size={50} />}</View>
@@ -227,7 +240,7 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
       { icon: 'quiz', title: way.easy ? 'Play again' : mix ? 'Another mix' : 'Take the quiz again', note: mix ? 'A new mix of questions from your lessons.' : good ? `${starsText(starsOf(progress[lesson] || score))} so far. Your best score stays.` : `It needs ${wants} for the next lesson.`, state: good && !mix ? 'done' : 'now', go: () => again() },
       hasLabs && { icon: 'lab', title: 'Go to the labs', note: !good ? `Opens when the quiz has ${wants}.` : owesLab ? 'The next step: two stars in one lab.' : `${labsDone} of ${labIds.length} labs passed.`, state: !good ? 'locked' : owesLab ? 'now' : 'done', go: toLab },
       !mix && hasChallenge(way, lesson) && { icon: 'challenge', title: 'Take the deep dive quiz', note: offered ? 'Harder questions, double points.' : deep ? deep.note : '', state: offered ? 'open' : 'locked', go: () => again(true) },
-      seen && { icon: 'watch', title: way.easy ? 'See my answers' : 'Review my answers', note: 'Each question as you answered it, with the reasons.', state: 'open', go: () => setLooking(missedIn(seen)[0] || 0) },
+      seen && { icon: 'watch', title: way.easy ? 'See my answers' : 'Review my answers', note: 'Each question as you answered it, with the reasons.', state: 'open', go: () => setLooking(opensAt(seen)) },
     ].filter(Boolean);
     if (!mix) steps.push({ icon: 'ideas', title: way.easy ? 'Hear the story again' : 'Take the lesson again', note: 'From its first idea.', state: 'open', go: () => { restart(lesson); toIdeas(); } });
     if (!mix && !hard && !following && (owesLab || !good) && nextAfter(way, name, progress)) steps.push({ icon: 'lock', title: 'Next lesson', note: !good ? `Opens when the quiz has ${wants}.` : 'Opens when one lab of this lesson has two stars.', state: 'locked' });
@@ -271,12 +284,14 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
         {hard && <Text style={{ textAlign: 'center', color: c.accent, fontSize: 16, fontWeight: '800', marginBottom: 4 }}>Deep dive quiz</Text>}
         <View style={{ alignItems: 'center' }}><Heading c={c}>{right === round.length ? 'All correct' : `${right} of ${round.length} correct`}{called ? `, ${called}` : ''}</Heading></View>
         {sum > 0 && <Text style={{ color: c.best, fontSize: 22, fontWeight: '800', marginTop: 4, textAlign: 'center' }}>+{sum} points</Text>}
-        {sum === 0 && right > 0 && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>Each question pays once a day. From tomorrow it pays half, because you know it already.</Text>}
-        {missed.length > 0 && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 4 }}>On the second try you got {second.filter((pick, k) => round[missedAt[k]].options[pick].right).length} of {missed.length}. The score and the points are from the first try.</Text>}
+        {sum === 0 && right > 0 && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>Each question pays once a day. Tomorrow it pays in full again.</Text>}
+        {!!feat && <FirstTry feat={feat} c={c} />}
+        {caught > 0 && <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21, marginTop: 4 }}>You put {caught} of {firstMissed.length} missed {firstMissed.length === 1 ? 'question' : 'questions'} right on another try. That counts in full.</Text>}
+        {still.length > 0 && <Text style={{ color: c.ink, fontSize: 15, lineHeight: 21, fontWeight: '700', marginTop: 4 }}>Try {still.length === 1 ? 'the missed one' : 'the missed ones'} again now: you can still get full marks.</Text>}
         <Text style={[styles.body, { color: c.ink }]}>
           {hard ? (missed.length === 0 ? 'Every answer was right, on questions that go beyond the lesson. That is real understanding.' : 'These questions go beyond the lesson. The reason under each answer says why, and the lesson gives the ground for it.')
             : way.easy ? (missed.length === 0 ? 'Every answer was right. You are a star!' : passed({ right, of: round.length }) ? 'Well done! Only one was wrong.' : 'Good try! Look at the story again, and then play once more.')
-            : mix ? (missed.length > 0 ? 'What you missed comes back in another mix.' : 'Every answer was right. The questions you missed before are off the list.') : missed.length > 0 ? `${ideas.length ? `Worth another look in Ideas: ${ideas.join(', ')}. ` : ''}I have noted what you missed for your Daily mix.`
+            : mix ? (missed.length > 0 ? 'What you missed comes back in another mix.' : firstMissed.length > 0 ? 'Every answer is right now. What you missed at first comes back in another mix.' : 'Every answer was right. The questions you missed before are off the list.') : missed.length > 0 ? `${ideas.length ? `Worth another look in Ideas: ${ideas.join(', ')}. ` : ''}I have noted what you missed for your Daily mix.`
             : hasMore(lesson) ? 'Every answer was right. A new round brings different questions, and some come with new numbers.'
               : 'Every answer was right. A new round asks these again in a different order.'}
         </Text>
@@ -286,22 +301,31 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
       </>
     );
   } else {
-    const index = retrying ? missedAt[rat] : at, question = round[index], picked = retrying ? second[rat] : answers[at], answered = picked !== undefined, correct = answered && !!question.options[picked].right;
+    const index = retrying ? redo[rat] : at, question = round[index], picked = retrying ? tried[rat] : answers[at], answered = picked !== undefined, correct = answered && !!question.options[picked].right;
     // Nothing counts before "Check". Then the answer stands, however fast the taps come.
     const check = () => {
       if (chosen === null || answered) return;
       const option = question.options[chosen];
       AccessibilityInfo.announceForAccessibility(`${option.right ? 'Correct.' : 'Not quite.'} ${option.why}`);
-      if (retrying) setSecond((list) => (list[rat] !== undefined ? list : [...list.slice(0, rat), chosen]));
+      if (retrying) {
+        setTried((list) => (list[rat] !== undefined ? list : [...list.slice(0, rat), chosen]));
+        setLater((all) => ({ ...all, [index]: chosen }));
+        if (option.right) { setExtra(extra + worth(journey, times * POINTS.right, dayName(new Date()), askKey(question.from))); answer(question.from, true, times, true); }
+      }
       else setAnswers((list) => { if (list[at] !== undefined) return list; const next = list.slice(); next[at] = chosen; return next; });
     };
-    const next = () => { setChosen(null); if (retrying) setRat(rat + 1); else setAt(at + 1); };
-    const last = retrying ? rat === missedAt.length - 1 : at === round.length - 1, more = !retrying && last && missedAt.length > 0;
-    const total = retrying ? missedAt.length : round.length, done = (retrying ? rat : at) + (answered ? 1 : 0);
+    const end = retrying ? rat === redo.length - 1 : at === round.length - 1, more = !retrying && end && firstMissed.length > 0;
+    const next = () => {
+      setChosen(null);
+      if (retrying) { if (end) setRedo([]); else setRat(rat + 1); return; }
+      if (more) tryAgain(firstMissed); // the missed ones come at once
+      setAt(at + 1);
+    };
+    const total = retrying ? redo.length : round.length, done = (retrying ? rat : at) + (answered ? 1 : 0);
     // Check and Next stay at the bottom of the screen, so that they are never below the edge.
     foot = (
       <View style={styles.buttons}>
-        {answered ? <Button c={c} main grow title={more ? (missedAt.length === 1 ? 'Try the missed one again' : `Try the ${missedAt.length} missed ones again`) : last ? 'See my score' : 'Next question'} onPress={next} />
+        {answered ? <Button c={c} main grow title={more ? againTitle(firstMissed.length) : end ? 'See my score' : 'Next question'} onPress={next} />
           : <Button c={c} main grow disabled={chosen === null} title={chosen === null ? 'Check' : `Check answer ${LETTERS[chosen]}`} onPress={check} />}
       </View>
     );
@@ -309,11 +333,11 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
       <>
         <Question key={`${index}-${retrying}`} grade={way.grade}
           lead={!answered ? <Mascot key={`${at}-${rat}`} pose="think" size={60} /> : null}
-          label={retrying ? `Second try: question ${rat + 1} of ${missedAt.length}` : `${hard ? 'Deep dive question' : 'Question'} ${at + 1} of ${round.length}${question.again ? '. You missed this one before' : ''}`}
-          note={retrying && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>{way.easy ? 'Try it once more. It is just for practice.' : 'This is for learning. It adds no points, and your score stays as it is.'}</Text>}
+          label={retrying ? `Another try: question ${rat + 1} of ${redo.length}` : `${hard ? 'Deep dive question' : 'Question'} ${at + 1} of ${round.length}${question.again ? '. You missed this one before' : ''}`}
+          note={retrying && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>{way.easy ? 'Try it once more. It still counts!' : 'Get it right now, and it counts in full.'}</Text>}
           between={<>
         {seen && !hard && !retrying && at === 0 && !answered && (
-          <Pressable onPress={() => setLooking(missedIn(seen)[0] || 0)} accessibilityRole="button" accessibilityLabel={`Review my last quiz: ${seen.right} of ${seen.of} correct`}
+          <Pressable onPress={() => setLooking(opensAt(seen))} accessibilityRole="button" accessibilityLabel={`Review my last quiz: ${seen.right} of ${seen.of} correct`}
             style={{ alignSelf: 'flex-start', minHeight: 44, borderRadius: 22, paddingHorizontal: 14, marginTop: 8, justifyContent: 'center', backgroundColor: c.panel, borderWidth: 1.5, borderColor: c.line }}>
             <Text style={{ color: c.accent, fontSize: 15, fontWeight: '800' }}>Review my last quiz: {seen.right} of {seen.of} ›</Text>
           </Pressable>

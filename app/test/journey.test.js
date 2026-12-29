@@ -49,7 +49,7 @@ test('every badge can be earned, is described, and has its picture', () => {
   const everything = Object.fromEntries(LESSONS.map((l) => [l.key, { right: 6, of: 6 }]));
   // every challenge quiz passed, on three days in a row, with the stricter rule switched on
   const challenges = { best: Object.fromEntries(LESSONS.map((l) => [l.key, { right: 5, of: 5 }])), days: row(1, 2, 3) };
-  const all = deserved({ ...EMPTY, days: row(...Array.from({ length: 30 }, (_, i) => i)), made: true, marks: [1, 2, 3, 4, 5].map((idea) => ({ lesson: 'maze', idea })) }, everything, LESSONS.map((l) => ({ ...l, hard: true })), { labs: { best: { a: { right: 9, of: 9 }, b: { right: 9, of: 9 }, c: { right: 9, of: 9 }, d: { right: 8, of: 9 }, e: { right: 8, of: 9 } }, ids: ['a', 'b', 'c', 'd', 'e'], hard: ['a', 'b', 'c', 'd', 'e'] }, challenges, need: 2 });
+  const all = deserved({ ...EMPTY, firsts: Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`quiz ${i}`, 1])), row: { now: 0, best: 10 }, days: row(...Array.from({ length: 30 }, (_, i) => i)), made: true, marks: [1, 2, 3, 4, 5].map((idea) => ({ lesson: 'maze', idea })) }, everything, LESSONS.map((l) => ({ ...l, hard: true })), { labs: { best: { a: { right: 9, of: 9 }, b: { right: 9, of: 9 }, c: { right: 9, of: 9 }, d: { right: 8, of: 9 }, e: { right: 8, of: 9 } }, ids: ['a', 'b', 'c', 'd', 'e'], hard: ['a', 'b', 'c', 'd', 'e'] }, challenges, need: 2 });
   assert.deepEqual(all, BADGES.map((b) => b.id));
   const one = { ...everything }; delete one.maze;
   assert.ok(!deserved(EMPTY, one, LESSONS).some((id) => id === 'level4' || id === 'all'));
@@ -92,7 +92,7 @@ test('points add up by day, and what pays once a day pays once a day', () => {
   j = award(j, POINTS.right, '2026-12-25', 'maze-3');
   assert.deepEqual(j.points, { '2026-12-25': 10 });
   j = award(award(j, POINTS.right, '2026-12-26', 'maze-3'), POINTS.idea, '2026-12-26');
-  assert.ok(isPaid(j, 'maze-3', '2026-12-26') && total(j.points) === 20 && bestDay(j.points) === 10);
+  assert.ok(isPaid(j, 'maze-3', '2026-12-26') && total(j.points) === 25 && bestDay(j.points) === 15);
   assert.equal(award(j, 0, '2026-12-26'), j);
   assert.deepEqual(EMPTY.points, {}, 'the empty journey is never changed');
   assert.equal(bestDay({}), 0);
@@ -139,17 +139,52 @@ test('the name goes where someone is spoken to, and nothing breaks without one',
   assert.ok(reminders({}, NOW, 18 * 60).every((r) => !r.title.includes(': ')));
 });
 
-test('going over something again pays half, once a day', () => {
+test('trying again pays in full on another day, and on the same day what was still missing', () => {
   const { award, half, total, worth, EMPTY: none, POINTS: P } = require('../core/journey');
   let j = award(none, P.right, '2026-01-01', 'maze-1');
-  assert.equal(total(j.points), P.right);
-  assert.equal(award(j, P.right, '2026-01-01', 'maze-1'), j, 'not twice on one day');
-  assert.equal(worth(j, P.right, '2026-01-02', 'maze-1'), half(P.right));
+  assert.equal(award(j, P.right, '2026-01-01', 'maze-1'), j, 'the same thing not twice on one day');
+  assert.equal(worth(j, P.right, '2026-01-02', 'maze-1'), P.right);
   j = award(j, P.right, '2026-01-02', 'maze-1');
-  assert.equal(total(j.points), P.right + half(P.right));
-  assert.equal(worth(j, P.right, '2026-01-02', 'maze-2'), P.right, 'something new pays in full');
+  assert.equal(total(j.points), 2 * P.right);
+  // a lab done with 12 of 24 points, and put right on the same day, step by step
+  j = award(none, 12, '2026-01-01', 'lab a:0');
+  assert.equal(worth(j, 24, '2026-01-01', 'lab a:0'), 12);
+  j = award(j, 20, '2026-01-01', 'lab a:0');
+  assert.equal(worth(j, 24, '2026-01-01', 'lab a:0'), 4);
+  assert.equal(worth(j, 8, '2026-01-01', 'lab a:0'), 0, 'a worse run takes nothing away');
+  j = award(j, 24, '2026-01-01', 'lab a:0');
+  assert.equal(total(j.points), 24);
+  assert.equal(worth(j, 24, '2026-01-02', 'lab a:0'), 24);
+  // what was paid before this was counted pays nothing more on that day
+  assert.equal(worth({ ...none, paid: { x: '2026-01-01' } }, 10, '2026-01-01', 'x'), 0);
+  // only reading an idea again pays half
+  j = award(none, P.idea, '2026-01-01', 'idea-maze-1');
+  assert.equal(worth(j, P.idea, '2026-01-02', 'idea-maze-1'), half(P.idea));
   const { ever, ...old } = none; // saved before this was counted
   assert.equal(total(award(old, 10, '2026-01-01', 'x').points), 10);
+});
+
+test('perfect first tries are counted, and so are those in a row: trying again changes neither', () => {
+  const { EMPTY: none, FIRSTS, ROWS, firstTry, firstsOf, rowOf } = require('../core/journey');
+  let j = firstTry(none, 'quiz basics', true);
+  j = firstTry(j, 'lab basics:0', true);
+  assert.equal(firstsOf(j), 2);
+  assert.deepEqual(rowOf(j), { now: 2, best: 2 });
+  assert.equal(firstTry(j, 'quiz basics', false), j, 'only the very first run is looked at');
+  j = firstTry(j, 'quiz data', false);
+  assert.deepEqual([firstsOf(j), rowOf(j)], [2, { now: 0, best: 2 }]);
+  assert.equal(firstTry(j, 'quiz data', true), j, 'a miss is not made good by another run');
+  // what was done before this was counted neither adds to the row nor ends it
+  j = firstTry(firstTry(j, 'quiz maze', true), 'quiz old', true, true);
+  assert.deepEqual([firstsOf(j), rowOf(j)], [3, { now: 1, best: 2 }]);
+  assert.equal(firstsOf(none), 0);
+  assert.deepEqual(rowOf(none), { now: 0, best: 0 });
+  // the badges for it, which stay when the row ends
+  let all = none; for (let k = 0; k < 5; k++) all = firstTry(all, `quiz ${k}`, true);
+  all = firstTry(all, 'quiz x', false);
+  const got = deserved(all, {}, []);
+  assert.deepEqual(got.filter((id) => /^(once|row)/.test(id)), ['once1', 'once5', 'row3', 'row5']);
+  for (const id of [...FIRSTS.map((n) => `once${n}`), ...ROWS.map((n) => `row${n}`)]) assert.ok(BADGES.some((b) => b.id === id), id);
 });
 
 test('after a quiz the way goes on with the next lesson that is not passed', () => {
