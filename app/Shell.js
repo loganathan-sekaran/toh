@@ -4,7 +4,7 @@
 // controls stay put, and one panel at a time is shown below them, chosen with the tabs at
 // the bottom. A panel scrolls inside itself only if its content is longer than the space.
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, OnScreen } from './Mascot';
 import { Counters } from './Counters';
@@ -135,15 +135,18 @@ export function LessonShell({ c, width, height, bottom, room, title, onBack, sta
       })}
     </View>
   );
+  // Seven parts and the counters do not fit one under the other on a phone that lies on its side. The last
+  // parts would be below the edge, so the counters make room.
+  const crowded = useWindowDimensions().height - bottom < 44 + 84 + 44 * tabs.length;
   const back = (
     <Pressable ref={backSpot} onPress={onBack} accessibilityRole="button" accessibilityLabel="Back to lessons" style={{ minWidth: 48, height: 44, paddingHorizontal: 8, justifyContent: 'center' }}>
       <Text numberOfLines={1} style={{ color: c.accent, fontSize: 17, fontWeight: '700' }}>{wide ? '‹ Back' : '‹ Lessons'}</Text>
     </Pressable>
   );
   // upright, the title shares its line with the counters: a long one is set smaller and may take two lines
-  const long = !wide && title.length > 13;
-  const heading = <Text accessibilityRole="header" numberOfLines={wide ? 1 : 2} style={{ flex: wide ? undefined : 1, color: c.ink, fontSize: long ? 15 : 18, lineHeight: long ? 19 : 24, fontWeight: '800', textAlign: wide ? 'left' : 'right', paddingRight: 8, ...(wide ? { paddingLeft: 16, paddingTop: 8 } : {}) }}>{title}</Text>;
-  const rail = wide && <View key="top" style={{ width: RAIL, borderRightWidth: 1, borderColor: c.line, paddingBottom: bottom, backgroundColor: c.page, zIndex: 20 }}>{back}<Counters c={c} spot="lesson-counters" small stacked far={120} />{bar}</View>;
+  const long = !wide && title.length > 13, tiny = long && width < 350;
+  const heading = <Text accessibilityRole="header" numberOfLines={wide ? 1 : 2} style={{ flex: wide ? undefined : 1, color: c.ink, fontSize: tiny ? 13 : long ? 15 : 18, lineHeight: tiny ? 17 : long ? 19 : 24, fontWeight: '800', textAlign: wide ? 'left' : 'right', paddingRight: 8, ...(wide ? { paddingLeft: 16, paddingTop: 8 } : {}) }}>{title}</Text>;
+  const rail = wide && <View key="top" style={{ width: RAIL, borderRightWidth: 1, borderColor: c.line, paddingBottom: bottom, backgroundColor: c.page, zIndex: 20 }}>{back}{!crowded && <Counters c={c} spot="lesson-counters" small stacked far={120} />}{bar}</View>;
   return (
     <WideFrame.Provider value={wide ? { rail, bottom, edge } : null}>
       <View style={wide ? { flex: 1, flexDirection: 'row' } : { flex: 1, width, alignSelf: 'center' }}>

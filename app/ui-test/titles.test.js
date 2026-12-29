@@ -46,3 +46,20 @@ test('what is said about the name and the picture also tells of the backup', asy
   await start({ learner: null });
   expect(screen.getByText('Your name and picture stay on this device, unless you make a backup.')).toBeTruthy();
 });
+
+test('on its side, a lesson with seven parts has room for all of them, and one with three keeps its counters', async () => {
+  const { Dimensions } = require('react-native'), { act } = require('@testing-library/react-native'), before = Dimensions.get('window');
+  const at = (width, height) => act(async () => { Dimensions.set({ window: { ...before, width, height }, screen: { ...before, width, height } }); });
+  await start();
+  await openLesson('Handwritten digits');
+  await tab('Scores');
+  expect(screen.queryAllByTestId('counters').length).toBe(1);
+  await at(844, 390);
+  expect(screen.getAllByRole('tab').length).toBe(7);
+  expect(screen.queryAllByTestId('counters').length).toBe(0);
+  await back();
+  await openLesson('The basics');
+  await tab('Lab');
+  expect(screen.queryAllByTestId('counters').length).toBe(1);
+  await at(before.width, before.height);
+});

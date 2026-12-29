@@ -316,7 +316,7 @@ test('the next lesson waits for two stars in a lab: the quiz says so and leads t
   // the quiz of the first lesson has its stars, its labs are not done
   await start({ settings: { sound: false, stars: 1 }, extra: { 'ai-tutor:progress': { basics: { right: 6, of: 6 } } } });
   expect((await cardOf(/^The basics\./)).props.accessibilityLabel).toMatch(/3 of 3 stars, quiz 6 of 6, needs 2 stars in a lab\.$/);
-  const second = await cardOf(/^Data and datasets\./);
+  const second = await cardOf(/^AI around you\./);
   expect(second.props.accessibilityLabel).toMatch(/Locked: needs 2 stars in a lab of "The basics"\.$/);
   expect(second.props.accessibilityState.disabled).toBe(true);
   // one star in a lab is not enough, two are
@@ -328,7 +328,7 @@ test('the next lesson waits for two stars in a lab: the quiz says so and leads t
   expect(screen.getByLabelText('Accuracy: 50 percent. 4 of 8 right')).toBeTruthy();
   expect(screen.getByLabelText('1 of 3 stars')).toBeTruthy();
   await back();
-  expect((await cardOf(/^Data and datasets\./)).props.accessibilityState.disabled).toBe(true);
+  expect((await cardOf(/^AI around you\./)).props.accessibilityState.disabled).toBe(true);
   await openLesson('The basics');
   await tab('Lab');
   await press(screen.getByText('Run this lab again'));
@@ -336,7 +336,7 @@ test('the next lesson waits for two stars in a lab: the quiz says so and leads t
   expect(screen.getByLabelText('2 of 3 stars')).toBeTruthy();
   await back();
   expect((await cardOf(/^The basics\./)).props.accessibilityLabel).toMatch(/Done, 3 of 3 stars, quiz 6 of 6\. Labs passed: 1 of 3\.$/);
-  expect((await cardOf(/^Data and datasets\./)).props.accessibilityState.disabled).toBe(false);
+  expect((await cardOf(/^AI around you\./)).props.accessibilityState.disabled).toBe(false);
 });
 
 
@@ -385,9 +385,9 @@ test('when the last lab of a lesson is passed, the result leads on to the next l
   // all its labs are passed now: no more "Next lab", the way goes on from here
   expect(screen.queryByText('Next lab ›')).toBeNull();
   expect(screen.getByText('Back to the lessons')).toBeTruthy();
-  await press(screen.getByText('Next lesson: Data and datasets ›'));
+  await press(screen.getByText('Next lesson: AI around you ›'));
   await pass(600);
-  expect(screen.getByText('Data and datasets')).toBeTruthy();
+  expect(screen.getByText('AI around you')).toBeTruthy();
   expect(screen.queryByLabelText('Accuracy: 100 percent. 8 of 8 right')).toBeNull();
 });
 
