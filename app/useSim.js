@@ -48,18 +48,23 @@ export function useSim(lesson, active) {
     const b = box.current;
     if (b.sim.steps >= b.target) b.target += lesson.steps; // Play after the end means: keep going
     const perSecond = SPEEDS[speed], frames = Math.min(perSecond, 8);
-    let owed = 0;
-    const timer = setInterval(() => {
+    let owed = 0, timer = null;
+    const turn = () => {
       owed += perSecond / frames;
       const began = Date.now();
       while (owed >= 1 && b.sim.steps < b.target && !b.sim.finished) {
         stepOnce(); owed--;
         if (Date.now() - began > 90) owed = 0; // a slow device does fewer, and stays responsive
       }
-      if (b.sim.finished || b.sim.steps >= b.target) { mark(); setPlaying(false); }
+      if (b.sim.finished || b.sim.steps >= b.target) { mark(); setPlaying(false); show(); return; }
       show();
-    }, 1000 / frames);
-    return () => clearInterval(timer);
+      // A step can take longer than the time between two turns: a game of chess on a slow phone does. Then it
+      // rests for as long as it worked, so that a tap on a tab or on Pause is heard in between.
+      const took = Date.now() - began;
+      timer = setTimeout(turn, Math.max(1000 / frames - took, took));
+    };
+    timer = setTimeout(turn, 1000 / frames);
+    return () => clearTimeout(timer);
   }, [playing, speed, box.current.runId]);
 
   const b = box.current;
