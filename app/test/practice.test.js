@@ -116,7 +116,7 @@ test('five levels of knowledge, for learners of any age', () => {
   for (const l of LEVELS) { const way = wayFor({ grade: l.set, part: 0 }); assert.equal(way.lessons.length, LESSONS.length); assert.equal(way.later.length, 0); assert.ok(!way.easy && way.lessons.every((x) => x.key !== 'school' && CONCEPTS[way.key(x.key)] && PRACTICE[way.key(x.key)])); }
   assert.equal(CONCEPTS['maze@depth'].length, CONCEPTS.maze.length + 2);
   assert.equal(choiceName({ grade: 'none', level: 'some' }), 'I have some experience');
-  assert.equal(choiceName({ grade: '7', level: 'child' }), 'Class 7');
+  assert.equal(choiceName({ grade: '7', level: 'child' }), 'Age 12');
   // going deeper keeps what was done, and a class keeps to itself
   const kept = { maze: 1, line: 2, 'line@depth': 3, 'maze@7': 4 };
   assert.deepEqual(carry(kept, 'none', 'depth'), { 'maze@depth': 1 });

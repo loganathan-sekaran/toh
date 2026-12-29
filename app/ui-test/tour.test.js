@@ -192,6 +192,8 @@ async function throughWelcome() {
   await press(screen.getByText('Go on without a name'));
   await press(screen.getByText('Go on in portrait'));
   await press(screen.getByText('I like it this way'));
+  await press(screen.getByLabelText(/^Finished with studies\./));
+  await press(screen.getByText('Go on'));
   await press(screen.getByText('I am new'));
   expect(screen.getByText('Start this lesson')).toBeTruthy();
 }

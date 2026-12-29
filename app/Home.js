@@ -18,7 +18,7 @@ import { passed } from './path';
 import { inQuiz } from './core/journey';
 import { enough, lockedOf, needOf, starsOf, starsText } from './core/stars';
 import { partAt } from './core/pages';
-import { baseOf, gradeOf, choiceName } from './classes';
+import { baseOf, gradeOf, choiceName, number } from './classes';
 import { useName } from './useName';
 import { Avatar } from './Avatar';
 import { useTurns } from './useTurns';
@@ -175,9 +175,11 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
   const { width: across, height: tall } = useWindowDimensions(), wide = across >= 640 && across > tall;
   // One page for today, one for each level, and one for what was saved or comes later: moved sideways, not scrolled.
   const levels = way.levels.map((level, i) => ({ level, i, lessons: order.filter((l) => l.level === i) })).filter((l) => l.lessons.length > 0);
-  // each page has its picture on its tab
+  // each page has its picture on its tab. What is not on the way: for a child what is meant for older ones,
+  // for a grown-up what they know already
+  const grownWay = number(way.grade) < 0;
   const pages = [['today', 'Today', 'Today', 'goals'], ['path', 'Network', 'The network: all lessons, layer by layer', 'inside'],
-    ...(way.later.length > 0 ? [['later', 'Later', `${way.later.length} lessons for higher classes`, 'challenge']] : []), ...(journey.marks.length > 0 ? [['saved', 'Saved', 'Bookmarks', 'bookmark']] : [])];
+    ...(way.later.length > 0 ? [['later', grownWay ? 'Extra' : 'Later', `${way.later.length} more ${way.later.length === 1 ? 'lesson' : 'lessons'}, not on your way`, 'challenge']] : []), ...(journey.marks.length > 0 ? [['saved', 'Saved', 'Bookmarks', 'bookmark']] : [])];
   // the layer named in the bar: where the page is scrolled to, and before any scrolling the one of the lesson to go on with
   const pinnedAt = levels.find(({ i }) => String(i) === String(here)) || levels.find(({ i }) => next && i === next.level) || levels[0];
   // Where the lesson to go on with stands on the path, so that the page opens there.
@@ -297,7 +299,7 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
           <Text style={{ width: '100%', color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 10 }}>{need === 0 ? 'Every lesson is open. A lesson is done when its quiz was taken.' : `A lesson is done with ${need === 1 ? 'one star' : need === 2 ? 'two stars' : 'three stars'} in its quiz, and then the next one opens. One star is more than a third right, two are more than two thirds, three are all. Settings, Goals changes how many are needed.`}</Text>
         </>}
         {page === 'later' && <>
-          {heading('For higher classes', 'These lessons come later. You may open any of them now.')}
+          {grownWay ? heading('Extra lessons', 'You said that you know this already, so your way leaves it out. You may open any of them.') : heading('For later', 'These lessons are made for older learners. You may open any of them now.')}
           {way.later.map((l) => box(l.key, card(l)))}
         </>}
         {page === 'saved' && <View style={{ width: '100%', marginTop: 8 }}>

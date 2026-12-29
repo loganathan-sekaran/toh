@@ -18,7 +18,7 @@ test('a backup is saved as a file, and restored into an app that has nothing', a
   expect(JSON.parse(text).people.first.progress.basics).toEqual({ right: 6, of: 6 });
   expect(screen.getByText(/was handed over\. Choose where to keep it\.$/)).toBeTruthy();
   // a phone with a fresh app: another name, nothing learned
-  await start({ learner: { name: 'Ravi', asked: true, voiced: true, turned: true, level: 'new', grade: 'none', rating: 1, part: 0 }, settings: { sound: false } });
+  await start({ learner: { name: 'Ravi', asked: true, voiced: true, turned: true, level: 'new', grade: 'none', rating: 1, part: 0, stage: 'work' }, settings: { sound: false } });
   expect(stored('progress')).toBeNull();
   await toBackup();
   // restoring asks once more, and can be called off

@@ -80,7 +80,7 @@ function Counter({ kind, value, c, size, far, stacked }) {
 export function Counters({ c, small, stacked, onPress, far = 240, style, spot }) {
   const place = useSpot(spot || 'no counters');
   const { journey, streak, points } = useJourney(), [progress] = useStored('progress'), way = useWay();
-  const stars = way.lessons.reduce((sum, l) => sum + starsOf(progress[way.key(l.key)]), 0), badges = Object.keys(journey.earned).length;
+  const stars = [...way.lessons, ...way.later].reduce((sum, l) => sum + starsOf(progress[way.key(l.key)]), 0), badges = Object.keys(journey.earned).length;
   const size = small ? 22 : 28, all = small ? [['streak', streak], ['points', points]] : [['streak', streak], ['points', points], ['stars', stars], ['badges', badges]];
   const row = all.map(([kind, value]) => <Counter key={kind} kind={kind} value={value} c={c} size={size} far={far} stacked={stacked} />);
   const look = [{ flexDirection: stacked ? 'column' : 'row', alignItems: 'center', justifyContent: small ? 'flex-end' : 'space-around', gap: stacked ? 6 : small ? 10 : 4, zIndex: 20 }, style];

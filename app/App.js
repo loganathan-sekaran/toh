@@ -40,6 +40,7 @@ import { EasyStatus, EasyWatch } from './EasyWatch';
 import { Profiles } from './Profiles';
 import { Themes } from './Themes';
 import { Welcome } from './Welcome';
+import { stageOf } from './classes/stages';
 import { Tour } from './Tour';
 import { LabTab } from './LabTab';
 import { hasLab } from './labs';
@@ -659,7 +660,7 @@ function Lessons() {
   const [jump, setJump] = useState(null); // an idea to go to: { lesson, idea }
   // Lessons are kept by class, as `maze@7`, because another class has other words.
   const way = useWay();
-  const asking = screen === 'welcome' || screen === 'name', known = useRef(learner.level !== null && learner.asked && (learner.voiced || !canSpeak) && (learner.turned || !canTurn));
+  const asking = screen === 'welcome' || screen === 'name', known = useRef(learner.level !== null && !!stageOf(learner) && learner.asked && (learner.voiced || !canSpeak) && (learner.turned || !canTurn));
   const [certificate, setCertificate] = useState(null);
   useEffect(() => { if (!known.current) setScreen('welcome'); }, []); // the first start
   // The tour comes once, when the learner is known and the home screen is free. It then stays until it is

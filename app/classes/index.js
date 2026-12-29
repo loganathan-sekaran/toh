@@ -1,4 +1,5 @@
-// What each learner gets. Most say how much they know, in one of five levels, and read the full
+// What each learner gets. Who is learning is asked first (see stages.js): a child gives an age, which stands
+// for a class below. The others say how much they know about AI, in one of five levels, and read the full
 // text. LEVELS are below. For a child there is a class instead, from KG to 12, with its own way through the lessons, the words that fit it,
 // a lesson with the maths of that class, and the length of its quizzes.
 //
@@ -16,6 +17,7 @@ const { EASY } = require('./easy');
 const { SCHOOL } = require('./school');
 const { DEEPER } = require('./deeper');
 const { INTROS } = require('../intros');
+const { ageName } = require('./stages');
 
 const CLASSES = ['kg', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
 const NONE = 'none', DEPTH = 'depth';
@@ -38,7 +40,8 @@ function carry(kept, from, to) {
   for (const [key, value] of Object.entries(kept)) if (gradeOf(key) === from) { const other = keyFor(baseOf(key), to); if (kept[other] === undefined) out[other] = typeof value === 'object' ? { ...value, carried: true } : value; }
   return out;
 }
-const nameOf = (grade) => (grade === 'kg' ? 'KG' : `Class ${grade}`);
+// in years, because schools count their classes differently in every country
+const nameOf = ageName;
 const number = (grade) => CLASSES.indexOf(grade); // KG is 0, or -1 without a class
 const isEasy = (grade) => number(grade) >= 0 && number(grade) <= 5;
 const isSmall = (grade) => number(grade) >= 0 && number(grade) <= 2;
@@ -99,7 +102,7 @@ function describe(lesson, grade) {
   if (!isEasy(grade)) return lesson;
   return { ...lesson, name: EASY[lesson.key].name, about: EASY[lesson.key].about, kind: null };
 }
-const schoolLesson = (grade) => ({ key: 'school', level: 0, place: -1, name: SCHOOL[grade].name, about: SCHOOL[grade].about, kind: isEasy(grade) ? null : `Maths of ${nameOf(grade).toLowerCase()}` });
+const schoolLesson = (grade) => ({ key: 'school', level: 0, place: -1, name: SCHOOL[grade].name, about: SCHOOL[grade].about, kind: isEasy(grade) ? null : `Maths for ${nameOf(grade).toLowerCase()}` });
 const watchFor = (lesson) => (EASY[lesson] || {}).watch;
 
 const EASY_LEVELS = ['Start here', 'Sorting and guessing', 'Pictures', 'Words', 'Games and puzzles', 'Making new things', 'Clever chatbots'];

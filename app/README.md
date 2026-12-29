@@ -79,11 +79,13 @@ last 60 keep their moves but drop the practice and study details, to save memory
   own. `Profiles.js` is the screen, `Avatar.js` and `photo.js` the pictures.
 - `core/themes.js`: the ten base themes, and how all colours of the app follow from the seven a
   person can choose, so that text can always be read. `Themes.js` is the screen for them.
-- `classes/`: the five levels of knowledge that the welcome asks for, and, for children, what each
-  school class gets, from KG to 12. `index.js` holds the way through the
+- `classes/`: `stages.js` has the question everybody answers at the first start: which stage of life the learner
+  is in. Children give their age, never a class or a grade, because those differ between countries. Grown-ups
+  say what they know already, and the lessons on that move to the page Extra. Then the five levels of knowledge
+  about AI, and, for children, what each age gets (kept as `kg` to `12`, which nobody sees). `index.js` holds the way through the
   lessons, the starting test and the keys (`maze@7` is the maze for class 7). `easy.js` has the
   simple words for KG to 5, `school.js` a lesson with the maths of each class, and `deeper.js`
-  one more idea per lesson for classes 9 to 12. `Welcome.js` asks for the level on the first start.
+  one more idea per lesson for classes 9 to 12. `Welcome.js` asks for all of this on the first start.
 - `scripts/make_pictures.py`: the props (one for each lesson, and rewards such as the chest and
   the trophy), the badges and the tab icons, rendered in Blender. With `--moving` every prop is
   rendered as a loop of 24 pictures. `scripts/trim_pictures.py` (needs Pillow) turns them into the
