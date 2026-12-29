@@ -1,3 +1,5 @@
+const { testingOn } = require('./edition');
+
 // Stars for a lesson, from the best score of its quiz, and what they open.
 //   one star    more than a third of the answers right
 //   two stars   more than two thirds right
@@ -10,7 +12,7 @@ const starsOf = (best) => (!best || !best.of ? 0 : best.right >= best.of ? 3 : 3
 // else is chosen, 2 or 3 for those who want it stricter, and 0 for those who want every lesson open.
 const needOf = (setting) => (setting === 0 || setting === 2 || setting === 3 ? setting : 1);
 // The stars that are asked for just now: none while the testing mode is on, which opens everything.
-const askedOf = (settings) => (settings && settings.testing ? 0 : needOf(settings ? settings.stars : 1));
+const askedOf = (settings) => (testingOn(settings) ? 0 : needOf(settings ? settings.stars : 1));
 // Whether a lesson has what the next one asks for. Its quiz must have been taken in any case.
 const enough = (best, need) => !!best && starsOf(best) >= needOf(need);
 

@@ -1,4 +1,5 @@
 // The home screen: a page for today, then a page for each level with its lessons (see Pager.js).
+import { testingOn } from './core/edition';
 import { APP } from './core/names';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
@@ -152,7 +153,7 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
   const turns = useTurns();
   const muteSpot = useSpot('mute'), settingsSpot = useSpot('settings'), progressSpot = useSpot('progress'), nextSpot = useSpot('next'), pagesSpot = useSpot('pages'), viewSpot = useSpot('home-view'), mover = useRef(null), guiding = useGuiding();
   useMover('home', mover);
-  const { journey, streak, points, today, rank } = useJourney(), [{ goal, stars: chosen, testing }] = useStored('settings'), stars = testing ? 0 : chosen, [challenges] = useStored('challenges'), [labs] = useStored('labs'), [reads] = useStored('reads'), all = overall(way, journey, progress), badges = Object.keys(journey.earned).length;
+  const { journey, streak, points, today, rank } = useJourney(), [settings] = useStored('settings'), { goal, stars: chosen } = settings, testing = testingOn(settings), stars = testing ? 0 : chosen, [challenges] = useStored('challenges'), [labs] = useStored('labs'), [reads] = useStored('reads'), all = overall(way, journey, progress), badges = Object.keys(journey.earned).length;
   // Only worth continuing if the ideas were left in the middle.
   const last = journey.last && gradeOf(journey.last.lesson) === way.grade && CONCEPTS[journey.last.lesson] && journey.last.idea > 0 && journey.last.idea < CONCEPTS[journey.last.lesson].length - 1 ? journey.last : null;
   const quiz = !!last && inQuiz(journey, baseOf(last.lesson)); // it was left while its quiz was open
@@ -215,7 +216,7 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
       </View>
       <Counters c={c} spot="counters" onPress={openProgress} far={200} style={{ width: Math.min(width, 520), alignSelf: 'center', paddingHorizontal: 16, minHeight: 44, marginBottom: 4 }} />
       {/* said for as long as it is on, so that nobody takes an open app for the real order of things */}
-      {!!testing && (
+      {testing && (
         <Pressable onPress={openSettings} accessibilityRole="button" accessibilityLabel="Testing mode is on: everything is open. Change it in Settings" style={{ width: Math.min(width, 520), alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, minHeight: 36, marginBottom: 4 }}>
           <Icon name="test" size={22} />
           <Text style={{ flex: 1, color: c.soft, fontSize: 13, lineHeight: 18, fontWeight: '700' }}>Testing mode: everything is open. Settings, Goals turns it off.</Text>
