@@ -3,14 +3,14 @@
 // A lesson fills the screen and does not scroll as a page: the picture, the status and the
 // controls stay put, and one panel at a time is shown below them, chosen with the tabs at
 // the bottom. A panel scrolls inside itself only if its content is longer than the space.
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, OnScreen } from './Mascot';
 import { Counters } from './Counters';
 import { useSpot } from './spots';
-import { Rise } from './Motion';
-import { sound } from './sounds';
+import { Shift, useShift } from './Motion';
+import { between } from './core/transitions';
 import { useWay } from './useWay';
 import { ask } from './asks';
 import { useTourTab, useTouring } from './calm';
@@ -24,12 +24,12 @@ const EASY_TABS = { ideas: 'Story', watch: 'Watch', quiz: 'Quiz' };
 
 // Keeps a panel alive while it is hidden, so that what you did in it is still there when
 // you come back, without redrawing it while it cannot be seen.
-function Keep({ visible, fill, render }) {
+function Keep({ visible, fill, render, shift }) {
   const drawn = useRef(null), seen = useContext(OnScreen) && visible;
   if (visible) drawn.current = render();
-  if (fill) return <OnScreen.Provider value={seen}><View style={{ flex: 1, display: visible ? 'flex' : 'none' }}><Rise when={visible} from={12} style={{ flex: 1 }}>{drawn.current}</Rise></View></OnScreen.Provider>;
+  if (fill) return <OnScreen.Provider value={seen}><View style={{ flex: 1, display: visible ? 'flex' : 'none' }}><Shift shift={visible ? shift : null}>{drawn.current}</Shift></View></OnScreen.Provider>;
   return (
-    <OnScreen.Provider value={seen}><ScrollView style={{ flex: 1, display: visible ? 'flex' : 'none' }} contentContainerStyle={{ paddingBottom: 16 }}><Rise when={visible} from={12}>{drawn.current}</Rise></ScrollView></OnScreen.Provider>
+    <OnScreen.Provider value={seen}><View style={{ flex: 1, display: visible ? 'flex' : 'none' }}><Shift shift={visible ? shift : null}><ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 16 }}>{drawn.current}</ScrollView></Shift></View></OnScreen.Provider>
   );
 }
 
@@ -72,6 +72,11 @@ export function LessonShell({ c, width, height, bottom, room, title, onBack, sta
   // While the tour shows this lesson, the part it speaks about is in view, whatever tab was open.
   const tourTab = useTourTab(), shownTab = touring && tabs.some((t) => t.key === tourTab) ? tourTab : tab;
   const current = tabs.find((t) => t.key === shownTab) || tabs[0];
+  // From one part to another, in the order of the tabs: the menu stands before all of them. It moves and
+  // sounds in the same way whoever asked for it, except while the tour goes through the parts.
+  const [shift, go] = useShift(), spotNow = menu ? -1 : tabs.indexOf(current), stood = useRef(spotNow), shown = useRef(false);
+  // where a lesson stands when it opens is part of its opening, not a step of its own
+  useLayoutEffect(() => { if (seen && shown.current && !touring) go(between(stood.current, spotNow)); stood.current = spotNow; shown.current = seen; }, [spotNow, seen]);
   const backSpot = useSpot('lesson-back'), tabsSpot = useSpot('lesson-tabs');
   const [visited, setVisited] = useState([current.key]);
   useEffect(() => { setVisited((list) => (list.includes(current.key) ? list : [...list, current.key])); }, [current.key]);
@@ -121,7 +126,7 @@ export function LessonShell({ c, width, height, bottom, room, title, onBack, sta
       {tabs.map((t) => {
         const on = t.key === current.key;
         return (
-          <Pressable key={t.key} onPress={() => { if (shut(t.key)) { setHint(t.key); return; } if (!on) sound('tab'); setHint(null); setMenu(false); setTab(t.key); }} role="tab" aria-selected={on} accessibilityLabel={shut(t.key) ? `${t.label}, locked` : t.label}
+          <Pressable key={t.key} onPress={() => { if (shut(t.key)) { setHint(t.key); return; } setHint(null); setMenu(false); setTab(t.key); }} role="tab" aria-selected={on} accessibilityLabel={shut(t.key) ? `${t.label}, locked` : t.label}
             style={{ alignItems: 'center', justifyContent: 'center', borderColor: on ? c.accent : 'transparent', ...(wide ? { minHeight: 44, flexShrink: 1, borderLeftWidth: 3 } : { flex: 1, height: 58, gap: 2, borderTopWidth: 3 }) }}>
             <Icon name={shut(t.key) ? 'lock' : t.key} size={24} style={{ opacity: on ? 1 : shut(t.key) ? 0.45 : 0.6 }} />
             <Text numberOfLines={1} style={{ color: on ? c.accent : c.soft, fontSize: wide || tabs.length > 5 ? 13 : 14, fontWeight: on ? '800' : '600' }}>{t.label}</Text>
@@ -149,7 +154,7 @@ export function LessonShell({ c, width, height, bottom, room, title, onBack, sta
         </View> : <View key="fixed">{fixed}</View>}
         <View key="panel" style={{ flex: 1, borderColor: c.line, ...(wide ? { borderLeftWidth: full || !beside ? 0 : 1 } : { borderTopWidth: 1, marginTop: stage && !current.alone ? 8 : 0 }), ...(full ? { marginLeft: -edge.left, marginRight: -edge.right } : {}) }}>
           {tabs.filter((t) => visited.includes(t.key) || t.key === current.key).map((t) => (
-            <Keep key={t.key} visible={t.key === current.key && !menu} fill={t.fill} render={t.render} />
+            <Keep key={t.key} visible={t.key === current.key && !menu} fill={t.fill} render={t.render} shift={shift} />
           ))}
           {menu && steps}
         </View>

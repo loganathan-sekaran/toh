@@ -5,7 +5,8 @@ import { useEffect, useRef } from 'react';
 import { PanResponder, Pressable, ScrollView, Text, View } from 'react-native';
 import { Icon } from './Mascot';
 import { sideways, step, swiped } from './core/pages';
-import { sound } from './sounds';
+import { Shift, useShift } from './Motion';
+import { between } from './core/transitions';
 
 // `pages` are [key, name, label, icon]: the name is on its tab, the label is read out for it, and the icon, if there is one, stands before the name. `page` is the
 // key of the one shown, `onPage` is told another. `children` draws the page shown. `words` name the two
@@ -19,10 +20,11 @@ export function Pager({ pages, page, onPage, c, bottom = 0, children, row = fals
   if (control) control.current = { by: (dy) => { if (body.current && body.current.scrollTo) { down.current = Math.max(0, down.current + dy); body.current.scrollTo({ y: down.current, animated: false }); } }, top: () => { down.current = 0; if (body.current && body.current.scrollTo) body.current.scrollTo({ y: 0, animated: false }); } };
   useEffect(() => { const wait = setTimeout(() => { if (offset > 0 && body.current && body.current.scrollTo) body.current.scrollTo({ y: offset, animated: false }); }, 60); return () => clearTimeout(wait); }, [page]);
   const at = Math.max(0, pages.findIndex(([key]) => key === page));
+  const [shift, move] = useShift();
   const go = (to) => {
     const next = step(to, 0, pages.length);
     if (next === at) return;
-    sound('tab'); onPage(pages[next][0]);
+    move(between(at, next)); onPage(pages[next][0]);
   };
   // A slider or a row that is being moved sideways keeps the touch: this only takes one that nothing else wants.
   const latest = useRef(null); latest.current = (by) => go(at + by);
@@ -54,9 +56,11 @@ export function Pager({ pages, page, onPage, c, bottom = 0, children, row = fals
       <View {...swipe.panHandlers} style={{ flex: 1, borderTopWidth: 1, borderColor: c.line }}>
         {pinned}
         <View ref={bodyRef} collapsable={false} style={{ flex: 1 }}>
+        <Shift shift={shift}>
         <ScrollView key={page} ref={body} contentOffset={{ x: 0, y: offset }} onScroll={(e) => { down.current = e.nativeEvent.contentOffset.y; if (onScroll) onScroll(e); }} scrollEventThrottle={100} contentContainerStyle={{ paddingTop: 4, paddingBottom: 12, ...(row ? { flexDirection: 'row', flexWrap: 'wrap' } : {}), ...inner }}>
           {children}
         </ScrollView>
+        </Shift>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: 12, paddingTop: 4, paddingBottom: bottom + 6, borderTopWidth: 1, borderColor: c.line }}>
           {side(-1, words[0])}

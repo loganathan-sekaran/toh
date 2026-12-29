@@ -1,12 +1,13 @@
 """The sounds of the app, made from scratch: soft wooden bars, small bells and a little air.
 
-    python3 scripts/make_sounds.py      (run from app/, needs numpy and ffmpeg)
+    python3 scripts/make_sounds.py [NAME ...]      (run from app/, needs numpy and ffmpeg)
 
 Writes assets/sounds/*.mp3. All notes come from one scale, so that sounds that meet still fit.
 When each one is played is written in sounds.js.
 """
 import os
 import subprocess
+import sys
 
 import numpy as np
 
@@ -94,7 +95,12 @@ SOUNDS = {   # the sound, and its peak
     # going somewhere and coming back
     "open": (lambda: put((0, air(0.26, 500, 2200, 0.35)), (0.05, bar("G4", 0.3, 0.8)), (0.13, bar("C5", 0.35))), 0.5),
     "back": (lambda: put((0, air(0.24, 2000, 500, 0.3)), (0.04, bar("C5", 0.3, 0.8)), (0.12, bar("G4", 0.35))), 0.45),
-    "tab": (lambda: bar("E5", 0.16), 0.35),
+    # into a lesson or a lab, from one tab to another, the next question, the missed ones once more, what comes next
+    "dive": (lambda: put((0, air(0.38, 260, 2600, 0.5, 0.7)), (0.06, bar("C4", 0.3, 0.7)), (0.15, bar("G4", 0.3, 0.7)), (0.25, bell("C5", 0.5, 0.6))), 0.5),
+    "slide": (lambda: put((0, air(0.17, 900, 2300, 0.4, 0.5)), (0.04, bar("E5", 0.16, 0.7))), 0.35),
+    "turn": (lambda: put((0, air(0.2, 1500, 4000, 0.7, 0.6)), (0.13, air(0.08, 3800, 2400, 0.35))), 0.28),
+    "retry": (lambda: put((0, air(0.3, 2800, 500, 0.45, 0.3)), (0.02, bar("E5", 0.2, 0.6)), (0.11, bar("C5", 0.2, 0.6)), (0.24, bar("G5", 0.4, 0.8))), 0.45),
+    "rise": (lambda: put((0, air(0.3, 500, 1900, 0.35, 0.6)), (0.05, bar("G4", 0.25, 0.6)), (0.14, bar("D5", 0.3, 0.6))), 0.4),
     "pick": (lambda: put((0, knock(700, 0.5)), (0.0, bar("A4", 0.12, 0.6))), 0.35),
     "next": (lambda: put((0, air(0.3, 900, 3200, 0.7, 0.55)), (0.16, bar("D5", 0.22, 0.35))), 0.35),
     "save": (lambda: put((0, air(0.09, 3500, 4500, 0.6)), (0.1, air(0.12, 4200, 3300, 0.7)), (0.26, bell("G5", 0.5, 0.8))), 0.4),
@@ -117,6 +123,8 @@ SOUNDS = {   # the sound, and its peak
 
 os.makedirs(OUT, exist_ok=True)
 for name, (make, peak) in SOUNDS.items():
+    if sys.argv[1:] and name not in sys.argv[1:]:
+        continue
     x = make()
     fade = int(RATE * 0.02)
     x[-fade:] *= np.linspace(1, 0, fade)
