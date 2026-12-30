@@ -67,8 +67,8 @@ test('the page is still there after a lesson was opened and left', async () => {
 });
 
 test('a child has a page for the lessons for older learners, and bookmarks get a page once there are some', async () => {
-  const way = wayFor({ grade: '3', part: 0 });
-  await start({ learner: { ...LEARNER, grade: '3' }, settings: { sound: false } });
+  const way = wayFor({ grade: '2', part: 0 });
+  await start({ learner: { ...LEARNER, grade: '2' }, settings: { sound: false } });
   expect(tabs()).toContain(`${way.later.length} more lessons, not on your way`);
   expect(tabs()).not.toContain('Bookmarks');
   await press(screen.getByLabelText('The network: all lessons, layer by layer'));

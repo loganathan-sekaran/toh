@@ -440,6 +440,24 @@ const EASY = {
       ],
     },
   },
+  diffusion: {
+    name: 'A picture out of snow', about: 'A machine wipes the snow away, and a shape comes out.',
+    watch: 'Blue dots are real. Orange dots begin all over the place, like snow. Watch them make the same shape.',
+    young: {
+      ideas: [
+        idea('A photo in the snow', 'Put a little snow on a photo. Then more and more. In the end you see only snow. That is easy to do. But who can take the snow away again?', row(['🖼️', '❄️', '❄️', '❓'], 'the photo is gone')),
+        idea('The machine finds the snow', 'We show the machine many photos with snow on them. It learns to tell what is snow and what is photo. We put the snow there, so we know the right answer.', row(['❄️', '🔍', '🖼️'], 'what is snow?')),
+        idea('Now only snow', 'Now we play a trick. We give the machine only snow, with no photo under it. It wipes and wipes. And a new picture comes out that nobody has seen before.', row(['❄️', '🧹', '✨', '🖼️'], 'a brand new picture')),
+        idea('Step by step', 'The machine wipes only a little each time. If it wiped all at once, it would only make a grey blur. Many small steps make a clear picture.', flow(['snow', 'blur', 'shape', 'picture'], 'a little each time')),
+      ],
+      quiz: [
+        q('A photo in the snow', 'You put more and more snow on a photo. What do you see in the end?', 'Only snow', 'Yes! The photo is hidden.', ['Two photos', 'Snow does not make more photos.'], ['The photo, but much bigger', 'It is still as big. You just cannot see it.'], ['A snowman', 'That would be nice. But it is only snow.']),
+        q('The machine finds the snow', 'What does the machine learn?', 'What is snow and what is photo', 'Then it can wipe the snow away.', ['How to build a snowman', 'It has no hands.'], ['How cold it is', 'It is not real snow.'], ['The names of all the people in the photos', 'It only looks for the snow.']),
+        q('Now only snow', 'The machine gets only snow. What comes out after much wiping?', 'A new picture', 'Yes! Nobody has seen it before.', ['Water', 'This snow does not melt.'], ['The same snow as before, because there is nothing to find', 'It finds a new picture in it.'], ['An old photo of you', 'It does not know you.']),
+        q('Step by step', 'Why does it wipe only a little each time?', 'Small steps make a clear picture', 'All at once would only make a blur.', ['It is lazy and likes to rest', 'A machine does not get tired.'], ['The cloth is too small', 'There is no real cloth.'], ['It is afraid of the snow', 'A machine is not afraid.']),
+      ],
+    },
+  },
   squeeze: {
     name: 'Squeeze and draw again', about: 'Make a picture tiny, then big again.',
     watch: 'Left is the real picture. Right is what the machine draws again from only a few numbers.',

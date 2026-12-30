@@ -125,3 +125,17 @@ test('chess: it plays itself, and you can play against it', async () => {
   await tab('Play');
   await tapAll({ skip: /Back to lessons|^‹|^(Ideas|Watch|Scores|Play|Quiz|Design)$/, most: 20 });
 }, 240000);
+
+test('from noise to picture: the slider goes back from the finished dots to the noise', async () => {
+  await start({ settings: { sound: false } });
+  await openLesson('From noise to picture');
+  await tab('Watch');
+  await press(screen.getByText('One step'));
+  await pass(300);
+  const slider = () => screen.getByLabelText('From noise to picture', { exact: true }), move = async (actionName) => { await fireEvent(slider(), 'accessibilityAction', { nativeEvent: { actionName } }); await pass(100); };
+  expect(screen.getByLabelText('Real dots in blue, new dots in orange: finished')).toBeTruthy();
+  await move('decrement');
+  expect(screen.getByLabelText('Real dots in blue, new dots in orange: turn 9 of 10')).toBeTruthy();
+  for (let k = 0; k < 9; k++) await move('decrement');
+  expect(screen.getByLabelText('Real dots in blue, new dots in orange: only noise')).toBeTruthy();
+}, 120000);

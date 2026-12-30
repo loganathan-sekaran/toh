@@ -805,7 +805,53 @@ A better detective gives better advice, up to a point. Real places covered after
 
 The networks that make faces have millions of weights and train for days. With dots, both networks have about 700 weights each, and you can see everything at once: what is real, what is fake, and what the detective thinks everywhere.
 
+The shapes are not equally hard. After 800 rounds, the middle of 6 forgers reached 97% of the four clouds, 64% of the heart, 59% of the spiral and 44% of the two moons.
+
 **Decision.** Dots. The struggle between the two networks is the same, and it fits on a phone.
+
+## From noise to picture
+
+### 1. How many turns?
+
+The number of turns changes nothing in the training, only how new dots are made. A heart after 800 corrections, middle of 6 runs:
+
+| Setting | Result |
+| --- | --- |
+| 1 turn | 3%, all in one heap |
+| 3 turns | 68% |
+| **10 turns (chosen)** | 73% |
+| 30 turns | 68%, three times the work |
+
+**Decision.** 10. A single turn fails, and beyond ten nothing is won with so small a network.
+
+### 2. Which learning rate?
+
+One network with one clear task is forgiving. A heart after 800 corrections, middle of 6 runs:
+
+| Setting | Result |
+| --- | --- |
+| 0.0003 | 33%, still on its way |
+| 0.001 | 51%, still on its way |
+| **0.003 (chosen)** | 73% |
+| 0.01 | 72% |
+| 0.03 | 69% |
+
+**Decision.** 0.003. Unlike in Forger and detective, ten times as much still works.
+
+### 3. Noise, or a forger and a detective?
+
+Both lessons can copy the same shapes. This is the worst of 6 runs of each after 800 rounds or corrections, because the worst run is the one that disappoints.
+
+| Setting | Result |
+| --- | --- |
+| Heart, forger | 32% |
+| Heart, noise | 75% |
+| Two moons, forger | 18% |
+| Two moons, noise | 67% |
+| Spiral, forger | 25% |
+| Spiral, noise | 69% |
+
+**Decision.** Noise is steadier. The forger is quicker once it is trained, because it needs a single turn.
 
 ## Cutting text into pieces
 

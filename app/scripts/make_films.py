@@ -632,6 +632,74 @@ def spoofing():
         shifted(M.check if k else M.cross, x=0.55, y=-0.8, z=1.2, size=0.62 * found)
 
 
+# ---- making new things
+
+def denoising():
+    """Noise becomes a picture, and the picture is spoiled again."""
+    P.snow(part(0.06, 0.6) * (1 - part(0.8, 0.98)))
+
+
+def painting():
+    """Two words go into the machine, and a picture of them comes out."""
+    shifted(M.machine, size=0.72)
+    for k, (text, wide, shade) in enumerate((("orange", 2.6, ORANGE), ("cat", 1.7, BLUE))):
+        g = part(0.02 + 0.13 * k, 0.24 + 0.13 * k)
+        if g < 1:
+            shifted(lambda: P.block(shade, text, 0, width=wide, size=0.72), x=-2.45 + 1.15 * g, y=0.05, z=1.35 - 1.0 * k + (0.45 - 1.35 + 1.0 * k) * g, size=0.46 * (1 - 0.75 * part(0.16 + 0.13 * k, 0.24 + 0.13 * k)))
+    out = part(0.52, 0.74)
+    if 0.52 < P.T < 0.97:
+        shifted(M.photo(M.cat), x=1.3 + 1.15 * out, y=-0.1 - 0.4 * out, z=0.65 - 0.5 * out, size=0.14 + 0.5 * out)
+
+
+def soundwave():
+    """A speaker sends out sound, and the sound is a row of numbers."""
+    shifted(M.speaker, x=-2.2, z=0.1, size=0.9 * (1 + 0.03 * math.sin(6 * math.pi * P.T)))
+    for k in range(13):
+        tall = 0.12 + 0.95 * abs(math.sin(2 * math.pi * (P.T - k / 13) + 0.4 * k)) * (0.45 + 0.55 * abs(math.sin(0.9 * k + 0.5)))
+        tube(paint("wave", mix(TEAL, PURPLE, k / 12)), [(-0.75 + 0.31 * k, 0, 1.25 - tall), (-0.75 + 0.31 * k, 0, 1.25 + tall)], 0.1)
+
+
+def frames():
+    """The pictures of a video run by. A ball flies through them, and in one picture it has the wrong colour."""
+    box(paint("strip", NAVY, 0.4), (6.5, 0.16, 2.3), (0, 0.1, 1.4), bevel=0.06)
+    run = 4 * P.T
+    for k in range(-1, 6):
+        x, n = -3.3 + 1.65 * (k - run % 1) + 0.82, (k + int(run)) % 4
+        low, high = max(x - 0.75, -3.15), min(x + 0.75, 3.15)      # cut off where the strip ends
+        if high - low < 0.05:
+            continue
+        wrong = n == 2
+        box(paint("sky", "#bfe6f2", 0.6), (high - low, 0.12, 1.4), ((low + high) / 2, -0.02, 1.4), bevel=0.04)
+        box(paint("grass", "#8fd19e", 0.6), (high - low, 0.13, 0.3), ((low + high) / 2, -0.03, 0.86), bevel=0.02)
+        at = x - 0.42 + 0.28 * n
+        if abs(at) > 2.85:
+            continue
+        ball(paint("ball", BLUE if wrong else RED), 0.24, (at, -0.2, 1.2 + 0.55 * math.sin(math.pi * (n + 0.5) / 4)))
+        if wrong and x < 2.6:
+            shifted(M.cross, x=x + 0.42, y=-0.3, z=1.65, size=0.2)
+    for k in range(-1, 24):
+        x = -3.45 + 0.33 * (k - (5 * run) % 1)
+        for z in (0.4, 2.4):
+            if abs(x) < 3.1:
+                box(paint("hole", WHITE, 0.6), (0.15, 0.05, 0.12), (x, 0.0, z), bevel=0.02)
+
+
+def checking():
+    """Two pictures that look alike. A glass goes over them: one was taken, the other was made."""
+    one, two, end = part(0.26, 0.34), part(0.66, 0.74), 1 - part(0.93, 1)
+    for x, seen, good in ((-1.65, one, True), (1.65, two, False)):
+        shifted(M.photo(M.dog), x=x, size=0.9)
+        if seen * end > 0.02:
+            if good:
+                shifted(M.camera, x=x - 0.75, y=-0.7, z=2.0, size=0.4 * seen * end)
+                shifted(M.check, x=x + 0.75, y=-0.7, z=2.05, size=0.42 * seen * end)
+            else:
+                shifted(lambda: move(made_by(M.cog(False)), turned((0, 0, 1.1), 90 * P.T, "Y")), x=x - 0.75, y=-0.7, z=1.85, size=0.42 * seen * end)
+                shifted(M.question, x=x + 0.75, y=-0.7, z=2.0, size=0.45 * seen * end)
+    g = part(0.38, 0.52) * (1 - part(0.86, 1))
+    magnifier((-1.65 + 3.3 * g + 0.25 * math.sin(4 * math.pi * P.T), -1.5, 1.15 + 0.2 * math.cos(4 * math.pi * P.T)), 0.75)
+
+
 FILMS = {   # the function and how many pictures
     "neuron": (neuron, 24), "forward": (net(False), 24), "backward": (net(True), 24), "relay": (relay, 36), "convolve": (convolve, 48),
     "leap": (leap, 36), "crawl": (crawl, 24), "fitting": (fitting, 24), "grouping": (grouping, 48), "aiming": (aiming, 36), "bending": (bending, 24), "spreading": (spreading, 24),
@@ -640,10 +708,11 @@ FILMS = {   # the function and how many pictures
     "measuring": (measuring, 30), "writing": (writing, 36), "clockwork": (clockwork, 24), "gears": (gears, 12), "machine": (M.machine, 24), "valley": (M.valley, 24),
     "batches": (batches, 60), "drifting": (drifting, 48), "mailing": (mailing, 72), "sliding": (sliding, 48), "matching": (comparing(M.girl, (0.85, 0.5, 0.7, 0.35), True), 40),
     "differing": (comparing(M.shopper, (0.3, 0.9, 0.65, 0.8), False), 40), "spoofing": (spoofing, 60),
+    "denoising": (denoising, 48), "painting": (painting, 48), "soundwave": (soundwave, 24), "frames": (frames, 48), "checking": (checking, 48),
 }
 # The props that the scenes use too. They are made again here, larger than for the lists of the app.
 AGAIN = ("attention", "squeeze", "maze", "river", "chess", "nextword", "agent", "flowers", "bell", "fire", "trophy", "rocket")
-FRONT = ("convolve", "grouping", "turning", "weighing", "weighing_up", "bending", "fitting", "clockwork", "gears", "toss", "aiming", "unlocking", "batches", "drifting", "mailing", "sliding", "matching", "differing", "spoofing")   # seen from the front
+FRONT = ("convolve", "grouping", "turning", "weighing", "weighing_up", "bending", "fitting", "clockwork", "gears", "toss", "aiming", "unlocking", "batches", "drifting", "mailing", "sliding", "matching", "differing", "spoofing", "denoising", "painting", "soundwave", "frames", "checking")   # seen from the front
 
 
 def shoot(name):
