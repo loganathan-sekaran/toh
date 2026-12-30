@@ -49,6 +49,11 @@ these and lists where each word comes up first. `assets/diagram.js` finds parts 
 ## Questions
 
 - Four choices. Each wrong one is a mistake that people really make, and says in a sentence why it is wrong.
+- **Only one choice may be true.** Read each wrong one and ask whether somebody could defend it. "A broken model" for a model that learned nothing
+  can be defended, and so can everything whose explanation begins with "True, but". A verdict (good, broken, bad) is open to debate. A statement
+  about the facts in the question is not.
+- **The idea behind the question must teach what is asked.** Read the two side by side. If the link "see where this is explained" leads to a page
+  without the answer, the lesson has a gap. Set the scene in the question as well: who guesses, what the number measures, for which cases.
 - The right answer must not stand out: by chance it is the longest in one of four questions. Writers make it the longest in
   most. Check it with the script, and lengthen wrong answers or shorten right ones.
 - Shuffle the choices when the question is shown. Never write "all of these" or "none of these".

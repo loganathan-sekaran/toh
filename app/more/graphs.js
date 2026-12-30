@@ -77,7 +77,7 @@ module.exports = {
   challenge: [
     q('The loss curve', 'The validation loss lies below the training loss for the whole training. What is a likely harmless reason?',
       'Something that makes training harder is switched off for validation', 'Nudged pictures, for example, are used in training only.',
-      ['The two lines must have been mixed up', 'That can happen, but it is not the only reason.'],
+      ['The model is worse on the examples that it learns from, because it dislikes them', 'It dislikes nothing. The two losses were measured under different conditions.'],
       ['The model has learned its examples by heart', 'Then the training loss would be the lower one.'],
       ['The learning rate is far too large', 'Then the lines would jump.']),
     q('Reading the ROC curve', 'The ROC curves of models A and B cross. A is higher on the left side, B on the right. You can allow almost no false alarms. Which do you take?',

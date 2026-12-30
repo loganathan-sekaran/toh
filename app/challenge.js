@@ -297,11 +297,11 @@ const CHALLENGE = {
       ['Learn both prices exactly', 'One input cannot give two outputs.'],
       ['Refuse to predict', 'A middle value is still the best guess.'],
       ['Train for longer, until the error is zero for both', 'It cannot reach zero with these two houses.']),
-    q('Walking downhill', 'Gradient descent only ever looks at the slope where it stands. What can it therefore miss?',
+    q('Walking downhill', 'A large network has many valleys of error. Gradient descent only ever looks at the slope where it stands. What can it therefore miss?',
       'A deeper valley behind a hill', 'It follows the ground downwards and cannot see across a rise.',
       ['The direction that goes down', 'That is the one thing the slope tells it.'],
       ['The size of the error', 'It computes the error at every step.'],
-      ['Nothing, the slope is all it needs', 'For one neuron that holds. In general it does not.']),
+      ['Nothing, the slope shows it all the valleys there are', 'The slope only shows which way goes down from here. What lies behind the next hill stays hidden.']),
   ],
   boundary: [
     q('A chance, not a verdict', 'A model gives 0.51 for "ill". A doctor must decide about a risky treatment. How should the number be read?',

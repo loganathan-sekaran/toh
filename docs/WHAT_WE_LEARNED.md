@@ -20,6 +20,8 @@ Written for the next project, whatever it is about. The skills in `.claude/skill
 - **Show the thing that learns, not only its result.** A line that gets better is the result. People asked to see the network: which numbers go in, which
   lines are strong, where the error goes. Keep that in view from the first correction to the last.
 - **One round slowly beats a hundred quickly.** A single correction in seven parts, with sums one can check, explained more than the whole curve.
+- **A learner who argues with a wrong answer may be right.** One question offered "a broken model" for a model that had learned nothing. Reading all 976
+  questions for the same fault found twelve more, and eight that pointed to a page which did not explain them.
 - **Say how a thing is measured, and what can go wrong with it.** The questions people asked next were nearly always: how do I know
   that it is good, what do I look at in the graph, and when do I stop?
 - **Sections fill up unevenly.** What is fun to build gets more lessons. Count them from time to time, for each age as well.

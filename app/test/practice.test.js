@@ -163,3 +163,23 @@ test('"Your turn" opens with its own level, not before', () => {
   assert.deepEqual(at(0, {}, {}, ['maze']), ['maze'], 'what was made before stays');
   assert.deepEqual(at(0, {}, { 'digits@5': { right: 4, of: 5 } }, [], '5'), ['pictures']);
 });
+
+test('a question leads to the idea that really explains it', () => {
+  const ask = (key, words) => PRACTICE[key].map((x) => (typeof x === 'function' ? x(() => 0.4) : x)).find((x) => x.ask.includes(words)), says = (key, words) => CONCEPTS[key].find((k) => k.term === ask(key, words).idea).say;
+  // a learner was asked about "always guessing the average", and no idea of the lesson had said what that is for
+  assert.match(says('line', 'average price'), /same price for every house|average price for every house/);
+  assert.match(ask('line', 'average price').ask, /every house/);
+  for (const words of ['Which first move is allowed', 'safe to leave the wolf', 'tries to take the']) assert.match(says('river', words), /the wolf eats the goat, and the goat eats the cabbage/, words);
+  assert.match(says('mood', 'my train is late again'), /Great pulls towards happy/);
+  assert.match(says('squeeze', 'With 16 numbers'), /map/);
+  assert.match(says('boundary', '98% on its own'), /around single dots/);
+  assert.match(says('digits', 'After 600 corrections'), /learn them by heart/);
+});
+
+test('no wrong choice is explained as true after all', () => {
+  const { CHALLENGE } = require('../practice');
+  for (const [key, list] of [...Object.entries(PRACTICE), ...Object.entries(CHALLENGE)]) for (const x of list) {
+    const question = typeof x === 'function' ? x(() => 0.4) : x;
+    for (const o of question.options || []) if (!o.right) assert.ok(!/^(True|Right|Correct), |^That (is true|can happen),|[Hh]elps? a little\./.test(o.why || ''), `${key}: "${question.ask}" ${o.text} [${o.why}]`);
+  }
+});
