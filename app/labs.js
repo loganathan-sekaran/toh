@@ -8,6 +8,8 @@
 //   teach   sentences are labelled, and a small model really learns from those labels
 //   balance ten examples are taken from two groups, and a model is tried on both
 //   sort    cards are put into bins, one after the other
+//   read    a graph is touched to find the places that are asked for
+//   gate    a threshold is set on the scores of a model, and both error rates move with it
 //   order   steps are put into their order, by dragging them, and checked at once
 // All but the cards are done by hand and worked out, not picked from answers (see core/handsOn.js).
 // Each card says where it belongs (`bin`, a number) and why, which is shown after the answer.
@@ -36,6 +38,12 @@ const build = (title, ask, slots, parts, replies, more = {}) => ({ kind: 'build'
 const teach = (title, ask, groups, items, test, why, more = {}) => ({ kind: 'teach', title, ask, groups, items: items.map(([text, label]) => ({ text, label })), test: test.map(([text, label]) => ({ text, label })), why, ...more });
 // Ten examples to take from two groups of people, for a model that is then tried on both: dots are [x, y, answer].
 const balance = (title, ask, names, a, b, testA, testB, why, more = {}) => ({ kind: 'balance', title, ask, names, budget: 10, a, b, testA, testB, why, ...more });
+// The scores a model gave to cases where no is right and to cases where yes is right. The learner sets the threshold
+// so that no more than `limit` of the first get a yes, with as few misses as possible. `test` are new cases.
+const gate = (title, ask, names, limit, no, yes, test, why, more = {}) => ({ kind: 'gate', title, ask, names, limit, no, yes, test, why, ...more });
+// A graph to read: `xs` along the bottom, `lines` as [name, values], and the places to find in it, each as [question, from,
+// to, why].
+const read = (title, ask, graph, x, y, xs, lines, asks, more = {}) => ({ kind: 'read', title, ask, graph, x, y, xs, lines: lines.map(([name, values]) => ({ name, values })), asks: asks.map(([question, from, to, why]) => ({ ask: question, from, to, why })), ...more });
 const KEEP = 0, FIX = 1, REMOVE = 2, ACTS = ['Keep', 'Fix', 'Remove'];
 
 const LABS = {
@@ -261,6 +269,166 @@ const LABS = {
       [['2024-03-01', 'Chennai', '31', '0'], REMOVE, 'The first row once more: a duplicate.'],
       [['2024-03-05', 'Madurai', '', '4'], FIX, 'A feature is missing but the rain is there. The usual value for that city and day goes in, with a note.', 2, '33', ['34', '33.5']],
     ], { hard: true, facts: ['From °F to °C: take away 32, times 5, divided by 9.', 'To a computer, a name with a small first letter is another city.', 'In row 2, the date was written with the day first, then the month.', 'The rain gauge was broken when it wrote -5. For rain, 0 and 0.0 are the same.', 'Ooty is a hill town, much cooler than the other two.', 'Early March in Madurai is usually 33 to 34 °C. It may fill in a missing temperature. Missing rain is never filled in.'] }),
+  ] },
+  phases: { title: 'Run a training', intro: 'Put one training in order, then decide what to do when the numbers speak.', tasks: [
+    order('One training, start to end', 'You have a set of labelled photos. Put the steps of one training in order.', [
+      'Split the photos into three sets', 'Check that it can learn ten photos by heart', 'Choose a learning rate in short trials', 'Train, epoch after epoch', 'Stop when validation no longer improves', 'Open the test set once',
+    ], 'Split first, try small, then train. Validation says when to stop, and the test comes once, at the end.'),
+    sort('Which word is meant?', 'Which word fits?', ['Batch', 'Iteration', 'Epoch'], [
+      ['The 32 photos that are shown together', 0, 'A batch is the handful of examples for one correction.'],
+      ['Every photo of the training set was used once', 2, 'One round through all of them is an epoch.'],
+      ['One guess, one loss and one correction', 1, 'That is one iteration. An epoch has many of them.'],
+      ['After it, one looks at the validation loss', 2, 'The usual moment to look is at the end of an epoch.'],
+      ['1,000 photos in groups of 50: there are 20 of these in each epoch', 1, 'Each group gives one correction, and 1,000 divided by 50 is 20.'],
+      ['If the memory of the computer is too small, make this smaller', 0, 'All examples of a batch have to fit into the memory at once.'],
+    ]),
+    sort('What would you do now?', 'You look at the losses. What is the next step?', ['Go on training', 'Stop, keep the best', 'Smaller learning rate', 'A stronger model'], [
+      ['Both losses have fallen in every one of the last epochs', 0, 'It still improves on new examples, so there is no reason to stop.'],
+      ['Validation was best eight epochs ago and has risen since', 1, 'It only learns by heart now. The best epoch is the one to keep.'],
+      ['The loss jumps from 0.5 to 3 and then to 40', 2, 'The steps are too large and leap over the lowest point.'],
+      ['Both losses are high and have not moved for a long time', 3, 'It learns too little. More units or better features may help.'],
+      ['Validation rose once by a hair, and then fell again', 0, 'One small jump is normal. The direction counts.'],
+      ['Training falls towards zero, and validation climbs', 1, 'That is overfitting. Go back to the epoch where validation was lowest.'],
+      ['The loss grows with every single iteration', 2, 'Each correction overshoots, and the next one overshoots further.'],
+    ], { facts: ['The loss says how wrong the model is. Smaller is better.', 'Overfitting: the model learns its examples by heart, and does worse on new ones.'] }),
+    sort('Read the numbers', 'Training loss first, then validation loss. What do they say?', ['Learns well', 'Learns by heart', 'Learns too little'], [
+      ['0.30 and 0.34, both falling', 0, 'Both are low and close together, and still getting better.'],
+      ['0.02 and 0.95', 1, 'Nearly perfect on its own examples and poor on new ones.'],
+      ['0.88 and 0.90, after 50 epochs', 2, 'The gap is small, but both are high: it has hardly learned.'],
+      ['0.10 and 0.12, both falling', 0, 'Low, close together and improving.'],
+      ['Epoch 10: 0.4 and 0.5. Epoch 30: 0.1 and 0.8', 1, 'Training improved while validation got worse.'],
+      ['0.70 and 0.71. Always guessing the average gives 0.72', 2, 'It is hardly better than the simplest guess there is.'],
+      ['0.25 and 0.29. Always guessing the average gives 0.90', 0, 'Far better than the simplest guess, on new examples too.'],
+      ['Epoch 5: 0.6 and 0.6. Epoch 40: 0.6 and 0.6', 2, 'Nothing moves any more, and the loss is still high.'],
+    ], { hard: true, facts: ['The loss says how wrong the model is. Smaller is better.', 'Validation examples are ones the model does not learn from.'] }),
+  ] },
+  outcomes: { title: 'Count the outcomes', intro: 'Name each outcome, choose the right measure, then work it out.', tasks: [
+    pairs('Name and question', 'Join each measure with the question it answers.', [
+      ['Accuracy', 'How much of everything was right?', 'All right answers, divided by all cases.'],
+      ['Precision', 'How many of the alarms were right?', 'It looks only at the cases where the model said yes.'],
+      ['Recall', 'How much of what was there was found?', 'It looks only at the cases where yes is right.'],
+      ['F1 score', 'Are the alarms and the finds both good?', 'It is high only when precision and recall are both high.'],
+      ['Average miss', 'How far off are the guessed numbers?', 'For models that give a number and not a yes or no.'],
+    ]),
+    sort('Which outcome is it?', 'A model answers yes or no. Which of the four outcomes is this?', ['True positive', 'True negative', 'False positive', 'False negative'], [
+      ['Is it spam? It says yes, and it is an advert for fake pills', 0, 'It said yes, and yes was right.'],
+      ['Is it spam? It says yes, and it is a mail from your friend', 2, 'It said yes, and it was wrong: a false alarm.'],
+      ['Is the plant sick? It says no, and the plant dies a week later', 3, 'It said no, and it was wrong: a miss.'],
+      ['Is the plant sick? It says no, and the plant is in full bloom', 1, 'It said no, and no was right.'],
+      ['Is there a dog? It says yes about a photo of a brown teddy bear', 2, 'There is no dog, so the yes was a false alarm.'],
+      ['Is there a dog? It says yes, and a small dog hides in the grass', 0, 'It found what was there.'],
+      ['Is the payment a fraud? It says no, and the money was stolen', 3, 'The fraud was there, and it was missed.'],
+      ['Is the payment a fraud? It says no, and you bought some bread', 1, 'All was well, and it said so.'],
+    ], { facts: ['Positive: the model said yes. Negative: it said no.', 'True: it was right. False: it was wrong.'] }),
+    sort('Which measure fits?', 'What matters most for this model?', ['Precision', 'Recall', 'Average miss'], [
+      ['It looks for a dangerous illness, and a doctor checks each alarm', 1, 'A miss is the worst that can happen. Alarms are checked anyway.'],
+      ['It deletes mails for good, without asking', 0, 'A wrong alarm destroys a good mail.'],
+      ['It guesses how many minutes a bus will be late', 2, 'The answer is a number, so what counts is how far off it is.'],
+      ['It looks for cracks in the wings of an aeroplane', 1, 'No crack may be missed, even if it costs a second look.'],
+      ['It picks three songs that you will surely like', 0, 'Its few picks should be right. Nobody misses the others.'],
+      ['It guesses the price of a used car', 2, 'A price is close or far off, not simply right or wrong.'],
+    ]),
+    sort('Work it out', 'Of 100 photos, 20 show a cat. The model says "cat" 25 times, and 15 of those are cats. True or false?', ['True', 'False'], [
+      ['There are 15 true positives', 0, 'It said cat, and it was one, 15 times.'],
+      ['There are 5 false positives', 1, 'It said cat 25 times and was right 15 times, so there are 10.'],
+      ['There are 5 false negatives', 0, 'There are 20 cats, and 15 were found.'],
+      ['Its precision is 60 percent', 0, '15 of its 25 alarms were right.'],
+      ['Its recall is 60 percent', 1, 'It found 15 of 20 cats: 75 percent.'],
+      ['There are 70 true negatives', 0, '80 photos show no cat, and 10 of them were flagged.'],
+      ['Its accuracy is 85 percent', 0, '15 cats and 70 others were right: 85 of 100.'],
+      ['Never saying "cat" would be 80 percent accurate', 0, '80 of the 100 photos show no cat.'],
+    ], { hard: true, facts: ['Precision: right alarms, divided by all alarms.', 'Recall: what was found, divided by what was there.'] }),
+  ] },
+  thresholds: { title: 'Set the threshold', intro: 'Move a threshold on real scores, and see one mistake turn into the other.', tasks: [
+    gate('A filter for spam', 'Set the threshold so that at most 5 percent of the good mails are flagged. Miss as little spam as you can.', ['Good mail', 'Spam'], 0.05,
+      [0.02, 0.05, 0.08, 0.1, 0.12, 0.15, 0.17, 0.2, 0.22, 0.24, 0.27, 0.3, 0.32, 0.36, 0.38, 0.42, 0.44, 0.48, 0.58, 0.78],
+      [0.28, 0.43, 0.52, 0.57, 0.62, 0.66, 0.68, 0.71, 0.74, 0.77, 0.81, 0.83, 0.86, 0.88, 0.9, 0.92, 0.94, 0.96, 0.97, 0.99],
+      { no: [0.04, 0.09, 0.11, 0.16, 0.19, 0.21, 0.26, 0.29, 0.31, 0.34, 0.37, 0.4, 0.43, 0.46, 0.49, 0.52, 0.13, 0.07, 0.23, 0.66], yes: [0.35, 0.51, 0.56, 0.63, 0.67, 0.69, 0.73, 0.76, 0.79, 0.82, 0.84, 0.87, 0.89, 0.91, 0.93, 0.95, 0.72, 0.64, 0.98, 0.85] },
+      'The limit decided where the threshold had to be. The misses that are left can only be lowered by a better model.', { facts: ['A score above the threshold is a yes.', 'Dots with a thick edge are mistakes.'] }),
+    sort('Raise or lower?', 'Which way should the threshold go?', ['Raise it', 'Lower it', 'Leave it, mend the model'], [
+      ['The alarm goes off ten times a night, and nothing is ever wrong', 0, 'Fewer cases will then be called a yes.'],
+      ['A check for an illness misses too many people, and alarms are harmless', 1, 'More cases become a yes, so fewer are missed.'],
+      ['Both error rates are far too high', 2, 'Moving the threshold only trades one for the other.'],
+      ['Good mails keep landing in the spam folder', 0, 'Only the surest cases should be called spam.'],
+      ['Sick plants are found too late, and a second look costs nothing', 1, 'Better too many second looks than a plant that is missed.'],
+      ['Its scores for yes and for no look exactly alike', 2, 'No threshold can part what the scores do not.'],
+    ]),
+    sort('Before, during or after?', 'When do you do this?', ['Before training', 'During training', 'After training', 'In real use'], [
+      ['Decide how many false alarms are acceptable', 0, 'The limit comes first, before any result can tempt you.'],
+      ['Collect enough cases where yes is right', 0, 'With three yes cases no rate can be trusted.'],
+      ['Follow the loss and the AUC on the validation set', 1, 'They show from epoch to epoch whether it still gets better.'],
+      ['Choose the threshold on the validation set', 2, 'The model has to be finished before its scores can be cut.'],
+      ['Measure both error rates once on the test set', 2, 'With the threshold fixed, this is the honest result.'],
+      ['Notice that the error rates slowly rise from month to month', 3, 'The world changes, and only watching shows it.'],
+    ]),
+    gate('A rare and costly alarm', 'Each false alarm stops a factory. Allow at most 2 percent of them, and still find as many faults as you can.', ['Good part', 'Faulty part'], 0.02,
+      Array.from({ length: 50 }, (_, k) => Math.round((0.03 + 0.0125 * k + (k > 47 ? 0.1 : 0)) * 100) / 100),
+      [0.36, 0.45, 0.53, 0.59, 0.64, 0.69, 0.73, 0.76, 0.78, 0.81, 0.84, 0.86, 0.89, 0.92, 0.95, 0.98],
+      { no: Array.from({ length: 50 }, (_, k) => Math.round((0.04 + 0.0125 * k) * 100) / 100), yes: [0.41, 0.5, 0.57, 0.62, 0.67, 0.71, 0.75, 0.77, 0.8, 0.83, 0.85, 0.88, 0.9, 0.93, 0.96, 0.99] },
+      'A strict limit costs misses. Whether that is worth it depends on what a stopped factory and a missed fault cost.', { hard: true, facts: ['One of 50 good parts is 2 percent.', 'A score above the threshold is a yes.'] }),
+  ] },
+  graphs: { title: 'Read the graphs', intro: 'Touch a graph, read its values, and find the place that matters.', tasks: [
+    read('A loss curve', 'Touch the graph to read it. Find the place each question asks for.', 'Loss of a photo model', { name: 'epoch', unit: 'epoch' }, { name: 'loss', to: 1 },
+      [1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30],
+      [['training', [0.95, 0.74, 0.6, 0.51, 0.45, 0.4, 0.34, 0.29, 0.25, 0.22, 0.19, 0.16, 0.14, 0.12, 0.1, 0.08, 0.07, 0.06]], ['validation', [0.97, 0.78, 0.65, 0.57, 0.52, 0.48, 0.43, 0.4, 0.38, 0.37, 0.39, 0.42, 0.45, 0.49, 0.53, 0.57, 0.61, 0.65]]],
+      [['Where does it learn fastest?', 1, 3, 'In the first epochs both lines fall steeply.'],
+        ['Which epoch would you keep?', 14, 14, 'There the validation loss has its lowest value, 0.37.'],
+        ['Where is the gap between the lines widest?', 28, 30, 'At the end the training loss is lowest and the validation loss has risen most.'],
+        ['Where has it clearly begun to learn by heart?', 18, 30, 'The validation line rises while the training line goes on falling.']], { facts: ['The loss says how wrong the model is. Smaller is better.', 'Tap a name below the graph to hide or show its line.'] }),
+    read('Two rates that cross', 'Along the bottom runs the threshold. Find the place each question asks for.', 'Error rates of a face match', { name: 'threshold', unit: 'threshold' }, { name: 'error rate', to: 1 },
+      [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1],
+      [['false positive rate', [1, 0.82, 0.58, 0.34, 0.18, 0.1, 0.04, 0.02, 0.01, 0, 0]], ['false negative rate', [0, 0, 0.01, 0.02, 0.05, 0.1, 0.18, 0.3, 0.48, 0.75, 1]]],
+      [['Where is the equal error rate?', 0.5, 0.5, 'The two lines cross there: both rates are 0.1.'],
+        ['Where does the model say yes to everything?', 0, 0, 'Every case lies above a threshold of 0, so each no case is a false alarm.'],
+        ['At most 5% false positives, and as few misses as possible: where?', 0.6, 0.6, 'It is the first place with 0.05 or less. Further right there are more misses.'],
+        ['Where does it say no to everything?', 1, 1, 'No score lies above 1, so every yes case is missed.']]),
+    pairs('What do you look for?', 'Join each graph with the question you ask it.', [
+      ['Loss curve', 'Do both lines fall and stay close?', 'A gap that widens means that it learns by heart.'],
+      ['Table in colours', 'Is the diagonal the darkest?', 'The right answers lie there. Dark fields beside it are mix-ups.'],
+      ['Two hills', 'How much do they overlap?', 'In the overlap the model cannot tell yes from no.'],
+      ['ROC curve', 'How near is the top left corner?', 'There it finds everything without any false alarm.'],
+      ['Any graph', 'Where does the side axis begin?', 'A cut axis makes a small change look large.'],
+    ]),
+    read('Precision, recall and F1', 'Along the bottom runs the threshold. Find the place each question asks for.', 'A filter for spam', { name: 'threshold', unit: 'threshold' }, { name: 'share', to: 1 },
+      [0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95],
+      [['precision', [0.12, 0.2, 0.32, 0.48, 0.62, 0.74, 0.84, 0.92, 0.97, 1]], ['recall', [1, 0.99, 0.97, 0.94, 0.9, 0.84, 0.72, 0.55, 0.32, 0.1]], ['F1', [0.21, 0.33, 0.48, 0.64, 0.73, 0.79, 0.78, 0.69, 0.48, 0.18]]],
+      [['Where is the F1 score highest?', 0.55, 0.55, 'It reaches 0.79 there. It is high where both others are high.'],
+        ['Which threshold finds nearly all spam, whatever it costs?', 0.05, 0.25, 'On the left the recall is highest, and the precision is poor.'],
+        ['It deletes mails for good. Precision of at least 0.9, with the best recall: where?', 0.75, 0.75, 'It is the first place where precision passes 0.9. Further right the recall falls.'],
+        ['Where do precision and recall cross?', 0.55, 0.65, 'Between these two places they change sides, near 0.8.']], { hard: true, facts: ['Precision: right alarms, divided by all alarms.', 'Recall: what was found, divided by what was there.'] }),
+  ] },
+  faces: { title: 'Check a face', intro: 'Set the threshold of a face match, then name what went wrong.', tasks: [
+    gate('How alike must two faces be?', 'Set the threshold so that no stranger is accepted. Refuse the right person as seldom as you can.', ['Two different people', 'The same person'], 0.01,
+      [0.04, 0.07, 0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.32, 0.34, 0.37, 0.4, 0.44, 0.49, 0.57],
+      [0.42, 0.54, 0.61, 0.66, 0.69, 0.71, 0.74, 0.76, 0.78, 0.8, 0.82, 0.84, 0.86, 0.88, 0.9, 0.91, 0.93, 0.95, 0.97, 0.99],
+      { no: [0.05, 0.09, 0.11, 0.15, 0.17, 0.19, 0.21, 0.25, 0.27, 0.29, 0.31, 0.33, 0.35, 0.36, 0.38, 0.41, 0.43, 0.46, 0.51, 0.55], yes: [0.5, 0.58, 0.63, 0.67, 0.7, 0.72, 0.75, 0.77, 0.79, 0.81, 0.83, 0.85, 0.87, 0.89, 0.92, 0.94, 0.96, 0.98, 0.73, 0.68] },
+      'Here a false positive is a false accept, and a false negative is a false reject.', { facts: ['The score says how alike two pictures are.', 'With 20 pairs of strangers, one accepted stranger is already 5 percent.'] }),
+    sort('What went wrong?', 'Name the mistake.', ['False accept', 'False reject', 'Spoof taken for real', 'Real taken for spoof'], [
+      ['Your sister opens your phone with her own face', 0, 'A real, living face of somebody else was matched with yours.'],
+      ['Your phone does not know you with your new glasses', 1, 'You are the right person, and you were refused.'],
+      ['A printed photo of you opens the door', 2, 'The match is right. Liveness should have stopped the paper.'],
+      ['The app says "please show a real face", and you are standing there', 3, 'A living person was taken for a fake.'],
+      ['A video of the owner on a tablet is let in', 2, 'The screen was not noticed: a spoof that passed as real.'],
+      ['A stranger who looks like you is let in', 0, 'Two people were taken for one.'],
+      ['In poor light you have to try three times until it knows you', 1, 'Each refusal of the right person is a false reject.'],
+    ], { facts: ['The match asks who it is. Liveness asks whether it is a living person.', 'A spoof is a fake face, such as a photo, a screen or a mask.'] }),
+    pairs('Short names', 'Join each short name with what it counts.', [
+      ['FAR', 'Strangers who were accepted', 'The false accept rate, measured with pairs of different people.'],
+      ['FRR', 'The right people who were refused', 'The false reject rate, measured with two pictures of one person.'],
+      ['EER', 'The value where both rates are equal', 'The equal error rate, used to compare models.'],
+      ['APCER', 'Spoofs that passed as real', 'The dangerous error of liveness, measured for each kind of spoof.'],
+      ['BPCER', 'Real people taken for spoofs', 'The annoying error of liveness.'],
+    ]),
+    sort('Read the report', 'A face check was tested. What does each line tell you?', ['Good news', 'A problem', 'Says too little'], [
+      ['1 false accept in a million, with 2 percent false rejects', 0, 'Both rates are named together, and both are low.'],
+      ['"Our model is 99.9 percent accurate"', 2, 'Which mistake, at which threshold, on which people? It does not say.'],
+      ['Photos pass in 0 percent of all tries, masks in 45 percent', 1, 'Whoever wants to deceive will bring a mask.'],
+      ['The false reject rate is alike in all age groups', 0, 'The check serves young and old equally well.'],
+      ['"No spoof got through", tested with printed photos only', 2, 'Nothing is known about screens and masks.'],
+      ['The people of the test were in the training set too', 1, 'It knows these faces, so the score is too good.'],
+      ['Tested with 5,000 new people and six kinds of spoof', 0, 'New people and many kinds of spoof make an honest test.'],
+      ['People with dark skin are refused four times as often', 1, 'That is unfair, and the total rate can hide it.'],
+    ], { hard: true }),
   ] },
   networks: { title: 'Which network for which data?', intro: 'Match networks to jobs, then choose one for many different cases.', tasks: [
     pairs('Match the network to its job', 'Join each kind of network with the job it suits best.', [

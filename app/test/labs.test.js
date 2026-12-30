@@ -43,6 +43,19 @@ test('every lab is well formed: bins that are all used, cards with a reason, tex
         for (const label of [0, 1]) assert.ok(task.items.filter((item) => item.label === label).length >= 3 && task.test.filter((item) => item.label === label).length >= 2);
         continue;
       }
+      if (task.kind === 'read') {
+        assert.ok(task.graph && task.x.name && task.y.name && task.asks.length >= 4 && task.lines.length <= 3, task.title);
+        for (const { name, values } of task.lines) assert.ok(values.length === task.xs.length && values.every((v) => v >= 0 && v <= task.y.to), `${task.title}: ${name}`);
+        // every place can be touched, and is not most of the graph
+        for (const ask of task.asks) { const n = task.xs.filter((x) => x >= ask.from && x <= ask.to).length; assert.ok(n >= 1 && n <= task.xs.length / 2 && ask.ask.length <= 90 && ask.why.length <= 120, ask.ask); }
+        continue;
+      }
+      if (task.kind === 'gate') {
+        // scores from 0 to 1, enough of them for the limit to mean something, and new cases to try the threshold on
+        assert.equal(task.names.length, 2); assert.ok(task.why.length <= 190 && task.limit > 0 && task.limit < 0.2, task.title);
+        for (const scores of [task.no, task.yes, task.test.no, task.test.yes]) assert.ok(scores.length >= 12 && scores.every((s) => s >= 0 && s <= 1), task.title);
+        continue;
+      }
       if (task.kind === 'balance') { assert.equal(task.names.length, 2); assert.ok(task.why.length <= 190); continue; }
       if (task.kind === 'fix') {
         // a table to clean: rows to keep, to correct and to remove, each with its reason
@@ -102,8 +115,8 @@ test('a run of cards asks for every card and every step once, mixed by the seed'
   assert.deepEqual(labsOf('digits'), []);
   // the labs of the app are of several kinds, and three of them are done by hand, not answered
   const kinds = new Set(Object.values(LABS).flatMap((lab) => lab.tasks.map((task) => task.kind)));
-  assert.deepEqual([...kinds].sort(), ['balance', 'build', 'fix', 'line', 'order', 'pairs', 'sort', 'teach', 'tune']);
-  assert.deepEqual(HANDS_ON, ['fix', 'line', 'tune', 'pairs', 'build', 'teach', 'balance', 'order']);
+  assert.deepEqual([...kinds].sort(), ['balance', 'build', 'fix', 'gate', 'line', 'order', 'pairs', 'read', 'sort', 'teach', 'tune']);
+  assert.deepEqual(HANDS_ON, ['fix', 'line', 'tune', 'pairs', 'build', 'teach', 'balance', 'gate', 'read', 'order']);
   // and every lesson begins with one that is done by hand
   for (const [key, lab] of Object.entries(LABS)) assert.ok(HANDS_ON.includes(lab.tasks[0].kind), key);
   assert.equal(sizeOf(LABS.numbers.tasks[0]), 10);
@@ -220,7 +233,7 @@ test('words that a lesson never explains are explained in its lab', () => {
 });
 
 test('full marks can be reached in every lab that is worked out: a line, a rate and a mix that get everything right', () => {
-  const { HEIGHTS, RATES, TILTS, balanceScore, descend, heightOf, lineRight, teachScore, tiltOf, tuneScore } = require('../core/handsOn');
+  const { GATES, HEIGHTS, RATES, TILTS, balanceScore, descend, gateScore, heightOf, lineRight, teachScore, tiltOf, tuneScore } = require('../core/handsOn');
   const steps = (n) => Array.from({ length: n }, (_, k) => k);
   let seen = 0;
   for (const key of Object.keys(LABS)) for (const task of labsOf(key)) {
@@ -228,6 +241,7 @@ test('full marks can be reached in every lab that is worked out: a line, a rate 
     if (task.kind === 'line') { seen++; assert.ok(steps(TILTS).some((t) => steps(HEIGHTS).some((h) => [task.train, task.test].every((dots) => lineRight(dots, tiltOf(t), heightOf(h)) === dots.length))), task.title); }
     if (task.kind === 'tune') { seen++; assert.ok(RATES.some((rate) => { const score = tuneScore(descend(rate)); return score.right === score.of; }), task.title); }
     if (task.kind === 'balance') { seen++; assert.ok(steps(task.budget + 1).some((n) => { const score = balanceScore(task, n); return score.right === score.of; }), task.title); }
+    if (task.kind === 'gate') { seen++; assert.ok(steps(GATES).some((n) => gateScore(task, n).right === 10), task.title); }
     if (task.kind === 'teach') { seen++; const score = teachScore(task, task.items.map((item) => item.label)); assert.equal(score.right, score.of, task.title); }
   }
   assert.ok(seen >= 5);

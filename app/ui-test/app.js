@@ -29,7 +29,7 @@ export const speak = async (n = 1) => { for (let i = 0; i < n; i++) { await act(
 
 // Every lab of every lesson with three stars, for tests that are about something else:
 // then the labs hold nothing up. lab.test.js looks at the labs themselves.
-export const LABS_DONE = { 'ai-tutor:labs': { best: Object.fromEntries(['basics', 'around', 'rules', 'numbers', 'prompts', 'data', 'cleaning', 'networks', 'project', 'tools', 'trust'].flatMap((key) => [0, 1, 2, 3].map((k) => [`${key}:${k}`, { right: 8, of: 8 }]))) } };
+export const LABS_DONE = { 'ai-tutor:labs': { best: Object.fromEntries(['basics', 'around', 'rules', 'numbers', 'prompts', 'data', 'cleaning', 'networks', 'phases', 'outcomes', 'thresholds', 'graphs', 'faces', 'project', 'tools', 'trust'].flatMap((key) => [0, 1, 2, 3].map((k) => [`${key}:${k}`, { right: 8, of: 8 }]))) } };
 // `again` starts the app once more with everything it has kept, as after closing it or installing an update.
 export async function start({ learner = LEARNER, settings = {}, extra = {}, again = false } = {}) {
   jest.useFakeTimers();
