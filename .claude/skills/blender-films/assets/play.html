@@ -1,0 +1,17 @@
+<!doctype html>
+<!-- Plays every film of a folder made by sheet.py. Serve the folder that holds films.json and this file. -->
+<title>Films</title>
+<style>body{font:16px system-ui;display:flex;flex-wrap:wrap;gap:24px;padding:24px;background:Canvas;color:CanvasText;color-scheme:light dark}figure{margin:0;width:320px}i{display:block;background-repeat:no-repeat}</style>
+<script>
+fetch('films.json').then((r) => r.json()).then((films) => {
+  for (const [name, { shape, pictures, across }] of Object.entries(films)) {
+    const box = document.createElement('figure'), film = document.createElement('i'), wide = 320 * Math.min(1, shape), tall = 320 * Math.min(1, 1 / shape), down = Math.ceil(pictures / across);
+    Object.assign(film.style, { width: `${wide}px`, height: `${tall}px`, backgroundImage: `url(${encodeURIComponent(name)}.webp)`, backgroundSize: `${wide * across}px ${tall * down}px` });
+    let k = 0;
+    // somebody who wants no motion sees one picture, late in the film, where most has happened
+    const show = (n) => { film.style.backgroundPosition = `${-wide * (n % across)}px ${-tall * Math.floor(n / across)}px`; };
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) show(Math.floor(pictures * 0.75)); else setInterval(() => show(k = (k + 1) % pictures), 105);
+    box.append(film, name); document.body.append(box);
+  }
+});
+</script>

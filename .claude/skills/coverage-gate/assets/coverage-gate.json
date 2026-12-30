@@ -1,0 +1,7 @@
+{
+  "lcov": ["coverage/logic.info", "coverage/lcov.info"],
+  "code": "\\.(js|ts|tsx|py)$",
+  "leaveOut": "(^|/)(test|tests|node_modules|dist|build|coverage|scripts)/|\\.config\\.js$",
+  "percent": 85,
+  "smallChange": 3
+}

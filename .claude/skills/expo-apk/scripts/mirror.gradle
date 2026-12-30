@@ -1,0 +1,9 @@
+def M = 'https://maven-central.storage-download.googleapis.com/maven2'
+def swap = { repos -> repos.all { r -> if (r instanceof org.gradle.api.artifacts.repositories.MavenArtifactRepository) { def u = r.url.toString(); if (u.contains('repo.maven.apache.org') || u.contains('repo1.maven.org')) r.url = uri(M) } } }
+def first = { repos, plug -> def none = repos.isEmpty()
+  def m = repos.maven { name = 'CentralMirror'; url = uri(M) }; repos.remove(m); repos.addFirst(m)
+  def g = repos.maven { name = 'GoogleFirst'; url = uri('https://dl.google.com/dl/android/maven2') }; repos.remove(g); repos.addFirst(g)
+  if (none && plug) repos.gradlePluginPortal()
+  swap(repos) }
+beforeSettings { s -> first(s.pluginManagement.repositories, true); first(s.buildscript.repositories, true); swap(s.dependencyResolutionManagement.repositories) }
+allprojects { first(buildscript.repositories, true); swap(repositories) }

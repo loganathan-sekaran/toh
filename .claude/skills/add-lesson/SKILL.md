@@ -1,0 +1,45 @@
+---
+name: add-lesson
+description: Add or change a lesson, an animation, a lab or a class text in the Easy Learn AI app of this repository (app/). Use for any request about its lessons, sections, quizzes, scenes, films, age groups or learning path.
+---
+
+# Adding a lesson to Easy Learn AI
+
+Read the general skills beside this one as well: `teaching-lessons` for the texts, `blender-films` for animations,
+`narrated-scenes` for the pictures, `tiny-models-js` for models, `coverage-gate` for the rule about tests.
+
+## Two kinds of lesson
+
+- **Ideas, quiz and labs** (nothing is trained): one file in `app/more/`, listed in `more/index.js`. See `more/around.js` for a
+  complete one. It holds `course` (key, level, `place`, name, kind, about, pose), `from` (the first class, 0 is age 5), `ideas`,
+  `quiz`, `challenge` (five questions), `deeper` (`ten`, `twelve`) and `easy` (`young`, and `small` if `from` is 2 or less).
+- **With a model to train**: `core/NAME.js` for the model, `lessons/NAME.js` for words, settings, measures and design notes,
+  `lessons/NAME-picture.js` for the drawing, entries in `lessons/index.js` and `lessons/pictures.js`. Its other texts go to
+  `classes/easy.js`, `classes/deeper.js`, `challenge.js`, and its first class to `FROM` in `classes/index.js`.
+
+## Every lesson also needs
+
+1. An introduction in `intros.js`: `FULL` (3 to 5 sentences, one of them with "this lesson") and `YOUNG` if it has words for the young.
+2. A scene for **every sentence** of all its texts, in `scenes/more/`. The test names the sentences without one.
+3. Labs in `labs.js` (only for lessons without a model): four, the first done by hand, the last `hard`.
+4. If it is on level 2, 3 or 4 and trains nothing, its key in `ASIDE` of `core/turns.js`.
+5. Its key in `LABS_DONE` of `ui-test/app.js`, if it has labs.
+6. A picture for the home screen: a film in `assets/props/` and `assets/stills/` made by `scripts/make_pictures.py`, or a `pose` of Pico.
+7. `npm run notes` after a change of design notes.
+
+## Limits that the tests check
+
+An idea has 60 to 329 characters, for the young 40 to 234. No brackets or signs in what is spoken. A bin of a lab has at most
+24 characters, a card 80, a reason 15 to 120. The right answer may be the longest in at most three of ten questions. A film may
+not reach beyond the stage, and every film has to be shown somewhere.
+
+## Films
+
+`python3 -m venv v && v/bin/pip install bpy pillow`, then from `app/`: `v/bin/python scripts/make_films.py -- OUT NAME --peek`, look,
+and again without `--peek`. `v/bin/python scripts/trim_films.py OUT` writes `assets/films/`, `films.js` and `films.json`. A flat film has to be
+named in `FRONT`.
+
+## Before a pull request
+
+`scripts/SceneSheet.js` to look at all new scenes on one page, light and dark. `npm run check`. Raise `version` and `versionCode` in
+`app.json`. Someone who has learned for weeks gets the new lesson behind them: nothing may be locked or lost by it.

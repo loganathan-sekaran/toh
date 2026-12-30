@@ -1,0 +1,48 @@
+---
+name: tiny-models-js
+description: Train small, real machine learning models in plain JavaScript, in a web page, in a phone app or in Node, without any library, to show how they learn. Use for interactive explainers and lessons about AI, for demos that must run offline, and to find settings and numbers that can be quoted honestly.
+---
+
+# Small models that really learn, in plain JavaScript
+
+People understand a model when they see it learn, and when it goes wrong as the text says. That needs no server and no
+library: two numbers in, a few hundred weights, and dots on a square.
+
+| File in `assets/` | What it is |
+|---|---|
+| `nn.js` | A dense network of any shape: `new Net([2, 8, 1], { output: 'yes' }, random)`, `forward`, `learn(batch, rate)`, with Adam |
+| `boundary.js` | Two groups of dots in four patterns, and a network that finds the border |
+| `tree.js` | A decision tree and a small forest, with wrong labels in the data if wanted |
+| `gan.js` | Two rivals: one makes fakes, the other finds them. Seven shapes to copy |
+| `diffusion.js` | A network that takes noise away and so makes new dots |
+| `measure.js` | Runs one setting several times and gives the middle, the lowest and the highest result |
+
+Every model has the same form, so one screen can show them all: made with `(settings, seed)`, learns with `step()`, answers with
+`scores()`, and has `finished` when there is nothing left to do.
+
+## How to go about it
+
+1. **Try it in Node first**, with a throw-away script. If it does not learn in 1,000 steps there, no screen will save it.
+2. **Fix the luck.** All chance comes from a seeded generator. The same seed gives the same run, in tests as well.
+3. **Measure before you write.** `measure.js` with 11 or more runs. Quote the middle, and say how bad the worst one was. A setting
+   that is best in the middle and terrible in the worst run is not the best one.
+4. **Let it fail on purpose.** Offer settings that go wrong: a learning rate that is too high, too few units, one single turn. The
+   text says why, and the learner can see it.
+5. **Diagnose for the learner**: from the scores, say what is happening in plain words (learns by heart, too simple, still on its
+   way) and what to change.
+6. **Keep the screen alive.** Do steps in small portions with a clock: stop after 90 ms and go on in the next frame. Rest as long
+   as it worked, so that a slow phone can still react to a finger.
+7. **Work things out once** for each step, not for each drawing.
+
+## Test that it learns
+
+One test for each claim of the text: better than at the start, better than guessing, fails where the text says it fails, the same
+run for the same seed. For the network itself, compare every slope with a numerical one. Use the middle of several seeds, or the
+test will fail one day by bad luck.
+
+## Things that surprised us
+
+- A single turn of a diffusion model puts everything into one heap in the middle. Ten turns are enough for dots.
+- A GAN whose detective learns three times in each round is steadier than one with equal turns.
+- A tree cannot find a first cut for the XOR pattern: every cut leaves both halves as mixed as before.
+- With one wrong label in ten, seven questions beat forty: 95 against 88 percent on new dots.
