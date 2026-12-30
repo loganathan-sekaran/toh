@@ -106,7 +106,7 @@ test('on the narrowest phone nothing is cut: the count of the ideas, what Pico s
   await press(screen.getByLabelText(`Page 10 of ${pages.length}: Learning rate`));
   expect(drawing()).toBeNull(); // the three valleys take its place
   await press(screen.getByText('Skip to the training'));
-  await pass(1500);
-  expect(screen.getByText(/It gets \d+ of the 50/).props.numberOfLines).toBe(5);
+  await pass(300);
+  expect(screen.getByText(/We follow one flower/).props.numberOfLines).toBe(5);
   await at(before.width, before.height);
 }, 60000);

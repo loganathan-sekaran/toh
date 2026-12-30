@@ -11,6 +11,9 @@ import { illustrated } from './scenes';
 import { DesignNotes } from './DesignNotes';
 import { LessonShell } from './Shell';
 import { useMeeting } from './Meet';
+import { AtWork, Course, FRESH, MINUS, PLUS } from './AtWork';
+import { BACK } from './Diagram';
+import { SEE } from './core/atwork';
 import { Mascot } from './Mascot';
 import { Measure, Trend, Verdict } from './Scores';
 import { PICTURES } from './lessons/pictures';
@@ -80,6 +83,14 @@ function LessonSettings({ lesson, t, c, onStart }) {
   );
 }
 
+// Lessons whose own picture is still clear when it is small. It stands below the model then, and otherwise under Watch.
+const SMALL = ['boundary', 'flowers', 'diffusion', 'gan', 'tree', 'chess', 'maze'];
+// What the colours of the lines mean.
+function Legend({ view, c }) {
+  if (!view.wires || !view.truth) return null;
+  return <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 12 }}>In the drawing: thick lines are large weights, <Text style={{ color: PLUS, fontWeight: '800' }}>green-blue</Text> for plus and <Text style={{ color: MINUS, fontWeight: '800' }}>violet</Text> for minus. <Text style={{ color: BACK, fontWeight: '800' }}>Red</Text> is the error on its way back, <Text style={{ color: FRESH, fontWeight: '800' }}>green</Text> is what has just changed. At the lowest speed every correction is shown part by part.</Text>;
+}
+
 function LessonScores({ lesson, t, c, width }) {
   const now = t.marks[t.marks.length - 1], More = PICTURES[lesson.key].Scores;
   return (
@@ -99,7 +110,7 @@ function LessonScores({ lesson, t, c, width }) {
 }
 
 export function TrainLesson({ lesson, c, width, height, room, bottom, active, onBack, jump }) {
-  const way = useWay(), meeting = useMeeting(lesson.key), t = useSim(lesson, active, !way.easy), { learned } = useJourney();
+  const way = useWay(), meeting = useMeeting(lesson.key), t = useSim(lesson, active, !way.easy, SEE[lesson.key]), { learned } = useJourney();
   const [tab, setTab, quizOver] = useLessonTab(lesson.key, jump);
   useEffect(() => { if (t.done) learned(POINTS.training, lesson.key); }, [t.done, t.runId]);
   const [design, setDesign] = useState('settings');
@@ -118,19 +129,31 @@ export function TrainLesson({ lesson, c, width, height, room, bottom, active, on
   const now = t.marks[t.marks.length - 1];
   const pose = t.playing ? 'look' : t.sim.steps === 0 ? 'point' : !t.done ? 'close' : lesson.diagnose(now, t.settings, t.sim).good ? 'cap' : 'think';
 
-  const stage = <View style={{ paddingHorizontal: 16, paddingTop: 4 }}><Stage {...shared} size={size} plain={way.easy} /></View>;
+  // The model at work, with what it makes of it and how it gets better below. A model without such a view shows its own picture.
+  const see = !way.easy && SEE[lesson.key], round = see && t.sim.slow && t.sim.round, view = see ? round || see(t.sim) : null, part = round ? t.sim.part : -1;
+  const across = Math.min(width - 32, 460), high = Math.round(Math.max(130, size * 0.6)), low = room ? 60 : Math.round(Math.max(78, size * 0.46)), small = SMALL.includes(lesson.key), main = lesson.measures.find((m) => m.main);
+  const stage = <View style={{ paddingHorizontal: 16, paddingTop: 4 }}>{!view ? <Stage {...shared} size={size} plain={way.easy} /> : (
+    <View style={{ alignItems: 'center' }}>
+      {!view.clusters && <AtWork view={view} sim={t.sim} part={part} turn={t.sim.steps} wide={across} high={high} c={c} />}
+      <View style={{ width: across, flexDirection: 'row', gap: 14, marginTop: 8 }}>
+        {view.clusters && <AtWork view={view} sim={t.sim} part={part} high={Math.min(high + low, Math.round(across * 0.62))} c={c} />}
+        {small && <View style={{ width: low }}><Stage {...shared} size={low} bare /></View>}
+        <Course marks={t.marks} measure={main} step={lesson.stepName} wide={view.clusters ? across - Math.min(high + low, Math.round(across * 0.62)) - 14 : small ? across - low - 14 : across} high={low} c={c} />
+      </View>
+    </View>
+  )}</View>;
   const good = lesson.diagnose(now, t.settings, t.sim).good;
   const status = way.easy ? <EasyStatus lesson={lesson.key} pose={pose} c={c} /> : (
     <View style={{ paddingHorizontal: 16, paddingTop: 6, flexDirection: 'row', gap: 10 }}>
       <Mascot pose={pose} size={76} />
-      <Text accessibilityLiveRegion="polite" numberOfLines={width < 350 ? 5 : 4} style={{ flex: 1, color: c.ink, fontSize: width < 350 ? 13.5 : 15, lineHeight: width < 350 ? 16 : 20, height: 80 }}>{lesson.status(t.sim, t.settings)}</Text>
+      <Text accessibilityLiveRegion="polite" numberOfLines={width < 350 ? 5 : 4} style={{ flex: 1, color: c.ink, fontSize: width < 350 ? 13.5 : 15, lineHeight: width < 350 ? 16 : 20, height: 80 }}>{round ? round.say[Math.min(part, round.say.length - 1)] : lesson.status(t.sim, t.settings)}</Text>
     </View>
   );
   const transport = (
     <View style={[styles.buttons, { paddingHorizontal: 16, marginTop: 8 }]}>
       {t.sim.finished
         ? <Button c={c} main grow title={lesson.noLuck ? 'Again' : 'Again, new luck'} onPress={() => { start(t.settings, t.seed + 1); t.setPlaying(true); }} />
-        : <Button c={c} main grow title={t.playing ? 'Pause' : t.sim.steps === 0 ? (way.easy ? 'Go!' : lesson.go || 'Train') : t.done && !lesson.go ? 'Train more' : 'Go on'} onPress={() => t.setPlaying(!t.playing)} />}
+        : <Button c={c} main grow title={t.playing ? 'Pause' : t.sim.steps === 0 && !t.sim.round ? (way.easy ? 'Go!' : lesson.go || 'Train') : t.done && !lesson.go ? 'Train more' : 'Go on'} onPress={() => t.setPlaying(!t.playing)} />}
       <Button c={c} grow title={t.parts ? 'Next part ›' : 'One step'} disabled={!!t.sim.finished} onPress={t.step} />
     </View>
   );
@@ -146,6 +169,8 @@ export function TrainLesson({ lesson, c, width, height, room, bottom, active, on
           <Text style={{ color: c.ink, fontSize: 16 }}>{SPEED_NAMES[t.speed]}</Text>
         </View>
         <Slider c={c} label="Speed" text={SPEED_NAMES[t.speed]} value={t.speed} count={SPEEDS.length} onChange={t.setSpeed} />
+        {view && <Legend view={view} c={c} />}
+        {view && !small && <View style={{ marginTop: 14 }}><Stage {...shared} size={Math.max(size, 200)} /></View>}
         {Watch && <Watch {...shared} />}
       </View>
     ) },

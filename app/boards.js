@@ -37,10 +37,13 @@ const NotAllowed = ({ left }) => (
   <View style={[styles.refused, { left }]}><Text style={styles.refusedText}>Not allowed</Text></View>
 );
 
+// A `low` board leaves less room around the pieces, so that they stay large enough to read.
+const isLow = (height) => height < 170;
+
 function HanoiBoard({ view, c, width, height = boardHeight(width) }) {
   const { position, size, delay, last } = view;
-  const base = height - 40, column = width / 3;
-  const thick = Math.min(30, (base - 74) / size);
+  const low = isLow(height), foot = low ? 30 : 40, over = low ? 12 : 22, base = height - foot, column = width / 3;
+  const thick = Math.min(30, (base - (low ? 22 : 74)) / size);
   const count = [0, 0, 0];
   const discs = position.map((peg, i) => {
     const number = size - i, w = column * (0.3 + 0.56 * (size === 1 ? 0.6 : (number - 1) / (size - 1)));
@@ -53,8 +56,8 @@ function HanoiBoard({ view, c, width, height = boardHeight(width) }) {
       accessibilityLabel={`Discs, largest first, on pegs ${position.map((p) => PEGS[p]).join(' ')}`}>
       {PEGS.map((name, p) => (
         <View key={name} pointerEvents="none" style={StyleSheet.absoluteFill}>
-          <View style={{ position: 'absolute', left: column * (p + 0.5) - 5, width: 10, top: base - thick * size - 22,
-            bottom: 40, backgroundColor: c.wood, borderTopLeftRadius: 5, borderTopRightRadius: 5 }} />
+          <View style={{ position: 'absolute', left: column * (p + 0.5) - 5, width: 10, top: base - thick * size - over,
+            bottom: foot, backgroundColor: c.wood, borderTopLeftRadius: 5, borderTopRightRadius: 5 }} />
           <Text style={[styles.caption, { left: column * p, width: column, top: base + 13, color: c.onBoard }]}>
             {name}{p === 2 ? ' (goal)' : ''}
           </Text>
@@ -64,7 +67,7 @@ function HanoiBoard({ view, c, width, height = boardHeight(width) }) {
       {discs.map((d) => (
         <Token key={`${size}-${d.number}`} label={d.number} color={DISCS[d.number - 1]} x={d.x} y={d.y} width={d.w} height={thick - 2}
           lit={last && last.next && last.position[size - d.number] !== last.next[size - d.number]}
-          lift={Math.max(4, base - thick * size - 22 - thick)} delay={delay} jump={view.jump} />
+          lift={Math.max(4, base - thick * size - over - thick)} delay={delay} jump={view.jump} />
       ))}
       {refused && <NotAllowed left={column * (refused[1] + 0.5) - 48} />}
     </View>
@@ -75,19 +78,19 @@ const WHO = [['Farmer', '#f2c230'], ['Wolf', '#b9a3e0'], ['Goat', '#f4d9b8'], ['
 
 function RiverBoard({ view, c, width, height = boardHeight(width) }) {
   const { position, delay, last } = view;
-  const base = height - 40;
-  const chipW = Math.min(118, width * 0.29), chipH = Math.min(38, (base - 26) / 4 - 8), row = (base - 20) / 4;
+  const low = isLow(height), base = height - (low ? 26 : 40);
+  const chipW = Math.min(118, width * 0.29), row = (base - (low ? 6 : 20)) / 4, chipH = low ? row - 3 : Math.min(38, (base - 26) / 4 - 8);
   const centre = [width * 0.19, width * 0.81];
   return (
     <View style={{ height, width, backgroundColor: c.board }} accessible accessibilityRole="image"
       accessibilityLabel={WHO.map(([name], i) => `${name} on the ${position[i] ? 'far' : 'near'} bank`).join(', ')}>
       <View style={{ position: 'absolute', left: '38%', width: '24%', top: 0, bottom: 0, backgroundColor: '#2f8fbd' }} />
-      <Text style={[styles.caption, { left: '38%', width: '24%', top: base + 13, color: '#ffffff' }]}>River</Text>
+      <Text style={[styles.caption, { left: '38%', width: '24%', top: base + (low ? 4 : 13), color: '#ffffff' }]}>River</Text>
       {['Near bank', 'Far bank (goal)'].map((name, bank) => (
-        <Text key={name} style={[styles.caption, { left: centre[bank] - width * 0.19, width: width * 0.38, top: base + 13, color: c.onBoard }]}>{name}</Text>
+        <Text key={name} style={[styles.caption, { left: centre[bank] - width * 0.19, width: width * 0.38, top: base + (low ? 4 : 13), color: c.onBoard }]}>{name}</Text>
       ))}
       {WHO.map(([name, color], i) => {
-        const y = 14 + i * row;
+        const y = (low ? 5 : 14) + i * row;
         return (
           <Token key={name} label={name} color={color} x={centre[position[i]] - chipW / 2} y={y} width={chipW} height={chipH}
             lit={last && last.next && last.position[i] !== last.next[i]} lift={y} delay={delay} jump={view.jump} />

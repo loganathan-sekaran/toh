@@ -57,6 +57,9 @@ last 60 keep their moves but drop the practice and study details, to save memory
   error, how that goes back, learning rate, one round. `meet/models.js` has the words and drawings, `Diagram.js` and
   `core/diagram.js` draw them. One neuron has its own in `lessons/line-model.js` and `lessons/line-picture.js`, and shows its first
   two corrections part by part.
+- `AtWork.js`, `core/atwork.js`, `core/walk.js`, `core/columns.js`: the model at work while it trains. For each model `core/atwork.js`
+  says what is on its nodes and lines, and what there is to say about each part of a correction. One example is followed from the first
+  correction to the last. `core/walk.js` goes through a correction part by part, `core/columns.js` places it, `AtWork.js` draws it.
 - `scripts/Review.js`: all of that on a web page of its own, to be looked at before it goes into the app.
 - `core/line.js`, `core/boundary.js`, `core/flowers.js`, `core/clusters.js`, `core/squeeze.js`,
   `core/maze.js`, `core/gan.js`, `core/letters.js`, `core/meanings.js`, `core/mood.js`,

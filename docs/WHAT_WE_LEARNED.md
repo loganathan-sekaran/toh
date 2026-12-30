@@ -17,6 +17,8 @@ Written for the next project, whatever it is about. The skills in `.claude/skill
   begins with what it is, an example from life, what it is for, and what it has to do with the one before. Then its parts, then the training.
 - **People enter in the middle.** Whoever skips lessons meets words that were explained three lessons ago. A short meaning under the text, where a
   word comes up first in each lesson, costs those who know it nothing.
+- **Show the thing that learns, not only its result.** A line that gets better is the result. People asked to see the network: which numbers go in, which
+  lines are strong, where the error goes. Keep that in view from the first correction to the last.
 - **One round slowly beats a hundred quickly.** A single correction in seven parts, with sums one can check, explained more than the whole curve.
 - **Say how a thing is measured, and what can go wrong with it.** The questions people asked next were nearly always: how do I know
   that it is good, what do I look at in the graph, and when do I stop?

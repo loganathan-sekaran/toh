@@ -12,6 +12,8 @@ import { PuzzleScores } from './Scores';
 import { DigitsLesson } from './DigitsLesson';
 import { LessonShell, OpenLesson, wideRoom } from './Shell';
 import { useMeeting } from './Meet';
+import { AtWork } from './AtWork';
+import { seePuzzle } from './core/atwork';
 import { PLAIN } from './path';
 import { Home } from './Home';
 import { Lab } from './Lab';
@@ -485,7 +487,9 @@ function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, 
   const [design, setDesign] = useState('settings');
   // Nothing runs while it cannot be seen: on another lesson, or behind the quiz.
   useEffect(() => { if (!active || tab === 'quiz') t.setPlaying(false); }, [active, tab]);
-  const boardHeight = Math.round(Math.max(150, Math.min(300, height * (tab === 'ideas' ? 0.2 : 0.27))));
+  // Under Watch the network, or the notebook, stands below the board, and the board is smaller
+  const work = t.view && tab === 'watch' && !way.easy ? seePuzzle(t.view, GAMES[t.view.game]) : null;
+  const boardHeight = Math.round(work && !room ? Math.max(120, Math.min(150, height * 0.155)) : Math.max(150, Math.min(300, height * (tab === 'ideas' ? 0.2 : 0.27))));
   // When the board changes height, the pieces are put in place, not flown there.
   const drawnAt = useRef(boardHeight), resized = drawnAt.current !== boardHeight;
   useEffect(() => { drawnAt.current = boardHeight; });
@@ -498,6 +502,8 @@ function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, 
   const ended = view.ended;
   const stages = view.test || view.round.mastered ? ['attempt'] : ['attempt', 'practice', 'study'];
 
+  // on its side there is no room below the board, and it stands at the top of the panel
+  const inside = work && <View style={{ alignItems: 'center', paddingTop: 6 }}><AtWork view={work} sim={{ steps: view.practised }} part={work.part} turn={`${view.runId}-${view.attempt}-${view.kind}-${view.step}`} wide={Math.min(width - 32, 460)} high={Math.round(Math.max(130, Math.min(170, height * 0.2)))} c={c} /></View>;
   const stage = (
     <View>
       {game.sizes.length > 1 && (
@@ -514,6 +520,7 @@ function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, 
         </View>
       )}
       <Board view={resized ? { ...view, jump: true } : view} c={c} width={width} height={boardHeight} />
+      {!room && inside}
     </View>
   );
 
@@ -557,6 +564,7 @@ function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, 
     ) },
     { key: 'watch', label: 'Watch', render: () => way.easy ? <EasyWatch t={{ speed: t.speed, setSpeed: t.setSpeed, names: SPEED_NAMES, count: SPEEDS.length }} c={c} state={view.done ? 'good' : view.gaveUp ? 'bad' : t.playing ? 'learning' : view.atStart ? 'new' : 'paused'} /> : (
       <>
+        {!!room && inside}
         <View style={[styles.block, { paddingTop: 10 }]}>
           <Text style={{ color: c.soft, fontSize: 15, lineHeight: 20 }}>{counts}</Text>
           <View style={[styles.between, { marginTop: 8 }]}>

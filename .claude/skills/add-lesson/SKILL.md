@@ -32,7 +32,9 @@ Read the general skills beside this one as well: `teaching-lessons` for the text
    In front of them stand two pages from `meet/first.js`: what it is, with an example from life, and what it is for, with three uses.
    Words of the trade are explained by `core/words.js` where they come up first.
    `crowded` in `core/diagram.js` names parts that lie on each other.
-   A model that can `walk()` through one correction part by part, with `inParts`, is shown that way at first: see `core/line.js`.
+9. With a model: an entry in `SEE` of `core/atwork.js`, which shows the network itself while it trains: its layers, its lines, one example that
+   is followed from the first correction to the last, and a sentence of at most 150 characters for each part. `test/atwork.test.js` checks that
+   looking at it changes nothing, that the numbers are the real ones and that nothing is cramped at 288 points. If its own picture is clear when small, add it to `SMALL` in `TrainLesson.js`.
 
 ## Limits that the tests check
 

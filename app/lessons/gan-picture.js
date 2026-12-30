@@ -2,10 +2,10 @@ import { useMemo } from 'react';
 import { Text, View } from 'react-native';
 import { GROUPS, Plot, askEverywhere } from '../Plot';
 
-export function Stage({ sim, size, c }) {
+export function Stage({ sim, size, c, bare }) {
   const map = useMemo(() => askEverywhere((x) => { const p = sim.judge(x) / 0.9; return { group: p > 0.5 ? 0 : 1, sure: Math.min(1, Math.abs(p - 0.5) * 2) }; }, 18), [sim, sim.steps]);
   return <Plot c={c} size={size} map={map} label="Real dots in blue, fakes in orange, over the opinion of the detective"
-    dots={[...sim.real.map((x) => ({ x, group: 0, r: 3 })), ...sim.fakes().map((x) => ({ x: x.map((v) => Math.max(-1, Math.min(1, v))), group: 1, r: 4 }))]} />;
+    dots={[...sim.real.map((x) => ({ x, group: 0, r: 3 })), ...sim.fakes().map((x, i) => ({ x: x.map((v) => Math.max(-1, Math.min(1, v))), group: 1, r: bare ? (i ? 2.5 : 8) : 4, ring: bare && !i ? c.ink : undefined }))]} />;
 }
 
 export function Watch({ c }) {

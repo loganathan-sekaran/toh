@@ -51,4 +51,10 @@ test will fail one day by bad luck.
 - Show the first corrections in parts (input, weight, output, error, blame, average over all examples, change), one at a time, with the sums
   written out. Work the shown sums out from the rounded numbers, or they do not add up for somebody who checks them.
 - Before even that comes what the model is and what it is for. See "Explain the thing before you show it at work" in `teaching-lessons`.
+- Keep the network in view during the whole training, not only its result. What worked: at most five units of a layer, always the same ones; one
+  example that is wrong at the start, followed to the end; line width for the size of a weight, one colour each for plus, minus, the way back and what
+  just changed; the result small beside it, and the curve so far.
+- Separate the model from its explanation: a function that reads the model and says what to draw and to say, and a walker that shows this part by
+  part and makes the step only at the end. Then a test can prove that a watched model learns exactly what an unwatched one does.
+- One correction can move the followed example the wrong way, because the rest of the batch counts too. Say so when it happens.
 - Say it too when a model has no error, no backpropagation or no learning rate, and what takes its place.

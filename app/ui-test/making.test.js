@@ -82,6 +82,9 @@ test('themes: each one can be chosen, and one of your own can be made and change
   await pass(500);
 }, 120000);
 
+// One correction, which is shown in so many parts.
+const correct = async (parts) => { for (let k = 0; k < parts; k++) await press(screen.getByText('Next part ›')); };
+
 test('a model trains while you watch, can be paused, and gives its scores', async () => {
   await start({ settings: { sound: false } });
   await openLesson('One neuron');
@@ -130,7 +133,7 @@ test('from noise to picture: the slider goes back from the finished dots to the 
   await start({ settings: { sound: false } });
   await openLesson('From noise to picture');
   await tab('Watch');
-  await press(screen.getByText('One step'));
+  await correct(6);
   await pass(300);
   const slider = () => screen.getByLabelText('From noise to picture', { exact: true }), move = async (actionName) => { await fireEvent(slider(), 'accessibilityAction', { nativeEvent: { actionName } }); await pass(100); };
   expect(screen.getByLabelText('Real dots in blue, new dots in orange: finished')).toBeTruthy();
@@ -145,10 +148,10 @@ test('deciding by questions: every step asks one more, and the questions can be 
   await openLesson('Deciding by questions');
   await tab('Watch');
   expect(screen.getByText('Its questions')).toBeTruthy();
-  await press(screen.getByText('One step'));
+  await correct(4);
   await pass(300);
   expect(screen.getAllByText(/^Is it (left of|below) /).length).toBe(1);
-  await press(screen.getByText('One step'));
+  await correct(4);
   await pass(300);
   expect(screen.getAllByText(/Is it (left of|below) /).length).toBe(2);
 }, 120000);
