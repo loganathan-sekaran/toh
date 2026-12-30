@@ -1243,6 +1243,31 @@ def rocket():
         star(material("star", "#ffc93c", 0.3), (x, 0.6, z), 0.15 * (1 + 0.35 * swing(2, 0.25 * k)), 0.06)
 
 
+CAT = ("O.........O.", "OO.......OO.", "OPO.....OPO.", "OOOOOOOOOOO.", "OOOOOOOOOOO.", "OODOOOOODOO.", "OODOOOOODOO.", "OOOOWPWOOOO.", "WWOWWDWWOWW.", ".OOWDWDWOO..", "..OOOWOOO...", "............")
+INKS = {"O": ORANGE, "P": PINK, "D": "#12282c", "W": "#ffffff", ".": "#bfe6f2"}
+
+
+def snow(clear, side=0.27, seed=5):
+    """A picture of small tiles, seen from the front. With `clear` 0 it is only noise, with 1 it is a cat."""
+    import random
+    dice = random.Random(seed)
+    for r, line in enumerate(CAT):
+        for c, ink in enumerate(line):
+            grey, dx, dz, late = dice.random(), dice.gauss(0, 0.3), dice.gauss(0, 0.3), 0.35 * dice.random()
+            t = min(1, max(0, (clear - late) / 0.65))
+            t = t * t * (3 - 2 * t)
+            a, b = f"{round(60 + 190 * grey):02x}" * 3, INKS[ink][1:]
+            shade = "#" + "".join(f"{round(int(a[i:i + 2], 16) * (1 - t) + int(b[i:i + 2], 16) * t):02x}" for i in (0, 2, 4))
+            box(material("tile", shade, 0.5), (side * 0.95, 0.14, side * 0.95), ((c - 5.5) * side + dx * (1 - t), 0.25 * (grey - 0.5) * (1 - t), 0.15 + (11.5 - r) * side + dz * (1 - t)), bevel=0.03)
+
+
+def diffusion():
+    scene = new_scene()
+    snow(there(0.62))
+    light_and_camera(scene, target=(0, 0, 1.7), distance=10.5, height=2.6, side=-1.8)
+    render(scene, "diffusion")
+
+
 def mix():
     """Three question cards that fan out and close again."""
     g = there()
@@ -1309,7 +1334,7 @@ PROPS = {
     "mix": prop("mix", mix, side=-0.9), "bell": prop("bell", ringing, target=(0, 0, 1.15), side=-1.0), "medal": prop("medal", dangling, target=(0, 0, 1.2), side=-1.0),
 }
 
-LATER = [networks, line, boundary, flowers, clusters, squeeze, letters, meanings, mood, attention, maze, gan, tokens, nextword, rag, agent, chess, lab]
+LATER = [networks, line, boundary, flowers, clusters, squeeze, letters, meanings, mood, attention, maze, gan, diffusion, tokens, nextword, rag, agent, chess, lab]
 MAKERS = {**PROPS, "basics": basics, "hanoi": hanoi, "river": river, "digits": digits, "icon": icon, **{make.__name__: make for make in LATER},
           **{build.__name__: small(build.__name__, build) for build in ICONS},
           **{f"piece_{kind}_{'white' if white else 'black'}": piece(kind, white) for kind in ("pawn", "knight", "bishop", "rook", "queen", "king") for white in (True, False)},

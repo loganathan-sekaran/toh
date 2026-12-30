@@ -14,6 +14,7 @@ const TRAINED = [
   require('./maze'),
   require('./chess'),
   require('./gan'),
+  require('./diffusion'),
   require('./tokens'),
   require('./nextword'),
   require('./rag'),

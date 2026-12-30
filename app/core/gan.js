@@ -7,6 +7,9 @@ const SHAPES = {
   bar: { name: 'A slanted bar', about: 'Real dots lie along a line.', make: (r) => { const t = 1.3 * r() - 0.65; return [t + 0.04 * gauss(r), 0.7 * t + 0.04 * gauss(r)]; } },
   ring: { name: 'A ring', about: 'Real dots lie on a circle. The forger must learn to leave the middle empty.', make: (r) => { const a = 2 * Math.PI * r(); return [0.6 * Math.cos(a) + 0.04 * gauss(r), 0.6 * Math.sin(a) + 0.04 * gauss(r)]; } },
   four: { name: 'Four clouds', about: 'The forger is often tempted to copy only one or two of them.', make: (r) => { const k = Math.floor(4 * r()); return [(k & 1 ? 0.5 : -0.5) + 0.07 * gauss(r), (k & 2 ? 0.5 : -0.5) + 0.07 * gauss(r)]; } },
+  moons: { name: 'Two moons', about: 'Two bent bands that reach into each other. A straight line cannot copy them.', make: (r) => { const up = r() < 0.5, a = Math.PI * r(), side = up ? 1 : -1; return [side * (0.5 * Math.cos(a) - 0.22) + 0.04 * gauss(r), side * (0.5 * Math.sin(a) - 0.12) + 0.04 * gauss(r)]; } },
+  heart: { name: 'A heart', about: 'A closed line with a dent at the top and a tip at the bottom.', make: (r) => { const a = 2 * Math.PI * r(); return [0.65 * Math.sin(a) ** 3 + 0.03 * gauss(r), 0.04 * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) + 0.1 + 0.03 * gauss(r)]; } },
+  spiral: { name: 'A spiral', about: 'A line that winds outwards. This is the hardest of them.', make: (r) => { const t = 0.15 + 0.85 * Math.sqrt(r()), a = 3.2 * Math.PI * t; return [0.75 * t * Math.cos(a) + 0.03 * gauss(r), 0.75 * t * Math.sin(a) + 0.03 * gauss(r)]; } },
 };
 const BATCH = 32;
 

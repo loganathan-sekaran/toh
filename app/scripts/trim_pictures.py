@@ -17,7 +17,7 @@ from films import SIDE, film
 
 SRC = sys.argv[1].rstrip("/") + "/"
 # The picture that each loop starts from and comes to rest on, where that is not number 0.
-FIRST = {"chest": 12, "mix": 12, "hanoi": 12, "river": 9, "line": 12, "clusters": 12, "squeeze": 6, "meanings": 12, "maze": 8, "gan": 12, "tokens": 12, "nextword": 12, "rag": 12, "agent": 20, "digits": 3}
+FIRST = {"chest": 12, "mix": 12, "hanoi": 12, "river": 9, "line": 12, "clusters": 12, "squeeze": 6, "meanings": 12, "maze": 8, "gan": 12, "diffusion": 12, "tokens": 12, "nextword": 12, "rag": 12, "agent": 20, "digits": 3}
 
 
 def trimmed(name, size, pad=0.02):
