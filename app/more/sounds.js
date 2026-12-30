@@ -17,7 +17,7 @@ module.exports = {
     idea('Copying a voice', 'Some models need only a short recording of a person to speak in that voice. This helps people who lost their own voice. It also helps those who want to deceive others. So copy a voice only when its owner has agreed.',
       flow(['short recording', 'model', 'any sentence'], 'a few seconds can be enough'), 'Real or made? says what to do when a voice asks for money.'),
     idea('Making music', 'Describe a mood, some instruments and a speed, and a model makes a song. It learned from very many songs what usually follows what. So it is good at what has been heard often. Something truly new is much harder for it.',
-      bars(['like many songs', 'something new'], [0.95, 0.25], 'what comes easily to it'), 'The next letter invents names in the same way.'),
+      bars(['like many songs', 'something new'], [0.95, 0.25], 'what comes easily to it'), 'Next letter invents names in the same way.'),
     idea('A video is many pictures', 'A video shows about thirty pictures in each second. If each were made alone, a red coat would turn blue from one picture to the next. So the model makes many pictures together and lets them look at each other.',
       cards(12, 'half a second of video, and more'), 'Where to look explains such looking.'),
     idea('Where videos go wrong', 'Watch what leaves the picture and comes back. A cup has another shape, somebody has lost a hat, or water runs upwards. The model has seen how things look when they move. It does not know the laws behind it.',

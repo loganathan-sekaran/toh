@@ -9,7 +9,7 @@ module.exports = {
     idea('What, and where', 'Handwritten digits had one thing in each picture, and one answer. A street has cars, people and signs, all at once. So the model has to say what is there and where it is. This is called object detection.',
       flow(['picture', 'what?', 'where?', 'boxes'], 'two questions at once'), 'Handwritten digits answers only the first question.'),
     idea('A box and a score', 'For each thing the model draws a box around it, writes a name on it, and says how sure it is. A box is only four numbers, two for a corner, one for the width and one for the height. So it can learn boxes as it learns prices.',
-      flow(['left', 'top', 'width', 'height'], 'a box is four numbers'), 'One neuron, house prices learns a single number.'),
+      flow(['left', 'top', 'width', 'height'], 'a box is four numbers'), 'One neuron: house prices learns a single number.'),
     idea('Looking everywhere', 'The network lays a grid over the picture. In every field it asks whether something begins here, and how large it is. A small bird needs a fine grid, and a bus a coarse one. So good models use several grids.',
       { kind: 'grid', mode: 'blocks', note: 'every field is asked' }, 'Handwritten digits shows such a window.'),
     idea('One box for each thing', 'Often several boxes land on the same car. The model keeps the one it is most sure of, and throws away those that lie nearly in the same place. If it throws away too many, two people who stand close together become one.',
