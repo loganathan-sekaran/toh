@@ -21,12 +21,12 @@ module.exports = {
   // Batch, iteration, epoch
   'The model does not take all examples at once.': [model('library', 24, 28, 38, { on: 'all' }), loop('machine', 76, 30, 38), model('cross', 48, 28, 16, { on: 'once' })],
   'It takes a small batch, for example ten.': [model('cards', 22, 30, 24, { on: 'batch' }), chip('10', 22, 11, { tone: 'orange', size: 7, on: 'ten' }), arrow(46, 30, 12, { tone: 'orange', on: 'batch' }), loop('machine', 76, 30, 40)],
-  'One batch and one correction are called an iteration.': [model('cards', 18, 24, 22), text('+', 36, 24, { size: 9, on: 'correction' }), model('knob', 54, 24, 24, { on: 'correction' }), text('=', 70, 24, { size: 9, on: 'iteration' }), model('check', 84, 24, 18, { on: 'iteration' }), chip('iteration', 50, 50, { tone: 'navy', size: 6, on: 'iteration', how: 'up' })],
-  'When every example was used once, one epoch is over.': [...models([['cards', 'every'], ['cards', 'example'], ['cards', 'used'], ['cards', 'once']], 18, 24, 21, 17), chip('epoch', 50, 49, { tone: 'navy', size: 7, on: 'epoch', how: 'up' })],
+  'One batch and one correction are called an iteration.': [loop('batches', 50, 24, 86), chip('iteration', 50, 50, { tone: 'navy', size: 6, on: 'iteration', how: 'up' })],
+  'When every example was used once, one epoch is over.': [loop('batches', 50, 24, 86), chip('epoch', 50, 50, { tone: 'navy', size: 6.4, on: 'epoch', how: 'up' })],
   'So a thousand examples in batches of ten make a hundred iterations in each epoch.': [chip('1,000', 18, 26, { tone: 'blue', size: 7, on: 'thousand' }), text('÷', 37, 26, { size: 8, on: 'batches' }), chip('10', 50, 26, { tone: 'orange', size: 7, on: 'ten' }), text('=', 63, 26, { size: 8, on: 'make' }), chip('100', 80, 26, { tone: 'green', size: 7, on: 'hundred' }), text('iterations in one epoch', 50, 48, { size: 5, on: 'iterations' })],
   // Inside one iteration
   'Every iteration has the same four steps.': [...[1, 2, 3, 4].map((n) => chip(String(n), 8 + 17 * n, 28, { id: `n${n}`, tone: ['blue', 'orange', 'purple', 'green'][n - 1], size: 9, on: 'four' }))],
-  'The model guesses.': [loop('machine', 32, 30, 44), chip('cat?', 74, 28, { tone: 'blue', size: 8, on: 'guesses' })],
+  'The model guesses.': [loop('guessing', 50, 28, 94)],
   'The loss says how wrong the guesses are.': [chip('cat?', 22, 28, { tone: 'blue', size: 7 }), model('cross', 48, 28, 20, { on: 'wrong' }), bar(74, 26, 10, 34, { up: true, tone: 'red', on: 'loss', from: { v: 0.8 } }), text('loss', 74, 49, { size: 5, on: 'loss' })],
   'Backpropagation finds which weights are to blame.': [loop('backward', 42, 29, 62, { on: 'finds' }), model('glass', 84, 28, 22, { on: 'blame' })],
   'Then every weight is moved a little, and the next batch comes.': [...models([['knob', undefined, { go: [['moved', { r: 30 }]] }], ['knob', undefined, { go: [['moved', { r: -25 }]] }]], 20, 28, 24, 22), arrow(64, 28, 10, { tone: 'grey', on: 'next' }), model('cards', 84, 28, 22, { on: 'batch' })],
@@ -46,7 +46,7 @@ module.exports = {
   'If only the training loss falls, it learns by heart.': [...pairs([[0.8, 0.85], [0.5, 0.7], [0.25, 0.72], [0.1, 0.78]], 'falls'), ...legend],
   'Then it needs more examples, or a smaller model.': [...models([['photo_cat', 'more'], ['photo_dog', 'examples'], ['photo_cat_grey', 'examples']], 14, 28, 15, 14), text('or', 58, 28, { size: 6, on: 'or' }), model('machine', 80, 30, 34, { on: 'model', go: [['model', { size: 20 }]] })],
   // When to stop
-  'The validation loss falls, reaches its lowest point, and then begins to rise.': bars([['5', 0.8, 'falls', 'orange'], ['10', 0.5, 'falls', 'orange'], ['15', 0.3, 'lowest', 'green'], ['20', 0.45, 'rise', 'orange'], ['25', 0.65, 'rise', 'orange']], 14, 26, 18, 34, 10),
+  'The validation loss falls, reaches its lowest point, and then begins to rise.': [loop('drifting', 50, 24, 74), ...legend],
   'Stop when it has not improved for several epochs, and keep the weights of the best epoch, not of the last one.': [model('stop', 16, 28, 26), chip('best epoch', 54, 17, { tone: 'green', size: 5.6, on: 'best' }), model('safe', 86, 17, 18, { on: 'keep' }), chip('last epoch', 54, 41, { tone: 'grey', size: 5.6, on: 'last' }), model('cross', 82, 41, 16, { on: 'last' })],
   'This is called early stopping.': [model('stop', 34, 26, 32), model('clock', 68, 26, 28, { on: 'early' }), chip('early stopping', 50, 51, { tone: 'navy', size: 5.6, on: 'early', how: 'up' })],
   'After that point the model only learns its examples by heart.': [model('flag', 16, 28, 26), loop('machine', 50, 30, 32), arrow(30, 30, 6, { tone: 'grey', on: 'learns' }), model('book', 83, 28, 25, { on: 'heart' })],

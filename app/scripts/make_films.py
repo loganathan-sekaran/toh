@@ -465,16 +465,185 @@ def gears():
         move(made_by(M.cog(False)), Matrix.Translation((x, 0, 0)) @ turned((0, 0, 1.1), way * 45 * P.T + (22.5 if way < 0 else 0), "Y"))
 
 
+# ---- training and measuring
+
+def batches():
+    """An epoch: the examples go into the machine batch by batch, and after each batch the dial turns a little."""
+    shades, back = (BLUE, ORANGE, PURPLE), 1 - part(0.93, 1)
+    done = sum(part(0.2 + 0.3 * k, 0.26 + 0.3 * k) for k in range(3)) * back
+    box(paint("tray", PALE, 0.6), (1.9, 0.5, 0.1), (-2.35, 0, 0.0), bevel=0.04)
+    for k, shade in enumerate(shades):
+        start = 0.02 + 0.3 * k
+        for n in range(3):
+            home, mouth = (-2.95 + 0.6 * n, 0, 2.05 - 0.8 * k), (0.25, 0, 1.2)
+            into, out = part(start + 0.02 * (2 - n), start + 0.13 + 0.02 * (2 - n)), part(start + 0.2, start + 0.28)
+            used = out * back                      # it comes back paler, because it was used
+            if into < 1 or out > 0:
+                x, y, z = between(home, mouth, into) if out == 0 else home
+                size = 0.48 * (1 - 0.6 * into if out == 0 else out)
+                box(paint("example", mix(shade, "#dfe9ea", 0.72 * used)), (size, size, size), (x, y - 0.1, z + 0.35 * math.sin(math.pi * into) * (out == 0)), bevel=0.08 * size / 0.48)
+    busy = max(bump(0.18 + 0.3 * k, 0.07) for k in range(3))
+
+    def engine():
+        box(paint("case", mix(TEAL, YELLOW, 0.45 * busy)), (2.1, 1.1, 2.1), (0, 0, 1.05), bevel=0.2)
+        cone(paint("mouth", ORANGE), 0.46, 0.28, 0.4, (-1.2, 0, 1.05), rotation=(0, math.pi / 2, 0), bevel=0.05)
+        shifted(lambda: move(made_by(M.knob), turned((0, 0, 1), 55 * done, "Y")), y=-0.55, z=0.5, size=0.68)
+    shifted(engine, x=1.75, z=0.1)
+    for k in range(3):                             # one lamp for each iteration, and all of them are an epoch
+        lit = min(1, max(0, done - k)) if back == 1 else back
+        ball(paint("lamp", mix(PALE, GREEN, lit)), 0.2 * (1 + 0.35 * bump(0.24 + 0.3 * k, 0.05) + 0.4 * bump(0.9, 0.05)), (1.05 + 0.7 * k, 0, 2.62))
+
+
+def loss_at(t, valid):
+    """The height of a loss curve: training falls on, validation turns up again after the middle."""
+    low = 0.35 + 2.2 * math.exp(-4.2 * t)
+    return low + (0.22 + 2.9 * max(0, t - 0.42) ** 1.6 if valid else -0.1)
+
+
+def drifting():
+    """Two losses fall together. Then one rises again, and at its lowest point a flag is put up."""
+    axis = paint("axis", GREY)
+    tube(axis, [(-2.8, 0, 2.9), (-2.8, 0, 0), (2.9, 0, 0)], 0.06)
+    seen, best, thin = min(1, P.T / 0.72), 0.51, 1 - part(0.93, 1)
+    for valid, shade in ((False, BLUE), (True, ORANGE)):
+        steps = max(2, round(60 * seen))
+        points = [(-2.6 + 5.2 * k / 60, -0.05 - 0.1 * valid, loss_at(k / 60, valid)) for k in range(steps + 1)]
+        tube(paint("loss", shade), points, 0.075 * thin + 0.001)
+        ball(paint("loss", shade), 0.16 * thin + 0.001, points[-1])
+    up = part(best * 0.72 + 0.03, best * 0.72 + 0.15) * thin
+    if up > 0:
+        x, z = -2.6 + 5.2 * best, loss_at(best, True)
+        ball(paint("best", GREEN), 0.23 * up, (x, -0.2, z))
+        tube(paint("pole", GREEN), [(x, -0.2, z), (x, -0.2, z + 1.75 * up + 0.01)], 0.05)
+        if up > 0.5:
+            wide = 0.95 * (up - 0.5) * 2
+            slab(paint("flag", GREEN), (x, -0.2, z + 1.75 * up - 0.3), [(0, 0.3), (wide, 0), (0, -0.3)], 0.08, 0.02)
+
+
+def letter(spam):
+    """A mail: spam is dark with a warning, a good one is light."""
+    box(paint("paper", PURPLE if spam else "#fff8e6", 0.6), (2.3, 0.14, 1.5), (0, 0, 1), bevel=0.05)
+    slab(paint("flap", "#6b3a9c" if spam else "#f0d9a8", 0.6), (0, -0.09, 1), [(-1.12, 0.72), (1.12, 0.72), (0, -0.15)], 0.06, 0.02)
+    if spam:
+        P.words(paint("ink", YELLOW), "!", (0, -0.17, 0.95), 1.25).data.extrude = 0.06
+    else:
+        ball(paint("seal", PINK), 0.2, (0, -0.14, 0.92), squash=(1, 0.4, 1))
+
+
+def mailing():
+    """Mails go through a filter. The upper row was called spam, the lower row was let through. Two boxes are right, two are mistakes."""
+    boxes = ((0.55, 1.75, GREEN, True), (2.35, 1.75, RED, False), (0.55, 0.0, ORANGE, True), (2.35, 0.0, TEAL, False))
+    order, k, t = (0, 3, 1, 2), min(3, int(P.T * 4)), P.T * 4 % 1
+    for n, (x, z, shade, spam) in enumerate(boxes):
+        lit = bump((order.index(n) + 0.86) / 4, 0.045)
+
+        def bin_():
+            tone = paint("bin", mix(shade, WHITE, 0.45 * lit))
+            box(tone, (1.55, 0.9, 0.1), (0, 0, 0.05), bevel=0.03)
+            box(tone, (1.55, 0.1, 0.62), (0, -0.45, 0.31), bevel=0.03)
+            box(tone, (1.55, 0.1, 1.2), (0, 0.45, 0.6), bevel=0.03)
+            for side in (-0.74, 0.74):
+                box(tone, (0.1, 0.9, 0.62), (side, 0, 0.31), bevel=0.03)
+            for stroke in ([(-0.17, 0.3), (-0.05, 0.17), (0.19, 0.46)],) if n in (0, 3) else ([(-0.15, 0.16), (0.15, 0.46)], [(-0.15, 0.46), (0.15, 0.16)]):
+                tube(paint("mark", "#ffffff"), [(a, -0.53, b) for a, b in stroke], 0.045)
+        shifted(bin_, x=x, z=z)
+        if order.index(n) < k or (order.index(n) == k and t > 0.88):
+            shifted(lambda: letter(spam), x=x, y=0.05, z=z + 0.05, size=0.5 * (1 - part(0.97, 1)))
+    sure = bump((k + 0.42) / 4, 0.05)
+    cone(paint("filter", mix(TEAL, YELLOW, 0.6 * sure)), 0.2, 0.75, 0.95, (-1.5, 0, 1.75), bevel=0.05)
+    cylinder(paint("filter", mix(TEAL, YELLOW, 0.6 * sure)), 0.2, 0.6, (-1.5, 0, 1.05))
+    if t <= 0.88:
+        x, z, _, spam = boxes[order[k]]
+        if t < 0.35:
+            at, size = between((-3.0, -0.3, 2.6), (-1.5, 0, 2.0), smooth(t / 0.35)), 0.42 - 0.2 * smooth((t - 0.2) / 0.15)
+        else:
+            g = smooth((t - 0.42) / 0.46)
+            at, size = between((-1.5, -0.5, 0.75), (x, -0.1, z + 0.35), g), 0.22 + 0.26 * g
+            at = (at[0], at[1], at[2] + 0.75 * math.sin(math.pi * g))
+        if t < 0.35 or t > 0.42:
+            shifted(lambda: letter(spam), x=at[0], y=at[1], z=at[2], size=size)
+
+
+SCORED = ((-2.55, False), (-2.0, False), (-1.45, False), (-0.9, False), (-0.35, True), (0.2, False), (0.75, True), (1.3, True), (1.85, True), (2.4, True))
+
+
+def sliding():
+    """A gate slides over the scores. What lies beyond it is lifted up as a yes. The signs under the mistakes turn red."""
+    gate = -1.15 + 2.2 * P.there()
+    box(paint("rail", NAVY, 0.4), (5.9, 0.75, 0.4), (0, 0, -0.14), bevel=0.05)
+    for x, yes in SCORED:
+        up = smooth((x - gate + 0.12) / 0.24)
+        wrong = 1 - up if yes else up
+        box(paint("sign", mix("#a9dcc3", RED, wrong)), (0.42, 0.12, 0.26), (x, -0.4, -0.14), bevel=0.04)
+        tube(paint("lift", GREY), [(x, 0, 0.1), (x, 0, 0.3 + 1.0 * up)], 0.05)
+        ball(paint("case", ORANGE if yes else BLUE), 0.25, (x, 0, 0.4 + 1.05 * up))
+    post = paint("gate", GREEN)
+    for y in (-0.55, 0.55):
+        tube(post, [(gate, y, -0.3), (gate, y, 2.3)], 0.06)
+    tube(post, [(gate, -0.55, 2.3), (gate, 0.55, 2.3)], 0.06)
+    shifted(lambda: slab(post, (0, 0, 0), [(-0.3, 0.4), (0.3, 0.4), (0, 0)], 0.16, 0.03), x=gate, y=-0.55, z=2.35)
+
+
+def comparing(other, second, fits):
+    """Two faces are turned into numbers, and the two lists are laid side by side."""
+    def build():
+        first, end = (0.9, 0.45, 0.7, 0.3), 1 - part(0.93, 1)
+        together = part(0.5, 0.64) * end
+        for side, who, list_ in ((-1, M.girl, first), (1, other, second)):
+            shifted(who, x=side * 2.25, z=0.25, size=0.92)
+            if 0.03 < P.T < 0.43:                  # a line of light runs down the face
+                z = 2.25 - 1.35 * part(0.03, 0.43)
+                tube(paint("light", GREEN, 0.2), [(side * 2.25 - 0.62, -0.75, z), (side * 2.25 + 0.62, -0.75, z)], 0.035)
+            for k, v in enumerate(list_):
+                grown = part(0.12 + 0.08 * k, 0.22 + 0.08 * k) * end
+                if grown > 0.02:
+                    long, z = v * grown, 2.05 - 0.48 * k
+                    close = 0.98 - 0.5 * together          # the lists move towards each other
+                    x = side * (close + 0.02)
+                    same = abs(v - (second if side < 0 else first)[k]) < 0.15
+                    shade = mix((BLUE, ORANGE, PURPLE, TEAL)[k], GREEN if same else RED, 0.85 * part(0.62, 0.7) * end)
+                    tube(paint("number", shade), [(x - side * 0.44, -0.2, z), (x - side * 0.44 + side * long * 0.88, -0.2, z)], 0.18)
+        sign = part(0.68, 0.8) * end
+        if sign > 0.02:
+            shifted(M.check if fits else M.cross, y=-0.2, z=2.45, size=0.5 * sign)
+    return build
+
+
+def spoofing():
+    """A photo is held up to the camera, and it is refused. The living face is let in."""
+    k, t = (0, P.T * 2) if P.T < 0.5 else (1, P.T * 2 - 1)
+    come, found = smooth(t / 0.3) * (1 - smooth((t - 0.86) / 0.14)), smooth((t - 0.56) / 0.12) * (1 - smooth((t - 0.86) / 0.12))
+    shade = GREEN if k else RED
+    shifted(M.camera, x=2.15, z=0.75, size=0.85, turn=0)
+    ball(paint("lamp", mix(PALE, shade, found)), 0.22 * (1 + 0.4 * found), (2.15, -0.1, 2.75))
+    tube(paint("leg", NAVY), [(2.15, 0, 0), (2.15, 0, 0.8)], 0.1)
+    cylinder(paint("leg", NAVY), 0.55, 0.12, (2.15, 0, 0.06), bevel=0.04)
+    x = -2.1 + 0.5 * come
+    if come > 0.02:
+        if k:
+            shifted(M.girl, x=x + 0.2, size=1.1 * come)
+        else:
+            shifted(M.forger, x=x - 0.55, y=0.5, size=1.05 * come)
+            shifted(M.photo(M.girl), x=x + 0.75, y=-1.0, z=0.05, size=0.62 * come)
+    if 0.32 < t < 0.6:                             # the camera looks for depth
+        z = 1.85 - 1.1 * abs(math.sin(math.pi * (t - 0.32) / 0.28))
+        tube(paint("light", YELLOW, 0.2), [(1.75, -0.8, 1.45), (x + (0.85 if k else 1.35), -1.1, z)], 0.03)
+    if found > 0.02:
+        shifted(M.check if k else M.cross, x=0.55, y=-0.8, z=1.2, size=0.62 * found)
+
+
 FILMS = {   # the function and how many pictures
     "neuron": (neuron, 24), "forward": (net(False), 24), "backward": (net(True), 24), "relay": (relay, 36), "convolve": (convolve, 48),
     "leap": (leap, 36), "crawl": (crawl, 24), "fitting": (fitting, 24), "grouping": (grouping, 48), "aiming": (aiming, 36), "bending": (bending, 24), "spreading": (spreading, 24),
     "solving": (solving, 60), "lookahead": (lookahead, 36), "dice": (dice, 24), "toss": (toss, 24), "guessing": (guessing, 24), "sorting": (sorting, 36), "cutting": (cutting, 36),
     "searching": (searching, 30), "forging": (forging, 30), "unlocking": (unlocking, 24), "weighing": (weighing, 36), "weighing_up": (lambda: weighing(2, -1), 36), "shaking": (shaking, 30), "turning": (turning, 36),
     "measuring": (measuring, 30), "writing": (writing, 36), "clockwork": (clockwork, 24), "gears": (gears, 12), "machine": (M.machine, 24), "valley": (M.valley, 24),
+    "batches": (batches, 60), "drifting": (drifting, 48), "mailing": (mailing, 72), "sliding": (sliding, 48), "matching": (comparing(M.girl, (0.85, 0.5, 0.7, 0.35), True), 40),
+    "differing": (comparing(M.shopper, (0.3, 0.9, 0.65, 0.8), False), 40), "spoofing": (spoofing, 60),
 }
 # The props that the scenes use too. They are made again here, larger than for the lists of the app.
 AGAIN = ("attention", "squeeze", "maze", "river", "chess", "nextword", "agent", "flowers", "bell", "fire", "trophy", "rocket")
-FRONT = ("convolve", "grouping", "turning", "weighing", "weighing_up", "bending", "fitting", "clockwork", "gears", "toss", "aiming", "unlocking")   # seen from the front
+FRONT = ("convolve", "grouping", "turning", "weighing", "weighing_up", "bending", "fitting", "clockwork", "gears", "toss", "aiming", "unlocking", "batches", "drifting", "mailing", "sliding", "matching", "differing", "spoofing")   # seen from the front
 
 
 def shoot(name):

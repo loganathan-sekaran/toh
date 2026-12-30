@@ -134,6 +134,9 @@ The models and the films are made in Blender:
     /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P scripts/make_films.py -- FILMS [name ...] [--peek]
     python3 scripts/trim_films.py FILMS
 
+Without a Mac at hand, `pip install bpy` gives Blender as a module for Python, and `python make_films.py -- FILMS [name ...]`
+makes the same films.
+
 `scripts/SceneSheet.js` draws many scenes on one page, to look them over.
 
 ## Tests

@@ -52,3 +52,26 @@ test('one scene flows into the next, and the stage is never empty', () => {
   // no two things with one name, or one would take the place of the other
   for (const [sentence, scene] of Object.entries(SCENES)) { const keys = actorsAt(scene, sentence, 0).map((a) => a.key); assert.equal(new Set(keys).size, keys.length, sentence); }
 });
+
+const REELS = require('../scripts/films.json');
+
+test('every film is listed with its shape, is shown somewhere, and fits on the stage', () => {
+  assert.deepEqual(Object.keys(REELS).sort(), [...KNOWN.loop].sort());
+  const played = Object.entries(SCENES).flatMap(([sentence, scene]) => scene.filter((a) => a.kind === 'loop').map((a) => ({ sentence, ...a })));
+  assert.deepEqual(Object.keys(REELS).filter((name) => !played.some((a) => a.name === name)), [], 'films that no scene shows');
+  for (const { sentence, name, x, y, size } of played) {
+    const [shape] = REELS[name], wide = size * Math.min(1, shape) / 2, tall = size * Math.min(1, 1 / shape) / 2;
+    assert.ok(x - wide > -4 && x + wide < 104 && y - tall > -4 && y + tall < 62, `${name} leaves the stage: ${sentence}`);
+  }
+});
+
+test('the ideas of training and measuring are shown at work', () => {
+  const shows = (sentence, name) => SCENES[sentence].some((a) => a.kind === 'loop' && a.name === name);
+  assert.ok(shows('When every example was used once, one epoch is over.', 'batches'));
+  assert.ok(shows('The validation loss falls, reaches its lowest point, and then begins to rise.', 'drifting'));
+  assert.ok(shows('That makes four outcomes.', 'mailing'));
+  assert.ok(shows('Above the threshold the model says yes, and below it no.', 'sliding'));
+  assert.ok(shows('Two pictures of one person give lists that are alike.', 'matching'));
+  assert.ok(shows('Pictures of two people give lists that differ.', 'differing'));
+  assert.ok(shows('That is liveness.', 'spoofing'));
+});
