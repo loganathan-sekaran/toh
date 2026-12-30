@@ -257,3 +257,15 @@ test('steps in order: one is moved among the others, and the whole order is scor
   // the notes give the right order, step by step
   assert.deepEqual(last.notes.map((note) => note.row), right);
 });
+
+test('a threshold: above it is a yes, the limit comes first, and then the misses count', () => {
+  const { gateOf, gateRates, gateScore } = require('../core/handsOn');
+  const task = { limit: 0.1, no: [0.1, 0.2, 0.3, 0.4, 0.5, 0.5, 0.5, 0.5, 0.5, 0.62], yes: [0.3, 0.55, 0.57, 0.63, 0.7, 0.9] };
+  assert.deepEqual([gateOf(0), gateOf(1), gateOf(10), gateOf(20)], [0, 0.05, 0.5, 1]);
+  assert.deepEqual(gateRates(task, 0.5), { wrong: 1, missed: 1, fpr: 0.1, fnr: 1 / 6 }); // a score right at it is no yes
+  assert.equal(gateScore(task, 10).right, 10); // the limit is kept, and nothing is missed that need not be
+  assert.equal(gateScore(task, 12).right, 8); // two more misses than needed
+  assert.equal(gateScore(task, 20).right, 5); // it says no to everything
+  assert.equal(gateScore(task, 8).right, 0); // six false alarms of ten
+  assert.ok(gateScore({ ...task, no: [...task.no.slice(0, 9), 0.7, 0.8] }, 12).right <= 3); // a broken limit never passes
+});

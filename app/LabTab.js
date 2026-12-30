@@ -26,10 +26,10 @@ import { useWay } from './useWay';
 import { beginWith, cardsOf, draftOf, forget, keepCards } from './useWork';
 import { Button, Heading } from './ui';
 
-const KIND = { fix: 'Clean the table by hand', line: 'Move the line', tune: 'Set it by hand', pairs: 'Join the pairs', build: 'Build it from parts', teach: 'Label and teach', balance: 'Choose the mix', sort: 'Sort the cards', order: 'Put in order' };
+const KIND = { fix: 'Clean the table by hand', line: 'Move the line', tune: 'Set it by hand', pairs: 'Join the pairs', build: 'Build it from parts', teach: 'Label and teach', balance: 'Choose the mix', gate: 'Set the threshold', read: 'Read a graph', sort: 'Sort the cards', order: 'Put in order' };
 const kindOf = (lab) => lab.kind;
 // how much there is to it, in its own words
-const sizeText = (lab) => (lab.kind === 'fix' ? `${lab.cards.length} rows` : lab.kind === 'line' ? `${lab.train.length} dots` : lab.kind === 'tune' ? '20 steps' : lab.kind === 'pairs' ? `${lab.pairs.length} pairs` : lab.kind === 'build' ? `${lab.parts.length} parts` : lab.kind === 'teach' ? `${lab.items.length} sentences` : lab.kind === 'balance' ? `${lab.budget} examples` : `${sizeOf(lab)} ${lab.kind === 'order' ? 'steps' : 'cards'}`);
+const sizeText = (lab) => (lab.kind === 'fix' ? `${lab.cards.length} rows` : lab.kind === 'line' ? `${lab.train.length} dots` : lab.kind === 'tune' ? '20 steps' : lab.kind === 'read' ? `${lab.asks.length} places` : lab.kind === 'gate' ? `${lab.yes.length + lab.no.length} scores` : lab.kind === 'pairs' ? `${lab.pairs.length} pairs` : lab.kind === 'build' ? `${lab.parts.length} parts` : lab.kind === 'teach' ? `${lab.items.length} sentences` : lab.kind === 'balance' ? `${lab.budget} examples` : `${sizeOf(lab)} ${lab.kind === 'order' ? 'steps' : 'cards'}`);
 
 // What has to be known for a lab, and what its words mean, so that the result brings nothing new.
 function Facts({ lab, c }) {
@@ -77,12 +77,12 @@ function Run({ lab, number, count, c, best, onDone, onFirst, onLeave, onNext, on
     setNotes(missed(lab, steps, answers)); show(done);
   };
   useEffect(() => { if (!hands && !score && answers.length > 0) keepCards(lab.id, { attempt, at, answers, ...(only ? { only } : {}) }); }, [attempt, at, answers]);
-  // The result of joined pairs and of cards ends that run. Other work stays, to be gone on with.
-  const lasting = hands && lab.kind !== 'pairs';
+  // The result of joined pairs, of a graph that was read and of cards ends that run. Other work stays, to be gone on with.
+  const lasting = hands && !['pairs', 'read'].includes(lab.kind);
   useEffect(() => { if (score && !lasting) forget(lab.id); }, [score]);
   const back = () => { go('retry'); setScore(null); setNotes([]); setSaid(null); };
   // Only what was missed, once more: the missed cards, or the pairs that were not joined at once.
-  const missedNow = notes.filter((note) => !note.ok).map((note) => note.row), retry = !lasting && missedNow.length > 0;
+  const missedNow = notes.filter((note) => !note.ok).map((note) => note.row), retry = !lasting && lab.kind !== 'read' && missedNow.length > 0;
   const redo = () => {
     if (hands) beginWith(lab.id, { joined: lab.pairs.map((_, k) => k).filter((k) => !missedNow.includes(k)), misses: [] }); else setOnly(missedNow);
     setAttempt(attempt + 1); setAt(0); setAnswers([]); back(); // which brings the lab in again

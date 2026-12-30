@@ -1,6 +1,6 @@
 // The Lab tab of a lesson: several labs, each done by hand and scored by its accuracy.
 import { fireEvent, screen } from '@testing-library/react-native';
-import { LEARNER, back, cardOf, heard, openLesson, pass, press, start, stored, tab } from './app';
+import { LEARNER, back, cardOf, heard, openLesson, pass, press, start, stored, tab, textOf } from './app';
 import { LABS } from '../labs';
 
 afterEach(() => { jest.useRealTimers(); });
@@ -665,4 +665,45 @@ test('labs that are all right in their very first run are counted, and how many 
   await pass(500);
   expect(stored('journey').row).toEqual({ now: 3, best: 3 });
   expect(Object.keys(stored('journey').earned)).toEqual(expect.arrayContaining(['once1', 'row3']));
+});
+
+test('a threshold is set with the slider: both error rates move, and the result tells how it does on new cases', async () => {
+  await toLabs('Error rates and thresholds');
+  await press(screen.getByLabelText(/^Lab 1: A filter for spam\. Set the threshold, 40 scores/));
+  expect(textOf(screen.getByTestId('gate-fpr').props.children)).toMatch(/^✕ False positive rate: \d+% \(at most 5%\)$/);
+  const slider = screen.getByLabelText('Threshold');
+  for (let k = 0; k < 10; k++) await fireEvent(screen.getByLabelText('Threshold'), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+  expect(slider).toBeTruthy();
+  expect(screen.getByText('Threshold: 0.60')).toBeTruthy();
+  expect(textOf(screen.getByTestId('gate-fpr').props.children)).toBe('✓ False positive rate: 5% (at most 5%)');
+  expect(textOf(screen.getByTestId('gate-fnr').props.children)).toBe('False negative rate: 20% (4 missed)');
+  await press(screen.getByText('Use this threshold'));
+  expect(screen.getByText('100%')).toBeTruthy();
+  expect(screen.getByText(/With the threshold at 0\.60, .* On new cases they were 5% and 15%\./)).toBeTruthy();
+});
+
+test('a graph is read with a touch or the slider: its values are shown, lines are hidden, and each place is checked', async () => {
+  await toLabs('Reading the graphs');
+  await press(screen.getByLabelText(/^Lab 1: A loss curve\. Read a graph, 4 places/));
+  expect(screen.getByText('1 of 4: Where does it learn fastest?')).toBeTruthy();
+  const place = async (step) => { const slider = () => screen.getByLabelText('Place on the graph'); for (let k = 0; k < 20 && Number(slider().props['aria-valuenow'] ?? slider().props.accessibilityValue.now) < step; k++) await fireEvent(slider(), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } }); };
+  await place(1);
+  expect(screen.getByText('training: 0.74')).toBeTruthy();
+  expect(screen.getByText('epoch 2')).toBeTruthy();
+  await press(screen.getByLabelText('Show the line training'));
+  expect(screen.getByLabelText('Show the line training').props.accessibilityState.checked).toBe(false);
+  await press(screen.getByText('Here it is'));
+  expect(screen.getByText('✓ Right.')).toBeTruthy();
+  await press(screen.getByText('Next question ›'));
+  await place(3); // epoch 4, but the lowest is at 14
+  await press(screen.getByText('Here it is'));
+  expect(screen.getByText('✕ Not there. It is at epoch 14.')).toBeTruthy();
+  for (const step of [17, 16]) { await press(screen.getByText('Next question ›')); await place(step); await press(screen.getByText('Here it is')); }
+  await press(screen.getByText('See my result'));
+  expect(screen.getByText('75%')).toBeTruthy();
+  expect(screen.getByText(/There the validation loss has its lowest value/)).toBeTruthy();
+  // once more begins at the first question, with nothing placed
+  await press(screen.getByText('Run this lab again'));
+  expect(screen.getByText('1 of 4: Where does it learn fastest?')).toBeTruthy();
+  expect(screen.getByText('Touch the graph, or move the slider.')).toBeTruthy();
 });

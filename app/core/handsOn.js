@@ -152,6 +152,27 @@ function balanceScore(task, fromB) {
   return { right: Math.min(a, b), of: task.testA.length, a, b };
 }
 
+// ---- gate. A model has given scores from 0 to 1, to cases where yes is right (`yes`) and to others (`no`). The
+// learner sets the threshold: a score above it is a yes. `limit` is the largest share of false yes that is allowed.
+const GATES = 21, gateOf = (step) => Math.round(step * 5) / 100;
+const gateRates = ({ yes, no }, gate) => {
+  const wrong = no.filter((s) => s > gate).length, missed = yes.filter((s) => s <= gate).length;
+  return { wrong, missed, fpr: wrong / no.length, fnr: missed / yes.length };
+};
+// Ten points for the threshold that keeps the limit and misses the least, one less for each miss more than that,
+// and at most three where the limit is broken.
+function gateScore(task, step) {
+  const all = Array.from({ length: GATES }, (_, k) => gateRates(task, gateOf(k))), least = Math.min(...all.filter((r) => r.fpr <= task.limit).map((r) => r.missed)), now = all[step];
+  return { right: now.fpr > task.limit ? Math.max(0, 3 - Math.floor(now.fpr / task.limit - 1)) : Math.max(4, 10 - (now.missed - least)), of: 10 };
+}
+
+// ---- read. A graph is touched to find a place in it. `asks` are { ask, from, to, why }: the place is right between
+// `from` and `to` on the axis along the bottom. A graph has the same `xs` for all its lines.
+const placeRight = (ask, x) => x >= ask.from && x <= ask.to;
+const readScore = (task, places) => ({ right: task.asks.filter((ask, k) => placeRight(ask, places[k])).length, of: task.asks.length });
+// The place among `xs` that lies nearest to a touch.
+const nearestOf = (xs, x) => xs.reduce((best, v, k) => (Math.abs(v - x) < Math.abs(xs[best] - x) ? k : best), 0);
+
 // ---- order. Steps are put in order by moving them, and then the whole order is looked at. `order` holds the
 // numbers of the steps as they lie, and 0, 1, 2 ... is right.
 function moved(order, from, to) {
@@ -179,4 +200,4 @@ function orderScore(task, order) {
   return { right: fine.length, of: task.steps.length, notes };
 }
 
-module.exports = { following, moved, orderScore, balanceScore, buildScore, pairsScore, predictWords, replyOf, teachScore, trainWords, FIX, GOAL, HEIGHTS, KEEP, RATES, REMOVE, START, TILTS, above, cleaned, columnWidths, descend, fitError, fixScore, heightOf, isNumeric, lineRight, shownValue, tiltOf, tuneScore, verdictOf };
+module.exports = { nearestOf, placeRight, readScore, GATES, gateOf, gateRates, gateScore, following, moved, orderScore, balanceScore, buildScore, pairsScore, predictWords, replyOf, teachScore, trainWords, FIX, GOAL, HEIGHTS, KEEP, RATES, REMOVE, START, TILTS, above, cleaned, columnWidths, descend, fitError, fixScore, heightOf, isNumeric, lineRight, shownValue, tiltOf, tuneScore, verdictOf };

@@ -5,8 +5,9 @@
 // by the result. Each calls `onDone(score, notes, said)` when the learner says that it is finished.
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { GOAL, HEIGHTS, RATES, START, TILTS, balanceScore, buildScore, cleaned, columnWidths, descend, fitError, fixScore, heightOf, isNumeric, lineRight, pairsScore, replyOf, shownValue, teachScore, tiltOf, tuneScore, verdictOf } from './core/handsOn';
+import { GATES, GOAL, HEIGHTS, RATES, START, TILTS, balanceScore, buildScore, cleaned, columnWidths, descend, fitError, fixScore, gateOf, gateRates, gateScore, heightOf, nearestOf, placeRight, readScore, isNumeric, lineRight, pairsScore, replyOf, shownValue, teachScore, tiltOf, tuneScore, verdictOf } from './core/handsOn';
 import { shuffled } from './core/labs';
+import { Chart } from './Chart';
 import { OrderLab, firstOrder } from './OrderLab';
 import { Button, Field, Slider } from './ui';
 import { useWork } from './useWork';
@@ -242,9 +243,86 @@ function BalanceLab({ lab, c, onDone, work }) {
   );
 }
 
-const KINDS = { fix: FixLab, line: LineLab, tune: TuneLab, pairs: PairsLab, build: BuildLab, teach: TeachLab, balance: BalanceLab, order: OrderLab };
+// ---- A graph to read. A touch puts an upright line there and reads the values, the names below it switch lines on
+// and off, and the slider moves step by step. Each question asks for one place.
+function ReadLab({ lab, c, width, onDone, work }) {
+  const { at, spot, places } = work.now, [off, setOff] = useState([]), tones = [c.accent, c.pop, c.best], ask = lab.asks[at], placed = places.length > at;
+  const x = spot === null ? null : lab.xs[spot], good = placed && placeRight(ask, places[at]), end = at === lab.asks.length - 1, say = (v) => (lab.x.unit ? `${lab.x.unit} ${v}` : String(v));
+  const next = () => { if (!end) { work.put({ at: at + 1, spot: null }); return; } onDone(readScore(lab, places), lab.asks.map((a, k) => ({ row: k, ok: placeRight(a, places[k]), text: `${a.ask} ${a.why}` })), null); };
+  const move = (k) => { if (!placed) work.put({ spot: k }, 'spot'); };
+  return (
+    <View>
+      <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 17, lineHeight: 23, fontWeight: '800', marginTop: 10, marginBottom: 8 }}>{at + 1} of {lab.asks.length}: {ask.ask}</Text>
+      <Chart c={c} title={lab.graph} width={Math.min(width - 32, 460)} height={190} x={{ name: lab.x.name, from: lab.xs[0], to: lab.xs[lab.xs.length - 1] }} y={{ name: lab.y.name, from: 0, to: lab.y.to }}
+        lines={lab.lines.map((l, k) => ({ name: l.name, colour: tones[k], hidden: off.includes(k), points: lab.xs.map((v, i) => [v, l.values[i]]) }))} cursor={x} onTouch={(v) => move(nearestOf(lab.xs, v))}
+        label={`${lab.graph}. ${lab.y.name} against ${lab.x.name}, with ${lab.lines.map((l) => l.name).join(' and ')}. Touch it to read the values.`} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 }}>
+        {lab.lines.map((l, k) => { const on = !off.includes(k); return (
+          <Pressable key={l.name} onPress={() => setOff(on ? [...off, k] : off.filter((n) => n !== k))} accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel={`Show the line ${l.name}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, borderRadius: 20, paddingHorizontal: 12, backgroundColor: c.panel, opacity: on ? 1 : 0.45 }}>
+            <View style={{ width: 18, height: 4, borderRadius: 2, backgroundColor: tones[k] }} />
+            <Text style={{ color: c.ink, fontSize: 14, fontWeight: '700' }}>{l.name}{x === null ? '' : `: ${l.values[spot]}`}</Text>
+          </Pressable>); })}
+      </View>
+      <Slider c={c} label="Place on the graph" text={x === null ? 'not chosen yet' : say(x)} count={lab.xs.length} value={spot === null ? 0 : spot} onChange={move} />
+      <Text style={{ color: c.ink, fontSize: 15, fontWeight: '700', textAlign: 'center' }}>{x === null ? 'Touch the graph, or move the slider.' : say(x)}</Text>
+      {placed && (
+        <View accessibilityLiveRegion="polite" style={{ borderRadius: 14, backgroundColor: c.panel, padding: 12, marginTop: 10 }}>
+          <Text style={{ color: good ? c.best : c.ink, fontSize: 16, fontWeight: '800' }}>{good ? '✓ Right.' : `✕ Not there. ${ask.from === ask.to ? `It is at ${say(ask.from)}.` : `Look between ${ask.from} and ${ask.to}.`}`}</Text>
+          <Text style={{ color: c.ink, fontSize: 15, lineHeight: 21, marginTop: 4 }}>{ask.why}</Text>
+        </View>
+      )}
+      <View style={{ marginTop: 12 }}>{placed ? <Button c={c} main title={end ? 'See my result' : 'Next question ›'} onPress={next} /> : <Button c={c} main disabled={x === null} title="Here it is" onPress={() => work.put({ places: [...places, x] })} />}</View>
+    </View>
+  );
+}
+
+// ---- A threshold to set on the scores of a model. Every dot is one case, and both error rates move with the line.
+const CURVE = Array.from({ length: GATES }, (_, k) => k);
+function GateLab({ lab, c, width, onDone, work }) {
+  const { step } = work.now, gate = gateOf(step), now = gateRates(lab, gate), wide = Math.min(width - 32, 420), room = wide - 24, kept = now.fpr <= lab.limit;
+  const asPercent = (v) => `${Math.round(100 * v)}%`;
+  // cases with the same score stand on each other
+  const row = (scores, isYes) => {
+    const high = {};
+    return scores.map((s, k) => { const at = Math.round(s * 20), up = high[at] = (high[at] || 0) + 1, said = s > gate, wrong = said !== isYes; return (
+      <View key={k} style={{ position: 'absolute', left: 12 + s * room - 6, bottom: 4 + (up - 1) * 13, width: 12, height: 12, borderRadius: isYes ? 6 : 2, backgroundColor: isYes ? c.pop : c.accent, borderWidth: wrong ? 3 : 1, borderColor: wrong ? c.circles : c.ink }} />); });
+  };
+  const box = (name, scores, isYes) => (
+    <View style={{ marginTop: 8 }}>
+      <Text style={{ color: c.ink, fontSize: 14, fontWeight: '700' }}>{name}</Text>
+      <View style={{ height: 62, borderRadius: 10, borderWidth: 1.5, borderColor: c.line, backgroundColor: c.panel, overflow: 'hidden', marginTop: 3 }}>
+        {row(scores, isYes)}
+        <View pointerEvents="none" style={{ position: 'absolute', left: 12 + gate * room - 1.5, top: 0, bottom: 0, width: 3, backgroundColor: c.ink }} />
+      </View>
+    </View>
+  );
+  const finish = () => { const test = gateRates(lab.test, gate); onDone(gateScore(lab, step), [], `With the threshold at ${gate.toFixed(2)}, the false positive rate was ${asPercent(now.fpr)} and the false negative rate ${asPercent(now.fnr)}. On new cases they were ${asPercent(test.fpr)} and ${asPercent(test.fnr)}.`); };
+  return (
+    <View>
+      <View accessible accessibilityRole="image" accessibilityLabel={`The scores of ${lab.yes.length} cases of ${lab.names[1].toLowerCase()} and ${lab.no.length} of ${lab.names[0].toLowerCase()}, and a threshold at ${gate.toFixed(2)}. ${now.wrong} false positives and ${now.missed} false negatives.`} style={{ width: wide, alignSelf: 'center' }}>
+        {box(`${lab.names[1]}: yes is right`, lab.yes, true)}
+        {box(`${lab.names[0]}: no is right`, lab.no, false)}
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ color: c.soft, fontSize: 13 }}>score 0</Text><Text style={{ color: c.soft, fontSize: 13 }}>score 1</Text></View>
+      </View>
+      <Slider c={c} label="Threshold" text={gate.toFixed(2)} count={GATES} value={step} onChange={(v) => work.put({ step: v }, 'gate')} />
+      <Text style={{ color: c.ink, fontSize: 15, fontWeight: '700', textAlign: 'center' }}>Threshold: {gate.toFixed(2)}</Text>
+      <Text testID="gate-fpr" style={{ color: kept ? c.best : c.circles, fontSize: 16, fontWeight: '800', marginTop: 8 }}>{kept ? '✓' : '✕'} False positive rate: {asPercent(now.fpr)} (at most {asPercent(lab.limit)})</Text>
+      <Text testID="gate-fnr" style={{ color: c.ink, fontSize: 16, fontWeight: '800', marginTop: 4 }}>False negative rate: {asPercent(now.fnr)} ({now.missed} missed)</Text>
+      {/* the same threshold as one point of the ROC curve, which moves along with the slider */}
+      <View style={{ marginTop: 12 }}>
+        <Chart c={c} title="The ROC curve of this model" width={Math.min(wide, 280)} height={170} x={{ name: 'false positive rate', from: 0, to: 1 }} y={{ name: 'true positive rate', from: 0, to: 1 }}
+          lines={[{ name: 'guessing', colour: c.soft, dashed: true, points: [[0, 0], [1, 1]] }, { name: 'model', colour: c.accent, points: CURVE.map((k) => gateRates(lab, gateOf(k))).map((r) => [r.fpr, 1 - r.fnr]) }]}
+          marks={[{ at: [now.fpr, 1 - now.fnr], colour: kept ? c.best : c.circles }]} label={`The ROC curve. This threshold lies at a false positive rate of ${asPercent(now.fpr)} and a true positive rate of ${asPercent(1 - now.fnr)}.`} />
+        <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 4 }}>The large dot is your threshold. Good is near the top left corner. The pale line is guessing.</Text>
+      </View>
+      <View style={{ marginTop: 12 }}><Button c={c} main title="Use this threshold" onPress={finish} /></View>
+    </View>
+  );
+}
+
+const KINDS = { read: ReadLab, gate: GateLab, fix: FixLab, line: LineLab, tune: TuneLab, pairs: PairsLab, build: BuildLab, teach: TeachLab, balance: BalanceLab, order: OrderLab };
 // How each kind of work begins.
-const FIRST = { fix: { acts: {} }, line: { tilt: START.tilt, height: START.height }, tune: { step: 1 }, pairs: { joined: [], misses: [] }, build: { chosen: [] }, teach: { given: {} }, balance: { fromB: 0 } };
+const FIRST = { fix: { acts: {} }, line: { tilt: START.tilt, height: START.height }, tune: { step: 1 }, pairs: { joined: [], misses: [] }, build: { chosen: [] }, teach: { given: {} }, balance: { fromB: 0 }, gate: { step: 2 }, read: { at: 0, spot: null, places: [] } };
 // A step back, a step forward, and back to how it was at first. Beginning again can be taken back too.
 function WorkBar({ work, c }) {
   const item = (title, sign, on, go) => (
@@ -259,5 +337,5 @@ function WorkBar({ work, c }) {
 // cannot be taken back: only a pair joined at once counts, and the others can be tried again.
 export function HandsOn({ lab, c, width, onDone, seed = 1 }) {
   const Kind = KINDS[lab.kind], work = useWork(lab.id, lab.kind === 'order' ? firstOrder(lab) : FIRST[lab.kind]);
-  return <>{lab.kind !== 'pairs' && <WorkBar work={work} c={c} />}<Kind lab={lab} c={c} width={width} onDone={onDone} seed={seed} work={work} /></>;
+  return <>{!['pairs', 'read'].includes(lab.kind) && <WorkBar work={work} c={c} />}<Kind lab={lab} c={c} width={width} onDone={onDone} seed={seed} work={work} /></>;
 }
