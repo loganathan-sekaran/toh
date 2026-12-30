@@ -118,7 +118,7 @@ module.exports = {
   'They are added with weights.': [chip('name', 22, 28, { tone: 'orange', size: 7 }), text('+', 40, 28, { size: 9, on: 'added' }), chip('5 × place', 66, 28, { tone: 'blue', size: 7, on: 'weights' })],
   'Too much weight on the name gives boxes that lie badly, and the other way round.': [model('scales', 28, 28, 38), model('dog', 74, 31, 26, { on: 'boxes' }), frame(84, 20, 26, 28, 'box', 'red', 'badly')],
 
-  // ---- Building on a trained network
+  // ---- Reuse a trained network
   'Someone who can ride a bicycle learns to ride a motorbike quickly.': [model('child', 28, 30, 38), ...chips([['bicycle', 'bicycle', { tone: 'blue', y: 16 }], ['motorbike', 'motorbike', { tone: 'orange', y: 40 }]], 72, 28, 0, { size: 6 })],
   'A network can do the same.': [loop('forward', 50, 29, 62)],
   'It has learned to see from millions of photos.': [...models([['photo_cat', 'photos'], ['photo_dog', 'photos'], ['photo_cat_grey', 'photos']], 14, 28, 17, 16), arrow(62, 28, 6, { tone: 'orange', on: 'learned' }), loop('forward', 83, 29, 30)],
@@ -157,7 +157,7 @@ module.exports = {
   'Two thin ones with four columns each have eight thousand.': [chip('2 × 1,000 × 4', 50, 17, { tone: 'green', size: 7 }), chip('8,000', 50, 40, { tone: 'green', size: 8, on: 'eight' })],
   'Many fitted chatbots are made in this way.': [model('phone', 34, 28, 40), model('check', 72, 28, 28, { on: 'made' })],
 
-  // ---- Robots and self-driving cars
+  // ---- Robots and driverless cars
   'A robot does three things, again and again.': [...chips([['1', 'three', { tone: 'blue' }], ['2', 'things', { tone: 'orange' }], ['3', 'things', { tone: 'green' }]], 20, 28, 20, { size: 11 }), model('round_again', 84, 28, 24, { on: 'again' })],
   'It senses the world with cameras and other sensors.': [model('camera', 30, 28, 36, { on: 'cameras' }), model('globe', 72, 28, 32, { on: 0 })],
   'It decides what to do.': [model('bulb', 34, 28, 34), model('compass', 72, 28, 28, { on: 'decides' })],

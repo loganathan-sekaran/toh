@@ -1,0 +1,21 @@
+{
+  "title": "Deciding by questions",
+  "ages": [12, 99],
+  "intro": "You may know the game in which you guess an animal by asking questions. In this lesson a machine plays it, and finds the questions by itself. Such models are used every day in banks and clinics, because people can read them.",
+  "ideas": [
+    { "term": "Twenty questions", "say": "Think of an animal, and I ask you questions. Can it fly? Is it bigger than a dog? After a few answers I know it. A decision tree does the same.", "picture": "a tree of three questions, a ball rolls down", "try": "Watch the first question appear." },
+    { "term": "Asking too much", "say": "A tree that may ask as much as it likes goes on until every example has its own little field. Then it has learned the mistakes in the data as well. On new examples it does worse.", "picture": "two bars: 7 questions 95%, 40 questions 88%", "try": "Allow it forty questions." }
+  ],
+  "quiz": [
+    { "idea": "Twenty questions", "ask": "How does a decision tree come to its answer?", "options": [
+      { "text": "By asking one question after the other", "right": true, "why": "Each answer leads to the next question." },
+      { "text": "By adding up all the numbers and looking at the sum", "why": "That is how a neuron works." },
+      { "text": "By looking for the most similar example it has stored", "why": "A tree keeps questions, not examples." },
+      { "text": "By tossing a coin", "why": "Then it would not have to learn anything." } ] },
+    { "idea": "Asking too much", "ask": "A tree is right for all of its own examples, but only for 88% of new ones. What helps?", "options": [
+      { "text": "Allowing it fewer questions", "right": true, "why": "It learned single examples by heart, mistakes and all." },
+      { "text": "Allowing it more questions", "why": "Then it learns even more by heart." },
+      { "text": "Testing it on its own examples only", "why": "That hides the trouble and does not mend it." },
+      { "text": "Asking the same questions in the opposite order", "why": "The order is not the trouble. There are too many." } ] }
+  ]
+}

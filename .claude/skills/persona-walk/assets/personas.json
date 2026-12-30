@@ -1,0 +1,7 @@
+[
+  { "name": "first time", "size": [390, 844], "storage": {}, "taps": 40 },
+  { "name": "small old phone", "size": [320, 568], "storage": {}, "taps": 40 },
+  { "name": "large text", "size": [390, 844], "textScale": 1.3, "storage": {}, "taps": 30 },
+  { "name": "tablet", "size": [820, 1180], "storage": {}, "taps": 30 },
+  { "name": "phone on its side", "size": [844, 390], "storage": {}, "taps": 30 }
+]

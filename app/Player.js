@@ -14,7 +14,7 @@ function Side({ what, left, onPress, disabled, c, wide }) {
   const sign = what === 'Page' ? [<Arrow key="a" size={14} colour={c.ink} left={left} />, <Bar key="b" size={14} colour={c.ink} />] : [<Arrow key="a" size={12} colour={c.ink} left={left} />, <Arrow key="b" size={12} colour={c.ink} left={left} />];
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={`${left ? 'Previous' : 'Next'} ${what.toLowerCase()}`}
-      style={({ pressed }) => ({ flex: what === 'Page' ? 1 : 1.45, height: wide ? 52 : 58, borderRadius: 14, alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: c.panel, opacity: disabled ? 0.4 : pressed ? 0.7 : 1 })}>
+      style={({ pressed }) => ({ flex: what === 'Page' ? 1 : 1.75, height: wide ? 52 : 58, borderRadius: 14, alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: c.panel, opacity: disabled ? 0.4 : pressed ? 0.7 : 1 })}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>{left ? [...sign].reverse() : sign}</View>
       <Text numberOfLines={1} style={{ color: c.soft, fontSize: 13, lineHeight: 16, fontWeight: '700' }}>{what}</Text>
     </Pressable>

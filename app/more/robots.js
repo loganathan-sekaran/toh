@@ -1,9 +1,9 @@
-// Robots and self-driving cars: learning by doing in the real world. Seeing, deciding and acting, practice in a
+// Robots and driverless cars: learning by doing in the real world. Seeing, deciding and acting, practice in a
 // simulation, rewards that are taken too literally, and who watches over it.
 const { bars, deep, flow, idea, q, row } = require('./kit');
 
 module.exports = {
-  course: { key: 'robots', level: 4, place: 4, name: 'Robots and self-driving cars', kind: 'Learning in the real world', about: 'What changes when a learner has wheels or hands: practice in a made-up world, rewards that go wrong, and the rare case.', pose: 'point' },
+  course: { key: 'robots', level: 4, place: 4, name: 'Robots and driverless cars', kind: 'Learning in the real world', about: 'What changes when a learner has wheels or hands: practice in a made-up world, rewards that go wrong, and the rare case.', pose: 'point' },
   from: 3,
   ideas: [
     idea('Sense, decide, act', 'A robot does three things, again and again. It senses the world with cameras and other sensors. It decides what to do. Then it acts, with wheels or hands. After that the world has changed, so it begins again, many times in each second.',

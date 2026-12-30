@@ -1,0 +1,20 @@
+name: Tests
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: All tests, and how much they cover
+        run: npm run coverage
+      - name: The rule for the whole project and for the new code
+        run: node scripts/check-coverage.js coverage-gate.json "origin/${{ github.base_ref }}"

@@ -1,0 +1,53 @@
+---
+name: teaching-lessons
+description: Write lessons, quizzes and hands-on exercises that people understand, for any subject and for several ages or levels at once, and check them by script. Use when somebody wants a course, a lesson, a tutorial, an explainer series, quiz questions, or wants existing teaching texts reviewed for a certain age or level.
+---
+
+# Lessons that people understand
+
+## Before writing: who, and what do they know
+
+Ask for the stage of life, not for a school grade: grades are counted differently in every country. A small child, primary
+school (ask for the age), secondary school (ask for the age), college, or finished with studies. Ask grown-ups what they know
+already, and leave out what they do not need. Being new to a subject is not the same as being new to everything.
+
+## The shape of a lesson
+
+1. **An introduction** of 3 or 4 sentences: what it is about, why it comes now, why it matters.
+2. **Five to eight ideas.** Each has a short name, 3 to 5 spoken sentences (60 to 330 characters), one picture, and a pointer to
+   where it can be tried. One idea, one thing to understand. Example first, then the name for it.
+3. **Something to do**: a model to train, a graph to read, cards to sort, steps to put in order, a threshold to set. The best
+   ones let the learner set something and see what follows, and give new cases at the end.
+4. **A quiz** of 6 or more questions, at least one for each idea, and five harder ones that ask to apply it to a new case.
+5. **Deeper ideas** for those who want the maths, one with numbers and one with formulas, each with its own question.
+
+What fits a subject well: what to do before, during and after; what can go wrong; how to tell good from bad; who may be hurt.
+
+## Words
+
+- Short main clauses. Words that are used every day. One new term at a time, explained in the sentence where it comes up.
+- Nothing that only one country knows: no school systems, brands, currencies, holidays or units without need.
+- No dash chains, no brackets, no symbols in what is read aloud. Numbers as words in spoken text.
+- For ages 8 to 11: at most 24 words in a sentence. For 5 to 7: at most 16, three ideas, large pictures.
+- Never call the learner's group by a school grade, and never explain to grown-ups what a percent is if they said they know.
+
+## Questions
+
+- Four choices. Each wrong one is a mistake that people really make, and says in a sentence why it is wrong.
+- The right answer must not stand out: by chance it is the longest in one of four questions. Writers make it the longest in
+  most. Check it with the script, and lengthen wrong answers or shorten right ones.
+- Shuffle the choices when the question is shown. Never write "all of these" or "none of these".
+- A question asks about an idea of the lesson, with an example that the lesson did not use.
+- Questions with numbers can be made by a function, so that they differ each time. Test hundreds of them.
+
+## Facts
+
+- Look up what can change. Say what is common knowledge plainly, and leave out names of products, versions and prices.
+- Measure numbers yourself where you can (several runs, the middle and the worst), and say how they were measured.
+- Work out every sum in a test, not in the head.
+
+## Check by script, then as a reader
+
+`node scripts/check-lesson.js lesson.json` checks lengths, sentences, symbols, that each idea has a question, that the right
+answers do not stand out, and lists long words. `assets/lesson.json` shows the form. Then read it once as each kind of learner:
+where is the first word that nobody explained, and where would this person stop?

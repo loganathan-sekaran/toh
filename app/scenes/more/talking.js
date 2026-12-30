@@ -63,7 +63,7 @@ module.exports = {
   'By the rule of Bayes, the best word is the one with the largest product.': [chip('sound', 24, 28, { tone: 'purple', size: 7 }), text('×', 44, 28, { size: 10, on: 'product' }), chip('sentence', 68, 28, { tone: 'teal', size: 7 }), model('check', 92, 28, 13, { on: 'best' })],
   'So a word that sounds a little worse can win, if it fits the sentence much better.': bars([['four', 0.15, 'worse', 'red'], ['door', 0.9, 'win', 'green']], 34, 24, 32, 34, 15),
 
-  // ---- Translating with a transformer
+  // ---- Translate with transformers
   'Take a dictionary and swap each word.': [model('book', 24, 28, 32), chip('red', 58, 17, { tone: 'red', size: 6 }), arrow(58, 28, 7, { turn: 90, tone: 'grey', on: 'swap' }), chip('rojo', 58, 41, { tone: 'red', size: 6, on: 'swap' }), chip('boat', 82, 17, { tone: 'teal', size: 6 }), arrow(82, 28, 7, { id: 'a2', turn: 90, tone: 'grey', on: 'each' }), chip('barco', 82, 41, { tone: 'teal', size: 6, on: 'each' })],
   'In German, I have an apple eaten is the right order.': [...words([['I', 0], ['have', 0], ['an', 0], ['apple', 0], ['eaten', 0, 'orange']], 28, 5.4), model('check', 90, 48, 13, { on: 'right' })],
   'In English it is not.': [...words([['I', 0], ['have', 0], ['an', 0], ['apple', 0], ['eaten', 0, 'red']], 28, 5.4), model('cross', 90, 48, 13, { on: 'not' })],
