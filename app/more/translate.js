@@ -1,9 +1,9 @@
-// Translating with a transformer: from word lists to a network that looks at the whole sentence, and how all the pieces of
+// Translate with transformers: from word lists to a network that looks at the whole sentence, and how all the pieces of
 // this section come together in it.
 const { bars, deep, flow, idea, q, row } = require('./kit');
 
 module.exports = {
-  course: { key: 'translate', level: 3, place: 2, name: 'Translating with a transformer', kind: 'Transformer', about: 'Why translating word by word fails, and how one kind of network, the transformer, puts all the pieces of this section together.', pose: 'idea' },
+  course: { key: 'translate', level: 3, place: 2, name: 'Translate with transformers', kind: 'Transformer', about: 'Why translating word by word fails, and how one kind of network, the transformer, puts all the pieces of this section together.', pose: 'idea' },
   from: 4,
   ideas: [
     idea('Word by word fails', 'Take a dictionary and swap each word. In German, I have an apple eaten is the right order. In English it is not. And bank can be a house with money, or the edge of a river. So a translator has to look at the whole sentence.',

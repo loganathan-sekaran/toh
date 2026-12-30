@@ -23,3 +23,11 @@ test('whoever begins further on begins with the first lesson of a layer, because
   // a way with a single layer has no other place to begin than where its third lies
   assert.equal(startAt(1, [0, 0, 0].map((level) => ({ level }))), 1);
 });
+
+test('the name of every lesson fits into two lines beside the counters of the smallest phone', () => {
+  const { LESSONS } = require('../path');
+  for (const { name } of LESSONS) {
+    const lines = name.split(' ').reduce((all, word) => { const last = all[all.length - 1]; return last && `${last} ${word}`.length <= 15 ? [...all.slice(0, -1), `${last} ${word}`] : [...all, word]; }, []);
+    assert.ok(lines.length <= 2 && lines.every((l) => l.length <= 16), `${name}: ${lines.join(' / ')}`);
+  }
+});

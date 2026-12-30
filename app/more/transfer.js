@@ -1,8 +1,8 @@
-// Building on a trained network: transfer learning, fine-tuning and making more of few examples.
+// Reuse a trained network: transfer learning, fine-tuning and making more of few examples.
 const { bars, deep, flow, idea, q } = require('./kit');
 
 module.exports = {
-  course: { key: 'transfer', level: 2, place: 2, name: 'Building on a trained network', kind: 'Transfer learning', about: 'You have only a hundred photos? Take a network that has seen millions, and teach it the rest.', pose: 'build' },
+  course: { key: 'transfer', level: 2, place: 2, name: 'Reuse a trained network', kind: 'Transfer learning', about: 'You have only a hundred photos? Take a network that has seen millions, and teach it the rest.', pose: 'build' },
   from: 7,
   ideas: [
     idea('Do not start from zero', 'Someone who can ride a bicycle learns to ride a motorbike quickly. A network can do the same. It has learned to see from millions of photos. Now it learns a new task from only a hundred. This is called transfer learning.',
