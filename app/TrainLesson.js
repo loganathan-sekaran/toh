@@ -98,7 +98,7 @@ function LessonScores({ lesson, t, c, width }) {
 }
 
 export function TrainLesson({ lesson, c, width, height, room, bottom, active, onBack, jump }) {
-  const t = useSim(lesson, active), { learned } = useJourney(), way = useWay();
+  const way = useWay(), t = useSim(lesson, active, !way.easy), { learned } = useJourney();
   const [tab, setTab, quizOver] = useLessonTab(lesson.key, jump);
   useEffect(() => { if (t.done) learned(POINTS.training, lesson.key); }, [t.done, t.runId]);
   const [design, setDesign] = useState('settings');
@@ -115,7 +115,7 @@ export function TrainLesson({ lesson, c, width, height, room, bottom, active, on
   const now = t.marks[t.marks.length - 1];
   const pose = t.playing ? 'look' : t.sim.steps === 0 ? 'point' : !t.done ? 'close' : lesson.diagnose(now, t.settings, t.sim).good ? 'cap' : 'think';
 
-  const stage = <View style={{ paddingHorizontal: 16, paddingTop: 4 }}><Stage {...shared} size={size} /></View>;
+  const stage = <View style={{ paddingHorizontal: 16, paddingTop: 4 }}><Stage {...shared} size={size} plain={way.easy} /></View>;
   const good = lesson.diagnose(now, t.settings, t.sim).good;
   const status = way.easy ? <EasyStatus lesson={lesson.key} pose={pose} c={c} /> : (
     <View style={{ paddingHorizontal: 16, paddingTop: 6, flexDirection: 'row', gap: 10 }}>
@@ -128,7 +128,7 @@ export function TrainLesson({ lesson, c, width, height, room, bottom, active, on
       {t.sim.finished
         ? <Button c={c} main grow title={lesson.noLuck ? 'Again' : 'Again, new luck'} onPress={() => { start(t.settings, t.seed + 1); t.setPlaying(true); }} />
         : <Button c={c} main grow title={t.playing ? 'Pause' : t.sim.steps === 0 ? (way.easy ? 'Go!' : lesson.go || 'Train') : t.done && !lesson.go ? 'Train more' : 'Go on'} onPress={() => t.setPlaying(!t.playing)} />}
-      <Button c={c} grow title="One step" disabled={!!t.sim.finished} onPress={t.step} />
+      <Button c={c} grow title={t.parts ? 'Next part ›' : 'One step'} disabled={!!t.sim.finished} onPress={t.step} />
     </View>
   );
   const tabs = [

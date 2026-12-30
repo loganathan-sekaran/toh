@@ -1,4 +1,5 @@
 const { Line, MODELS } = require('../core/line');
+const { sayPart } = require('./neuron-words');
 const { between, q } = require('../quiz-tools');
 
 const money = (v) => (v > 1e4 ? 'enormous' : `${Math.round(v * 100)} thousand`);
@@ -22,6 +23,7 @@ module.exports = {
     if (s.model === 'average') return sim.steps ? `It says ${money(sim.average)} for every house, big or small.` : 'Press Train. This model only works out the average price.';
     if (s.model === 'nearest') return sim.steps ? 'It copies the price of the closest house it remembers, so its line jumps from one sale to the next.' : 'Press Train. This model only stores the sales.';
     if (sim.broken) return 'The corrections overshot, each further than the last, and the numbers blew up. The learning rate is too big.';
+    if (sim.slow && sim.round) return sayPart(sim.round, sim.part);
     if (!sim.steps) return 'Before training it says every house costs nothing. The red lines are its misses.';
     const { slope } = sim.last;
     if (Math.abs(slope.w) + Math.abs(slope.b) < 0.01) return `Price = ${sim.w.toFixed(2)} x size + ${sim.b.toFixed(2)}. The corrections are now tiny: it has settled.`;

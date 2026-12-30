@@ -6,7 +6,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 export const SPEEDS = [1, 3, 10, 40, 150];
 export const SPEED_NAMES = ['Very slow', 'Slow', 'Steady', 'Fast', 'Very fast'];
 
-export function useSim(lesson, active) {
+// A model that can `walk` shows a single correction part by part. `slow` says that the screen has a picture for
+// that. Then the first corrections go part by part, and after them only those at the lowest speed, or by hand.
+export const PART = 1700, FIRST_SLOW = 2;
+
+export function useSim(lesson, active, slow = false) {
   const [, redraw] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(lesson.speed === undefined ? 2 : lesson.speed);
@@ -33,6 +37,10 @@ export function useSim(lesson, active) {
     if (b.sim.steps % (lesson.markEvery || 1) === 0 || b.sim.finished) mark();
   };
 
+  // One part of a correction. The model says when the correction is done.
+  const walkOnce = () => { const b = box.current; b.sim.slow = true; if (b.sim.walk()) mark(); };
+  const inParts = () => slow && !!box.current.sim.inParts;
+
   // Start again. The run so far joins the list if it got anywhere.
   const start = useCallback((settings, seed) => {
     const b = box.current;
@@ -49,7 +57,10 @@ export function useSim(lesson, active) {
     if (b.sim.steps >= b.target) b.target += lesson.steps; // Play after the end means: keep going
     const perSecond = SPEEDS[speed], frames = Math.min(perSecond, 8);
     let owed = 0, timer = null;
+    const bySlow = () => inParts() && (speed === 0 || b.sim.steps < FIRST_SLOW);
     const turn = () => {
+      if (bySlow()) { walkOnce(); show(); timer = setTimeout(turn, PART); return; }
+      b.sim.slow = false;
       owed += perSecond / frames;
       const began = Date.now();
       while (owed >= 1 && b.sim.steps < b.target && !b.sim.finished) {
@@ -63,13 +74,14 @@ export function useSim(lesson, active) {
       const took = Date.now() - began;
       timer = setTimeout(turn, Math.max(1000 / frames - took, took));
     };
-    timer = setTimeout(turn, 1000 / frames);
+    timer = setTimeout(turn, bySlow() ? 150 : 1000 / frames);
     return () => clearTimeout(timer);
   }, [playing, speed, box.current.runId]);
 
   const b = box.current;
   return {
     sim: b.sim, marks: b.marks, settings: b.settings, seed: b.seed, runId: b.runId, runs, playing, speed, done: !!b.sim.finished || b.sim.steps >= b.target,
-    setPlaying, setSpeed, start, show, step: () => { setPlaying(false); stepOnce(); show(); },
+    setPlaying, setSpeed, start, show, parts: inParts(),
+    step: () => { setPlaying(false); if (inParts()) walkOnce(); else stepOnce(); show(); },
   };
 }

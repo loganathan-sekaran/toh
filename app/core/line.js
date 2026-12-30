@@ -19,6 +19,10 @@ const MODELS = {
   nearest: { name: 'Nearest house', about: 'Remembers every sale and gives the price of the house closest in size. It learns the luck along with the rule.' },
 };
 
+// The parts of one correction, in their order.
+const PARTS = ['input', 'weight', 'output', 'error', 'blame', 'average', 'change'];
+const two = (v) => (Math.abs(v) < 1e6 ? Math.round(v * 100) / 100 : v);
+
 class Line {
   constructor(settings, seed = 1) {
     const random = seededRandom(seed);
@@ -26,6 +30,8 @@ class Line {
     this.train = houses(settings.houses, settings.luck, random);
     this.unseen = houses(60, settings.luck, random);
     this.w = 0; this.b = 0; this.last = null;
+    this.round = null; this.part = null; // the correction that is shown, and how far into it
+    this.trail = []; // where the line was before each correction
     this.average = this.train.reduce((s, e) => s + e.y, 0) / this.train.length;
   }
 
@@ -45,12 +51,32 @@ class Line {
     return { w: w / this.train.length, b: b / this.train.length };
   }
 
+  // One correction in its six parts, with every number that comes up. One house is followed through it. The blame is
+  // averaged over all of them, and that average is what moves the weight and the base. What is followed for the one
+  // house is worked out with two places, as it is written, so that everybody can check the sums.
+  look() {
+    const n = this.train.length, at = (this.steps * 7 + 3) % n, [x, y] = [two(this.train[at].x), two(this.train[at].y)], { w, b } = this, { rate } = this.settings, slope = this.slope();
+    const weighed = two(two(w) * x), guess = two(weighed + two(b)), error = two(guess - y), after = { w: w - rate * slope.w, b: b - rate * slope.b };
+    return { at, n, x, y, w, b, rate, weighed, guess, error, blame: { w: error * x, b: error }, slope, after, miss: this.miss(this.train), missAfter: this.train.reduce((s, e) => s + Math.abs(after.w * e.x + after.b - e.y), 0) / n };
+  }
+  // Whether it can be watched part by part: only the neuron, and only as long as its numbers mean something.
+  get inParts() { return this.settings.model === 'neuron' && !this.broken; }
+  // Goes one part on. The last part is the change itself, and with it the correction is done. True when it is.
+  walk() {
+    if (!this.inParts) { this.step(); return true; }
+    if (this.part === null || this.part === PARTS.length - 1) { this.round = this.look(); this.part = 0; return false; }
+    if (this.part === PARTS.length - 2) { this.step(); return true; }
+    this.part++;
+    return false;
+  }
+
   step() {
-    if (this.settings.model === 'neuron' && !this.broken) {
-      const g = this.slope(), before = { w: this.w, b: this.b };
-      this.w -= this.settings.rate * g.w;
-      this.b -= this.settings.rate * g.b;
-      this.last = { before, slope: g };
+    if (this.inParts) {
+      const now = this.look();
+      this.round = now; this.part = PARTS.length - 1; // it shows the whole correction, done
+      this.w = now.after.w; this.b = now.after.b;
+      this.last = { before: { w: now.w, b: now.b }, slope: now.slope };
+      this.trail.push([now.w, now.b]);
       if (Math.abs(this.w) > 1e6) this.broken = true; // the corrections grew without end
     }
     this.steps++;
@@ -62,4 +88,4 @@ class Line {
   scores() { return { training: this.miss(this.train), unseen: this.miss(this.unseen) }; }
 }
 
-module.exports = { Line, MODELS, TRUE, LUCK };
+module.exports = { Line, MODELS, PARTS, TRUE, LUCK };
