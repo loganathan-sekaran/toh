@@ -113,3 +113,13 @@ test('testing mode asks for no stars, whatever is chosen', () => {
   assert.equal(askedOf({ testing: false }), 1);
   assert.equal(askedOf(undefined), 1);
 });
+
+test('a lesson that an update puts in behind a learner holds up nothing', () => {
+  const { lockedOf } = require('../core/stars'), way = ['a', 'new', 'b', 'c', 'd'].map((key) => ({ key })), good = { right: 6, of: 6 }, poor = { right: 1, of: 6 };
+  const { locked, gate } = lockedOf(way, { a: good, b: good }, 1);
+  assert.equal(gate.key, 'c'); assert.deepEqual([...locked], ['d']);
+  // but a quiz that went badly still has to be put right, and whoever begins takes one after the other
+  assert.equal(lockedOf(way, { a: poor, b: good }, 1).gate.key, 'a');
+  assert.deepEqual([...lockedOf(way, { a: good }, 1).locked], ['b', 'c', 'd']);
+  assert.equal(lockedOf([{ key: 'a' }, { key: 'new', ready: false }, { key: 'b' }, { key: 'c' }], { a: good, b: good }, 1).gate.key, 'c');
+});

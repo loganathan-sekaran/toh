@@ -440,6 +440,24 @@ const EASY = {
       ],
     },
   },
+  tree: {
+    name: 'The question game', about: 'A machine finds the answer by asking questions.',
+    watch: 'The machine asks one question at a time. Each question cuts the field in two. In the end, blue is with blue and orange is with orange.',
+    young: {
+      ideas: [
+        idea('Guess my animal', 'I think of an animal. You ask me questions. Does it fly? Is it big? After a few answers you know it. A machine can play this game too.', row(['🐦', '❓', '🐘', '❓'], 'a few questions')),
+        idea('Yes or no', 'Each question has only two answers, yes or no. If yes, you go one way. If no, you go the other way. At the end of the way stands the answer.', flow(['does it fly?', 'yes', 'a bird!'], 'follow the way')),
+        idea('The best question first', 'A good first question parts the animals into two big groups. A question about one parrot called Coco is a bad one. The machine tries all questions and takes the best one first.', row(['🥇', '❓', '🥉', '❓'], 'the best one first')),
+        idea('Many trees vote', 'One machine can be wrong. So we ask many of them. Each one says what it thinks, and most votes win. We call that a forest.', row(['🌳', '🌳', '🌳', '🗳️'], 'a forest votes')),
+      ],
+      quiz: [
+        q('Guess my animal', 'How does the machine find the answer?', 'It asks one question after the other', 'Yes! Just like in the game.', ['It looks into a book about animals', 'It asks questions.'], ['It takes the first animal it can think of', 'Then it would be wrong most times.'], ['It asks its mother', 'A machine has no mother.']),
+        q('Yes or no', 'Does it fly? The answer is no. What do you do?', 'I go the way for no', 'Yes! And there the next question waits.', ['I stop playing', 'The game goes on.'], ['I go the way for yes', 'That is the other way.'], ['I ask the same question again and again', 'The answer will not change.']),
+        q('The best question first', 'Which is a good first question?', 'Does it live in the water?', 'Yes! It parts the animals into two large groups.', ['Is it the fish that lives in my own blue bowl?', 'That is only one single fish.'], ['Do you like pizza?', 'That says nothing about the animal.'], ['What time is it?', 'You can only ask about the animal.']),
+        q('Many trees vote', 'Five trees say cat and two say dog. What is the answer?', 'Cat', 'Yes! Cat has more votes.', ['Dog', 'Dog has only two votes.'], ['Half a cat and half a dog', 'There is no such animal.'], ['Seven', 'That is the number of trees.']),
+      ],
+    },
+  },
   diffusion: {
     name: 'A picture out of snow', about: 'A machine wipes the snow away, and a shape comes out.',
     watch: 'Blue dots are real. Orange dots begin all over the place, like snow. Watch them make the same shape.',

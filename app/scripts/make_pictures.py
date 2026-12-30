@@ -1268,6 +1268,27 @@ def diffusion():
     render(scene, "diffusion")
 
 
+def tree():
+    """Marbles roll through three questions to the dish of their colour."""
+    scene = new_scene()
+    wire, t = material("wire", "#b9c9cc", 0.5), 0.2 if T is None else T * 2 % 1
+    first = T is None or T < 0.5
+    for a, b in (((0, 2.4), (-0.95, 1.35)), ((0, 2.4), (0.95, 1.35)), ((-0.95, 1.35), (-1.5, 0.35)), ((-0.95, 1.35), (-0.45, 0.35)), ((0.95, 1.35), (0.45, 0.35)), ((0.95, 1.35), (1.5, 0.35))):
+        tube(wire, [(a[0], 0.2, a[1]), (b[0], 0.2, b[1])], 0.06)
+    for x, z in ((0, 2.4), (-0.95, 1.35), (0.95, 1.35)):
+        box(material("card", PURPLE, 0.35), (0.72, 0.5, 0.72), (x, 0.15, z), bevel=0.1)
+        words(material("ink", "#ffffff", 0.5), "?", (x, -0.13, z), 0.62)
+    for x, shade in ((-1.5, BLUE), (-0.45, ORANGE), (0.45, BLUE), (1.5, ORANGE)):
+        cylinder(material("dish", shade, 0.4), 0.42, 0.16, (x, 0, 0.12), bevel=0.05)
+    way = [(0, 3.2), (0, 2.4), (-0.95 if first else 0.95, 1.35), (-1.5 if first else 1.5, 0.4)]
+    leg = min(2, int(t * 3.3))
+    u = min(1, t * 3.3 - leg)
+    x, z = (way[leg][i] + (way[leg + 1][i] - way[leg][i]) * u for i in (0, 1))
+    ball(material("marble", BLUE if first else ORANGE, 0.15), 0.26, (x, -0.5, z))
+    light_and_camera(scene, target=(0, 0, 1.55), distance=10.5, height=2.8, side=-1.8)
+    render(scene, "tree")
+
+
 def mix():
     """Three question cards that fan out and close again."""
     g = there()
@@ -1334,7 +1355,7 @@ PROPS = {
     "mix": prop("mix", mix, side=-0.9), "bell": prop("bell", ringing, target=(0, 0, 1.15), side=-1.0), "medal": prop("medal", dangling, target=(0, 0, 1.2), side=-1.0),
 }
 
-LATER = [networks, line, boundary, flowers, clusters, squeeze, letters, meanings, mood, attention, maze, gan, diffusion, tokens, nextword, rag, agent, chess, lab]
+LATER = [networks, line, boundary, flowers, clusters, squeeze, letters, meanings, mood, attention, maze, gan, diffusion, tree, tokens, nextword, rag, agent, chess, lab]
 MAKERS = {**PROPS, "basics": basics, "hanoi": hanoi, "river": river, "digits": digits, "icon": icon, **{make.__name__: make for make in LATER},
           **{build.__name__: small(build.__name__, build) for build in ICONS},
           **{f"piece_{kind}_{'white' if white else 'black'}": piece(kind, white) for kind in ("pawn", "knight", "bishop", "rook", "queen", "king") for white in (True, False)},

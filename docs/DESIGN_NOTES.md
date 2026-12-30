@@ -388,6 +388,40 @@ Accuracy on new flowers after 200 corrections, average of 20 splits:
 
 **Decision.** 0.03. Larger rates get there sooner and end in the same place, but at 0.03 you can follow the borders as they move.
 
+## Deciding by questions
+
+### 1. How many questions?
+
+One label in ten is wrong here, as it may be in real data. A ring, the middle of 21 runs, on new dots with their right colours:
+
+| Setting | Result |
+| --- | --- |
+| 1 question | 68% |
+| 3 questions | 92% |
+| **7 questions (chosen)** | 95% |
+| 15 questions | 91% |
+| 40 questions | 88%, with 100% on its own dots |
+
+**Decision.** 7. After that it learns the wrong labels, and new dots pay for it.
+
+### 2. One tree or a forest?
+
+Here every tree may ask 40 questions, which is far too many for one. The middle of 21 runs, and the worst:
+
+| Setting | Result |
+| --- | --- |
+| 1 tree | 88%, worst 75% |
+| 5 trees | 91%, worst 85% |
+| 25 trees | 93%, worst 84% |
+
+**Decision.** One tree, because you can read it. When only the score counts, take the forest.
+
+### 3. Is a tree good at every pattern?
+
+Its cuts go straight up or straight across. Opposite corners are hard for it, because no first question helps: each half stays as mixed as before. So the first cut is nearly a matter of luck.
+
+**Decision.** The ring. It shows how straight cuts can still close in a round shape.
+
 ## Finding groups
 
 ### 1. How should the centres start?

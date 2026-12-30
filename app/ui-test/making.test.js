@@ -139,3 +139,16 @@ test('from noise to picture: the slider goes back from the finished dots to the 
   for (let k = 0; k < 9; k++) await move('decrement');
   expect(screen.getByLabelText('Real dots in blue, new dots in orange: only noise')).toBeTruthy();
 }, 120000);
+
+test('deciding by questions: every step asks one more, and the questions can be read', async () => {
+  await start({ settings: { sound: false } });
+  await openLesson('Deciding by questions');
+  await tab('Watch');
+  expect(screen.getByText('Its questions')).toBeTruthy();
+  await press(screen.getByText('One step'));
+  await pass(300);
+  expect(screen.getAllByText(/^Is it (left of|below) /).length).toBe(1);
+  await press(screen.getByText('One step'));
+  await pass(300);
+  expect(screen.getAllByText(/Is it (left of|below) /).length).toBe(2);
+}, 120000);

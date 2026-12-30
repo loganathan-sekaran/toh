@@ -6,7 +6,7 @@ const { CLASSES, DEPTH, NONE, startAt } = require('../classes');
 
 test('the first layer goes from daily life to the data, and the kinds of network come after the first models', () => {
   const keys = wayFor({ grade: NONE, part: 0 }).lessons.map((l) => l.key);
-  assert.deepEqual(keys.slice(0, 20), ['basics', 'around', 'rules', 'numbers', 'data', 'cleaning', 'prompts', 'line', 'boundary', 'flowers', 'clusters', 'networks', 'phases', 'outcomes', 'thresholds', 'graphs', 'digits', 'squeeze', 'faces', 'letters']);
+  assert.deepEqual(keys.slice(0, 22), ['basics', 'around', 'rules', 'numbers', 'data', 'cleaning', 'prompts', 'line', 'boundary', 'flowers', 'tree', 'clusters', 'networks', 'phases', 'outcomes', 'thresholds', 'graphs', 'digits', 'squeeze', 'finding', 'transfer', 'faces']);
   for (const grade of [DEPTH, ...CLASSES]) {
     const own = wayFor({ grade, part: 0 }).lessons.map((l) => l.key).filter((key) => key !== 'school');
     assert.deepEqual(own, keys.filter((key) => own.includes(key)), `class ${grade} has another order`);
