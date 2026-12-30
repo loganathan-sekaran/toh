@@ -138,7 +138,7 @@ export function TrainLesson({ lesson, c, width, height, room, bottom, active, on
       <View style={{ width: across, flexDirection: 'row', gap: 14, marginTop: 8 }}>
         {view.clusters && <AtWork view={view} sim={t.sim} part={part} high={Math.min(high + low, Math.round(across * 0.62))} c={c} />}
         {small && <View style={{ width: low }}><Stage {...shared} size={low} bare /></View>}
-        <Course marks={t.marks} measure={main} step={lesson.stepName} wide={view.clusters ? across - Math.min(high + low, Math.round(across * 0.62)) - 14 : small ? across - low - 14 : across} high={low} c={c} />
+        <Course marks={t.marks} measure={main} step={lesson.stepName} wide={view.clusters ? across - Math.min(high + low, Math.round(across * 0.62)) - 14 : small ? across - low - 14 : across} high={view.clusters ? Math.max(low, 96) : low} c={c} />
       </View>
     </View>
   )}</View>;

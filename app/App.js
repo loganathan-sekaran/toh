@@ -487,9 +487,10 @@ function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, 
   const [design, setDesign] = useState('settings');
   // Nothing runs while it cannot be seen: on another lesson, or behind the quiz.
   useEffect(() => { if (!active || tab === 'quiz') t.setPlaying(false); }, [active, tab]);
-  // Under Watch the network, or the notebook, stands below the board, and the board is smaller
+  // Under Watch the network, or the notebook, stands below the board, and the board is smaller. On a small phone the
+  // row of sizes makes room as well, so that something of the panel below is left.
   const work = t.view && tab === 'watch' && !way.easy ? seePuzzle(t.view, GAMES[t.view.game]) : null;
-  const boardHeight = Math.round(work && !room ? Math.max(120, Math.min(150, height * 0.155)) : Math.max(150, Math.min(300, height * (tab === 'ideas' ? 0.2 : 0.27))));
+  const boardHeight = Math.round(work && !room ? Math.max(height < 640 ? 100 : 120, Math.min(150, height * 0.155)) : Math.max(150, Math.min(300, height * (tab === 'ideas' ? 0.2 : 0.27))));
   // When the board changes height, the pieces are put in place, not flown there.
   const drawnAt = useRef(boardHeight), resized = drawnAt.current !== boardHeight;
   useEffect(() => { drawnAt.current = boardHeight; });
@@ -506,7 +507,7 @@ function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, 
   const inside = work && <View style={{ alignItems: 'center', paddingTop: 6 }}><AtWork view={work} sim={{ steps: view.practised }} part={work.part} turn={`${view.runId}-${view.attempt}-${view.kind}-${view.step}`} wide={Math.min(width - 32, 460)} high={Math.round(Math.max(130, Math.min(170, height * 0.2)))} c={c} /></View>;
   const stage = (
     <View>
-      {game.sizes.length > 1 && (
+      {game.sizes.length > 1 && !(work && !room && height < 640) && (
         <View style={[styles.ladder, { marginTop: 0, marginBottom: 8, paddingHorizontal: 16 }]}>
           {game.sizes.map((s) => {
             const passed = t.history.some((h) => h.size === s && h.mastered), now = s === view.size;

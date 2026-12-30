@@ -62,6 +62,19 @@ test('river crossing: the network tries, the notebook practises, and the blame g
   expect(screen.getByText('notebook')).toBeTruthy(); // what the notebook says is the right answer
 }, 60000);
 
+test('on a small phone the row of sizes makes room for the network of the tower', async () => {
+  const { Dimensions } = require('react-native'), { act } = require('@testing-library/react-native'), before = Dimensions.get('window');
+  const at = (width, height) => act(async () => { Dimensions.set({ window: { ...before, width, height }, screen: { ...before, width, height } }); });
+  await open('Tower of Hanoi');
+  expect(screen.getByLabelText('1 disc in progress')).toBeTruthy();
+  await at(320, 568);
+  expect(screen.queryByLabelText('1 disc in progress')).toBeNull();
+  expect(model()).toBeTruthy();
+  await tab('Scores');
+  expect(screen.getByLabelText('1 disc in progress')).toBeTruthy();
+  await at(before.width, before.height);
+}, 60000);
+
 test('the younger classes keep their one picture', async () => {
   await open('Guess the price', { learner: { ...LEARNER, grade: '3', level: 'new' } });
   expect(model()).toBeNull();
