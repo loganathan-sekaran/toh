@@ -1,6 +1,6 @@
 // On a slow device a model still leaves time for the learner's taps while it trains.
 import { act, renderHook } from '@testing-library/react-native';
-import { PART, useSim } from '../useSim';
+import { PART, READ, useSim } from '../useSim';
 
 afterEach(() => { jest.useRealTimers(); });
 
@@ -38,13 +38,13 @@ test('a model with parts shows the first two corrections part by part, and then 
   await act(async () => { result.current.step(); });
   expect([parts.length, steps.length]).toEqual([1, 0]);
   await act(async () => { result.current.setPlaying(true); });
-  await act(async () => { jest.advanceTimersByTime(PART * 12); });
-  expect(steps).toEqual([]); expect(parts.length).toBe(13);
+  await act(async () => { jest.advanceTimersByTime(200 + READ * 6 + PART * 5); });
+  expect(steps).toEqual([]); expect(parts.length).toBe(13); // seven that can be read, then quicker
   await act(async () => { jest.advanceTimersByTime(PART * 3); });
   expect(parts.length).toBe(14); expect(steps.length).toBeGreaterThan(5); expect(steps.includes(true)).toBe(false);
   // the lowest speed goes part by part again
   const before = steps.length;
   await act(async () => { result.current.setSpeed(0); });
-  await act(async () => { jest.advanceTimersByTime(PART * 4); });
-  expect(steps.length).toBe(before); expect(parts.length).toBeGreaterThan(16);
+  await act(async () => { jest.advanceTimersByTime(READ * 3); });
+  expect(steps.length).toBe(before); expect(parts.length).toBe(17);
 });

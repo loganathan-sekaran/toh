@@ -1,13 +1,16 @@
 // What each model is, explained before it is trained. Each has a drawing (`parts` on a field of 100 by 50, see core/diagram.js, and `wires`
 // between them) and pages that go through it. `role` says which question a page answers, so that no model leaves one out:
-//   model, input, learned, output, truth, error, back, rate, round
+//   what, why, model, input, learned, output, truth, error, back, rate, round
+// The first two come from first.js and have drawings of their own (`own`).
 // Where a model has no such thing, the page says what takes its place. One neuron has a drawing of its own, see
 // lessons/line-model.js. The numbers in the texts are those of the settings a lesson begins with.
+const FIRST = require('./first');
+const { newWords } = require('../core/words');
 const CORNERS = [[-0.5, -0.5, 0], [-0.6, -0.35, 0], [-0.35, -0.6, 0], [0.5, 0.5, 0], [0.6, 0.35, 0], [0.4, 0.62, 0], [-0.5, 0.5, 1], [-0.35, 0.6, 1], [-0.62, 0.4, 1], [0.5, -0.5, 1], [0.38, -0.62, 1], [0.62, -0.38, 1]];
 const RING = [...Array.from({ length: 10 }, (_, k) => [0.72 * Math.cos(k * 0.63), 0.72 * Math.sin(k * 0.63), 0]), [0, 0.1, 1], [0.15, -0.1, 1], [-0.15, -0.05, 1], [0.05, 0.25, 1]];
 const p = (role, name, say, more = {}) => ({ role, name, say, ...more });
 
-module.exports = {
+const MODELS = {
   // ---- first models
   boundary: {
     parts: {
@@ -16,15 +19,15 @@ module.exports = {
     },
     wires: [['input', 'hidden'], ['hidden', 'output'], ['output', 'error'], ['truth', 'error']],
     pages: [
-      p('model', 'The model', 'This network looks at a dot and says which of two groups it belongs to, blue or orange. It has a row of hidden units in the middle, and each of them is a neuron like the one with the houses.', { lit: ['input', 'hidden', 'output'] }),
-      p('input', 'Input', 'Two numbers go in: how far to the right the dot lies, and how far up. That is all the network knows about it. It does not see the other dots.', { lit: ['input'] }),
+      p('model', 'The model', 'In this lesson the dots are made up. Think of the orange ones as spam and the blue ones as good mail. A small network says for each place which it would be. In its middle work four hidden units, each a neuron like the one for the houses.', { lit: ['input', 'hidden', 'output'] }),
+      p('input', 'Input', 'Two numbers go in: how far to the right the dot lies, and how far up. For a message that would be its links and its capital letters. That is all the network knows about it. It does not see the other dots.', { lit: ['input'] }),
       p('learned', 'Weights and biases', 'Every line has a weight, and every unit has a bias. Each hidden unit draws one line through the picture, and the output puts these lines together to a bent border. With four units there are 17 numbers to learn.', { lit: ['input', 'hidden', 'output'], run: [['input', 'hidden']] }),
       p('output', 'Output', 'One number between 0 and 1 comes out: how sure the network is that the dot is orange. 0 means surely blue, 1 surely orange, and 0.5 means that it cannot tell. The border lies where the output is 0.5.', { lit: ['input', 'hidden', 'output'], run: [['input', 'hidden'], ['hidden', 'output']] }),
       p('truth', 'Right answer', 'We know the group of each dot that it learns from. Blue counts as 0 and orange as 1. This dot is orange, so the output should have been 1.', { lit: ['output', 'truth'] }),
       p('error', 'Error', 'The error is the output minus the right answer, here 0.31 - 1 = -0.69: far too low. The loss puts it into one number that grows steeply when the network was sure and wrong.', { lit: ['output', 'truth', 'error'], run: [['output', 'error'], ['truth', 'error']], together: true }),
       p('back', 'Backpropagation', 'The error goes back through the output to the hidden units. Each unit is blamed as much as its weight carried its answer forward. Then each line into that unit gets its own share. So all 17 numbers learn which way to move.', { lit: ['error', 'output', 'hidden', 'input'], back: [['error', 'output'], ['output', 'hidden'], ['hidden', 'input']] }),
       p('rate', 'Learning rate', 'It says how far each number moves against its blame, here 0.03. If it is too large, the border jumps about and never comes to rest. If it is too small, it hardly bends.', { lit: ['input', 'hidden', 'output'] }),
-      p('round', 'One round', 'One correction uses 24 dots drawn by lot. It averages their blame and moves all the numbers once. After 600 such corrections the border runs between the groups. Watch it bend.', { lit: ['input', 'hidden', 'output', 'truth', 'error'], run: [['input', 'hidden'], ['hidden', 'output'], ['output', 'error']] }),
+      p('round', 'One round', 'One correction uses 24 dots picked at random. It averages their blame and moves all the numbers once. After 600 such corrections the border runs between the groups. Watch it bend.', { lit: ['input', 'hidden', 'output', 'truth', 'error'], run: [['input', 'hidden'], ['hidden', 'output'], ['output', 'error']] }),
     ],
   },
   flowers: {
@@ -42,7 +45,7 @@ module.exports = {
       p('error', 'Error', 'For each kind, the error is its chance minus the right answer. Versicolor got 0.70 and should have 1, so 0.30 is missing. The other two got chances that they should not have. The loss looks at how small the chance of the right kind was.', { lit: ['output', 'truth', 'error'], run: [['output', 'error'], ['truth', 'error']], together: true }),
       p('back', 'How the error goes back', 'There is only one layer, so the way back is short. Each weight is blamed with the error of its kind times its input. The right kind is pulled up, and the two others are pushed down.', { lit: ['error', 'output', 'input'], back: [['error', 'output'], ['output', 'input']] }),
       p('rate', 'Learning rate', 'Each weight moves against its blame, here by a rate of 0.03. As there are only nine numbers, even a much larger rate works. With more layers that would soon go wrong.', { lit: ['input', 'output'] }),
-      p('round', 'One round', 'One correction looks at 16 flowers drawn by lot. After 200 corrections the three coloured fields have found their borders. Watch the ringed flowers: those are still named wrongly.', { run: [['input', 'output'], ['output', 'error']] }),
+      p('round', 'One round', 'One correction looks at 16 flowers picked at random. After 200 corrections the three coloured fields have found their borders. Watch the ringed flowers: those are still named wrongly.', { run: [['input', 'output'], ['output', 'error']] }),
     ],
   },
   tree: {
@@ -189,7 +192,7 @@ module.exports = {
       p('error', 'Error', 'The right number got a share of 0.9 and should have got 1, so 0.1 went to the wrong people. The smaller the share of the right number, the larger the loss.', { lit: ['output', 'truth', 'error'], run: [['output', 'error'], ['truth', 'error']], together: true }),
       p('back', 'Backpropagation', 'The error goes back through the shares to the queries and keys. The query of "Ben" and the key of "Ben" are pulled towards each other. Pairs that do not belong together are pushed apart.', { lit: ['error', 'output', 'shares', 'query', 'items'], back: [['error', 'output'], ['output', 'shares'], ['shares', 'query'], ['shares', 'items']] }),
       p('rate', 'Learning rate', 'It is 0.01 here. If it is too high, the attention jumps from one item to another and never settles.', { lit: ['query', 'items', 'shares'] }),
-      p('round', 'One round', 'One correction goes through 8 new examples, drawn by lot, and moves all queries and keys once. Watch the shares: at first they are spread evenly, and then they gather on the right person.', { run: [['query', 'shares'], ['items', 'shares'], ['shares', 'output'], ['output', 'error']] }),
+      p('round', 'One round', 'One correction goes through 8 new examples, picked at random, and moves all queries and keys once. Watch the shares: at first they are spread evenly, and then they gather on the right person.', { run: [['query', 'shares'], ['items', 'shares'], ['shares', 'output'], ['output', 'error']] }),
     ],
   },
   // ---- learning by doing
@@ -373,3 +376,10 @@ module.exports = {
     ],
   },
 };
+
+// The page about its uses: the name of it, and three examples.
+const uses = (title, list) => ({ parts: { name: { x: 20, y: 25, text: title, tone: 'teal' }, ...Object.fromEntries(list.map((text, i) => [`use${i + 1}`, { x: 74, y: 9 + 16 * i, text }])) }, wires: list.map((_, i) => ['name', `use${i + 1}`]) });
+const SHORT = { boundary: 'two sides', flowers: 'many kinds', tree: 'questions', clusters: 'groups', digits: 'pictures', squeeze: 'squeeze', letters: 'one by one', meanings: 'meanings', mood: 'mood', attention: 'attention', maze: 'reward', river: 'planning', hanoi: 'a rule', chess: 'judging', gan: 'new things', diffusion: 'cleaning', tokens: 'tokens', nextword: 'next word', rag: 'a library', agent: 'an agent' };
+for (const [key, { what: [title, say], look, why, uses: list }] of Object.entries(FIRST)) MODELS[key].pages.unshift(p('what', title, say, { own: look }), p('why', 'What is it for?', why, { own: uses(SHORT[key], list) }));
+for (const model of Object.values(MODELS)) newWords(model.pages).forEach((words, i) => { model.pages[i].words = words; });
+module.exports = MODELS;

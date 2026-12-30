@@ -23,6 +23,21 @@ already, and leave out what they do not need. Being new to a subject is not the 
 
 What fits a subject well: what to do before, during and after; what can go wrong; how to tell good from bad; who may be hurt.
 
+## Explain the thing before you show it at work
+
+An animation of something nobody has introduced "comes from nowhere", as one learner put it. In front of it goes one page for each question,
+each with a drawing in which only that part is lit:
+
+1. **What is it?** A plain definition with an example from life (spam and good mail, a box of buttons, a dog and a treat).
+2. **What is it for?** Three uses, and what it has to do with the thing before it: what is the same, what is new.
+3. **Its parts, one page each.** For a model: input, what it learns, output, right answer, error, how the error goes back, learning rate, one
+   round. Carry the example of the first page through all of them. Where there is no such thing, say what takes its place.
+4. Only then the thing at work, slowly at first: the first round piece by piece, with time to read (about 4 to 5 seconds a sentence).
+
+It is shown once, can be skipped, and comes back with one button. A word of the trade gets its meaning on the page where it comes up first, in
+small print below the text, because people open lessons in any order. `node scripts/check-explanation.js assets/explanation.json` checks pages like
+these and lists where each word comes up first. `assets/diagram.js` finds parts of a drawing that lie on each other (`crowded`).
+
 ## Words
 
 - Short main clauses. Words that are used every day. One new term at a time, explained in the sentence where it comes up.

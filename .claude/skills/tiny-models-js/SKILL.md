@@ -50,4 +50,5 @@ test will fail one day by bad luck.
   goes back, what the learning rate does. Give each term a page of its own with a drawing in which only that part is lit, and train after that.
 - Show the first corrections in parts (input, weight, output, error, blame, average over all examples, change), one at a time, with the sums
   written out. Work the shown sums out from the rounded numbers, or they do not add up for somebody who checks them.
+- Before even that comes what the model is and what it is for. See "Explain the thing before you show it at work" in `teaching-lessons`.
 - Say it too when a model has no error, no backpropagation or no learning rate, and what takes its place.

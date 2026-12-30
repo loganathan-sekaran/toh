@@ -6,10 +6,12 @@ const { LESSONS } = require('../path');
 const MODELS = require('../meet/models');
 const LINE = require('../lessons/line-model');
 const { boxOf, crowded, edgeOf, sizeOf, HIGH, WIDE } = require('../core/diagram');
+const { WORDS } = require('../core/words');
 const { Line, PARTS } = require('../core/line');
 const { NAMES, sayPart, short, sums, thousand } = require('../lessons/neuron-words');
 
-const ALL = { line: { pages: LINE }, ...MODELS }, ROLES = ['model', 'input', 'learned', 'output', 'truth', 'error', 'back', 'rate', 'round'];
+const ALL = { line: { pages: LINE }, ...MODELS }, OWN = ['model', 'input', 'learned', 'output', 'truth', 'error', 'back', 'rate', 'round'];
+const ROLES = ['what', 'why', ...OWN]; // one neuron says both of these on its first page
 const text = (key, role) => ALL[key].pages.filter((p) => p.role === role).map((p) => p.say).join(' ');
 
 test('every lesson that trains a model explains it first', () => {
@@ -19,9 +21,9 @@ test('every lesson that trains a model explains it first', () => {
 
 test('no explanation leaves out a question, and each page is short enough to read', () => {
   for (const [key, { pages }] of Object.entries(ALL)) {
-    assert.deepEqual([...new Set(pages.map((p) => p.role))], ROLES, key);
+    assert.deepEqual([...new Set(pages.map((p) => p.role))], key === 'line' ? OWN : ROLES, key);
     assert.equal(new Set(pages.map((p) => p.name)).size, pages.length, `${key}: two pages of one name`);
-    for (const p of pages) { assert.ok(p.say.length >= 60 && p.say.length <= 270, `${key}, ${p.name}: ${p.say.length} characters`); assert.ok(p.name.length <= 24, p.name); }
+    for (const p of pages) { assert.ok(p.say.length >= 60 && p.say.length <= 270, `${key}, ${p.name}: ${p.say.length} characters`); assert.ok(p.name.length <= 30, p.name); }
   }
 });
 
@@ -29,6 +31,7 @@ test('the pages speak only of parts and wires that are drawn', () => {
   for (const [key, { pages, parts, wires }] of Object.entries(MODELS)) {
     const wired = (a, b) => wires.some(([x, y]) => x === a && y === b);
     for (const [a, b] of wires) assert.ok(parts[a] && parts[b], `${key}: ${a} to ${b}`);
+    for (const p of pages.filter((page) => page.own)) for (const [a, b] of p.own.wires) assert.ok(p.own.parts[a] && p.own.parts[b], `${key}, ${p.name}: ${a} to ${b}`);
     for (const p of pages) {
       for (const id of p.lit || []) assert.ok(parts[id], `${key}, ${p.name}: ${id}`);
       for (const [a, b] of p.run || []) assert.ok(wired(a, b), `${key}, ${p.name}: no wire from ${a} to ${b}`);
@@ -38,7 +41,7 @@ test('the pages speak only of parts and wires that are drawn', () => {
 });
 
 test('nothing in a drawing lies on something else or stands out of it', () => {
-  for (const [key, model] of Object.entries(MODELS)) assert.deepEqual(crowded(model), [], key);
+  for (const [key, model] of Object.entries(MODELS)) { assert.deepEqual(crowded(model), [], key); for (const p of model.pages) if (p.own) assert.deepEqual(crowded(p.own), [], `${key}, ${p.name}`); }
   assert.equal(crowded({ parts: { a: { x: 50, y: 25, text: 'one' }, b: { x: 52, y: 25, text: 'two' } } }).length, 1); // and it would be seen
   assert.match(crowded({ parts: { a: { x: 50, y: 25, text: 'much too long to stand in this field at all, whatever' } } })[0], /stands out/);
 });
@@ -113,4 +116,21 @@ test('the status says which part it is while it goes slowly', () => {
   const sim = new Line(BY_KEY.line.defaults, 1), said = () => BY_KEY.line.status(sim, BY_KEY.line.defaults);
   sim.slow = true; sim.walk(); assert.equal(said(), sayPart(sim.round, 0)); sim.walk(); assert.equal(said(), sayPart(sim.round, 1));
   sim.slow = false; assert.notEqual(said(), sayPart(sim.round, 1));
+});
+
+test('a word of the trade is explained on the page where it comes up first, and only there', () => {
+  for (const [key, { pages }] of Object.entries(MODELS)) {
+    const seen = pages.flatMap((p) => p.words.map(([word]) => word));
+    assert.equal(new Set(seen).size, seen.length, key);
+    for (const [word, find] of WORDS) { const first = pages.findIndex((p) => find.test(p.say)); if (first >= 0) assert.ok(pages[first].words.some(([w]) => w === word), `${key}: ${word}`); }
+    for (const p of pages) assert.ok(p.words.length <= 4, `${key}, ${p.name}: ${p.words.length} new words at once`);
+  }
+  for (const [word, , means] of WORDS) assert.ok(means.length <= 80 && !means.endsWith('.'), word);
+});
+
+test('every model begins with what it is and what it is for', () => {
+  for (const [key, { pages }] of Object.entries(MODELS)) {
+    assert.match(pages[0].name, /^What is /, key); assert.equal(pages[1].name, 'What is it for?', key);
+    assert.equal(Object.keys(pages[1].own.parts).length, 4, `${key}: three uses`); assert.ok(pages[0].own.wires.length, key);
+  }
 });

@@ -27,7 +27,7 @@ test('one neuron: page after page, then the training begins by itself', async ()
   expect(screen.getByText('Pause')).toBeTruthy();
   await pass(200);
   expect(screen.getByText(/goes in\. Its size is/)).toBeTruthy(); // the first correction, part by part
-  await pass(1700);
+  await pass(4500);
   expect(screen.getByText(/^Input times weight/)).toBeTruthy();
 }, 60000);
 
@@ -58,6 +58,7 @@ test('every model of the course shows all its pages', async () => {
     for (let i = 0; i < pages.length; i++) {
       await press(screen.getByLabelText(`Page ${i + 1} of ${pages.length}: ${pages[i].name}`));
       expect(screen.getByText(pages[i].say)).toBeTruthy();
+      for (const [, means] of pages[i].words || []) expect(screen.getByText(new RegExp(means))).toBeTruthy();
       if (pages[i].name === 'Learning rate' && lesson.key !== 'maze') expect(screen.getByLabelText(/^Learning rate .*too large$/)).toBeTruthy();
     }
     await press(screen.getByText('Start the training'));
@@ -90,3 +91,22 @@ test('a name that would be cut is left out of the button', () => {
   expect(onward('Backpropagation')).toBe('Backpropagation ›');
   expect(onward('How the error goes back')).toBe('Next ›');
 });
+
+test('on the narrowest phone nothing is cut: the count of the ideas, what Pico says, and the words about the learning rate', async () => {
+  const { Dimensions, StyleSheet } = require('react-native'), { act } = require('@testing-library/react-native'), before = Dimensions.get('window');
+  const at = (width, height) => act(async () => { Dimensions.set({ window: { ...before, width, height }, screen: { ...before, width, height } }); });
+  await at(320, 568);
+  await start({ settings: { sound: false }, meet: true });
+  await openLesson('Three kinds of flower');
+  const buttons = ['Show all the words', 'Captions'].map((label) => StyleSheet.flatten(screen.getByLabelText(label).props.style));
+  for (const b of buttons) expect(b.minWidth + 2 * b.paddingHorizontal).toBeLessThanOrEqual(56);
+  await tab('Watch');
+  const { pages } = MEET.flowers, drawing = () => screen.queryByLabelText(/^A drawing of the model/);
+  expect(drawing()).toBeTruthy();
+  await press(screen.getByLabelText(`Page 10 of ${pages.length}: Learning rate`));
+  expect(drawing()).toBeNull(); // the three valleys take its place
+  await press(screen.getByText('Skip to the training'));
+  await pass(1500);
+  expect(screen.getByText(/It gets \d+ of the 50/).props.numberOfLines).toBe(5);
+  await at(before.width, before.height);
+}, 60000);

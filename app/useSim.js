@@ -8,7 +8,8 @@ export const SPEED_NAMES = ['Very slow', 'Slow', 'Steady', 'Fast', 'Very fast'];
 
 // A model that can `walk` shows a single correction part by part. `slow` says that the screen has a picture for
 // that. Then the first corrections go part by part, and after them only those at the lowest speed, or by hand.
-export const PART = 1700, FIRST_SLOW = 2;
+// The very first one, and the lowest speed, leave time to read what is said about each part.
+export const PART = 1700, READ = 4500, FIRST_SLOW = 2;
 
 export function useSim(lesson, active, slow = false) {
   const [, redraw] = useState(0);
@@ -59,7 +60,7 @@ export function useSim(lesson, active, slow = false) {
     let owed = 0, timer = null;
     const bySlow = () => inParts() && (speed === 0 || b.sim.steps < FIRST_SLOW);
     const turn = () => {
-      if (bySlow()) { walkOnce(); show(); timer = setTimeout(turn, PART); return; }
+      if (bySlow()) { const rest = speed === 0 || b.sim.steps === 0 ? READ : PART; walkOnce(); show(); timer = setTimeout(turn, rest); return; }
       b.sim.slow = false;
       owed += perSecond / frames;
       const began = Date.now();

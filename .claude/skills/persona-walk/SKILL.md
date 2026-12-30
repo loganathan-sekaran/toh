@@ -32,6 +32,9 @@ Go through the texts in the order in which this person meets them, and write dow
 - Anything that points to a place that they cannot reach, or that comes later.
 - Where they would stop, and why.
 - Whether the examples fit their life and their part of the world.
+- On each new screen, their first thought, in their own words: "What is this? Why am I seeing it? Where does it come from? What do I do now?" A screen that
+  works perfectly can fail here. A picture that learned beautifully was still "coming from nowhere" for a beginner, and no script had said so.
+- What is said while something moves: can it be read in that time?
 
 Useful personas: somebody who has never heard of the subject, somebody who knows the field and is bored quickly, a child
 who reads slowly, a school pupil, somebody over 60 with large text, somebody who comes back after a week, and somebody who

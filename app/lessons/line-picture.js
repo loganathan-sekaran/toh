@@ -122,11 +122,11 @@ export function Rates({ wide, c, bare }) {
 
 // The model as it is explained before the training, with one house and the numbers after a first correction.
 const EXAMPLE = (() => { const sim = new Line({ model: 'neuron', rate: 0.1, houses: 30, luck: 'some' }, 1); sim.step(); return sim.look(); })();
-export function About({ page, at, wide, high, c }) {
+export function About({ page, at, wide, high, c, tight }) {
   const seen = useContext(OnScreen), may = useMayMove();
   return (
     <View>
-      <Neuron r={EXAMPLE} part={page.part} turn={at} lit={page.lit} hide={page.hide} wide={wide} high={high} c={c} moving={seen && may} />
+      {!(tight && page.rates) && <Neuron r={EXAMPLE} part={page.part} turn={at} lit={page.lit} hide={page.hide} wide={wide} high={high} c={c} moving={seen && may} />}
       {page.rates && <Rates wide={wide} c={c} />}
     </View>
   );

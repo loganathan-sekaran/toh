@@ -13,6 +13,11 @@ Written for the next project, whatever it is about. The skills in `.claude/skill
 - **Let the learner break it.** Settings that fail, with a plain explanation of why, teach more than those that work.
 - **Right answers give themselves away.** Written without care, the right choice is the longest in most questions. Only counting
   shows it.
+- **Say what it is before you show it at work.** A training that ran perfectly told a beginner nothing: "it is coming from nowhere". Each model now
+  begins with what it is, an example from life, what it is for, and what it has to do with the one before. Then its parts, then the training.
+- **People enter in the middle.** Whoever skips lessons meets words that were explained three lessons ago. A short meaning under the text, where a
+  word comes up first in each lesson, costs those who know it nothing.
+- **One round slowly beats a hundred quickly.** A single correction in seven parts, with sums one can check, explained more than the whole curve.
 - **Say how a thing is measured, and what can go wrong with it.** The questions people asked next were nearly always: how do I know
   that it is good, what do I look at in the graph, and when do I stop?
 - **Sections fill up unevenly.** What is fun to build gets more lessons. Count them from time to time, for each age as well.
@@ -21,6 +26,8 @@ Written for the next project, whatever it is about. The skills in `.claude/skill
 
 - **Tests, a walk and a reader find different things.** Tests found missing texts, pictures and links. The walk in a browser found tabs
   off the screen, cut titles and a lab that could not be won. Reading as a child or as an expert found words nobody had explained.
+- **Ask for their first thought.** "What is this, and why do I see it?" is a question that neither a test nor a walk asks. Read each new screen as each person
+  and write down the thought, not only the fault.
 - **Think of the one who comes back.** New lessons put behind somebody who had learned for weeks locked those after them. Nothing
   but the question "and what about somebody in the middle of it?" finds that.
 - **Prove a fault before reporting it.** A drag that is too fast, or a look while things still move, is a fault of the tester. Do it

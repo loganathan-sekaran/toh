@@ -106,7 +106,8 @@ export function TrainLesson({ lesson, c, width, height, room, bottom, active, on
   useEffect(() => { if (tab === 'quiz' || (tab === 'test' && lesson.testName)) t.setPlaying(false); }, [tab]); // nothing runs behind the quiz or a game
   useTrainingSounds(t.playing, t.done && t.sim.steps > 0);
   const { Stage, Watch, Test } = PICTURES[lesson.key];
-  const size = Math.round(Math.max(150, Math.min(300, width - 32, height * (tab === 'ideas' ? 0.22 : 0.33))));
+  // on its side the picture is smaller, so that what is said about it stays in view below it
+  const size = Math.round(Math.max(150, Math.min(300, width - 32, height * (tab === 'ideas' ? 0.22 : room ? 0.27 : 0.33))));
   // a new start clears what the learner gave to the old model, where a lesson says so: `clears` names it (see useKept.js)
   const start = (settings, seed) => { if (lesson.clears) setStored('tries', { kept: { ...peek('tries').kept, [lesson.clears]: [] } }); t.start(settings, seed); };
   // who starts it with settings of their own is past the explanation of the model
@@ -122,7 +123,7 @@ export function TrainLesson({ lesson, c, width, height, room, bottom, active, on
   const status = way.easy ? <EasyStatus lesson={lesson.key} pose={pose} c={c} /> : (
     <View style={{ paddingHorizontal: 16, paddingTop: 6, flexDirection: 'row', gap: 10 }}>
       <Mascot pose={pose} size={76} />
-      <Text accessibilityLiveRegion="polite" numberOfLines={4} style={{ flex: 1, color: c.ink, fontSize: 15, lineHeight: 20, height: 80 }}>{lesson.status(t.sim, t.settings)}</Text>
+      <Text accessibilityLiveRegion="polite" numberOfLines={width < 350 ? 5 : 4} style={{ flex: 1, color: c.ink, fontSize: width < 350 ? 13.5 : 15, lineHeight: width < 350 ? 16 : 20, height: 80 }}>{lesson.status(t.sim, t.settings)}</Text>
     </View>
   );
   const transport = (

@@ -28,7 +28,10 @@ Read the general skills beside this one as well: `teaching-lessons` for the text
 7. `npm run notes` after a change of design notes.
 8. With a model: its explanation in `meet/models.js`, shown in front of the first training. Nine pages, one for each `role` (model, input,
    learned, output, truth, error, back, rate, round), 60 to 270 characters each, and a drawing of its parts. Where a model has no such thing,
-   the page says what takes its place. Numbers are those of the default settings. `crowded` in `core/diagram.js` names parts that lie on each other.
+   the page says what takes its place. Numbers are those of the default settings.
+   In front of them stand two pages from `meet/first.js`: what it is, with an example from life, and what it is for, with three uses.
+   Words of the trade are explained by `core/words.js` where they come up first.
+   `crowded` in `core/diagram.js` names parts that lie on each other.
    A model that can `walk()` through one correction part by part, with `inParts`, is shown that way at first: see `core/line.js`.
 
 ## Limits that the tests check

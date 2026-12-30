@@ -39,7 +39,7 @@ function Inside({ p, text, c }) {
   if (p.kind === 'round') return <View style={{ width: w, height: w, borderRadius: w, borderWidth: 3, borderColor: tone || c.soft, backgroundColor: c.page, alignItems: 'center', justifyContent: 'center' }}>{linesOf(text).map((l, i) => <Line key={i} size={size} colour={c.ink}>{l}</Line>)}</View>;
   if (p.kind === 'column') { const r = Math.min(w, h / p.n - 3); return <View style={{ height: h, justifyContent: 'space-evenly', alignItems: 'center' }}>{Array.from({ length: p.n }, (_, i) => <View key={i} style={{ width: r, height: r, borderRadius: r, backgroundColor: tone || c.soft }} />)}</View>; }
   if (p.kind === 'pixels') return <View style={{ borderRadius: 5, borderWidth: 1, borderColor: c.soft, opacity: p.pale ? 0.6 : 1 }}><Pixels values={SEVEN} size={w} /></View>;
-  if (p.kind === 'dots') return <Plot c={{ ...c, panel: c.page }} size={w} dots={p.dots.map(([x, y, group = 0, big]) => ({ x: [x, y], group, r: big ? 6 : 3, ring: big ? c.ink : undefined }))} />;
+  if (p.kind === 'dots') return <Plot c={{ ...c, panel: c.page }} size={w} lines={(p.line || []).slice(1).map((to, i) => ({ from: p.line[i], to, colour: c.ink, width: 3 }))} dots={p.dots.map(([x, y, group = 0, big]) => ({ x: [x, y], group, r: big ? 6 : 3, ring: big ? c.ink : undefined }))} />;
   if (p.kind === 'bars') return <View style={{ width: w }}>{p.bars.map(([name, v, best]) => (
     <View key={name} style={{ height: 18, flexDirection: 'row', alignItems: 'center', gap: 5 }}><Text numberOfLines={1} style={{ width: names, color: c.ink, fontSize: 12, lineHeight: 16, fontWeight: '700', textAlign: 'right' }}>{name}</Text><View style={{ height: 11, width: Math.max(3, (w - names - 5) * v), borderRadius: 3, backgroundColor: best ? TONES.green : tone || c.accent }} /></View>))}</View>;
   if (p.kind === 'words') { let at = 0; return <View style={{ alignItems: 'center' }}>{rows.map((row, i) => <View key={i} style={{ flexDirection: 'row', gap: 3, height: 21 }}>{row.map((word) => { const mark = (p.mark || []).includes(at++); return <View key={at} style={{ height: 19, borderRadius: 6, paddingHorizontal: 5, justifyContent: 'center', backgroundColor: mark ? TONES.orange : tone || c.ink }}><Line size={12} colour={mark ? '#12282c' : tone ? '#ffffff' : c.page}>{word}</Line></View>; })}</View>)}</View>; }
@@ -51,7 +51,7 @@ function Inside({ p, text, c }) {
 // `parts` is { id: { x, y, kind, label, text, tone ... } }, `wires` the ways that numbers take: [from, to].
 export function Diagram({ model, page, at, wide, high, c }) {
   const seen = useContext(OnScreen), may = useMayMove(), scale = Math.min(wide / WIDE, high / HIGH, 1.25);
-  const { parts, wires = [] } = model, lit = page.lit || Object.keys(parts), clear = (id) => lit.includes(id);
+  const { parts, wires = [] } = page.own || model, lit = page.lit || Object.keys(parts), clear = (id) => lit.includes(id);
   const boxes = Object.fromEntries(Object.entries(parts).map(([id, p]) => [id, boxOf(p)])), edge = (a, b) => edgeOf(boxes[a], boxes[b]);
   const has = (list, a, b) => (list || []).some(([x, y]) => x === a && y === b);
   const ran = (list = [], colour) => list.map(([a, b], i) => <Runner key={`${at}-${colour}-${i}`} from={edge(a, b)} to={edge(b, a)} colour={colour} late={page.together ? 0 : i * 500} />);
