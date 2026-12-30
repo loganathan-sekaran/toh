@@ -115,7 +115,7 @@ const EASY = {
       ],
       quiz: [
         q('Happy words', '"What a fun day!" How is that?', '😀 Happy', 'Yes! Fun is a happy word.', ['😢 Sad', 'Fun is not a sad word.'], ['😡 Angry', 'Nobody is angry here.'], ['😴 Sleepy', 'A fun day does not sound sleepy. It sounds happy.']),
-        q('Sad words', '"My toy is broken." How is that?', '😢 Sad', 'Yes. A broken toy makes us sad.', ['😀 Happy', 'A broken toy is not happy.'], ['😴 Sleepy', 'It says nothing about sleep.'], ['😡 Angry', 'It may make you a little angry, but mostly it is sad.']),
+        q('Sad words', '"My toy is broken." How is that?', '😢 Sad', 'Yes. A broken toy makes us sad.', ['😀 Happy', 'A broken toy is not happy.'], ['😴 Sleepy', 'It says nothing about sleep.'], ['😂 Funny', 'Nobody laughs about a broken toy.']),
         q('The machine listens', 'What does the machine look for?', '💬 Words', 'Yes! Words show how we feel.', ['🧦 Socks', 'Socks do not talk.'], ['🍕 Pizza', 'Yummy, but no.'], ['🎵 Songs', 'It reads words. It does not listen to songs.']),
       ],
     },
@@ -178,7 +178,7 @@ const EASY = {
         q('It only knows the rules', 'How does it play in its very first game?', 'Any move at all', 'It does not know yet what is good.', ['Like a champion', 'It has to learn first.'], ['It does not play', 'It plays, only not very well.'], ['It only moves the king', 'It tries any piece, without knowing what is good.']),
         q('It plays against itself', 'Who does it play against?', 'Against itself', 'It plays white and black.', ['Against a king', 'The king is only a piece on the board.'], ['Against nobody', 'There are always two sides.'], ['Against you', 'It learns by playing against itself, very many times.']),
         q('Who won?', 'Which piece does it find out is worth the most?', 'The queen', 'The side that keeps its queen wins more often.', ['The pawn', 'A pawn is worth the least.'], ['All are the same', 'At first it thinks so. Then it learns.'], ['The horse', 'The horse is good, but the queen is worth the most.']),
-        q('Think before you take', 'What should you do before you take a piece?', 'Look what can happen next', 'Your own piece may be taken back.', ['Close your eyes', 'Then you see nothing at all.'], ['Always take', 'Sometimes it is a trap.'], ['Count your pieces', 'Counting helps a little. Looking at the next move helps most.']),
+        q('Think before you take', 'What should you do before you take a piece?', 'Look what can happen next', 'Your own piece may be taken back.', ['Close your eyes', 'Then you see nothing at all.'], ['Always take', 'Sometimes it is a trap.'], ['Count the squares of the board', 'The board is always the same. The next move matters.']),
       ],
     },
   },
@@ -237,7 +237,7 @@ const EASY = {
       quiz: [
         q('Three flowers', 'What should the machine find out?', 'Which kind of iris it is', 'There are three kinds to choose from.', ['How the flower smells', 'It has no nose.'], ['Who planted it', 'The numbers do not say that.'], ['How tall the garden is', 'It looks at the flower, not at the garden.']),
         q('Measure them', 'What does the machine get?', 'Numbers from measuring', 'Long and wide, written as numbers.', ['The real flower', 'It only gets the measurements.'], ['A song', 'There is no music here.'], ['A photo of the garden', 'It only gets the numbers that were measured.']),
-        q('Measure the right thing', 'You want to tell an elephant from an ant. What helps most?', 'How heavy it is', 'An elephant is much heavier than an ant.', ['Whether it is alive', 'Both are alive, so that does not help.'], ['The day of the week', 'That says nothing about the animal.'], ['How many legs it has', 'Legs help a little. The weight helps most.']),
+        q('Measure the right thing', 'You want to tell an elephant from an ant. What helps most?', 'How heavy it is', 'An elephant is much heavier than an ant.', ['Whether it is alive', 'Both are alive, so that does not help.'], ['The day of the week', 'That says nothing about the animal.'], ['How clean it is', 'Both can be clean or dirty.']),
         q('Keep some for the test', 'Why are 50 flowers hidden?', 'For a fair test', 'It must not see the test flowers before.', ['They are too pretty', 'That does not matter.'], ['Someone lost them', 'We hid them on purpose.'], ['To give them water', 'They are kept back to test the machine fairly.']),
       ],
     },
@@ -343,7 +343,7 @@ const EASY = {
         idea('Small steps', 'It moves the line only a little each time. With giant steps it would jump too far, again and again.', row(['🐜', '👣', '🎯'], 'small steps get there')),
       ],
       quiz: [
-        q('Big and small houses', 'Which house costs the most?', 'The biggest one', 'More room costs more money.', ['The smallest one', 'It has the least room.'], ['They all cost the same', 'Bigger houses cost more.'], ['The oldest one', 'Old does not mean costly. Size counts most here.']),
+        q('Big and small houses', 'Which house costs the most?', 'The biggest one', 'More room costs more money.', ['The smallest one', 'It has the least room.'], ['They all cost the same', 'Bigger houses cost more.'], ['The one with a red door', 'The colour of the door does not matter. Size does.']),
         q('A line through the dots', 'What does the line show?', 'The guess for each size', 'Go up from the size to the line and read the price.', ['The road to the house', 'It is a line in a picture, not a road.'], ['The colour of the roof', 'It only shows prices.'], ['How many houses there are', 'It does not count houses. It shows a guess for each size.']),
         q('How far off?', 'The gaps are getting smaller. Is that good?', 'Yes, the guesses are getting better', 'A small gap is a small mistake.', ['No, the houses are shrinking', 'The houses stay the same.'], ['It does not matter', 'The gaps show how wrong it is.'], ['No, the line is getting lost', 'The line is finding its place. Small gaps are good.']),
         q('Small steps', 'Why does it take small steps?', 'So that it does not jump too far', 'A giant step can land even further away.', ['It is tired', 'Machines do not get tired.'], ['To waste time', 'Small steps get it there safely.'], ['Big steps are not allowed', 'They are allowed, but they can jump past the best place.']),
@@ -542,7 +542,7 @@ const EASY = {
       ],
       quiz: [
         q('You look at what matters', 'Tom is 9. Mia is 6. How old is Mia? Where do you look?', 'At Mia', 'Her age stands right beside her name.', ['At Tom', 'That is the age of Tom.'], ['At the ceiling', 'The answer is in the text.'], ['At both the same', 'The question is about Mia. Look at Mia.']),
-        q('Question and label', 'What helps you find the right box?', 'The label', 'You look for the label that fits your question.', ['The smell', 'The labels tell you what is inside.'], ['Opening all of them', 'That takes far too long.'], ['The biggest box', 'Big does not help. The label says what is inside.']),
+        q('Question and label', 'What helps you find the right box quickly?', 'The label', 'You look for the label that fits your question.', ['The smell', 'The labels tell you what is inside.'], ['Opening all of them', 'That takes far too long.'], ['The biggest box', 'Big does not help. The label says what is inside.']),
         q('Share your look', 'It looks half at one word and a quarter at another. How much is left for the rest?', 'A quarter', 'A half and a quarter and a quarter make one whole.', ['A half', 'A half and a half would already be one whole.'], ['Nothing', 'A quarter is still left.'], ['Three quarters', 'A half and a quarter are used. One quarter is left.']),
         q('Chatbots do it all the time', 'When does a chatbot look back?', 'For every new word', 'It picks again each time what matters.', ['Only at the end', 'It does so all the time.'], ['Never', 'Without looking back it would lose the story.'], ['Only for long words', 'It looks back for every new word, long or short.']),
       ],

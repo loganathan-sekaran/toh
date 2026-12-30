@@ -41,7 +41,7 @@ const HANOI = [
     ['Count its weights', 'Size alone does not say what was learned.'], ['Train it for longer on the same sizes', 'More practice on the same sizes cannot show whether the rule carries over.']),
   q('Starting small', 'Why does it start with 1 disc and not with 8?',
     'On 8 discs a beginner almost never reaches the end, so it learns nothing', 'It needs to finish sometimes to find out what works. Small puzzles make that possible.',
-    ['Small puzzles use less memory', 'True, but not the reason. The reason is having something to learn from.'],
+    ['With 8 discs the learner would be paid less for reaching the goal', 'Every move costs the same at every size. The trouble is that a beginner never reaches the goal.'],
     ['The rules for 1 disc are different and simpler, and have to be learned before the real ones', 'The rules are the same at every size.'], ['Because 8 discs cannot be solved', 'They can, in 255 moves. A beginner just never gets there by chance.']),
   q('Hyperparameters', 'Which of these is a hyperparameter?',
     'The learning rate', 'It is chosen by the designer before training and is not learned.',
@@ -78,7 +78,7 @@ const HANOI = [
 ];
 
 const RIVER = [
-  q('Positions and moves', 'The farmer, wolf, goat and cabbage are all on the near bank. Which first move is allowed?',
+  q('An old puzzle for a machine', 'The farmer, wolf, goat and cabbage are all on the near bank. Which first move is allowed?',
     'Take the goat', 'That leaves the wolf with the cabbage, which is safe.',
     ['Take the wolf', 'That leaves the goat with the cabbage, and the goat eats it.'],
     ['Take the cabbage', 'That leaves the wolf with the goat, and the wolf eats it.'],
@@ -100,11 +100,11 @@ const RIVER = [
     ['3', 'The boat only holds one passenger, and some have to be brought back.'],
     ['4', 'One crossing each is not enough, because the farmer must also row back.'],
     ['9', 'It can be done in 7.']),
-  q('Positions and moves', 'Why is it safe to leave the wolf alone with the cabbage?',
+  q('An old puzzle for a machine', 'Why is it safe to leave the wolf alone with the cabbage?',
     'The wolf does not eat cabbage', 'Only two pairs are dangerous: the wolf with the goat, and the goat with the cabbage.',
     ['The farmer can see them from the boat', 'Watching does not help. What matters is who is left together.'],
     ['It is not safe', 'It is. The goat is the one that cannot be left with either of the others.'], ['The cabbage is too big to eat', 'Size is not the reason. Wolves simply do not eat cabbage.']),
-  q('Positions and moves', 'The wolf has just been taken across, and the goat is already there. What must the farmer do next?',
+  q('An old puzzle for a machine', 'The wolf has just been taken across, and the goat is already there. What must the farmer do next?',
     'Take the goat back', 'Otherwise the wolf would be left alone with the goat. Going backwards for one step is part of the shortest solution.',
     ['Row back alone', 'That leaves the wolf with the goat on the far bank.'],
     ['Take the wolf back', 'That only undoes the last crossing.'], ['Take the cabbage across', 'The cabbage is on the near bank, and the farmer is on the far one. First the goat must be saved from the wolf.']),
@@ -119,7 +119,7 @@ const RIVER = [
     ['A lookup table is always the best choice, whatever the problem', 'On the Tower of Hanoi the table cannot cope with a new size at all.'], ['Networks cannot learn puzzles', 'It did learn this one. It only needed more attempts than the table.']),
   (random) => {
     const [who, left] = pick(random, [['wolf', 'the goat with the cabbage'], ['cabbage', 'the wolf with the goat']]);
-    return q('Positions and moves', `From the start, the farmer tries to take the ${who}. Why is that refused?`,
+    return q('An old puzzle for a machine', `From the start, the farmer tries to take the ${who}. Why is that refused?`,
       `It would leave ${left}`, 'Without the farmer, the wolf eats the goat and the goat eats the cabbage.',
       [`The ${who} is on the other bank`, 'At the start everyone is on the same bank.'],
       ['The boat is too small', 'The boat does hold the farmer and one other.'], ['The farmer must cross alone first', 'Crossing alone would leave all three together, which is not safe either.']);
@@ -174,7 +174,7 @@ const DIGITS = [
   },
   (random) => {
     const train = between(random, 30, 55), unseen = train - between(random, 0, 4);
-    return q('The error, and each correction', `After 600 corrections it scores ${train}% on its training pictures and ${unseen}% on new ones. What is the likeliest cause?`,
+    return q('Overfitting', `After 600 corrections it scores ${train}% on its training pictures and ${unseen}% on new ones. What is the likeliest cause?`,
       'It has not learned enough yet: the learning rate is too small or it needs longer', 'Both scores are low and close together, so it is not memorising. That is what a model looks like that has not learned enough yet.',
       ['Overfitting', 'Overfitting shows a high training score and a low unseen one. Here both are low.'],
       ['Too many training pictures', 'More pictures do not hold the training score down like this.'], ['The test pictures are too easy', 'Then the score on new pictures would be high. Both scores are low here.']);
