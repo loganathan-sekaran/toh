@@ -11,6 +11,7 @@ import { Button, Choices, Heading, Segments, Slider, percent, styles, useTheme }
 import { PuzzleScores } from './Scores';
 import { DigitsLesson } from './DigitsLesson';
 import { LessonShell, OpenLesson, wideRoom } from './Shell';
+import { useMeeting } from './Meet';
 import { PLAIN } from './path';
 import { Home } from './Home';
 import { Lab } from './Lab';
@@ -477,7 +478,7 @@ function Settings({ t, c }) {
 }
 
 function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, jump }) {
-  const t = useTrainer(lesson), { learned } = useJourney(), way = useWay(), finished = !!t.view && !!t.view.done;
+  const t = useTrainer(lesson), { learned } = useJourney(), way = useWay(), meeting = useMeeting(lesson), finished = !!t.view && !!t.view.done;
   const [tab, setTab, quizOver] = useLessonTab(lesson, jump);
   useEffect(() => { if (finished) learned(POINTS.training, lesson); }, [finished]);
   useTrainingSounds(t.playing, finished);
@@ -492,8 +493,8 @@ function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, 
   const game = view && GAMES[view.game], Board = view && BOARDS[view.game];
   if (!view) return <View style={{ flex: 1, backgroundColor: c.page }} />;
   // Anything that starts or replays a run brings the Watch panel back.
-  const actions = { ...t, start: (...a) => { t.start(...a); setTab('watch'); }, replay: (h) => { t.replay(h); setTab('watch'); },
-    tryScrambled: (n) => { t.tryScrambled(n); setTab('watch'); } };
+  const watch = () => { meeting.done(); setTab('watch'); };
+  const actions = { ...t, start: (...a) => { t.start(...a); watch(); }, replay: (h) => { t.replay(h); watch(); }, tryScrambled: (n) => { t.tryScrambled(n); watch(); } };
   const ended = view.ended;
   const stages = view.test || view.round.mastered ? ['attempt'] : ['attempt', 'practice', 'study'];
 
@@ -552,7 +553,7 @@ function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, 
     : view.kind === 'practice' ? `Practice move ${view.step} of ${view.steps}.` : `Study step ${view.step} of ${view.steps}.`;
   const tabs = [
     { key: 'ideas', label: 'Ideas', quiet: true, alone: illustrated(CONCEPTS[way.key(view.game)]), fill: true, render: () => (
-      <Concepts lesson={view.game} jump={jump} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(true); }} />
+      <Concepts lesson={view.game} jump={jump} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(!meeting.due); }} />
     ) },
     { key: 'watch', label: 'Watch', render: () => way.easy ? <EasyWatch t={{ speed: t.speed, setSpeed: t.setSpeed, names: SPEED_NAMES, count: SPEEDS.length }} c={c} state={view.done ? 'good' : view.gaveUp ? 'bad' : t.playing ? 'learning' : view.atStart ? 'new' : 'paused'} /> : (
       <>
@@ -623,7 +624,7 @@ function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, 
       </>
     ) },
   ];
-  return <LessonShell lesson={lesson} direct={!!jump} room={room} c={c} width={width} height={height} bottom={bottom} title={way.title(view.game, game.name)} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
+  return <LessonShell train={t.setPlaying} lesson={lesson} direct={!!jump} room={room} c={c} width={width} height={height} bottom={bottom} title={way.title(view.game, game.name)} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
 }
 
 // A class: ideas and a quiz, with nothing to train.

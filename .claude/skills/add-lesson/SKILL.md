@@ -26,6 +26,10 @@ Read the general skills beside this one as well: `teaching-lessons` for the text
 5. Its key in `LABS_DONE` of `ui-test/app.js`, if it has labs.
 6. A picture for the home screen: a film in `assets/props/` and `assets/stills/` made by `scripts/make_pictures.py`, or a `pose` of Pico.
 7. `npm run notes` after a change of design notes.
+8. With a model: its explanation in `meet/models.js`, shown in front of the first training. Nine pages, one for each `role` (model, input,
+   learned, output, truth, error, back, rate, round), 60 to 270 characters each, and a drawing of its parts. Where a model has no such thing,
+   the page says what takes its place. Numbers are those of the default settings. `crowded` in `core/diagram.js` names parts that lie on each other.
+   A model that can `walk()` through one correction part by part, with `inParts`, is shown that way at first: see `core/line.js`.
 
 ## Limits that the tests check
 

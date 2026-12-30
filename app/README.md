@@ -53,6 +53,11 @@ last 60 keep their moves but drop the practice and study details, to save memory
   screen they share and `useSim.js` runs their models. To add a lesson: a model in `core/`,
   these two files, an entry in `lessons/index.js` and `lessons/pictures.js`, and a card
   picture in `Home.js`. The tests then check it.
+- `Meet.js`, `meet/`: the explanation of a model in front of its first training: input, what it learns, output, right answer,
+  error, how that goes back, learning rate, one round. `meet/models.js` has the words and drawings, `Diagram.js` and
+  `core/diagram.js` draw them. One neuron has its own in `lessons/line-model.js` and `lessons/line-picture.js`, and shows its first
+  two corrections part by part.
+- `scripts/Review.js`: all of that on a web page of its own, to be looked at before it goes into the app.
 - `core/line.js`, `core/boundary.js`, `core/flowers.js`, `core/clusters.js`, `core/squeeze.js`,
   `core/maze.js`, `core/gan.js`, `core/letters.js`, `core/meanings.js`, `core/mood.js`,
   `core/attention.js`, `core/tokens.js`, `core/nextword.js`, `core/rag.js`, `core/agent.js`: the

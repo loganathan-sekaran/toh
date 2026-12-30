@@ -8,6 +8,7 @@ import { Button, Choices, Heading, Segments, Slider, percent, styles } from './u
 import { DigitScores } from './Scores';
 import { DesignNotes } from './DesignNotes';
 import { LessonShell } from './Shell';
+import { useMeeting } from './Meet';
 import { Mascot } from './Mascot';
 import { useKept } from './useKept';
 import { useJourney } from './useJourney';
@@ -254,13 +255,14 @@ function verdict({ example, taught, settings, notice }) {
 }
 
 export function DigitsLesson({ c, width, height, room, bottom, active, onBack, jump }) {
-  const t = useDigits(active), { view } = t, { learned } = useJourney(), way = useWay(), finished = !!view && view.done;
+  const t = useDigits(active), { view } = t, { learned } = useJourney(), way = useWay(), meeting = useMeeting('digits'), finished = !!view && view.done;
   const [tab, setTab, quizOver] = useLessonTab('digits', jump);
   useEffect(() => { if (finished) learned(POINTS.training, 'digits'); }, [finished]);
   useTrainingSounds(t.playing, finished);
   const [design, setDesign] = useState('settings');
   useEffect(() => { if (tab === 'quiz') t.setPlaying(false); }, [tab]); // no training behind the quiz
   if (!view) return <View style={{ flex: 1 }} />;
+  const watch = () => { meeting.done(); setTab('watch'); };
   const { example } = view, picture = Math.round(Math.max(96, Math.min(160, width * 0.38, height * 0.2)));
   const right = example.label === null || example.says === example.label;
 
@@ -304,7 +306,7 @@ export function DigitsLesson({ c, width, height, room, bottom, active, onBack, j
 
   const tabs = [
     { key: 'ideas', label: 'Ideas', quiet: true, alone: illustrated(CONCEPTS[way.key('digits')]), fill: true, render: () => (
-      <Concepts lesson="digits" jump={jump} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(true); }} />
+      <Concepts lesson="digits" jump={jump} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(!meeting.due); }} />
     ) },
     { key: 'watch', label: 'Watch', render: () => way.easy ? <EasyWatch t={{ speed: t.speed, setSpeed: t.setSpeed, names: SPEED_NAMES, count: SPEEDS.length }} c={c} state={t.playing ? 'learning' : view.step === 0 ? 'new' : view.done ? 'good' : 'paused'} /> : (
       <>
@@ -357,10 +359,10 @@ export function DigitsLesson({ c, width, height, room, bottom, active, onBack, j
       <>
         <Segments options={{ settings: 'Settings', why: 'Why this design' }} value={design} onChange={setDesign} c={c} />
         <View style={{ display: design === 'why' ? 'flex' : 'none' }}>
-          <DesignNotes notes={DESIGN_NOTES.digits} c={c} subject="the digits lesson" onTry={(change) => { t.start({ ...DEFAULTS, ...change }); setTab('watch'); }} />
+          <DesignNotes notes={DESIGN_NOTES.digits} c={c} subject="the digits lesson" onTry={(change) => { t.start({ ...DEFAULTS, ...change }); watch(); }} />
         </View>
         <View style={{ display: design === 'settings' ? 'flex' : 'none' }}>
-          <Settings t={{ ...t, start: (...a) => { t.start(...a); setTab('watch'); } }} c={c} />
+          <Settings t={{ ...t, start: (...a) => { t.start(...a); watch(); } }} c={c} />
           <Text style={{ color: c.soft, fontSize: 13, lineHeight: 18, paddingHorizontal: 16, marginTop: 24 }}>
             Digit pictures: Optical Recognition of Handwritten Digits (E. Alpaydin, C. Kaynak), UCI Machine Learning Repository, CC BY 4.0.
           </Text>
@@ -368,5 +370,5 @@ export function DigitsLesson({ c, width, height, room, bottom, active, onBack, j
       </>
     ) },
   ];
-  return <LessonShell lesson="digits" direct={!!jump} room={room} c={c} width={width} height={height} bottom={bottom} title={way.title('digits', 'Handwritten digits')} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
+  return <LessonShell train={t.setPlaying} lesson="digits" direct={!!jump} room={room} c={c} width={width} height={height} bottom={bottom} title={way.title('digits', 'Handwritten digits')} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
 }

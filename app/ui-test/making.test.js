@@ -88,8 +88,8 @@ test('a model trains while you watch, can be paused, and gives its scores', asyn
   await tab('Watch');
   await press(screen.getByText('Train'));
   await pass(20000);
-  await press(screen.getByText(/Pause|Train more|Again/));
-  await press(screen.getByText('One step'));
+  await press(screen.getByText(/Pause|Train more|Again,/));
+  await press(screen.getByText('Next part ›'));
   await tab('Scores');
   expect(screen.getByText('How is it doing?')).toBeTruthy();
   await tab('Design');

@@ -10,6 +10,7 @@ import { CONCEPTS } from './concepts';
 import { illustrated } from './scenes';
 import { DesignNotes } from './DesignNotes';
 import { LessonShell } from './Shell';
+import { useMeeting } from './Meet';
 import { Mascot } from './Mascot';
 import { Measure, Trend, Verdict } from './Scores';
 import { PICTURES } from './lessons/pictures';
@@ -98,7 +99,7 @@ function LessonScores({ lesson, t, c, width }) {
 }
 
 export function TrainLesson({ lesson, c, width, height, room, bottom, active, onBack, jump }) {
-  const way = useWay(), t = useSim(lesson, active, !way.easy), { learned } = useJourney();
+  const way = useWay(), meeting = useMeeting(lesson.key), t = useSim(lesson, active, !way.easy), { learned } = useJourney();
   const [tab, setTab, quizOver] = useLessonTab(lesson.key, jump);
   useEffect(() => { if (t.done) learned(POINTS.training, lesson.key); }, [t.done, t.runId]);
   const [design, setDesign] = useState('settings');
@@ -108,7 +109,8 @@ export function TrainLesson({ lesson, c, width, height, room, bottom, active, on
   const size = Math.round(Math.max(150, Math.min(300, width - 32, height * (tab === 'ideas' ? 0.22 : 0.33))));
   // a new start clears what the learner gave to the old model, where a lesson says so: `clears` names it (see useKept.js)
   const start = (settings, seed) => { if (lesson.clears) setStored('tries', { kept: { ...peek('tries').kept, [lesson.clears]: [] } }); t.start(settings, seed); };
-  const begin = (settings, seed) => { start(settings, seed); setTab('watch'); };
+  // who starts it with settings of their own is past the explanation of the model
+  const begin = (settings, seed) => { start(settings, seed); meeting.done(); setTab('watch'); };
   const shared = { sim: t.sim, settings: t.settings, marks: t.marks, c, width, show: t.show };
 
   // He points at the start, watches while it trains, and at the end reacts to the result.
@@ -133,7 +135,7 @@ export function TrainLesson({ lesson, c, width, height, room, bottom, active, on
   );
   const tabs = [
     { key: 'ideas', label: 'Ideas', quiet: true, alone: illustrated(CONCEPTS[way.key(lesson.key)]), fill: true, render: () => (
-      <Concepts lesson={lesson.key} jump={jump} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(true); }} />
+      <Concepts lesson={lesson.key} jump={jump} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(!meeting.due); }} />
     ) },
     { key: 'watch', label: 'Watch', render: () => way.easy ? <EasyWatch t={t} c={c} state={t.playing ? 'learning' : t.sim.steps === 0 ? 'new' : !t.done ? 'paused' : good ? 'good' : 'bad'} /> : (
       <View style={[styles.block, { paddingTop: 10 }]}>
@@ -159,5 +161,5 @@ export function TrainLesson({ lesson, c, width, height, room, bottom, active, on
       </>
     ) },
   ];
-  return <LessonShell lesson={lesson.key} direct={!!jump} room={room} c={c} width={width} height={height} bottom={bottom} title={way.title(lesson.key, lesson.name)} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
+  return <LessonShell train={t.setPlaying} lesson={lesson.key} direct={!!jump} room={room} c={c} width={width} height={height} bottom={bottom} title={way.title(lesson.key, lesson.name)} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
 }

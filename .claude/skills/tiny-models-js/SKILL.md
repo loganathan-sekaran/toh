@@ -46,3 +46,8 @@ test will fail one day by bad luck.
 - A GAN whose detective learns three times in each round is steadier than one with equal turns.
 - A tree cannot find a first cut for the XOR pattern: every cut leaves both halves as mixed as before.
 - With one wrong label in ten, seven questions beat forty: 95 against 88 percent on new dots.
+- A line that moves is not an explanation. A beginner asked for the model itself first: what goes in, what comes out, what the error is, how it
+  goes back, what the learning rate does. Give each term a page of its own with a drawing in which only that part is lit, and train after that.
+- Show the first corrections in parts (input, weight, output, error, blame, average over all examples, change), one at a time, with the sums
+  written out. Work the shown sums out from the rounded numbers, or they do not add up for somebody who checks them.
+- Say it too when a model has no error, no backpropagation or no learning rate, and what takes its place.
