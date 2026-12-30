@@ -5,6 +5,7 @@ const TRAINED = [
   require('./line'),
   require('./boundary'),
   require('./flowers'),
+  require('./tree'),
   require('./clusters'),
   require('./squeeze'),
   require('./letters'),

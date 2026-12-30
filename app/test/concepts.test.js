@@ -5,7 +5,7 @@ const { GAMES } = require('../games');
 const { TRAINED } = require('../lessons');
 const { CLASSES, baseOf, gradeOf, hasWords, isEasy, isSmall, onPath, spoken } = require('../classes');
 const PLAIN = Object.fromEntries(Object.entries(CONCEPTS).filter(([key]) => !key.includes('@')));
-const PROPS = ['networks', 'line', 'boundary', 'flowers', 'clusters', 'digits', 'squeeze', 'letters', 'meanings', 'mood', 'attention', 'maze', 'river', 'hanoi', 'gan', 'diffusion', 'tokens', 'nextword', 'rag', 'agent', 'lab', 'chess', 'chest', 'trophy', 'rocket', 'mix', 'bell', 'fire', 'medal'];
+const PROPS = ['networks', 'line', 'boundary', 'flowers', 'clusters', 'digits', 'squeeze', 'letters', 'meanings', 'mood', 'attention', 'maze', 'river', 'hanoi', 'gan', 'diffusion', 'tree', 'tokens', 'nextword', 'rag', 'agent', 'lab', 'chess', 'chest', 'trophy', 'rocket', 'mix', 'bell', 'fire', 'medal'];
 
 // The tabs a `see` line may point to in each lesson.
 const { COURSES } = require('../courses');

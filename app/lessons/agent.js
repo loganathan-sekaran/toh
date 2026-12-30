@@ -3,7 +3,7 @@ const { q } = require('../quiz-tools');
 
 const percent = (v) => `${Math.round(v * 100)}%`;
 module.exports = {
-  key: 'agent', name: 'An agent with tools', level: 6, kind: 'Agents',
+  key: 'agent', name: 'An agent with tools', level: 6, place: 3, kind: 'Agents',
   about: 'Give it a goal, a price list and a calculator. Then take things away, and watch how it fails.',
   steps: 80, stepName: 'turn', speed: 0, go: 'Give it the goals',
   create: (settings, seed) => new Agent(settings, seed),

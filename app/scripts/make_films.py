@@ -700,6 +700,144 @@ def checking():
     magnifier((-1.65 + 3.3 * g + 0.25 * math.sin(4 * math.pi * P.T), -1.5, 1.15 + 0.2 * math.cos(4 * math.pi * P.T)), 0.75)
 
 
+# ---- deciding, seeing, hearing, driving, chatting
+
+def branching():
+    """Marbles roll through the questions of a tree, and each ends with those of its own colour."""
+    spots = {"top": (0, 2.7), "left": (-1.35, 1.6), "right": (1.35, 1.6)}
+    ends = {(-2.1, 0.3): BLUE, (-0.65, 0.3): ORANGE, (0.65, 0.3): BLUE, (2.1, 0.3): ORANGE}
+    ways = [("left", (-2.1, 0.3)), ("right", (2.1, 0.3)), ("left", (-0.65, 0.3)), ("right", (0.65, 0.3))]
+    wire, turn, t = paint("wire", WIRE), min(3, int(P.T * 4)), P.T * 4 % 1
+    for name in ("left", "right"):
+        tube(wire, [(spots["top"][0], 0.15, spots["top"][1]), (spots[name][0], 0.15, spots[name][1])], 0.06)
+        for end in ends:
+            if (end[0] < 0) == (name == "left"):
+                tube(wire, [(spots[name][0], 0.15, spots[name][1]), (end[0], 0.15, end[1] + 0.2)], 0.06)
+    for name, (x, z) in spots.items():
+        lit = bump((turn + (0.22 if name == "top" else 0.5)) / 4, 0.05) if name in ("top", ways[turn][0]) else 0
+        shifted(lambda: P.block(mix(PURPLE, YELLOW, 0.7 * lit), "?", 0, width=1.1, size=0.85), x=x, y=0.2, z=z - 0.33, size=0.62 * (1 + 0.12 * lit))
+    for k, (end, shade) in enumerate(ends.items()):
+        cylinder(paint("dish", mix(shade, WHITE, 0.55)), 0.5, 0.14, (end[0], 0, end[1] - 0.2), bevel=0.05)
+        for n, way in enumerate(ways[:turn]):
+            if way[1] == end and P.T < 0.97:
+                ball(paint("marble", shade, 0.15), 0.2, (end[0], -0.05, end[1] + 0.05))
+    name, end = ways[turn]
+    path = [(0, 3.55), spots["top"], spots[name], (end[0], end[1] + 0.05)]
+    leg = min(2, int(t * 3))
+    x, z = between(path[leg], path[leg + 1], smooth(t * 3 - leg))
+    if P.T < 0.97:
+        ball(paint("marble", ends[end], 0.15), 0.2, (x, -0.45 + 0.4 * (leg == 2) * smooth(t * 3 - 2), z))
+
+
+def boxing():
+    """A street with three things, and one after the other gets its box and its name."""
+    box(paint("road", "#9fb3b6", 0.7), (7.0, 1.6, 0.1), (0, 0.2, -0.05), bevel=0.03)
+    for k, (build, x, size, wide, tall, shade, name) in enumerate(((M.car, -1.95, 0.95, 2.5, 1.6, BLUE, "car"), (M.dog, 0.45, 0.72, 1.35, 1.65, ORANGE, "dog"), (M.child, 2.35, 0.95, 1.55, 2.05, GREEN, "child"))):
+        shifted(build, x=x, size=size)
+        g = part(0.08 + 0.22 * k, 0.2 + 0.22 * k) * (1 - part(0.92, 1))
+        if g > 0.03:
+            mat, grow = paint("frame", shade), 1.5 - 0.5 * g
+            w, h, mid = wide * grow / 2, tall * grow / 2, tall / 2
+            for a, b in (((-w, -h), (w, -h)), ((w, -h), (w, h)), ((w, h), (-w, h)), ((-w, h), (-w, -h))):
+                tube(mat, [(x + a[0], -0.9, mid + a[1]), (x + b[0], -0.9, mid + b[1])], 0.05 * g)
+            shifted(lambda: P.block(shade, name, 0, width=0.5 + 0.42 * len(name), size=0.75), x=x - wide / 2 + 0.42, y=-0.8, z=tall + 0.02, size=0.42 * g)
+
+
+def borrowing():
+    """Three trained layers move over to a new network. Only their old head stays behind, and a new one is put on."""
+    off, go, on, end = part(0.08, 0.2), part(0.24, 0.48), part(0.54, 0.68), 1 - part(0.93, 1)
+    for k, shade in enumerate((BLUE, TEAL, PURPLE)):
+        t = part(0.24 + 0.05 * k, 0.44 + 0.05 * k) * end
+        box(paint("ghost", PALE, 0.7), (1.9, 1.0, 0.42), (-1.8, 0.2, 0.3 + 0.52 * k), bevel=0.1)
+        box(paint("layer", shade), (1.92, 1.02, 0.44), (-1.8 + 3.6 * t, 0.2 - 0.25 * math.sin(math.pi * t), 0.3 + 0.52 * k + 0.55 * math.sin(math.pi * t)), bevel=0.1)
+    box(paint("old head", RED), (1.5, 0.95, 0.42), (-1.8, 0.2, 1.88 + 0.65 * off * end), bevel=0.1)
+    if on * end > 0.02:
+        box(paint("new head", GREEN), (1.5 * on, 0.95 * on, 0.42 * on), (1.8, 0.2, 1.88 + 1.2 * (1 - on * end)), bevel=0.1 * on)
+    ok = part(0.72, 0.82) * end
+    if ok > 0.02:
+        shifted(M.check, x=1.8, y=-0.1, z=2.2, size=0.55 * ok)
+
+
+def listening():
+    """A girl speaks, the sound runs along, and letters come out of it."""
+    shifted(M.girl, x=-2.6, z=0.2, size=0.95)
+    for k in range(8):
+        reach = part(0.05 + 0.03 * k, 0.12 + 0.03 * k) * (1 - part(0.93, 1))
+        tall = reach * (0.1 + 0.62 * abs(math.sin(4 * math.pi * P.T - 0.8 * k)) * (0.5 + 0.5 * abs(math.sin(1.3 * k))))
+        if reach > 0.02:
+            tube(paint("wave", mix(TEAL, PURPLE, k / 7)), [(-1.6 + 0.23 * k, -0.1, 1.35 - tall), (-1.6 + 0.23 * k, -0.1, 1.35 + tall)], 0.075)
+    for k, letter in enumerate("hello"):
+        g = part(0.4 + 0.08 * k, 0.48 + 0.08 * k) * (1 - part(0.93, 1))
+        if g > 0.03:
+            shifted(lambda: P.block((BLUE, ORANGE, GREEN, PINK, PURPLE)[k], letter, 0, width=1.05, size=0.85), x=0.72 + 0.62 * k, z=1.0 + 0.5 * (1 - g), size=0.55 * g)
+
+
+def translating():
+    """Three words, and below them the same in another language, where two of them change places."""
+    above, below = (("the", -2.0, BLUE), ("red", 0.0, RED), ("boat", 2.05, TEAL)), (("el", -2.0, BLUE), ("barco", 0.0, TEAL), ("rojo", 2.2, RED))
+    end = 1 - part(0.93, 1)
+    for k, (text, x, shade) in enumerate(above):
+        shifted(lambda: P.block(shade, text, 0, width=0.7 + 0.42 * len(text), size=0.72), x=x, z=2.0, size=0.82 * (1 + 0.1 * bump(0.12 + 0.2 * k, 0.08)))
+    for k, (text, x, shade) in enumerate(below):
+        start = next(a[1] for a in above if a[2] == shade)
+        g = part(0.14 + 0.22 * k, 0.3 + 0.22 * k) * end
+        if g > 0.02:
+            tube(paint("line", shade), [(start, 0.1, 1.95), between((start, 0.1, 1.95), (x, 0.1, 0.95), g)], 0.055)
+        h = part(0.28 + 0.22 * k, 0.38 + 0.22 * k) * end
+        if h > 0.03:
+            shifted(lambda: P.block(shade, text, 0, width=0.7 + 0.42 * len(text), size=0.72), x=x, z=0.1, size=0.82 * h)
+
+
+def driving():
+    """A car sees something on the road, and steers around it."""
+    box(paint("road", "#5b6b78", 0.8), (7.0, 2.9, 0.1), (0, 0.4, -0.05), bevel=0.03)
+    for k in range(-1, 6):
+        x = 3.3 - 1.5 * (k - (6 * P.T) % 1) - 0.6
+        low, high = max(x - 0.4, -3.45), min(x + 0.4, 3.45)
+        if high - low > 0.05:
+            box(paint("dash", WHITE, 0.6), (high - low, 0.12, 0.03), ((low + high) / 2, 0.4, 0.02), bevel=0.01)
+    away = part(0.28, 0.44) * (1 - part(0.76, 0.9))
+    thing = -3.0 + 8.5 * (P.T - 0.04)
+    if -2.9 < thing < 2.9:
+        cone(paint("cone", ORANGE), 0.36, 0.06, 0.85, (thing, -0.35, 0.45), bevel=0.03)
+        cylinder(paint("band", WHITE), 0.25, 0.16, (thing, -0.35, 0.42), bevel=0.02)
+        box(paint("foot", NAVY), (0.8, 0.8, 0.08), (thing, -0.35, 0.04), bevel=0.02)
+    if 0.05 < P.T < 0.42:
+        shade = RED if P.T > 0.16 else YELLOW
+        for side in (-0.3, 0, 0.3):
+            tube(paint("beam", shade, 0.2), [(0.75, -0.35 + 1.5 * away, 0.55), (max(-2.9, thing + 0.35), -0.35 + side, 0.45 + 0.2 * abs(side))], 0.022)
+    move(made_by(M.car), Matrix.Translation((1.7, -0.35 + 1.5 * away, 0.0)) @ Matrix.Rotation(0.28 * (bump(0.83, 0.1) - bump(0.36, 0.1)), 4, "Z") @ Matrix.Scale(0.8, 4))
+
+
+def inventing():
+    """A machine hands out a book. The glass looks closely, and there is no such book."""
+    shifted(M.machine, x=-1.7, size=0.72)
+    out, gone = part(0.12, 0.32), part(0.62, 0.72) * (1 - part(0.93, 1))
+    if 0.12 < P.T < 0.72:
+        shifted(M.book, x=-0.2 + 2.1 * out, y=-0.3, z=0.75 - 0.55 * out, size=(0.25 + 0.6 * out) * (1 - gone))
+    if gone > 0.02:
+        for k in range(8):
+            a = k * math.pi / 4
+            ball(paint("dust", WIRE), 0.11 * (1 - 0.6 * gone), (1.9 + 1.15 * gone * math.cos(a), -0.3, 1.1 + 1.0 * gone * math.sin(a)))
+        shifted(M.question, x=1.9, y=-0.4, z=0.2, size=0.85 * gone)
+    look = part(0.36, 0.46) * (1 - part(0.66, 0.74))
+    if look > 0.02:
+        magnifier((1.9 + 0.3 * math.sin(8 * math.pi * P.T), -1.3, 1.1 + 0.25 * math.cos(8 * math.pi * P.T)), 0.75 * look)
+
+
+def choosing():
+    """Two answers lie side by side. The better one gets the star."""
+    pick, end = part(0.36, 0.56), 1 - part(0.93, 1)
+    for x, rows, good in ((-1.55, (0.9, 0.6), False), (1.55, (1.0, 0.85, 1.0, 0.55), True)):
+        chosen = part(0.56, 0.66) * end if good else 0
+        box(paint("answer", mix(WHITE, GREEN, 0.45 * chosen), 0.5), (2.3, 0.3, 2.1), (x, 0.1, 1.2 + 0.12 * chosen), bevel=0.16)
+        for k, wide in enumerate(rows):
+            box(paint("line", TEAL if good else GREY, 0.5), (1.75 * wide, 0.08, 0.17), (x - 0.88 * (1 - wide), -0.1, 1.85 + 0.12 * chosen - 0.38 * k), bevel=0.04)
+    x, z = between((0, 3.0), (2.4, 2.2), pick)
+    if P.T < 0.95:
+        shifted(lambda: P.star(paint("star", YELLOW, 0.25), (0, 0, 0), 0.55, 0.22), x=x, y=-0.4, z=z + 0.35 * math.sin(math.pi * pick), turn=360 * pick, size=(0.9 + 0.25 * bump(0.62, 0.06)) * min(1, P.T / 0.08) * end + 0.001)
+
+
 FILMS = {   # the function and how many pictures
     "neuron": (neuron, 24), "forward": (net(False), 24), "backward": (net(True), 24), "relay": (relay, 36), "convolve": (convolve, 48),
     "leap": (leap, 36), "crawl": (crawl, 24), "fitting": (fitting, 24), "grouping": (grouping, 48), "aiming": (aiming, 36), "bending": (bending, 24), "spreading": (spreading, 24),
@@ -709,10 +847,12 @@ FILMS = {   # the function and how many pictures
     "batches": (batches, 60), "drifting": (drifting, 48), "mailing": (mailing, 72), "sliding": (sliding, 48), "matching": (comparing(M.girl, (0.85, 0.5, 0.7, 0.35), True), 40),
     "differing": (comparing(M.shopper, (0.3, 0.9, 0.65, 0.8), False), 40), "spoofing": (spoofing, 60),
     "denoising": (denoising, 48), "painting": (painting, 48), "soundwave": (soundwave, 24), "frames": (frames, 48), "checking": (checking, 48),
+    "branching": (branching, 72), "boxing": (boxing, 48), "borrowing": (borrowing, 48), "listening": (listening, 48), "translating": (translating, 48), "driving": (driving, 48),
+    "inventing": (inventing, 48), "choosing": (choosing, 48),
 }
 # The props that the scenes use too. They are made again here, larger than for the lists of the app.
 AGAIN = ("attention", "squeeze", "maze", "river", "chess", "nextword", "agent", "flowers", "bell", "fire", "trophy", "rocket")
-FRONT = ("convolve", "grouping", "turning", "weighing", "weighing_up", "bending", "fitting", "clockwork", "gears", "toss", "aiming", "unlocking", "batches", "drifting", "mailing", "sliding", "matching", "differing", "spoofing", "denoising", "painting", "soundwave", "frames", "checking")   # seen from the front
+FRONT = ("convolve", "grouping", "turning", "weighing", "weighing_up", "bending", "fitting", "clockwork", "gears", "toss", "aiming", "unlocking", "batches", "drifting", "mailing", "sliding", "matching", "differing", "spoofing", "denoising", "painting", "soundwave", "frames", "checking", "branching", "boxing", "borrowing", "listening", "translating", "inventing", "choosing")   # seen from the front
 
 
 def shoot(name):

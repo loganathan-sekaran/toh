@@ -8,8 +8,8 @@ const TURNS = [
   { kind: 'sentences', level: 3, name: 'Make your own sentence model', about: 'Type sentences and teach a model to sort new ones, in seven steps.' },
   { kind: 'maze', level: 4, name: 'Make your own maze', about: 'Build a maze and let a learner find its way, in seven steps.' },
 ];
-// Lessons that a model of one's own does not wait for: they are about how models are measured.
-const ASIDE = ['faces'];
+// Lessons that a model of one's own does not wait for: they tell of models, and nothing in them is trained.
+const ASIDE = ['faces', 'finding', 'transfer', 'speech', 'translate', 'robots'];
 // `lessons` is [{ key, level, ideas }] in the order of the way, `start` where the test put the
 // learner, and `made` the kinds of model they already have, which stay open.
 const finished = (level, lessons, start, heard, progress) => {
