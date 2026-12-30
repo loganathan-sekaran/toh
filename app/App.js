@@ -11,6 +11,9 @@ import { Button, Choices, Heading, Segments, Slider, percent, styles, useTheme }
 import { PuzzleScores } from './Scores';
 import { DigitsLesson } from './DigitsLesson';
 import { LessonShell, OpenLesson, wideRoom } from './Shell';
+import { useMeeting } from './Meet';
+import { AtWork } from './AtWork';
+import { seePuzzle } from './core/atwork';
 import { PLAIN } from './path';
 import { Home } from './Home';
 import { Lab } from './Lab';
@@ -477,14 +480,17 @@ function Settings({ t, c }) {
 }
 
 function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, jump }) {
-  const t = useTrainer(lesson), { learned } = useJourney(), way = useWay(), finished = !!t.view && !!t.view.done;
+  const t = useTrainer(lesson), { learned } = useJourney(), way = useWay(), meeting = useMeeting(lesson), finished = !!t.view && !!t.view.done;
   const [tab, setTab, quizOver] = useLessonTab(lesson, jump);
   useEffect(() => { if (finished) learned(POINTS.training, lesson); }, [finished]);
   useTrainingSounds(t.playing, finished);
   const [design, setDesign] = useState('settings');
   // Nothing runs while it cannot be seen: on another lesson, or behind the quiz.
   useEffect(() => { if (!active || tab === 'quiz') t.setPlaying(false); }, [active, tab]);
-  const boardHeight = Math.round(Math.max(150, Math.min(300, height * (tab === 'ideas' ? 0.2 : 0.27))));
+  // Under Watch the network, or the notebook, stands below the board, and the board is smaller. On a small phone the
+  // row of sizes makes room as well, so that something of the panel below is left.
+  const work = t.view && tab === 'watch' && !way.easy ? seePuzzle(t.view, GAMES[t.view.game]) : null;
+  const boardHeight = Math.round(work && !room ? Math.max(height < 640 ? 100 : 120, Math.min(150, height * 0.155)) : Math.max(150, Math.min(300, height * (tab === 'ideas' ? 0.2 : 0.27))));
   // When the board changes height, the pieces are put in place, not flown there.
   const drawnAt = useRef(boardHeight), resized = drawnAt.current !== boardHeight;
   useEffect(() => { drawnAt.current = boardHeight; });
@@ -492,14 +498,16 @@ function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, 
   const game = view && GAMES[view.game], Board = view && BOARDS[view.game];
   if (!view) return <View style={{ flex: 1, backgroundColor: c.page }} />;
   // Anything that starts or replays a run brings the Watch panel back.
-  const actions = { ...t, start: (...a) => { t.start(...a); setTab('watch'); }, replay: (h) => { t.replay(h); setTab('watch'); },
-    tryScrambled: (n) => { t.tryScrambled(n); setTab('watch'); } };
+  const watch = () => { meeting.done(); setTab('watch'); };
+  const actions = { ...t, start: (...a) => { t.start(...a); watch(); }, replay: (h) => { t.replay(h); watch(); }, tryScrambled: (n) => { t.tryScrambled(n); watch(); } };
   const ended = view.ended;
   const stages = view.test || view.round.mastered ? ['attempt'] : ['attempt', 'practice', 'study'];
 
+  // on its side there is no room below the board, and it stands at the top of the panel
+  const inside = work && <View style={{ alignItems: 'center', paddingTop: 6 }}><AtWork view={work} sim={{ steps: view.practised }} part={work.part} turn={`${view.runId}-${view.attempt}-${view.kind}-${view.step}`} wide={Math.min(width - 32, 460)} high={Math.round(Math.max(130, Math.min(170, height * 0.2)))} c={c} /></View>;
   const stage = (
     <View>
-      {game.sizes.length > 1 && (
+      {game.sizes.length > 1 && !(work && !room && height < 640) && (
         <View style={[styles.ladder, { marginTop: 0, marginBottom: 8, paddingHorizontal: 16 }]}>
           {game.sizes.map((s) => {
             const passed = t.history.some((h) => h.size === s && h.mastered), now = s === view.size;
@@ -513,6 +521,7 @@ function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, 
         </View>
       )}
       <Board view={resized ? { ...view, jump: true } : view} c={c} width={width} height={boardHeight} />
+      {!room && inside}
     </View>
   );
 
@@ -552,10 +561,11 @@ function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, 
     : view.kind === 'practice' ? `Practice move ${view.step} of ${view.steps}.` : `Study step ${view.step} of ${view.steps}.`;
   const tabs = [
     { key: 'ideas', label: 'Ideas', quiet: true, alone: illustrated(CONCEPTS[way.key(view.game)]), fill: true, render: () => (
-      <Concepts lesson={view.game} jump={jump} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(true); }} />
+      <Concepts lesson={view.game} jump={jump} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(!meeting.due); }} />
     ) },
     { key: 'watch', label: 'Watch', render: () => way.easy ? <EasyWatch t={{ speed: t.speed, setSpeed: t.setSpeed, names: SPEED_NAMES, count: SPEEDS.length }} c={c} state={view.done ? 'good' : view.gaveUp ? 'bad' : t.playing ? 'learning' : view.atStart ? 'new' : 'paused'} /> : (
       <>
+        {!!room && inside}
         <View style={[styles.block, { paddingTop: 10 }]}>
           <Text style={{ color: c.soft, fontSize: 15, lineHeight: 20 }}>{counts}</Text>
           <View style={[styles.between, { marginTop: 8 }]}>
@@ -623,7 +633,7 @@ function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, 
       </>
     ) },
   ];
-  return <LessonShell lesson={lesson} direct={!!jump} room={room} c={c} width={width} height={height} bottom={bottom} title={way.title(view.game, game.name)} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
+  return <LessonShell train={t.setPlaying} lesson={lesson} direct={!!jump} room={room} c={c} width={width} height={height} bottom={bottom} title={way.title(view.game, game.name)} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
 }
 
 // A class: ideas and a quiz, with nothing to train.

@@ -8,6 +8,8 @@ import { Button, Choices, Heading, Segments, Slider, percent, styles } from './u
 import { DigitScores } from './Scores';
 import { DesignNotes } from './DesignNotes';
 import { LessonShell } from './Shell';
+import { useMeeting } from './Meet';
+import { AtWork, Course } from './AtWork';
 import { Mascot } from './Mascot';
 import { useKept } from './useKept';
 import { useJourney } from './useJourney';
@@ -240,6 +242,7 @@ function Settings({ t, c }) {
   );
 }
 
+const UNSEEN_READ = { key: 'unseen', name: 'Pictures it has never seen, read rightly', better: 'high', format: percent, share: (v) => v };
 const KINDS = { training: 'A training picture', unseen: 'Not seen in training', moved: 'Moved to the right', drawn: 'Your drawing' };
 
 function verdict({ example, taught, settings, notice }) {
@@ -254,17 +257,25 @@ function verdict({ example, taught, settings, notice }) {
 }
 
 export function DigitsLesson({ c, width, height, room, bottom, active, onBack, jump }) {
-  const t = useDigits(active), { view } = t, { learned } = useJourney(), way = useWay(), finished = !!view && view.done;
+  const way = useWay(), t = useDigits(active, !way.easy), { view } = t, { learned } = useJourney(), meeting = useMeeting('digits'), finished = !!view && view.done;
   const [tab, setTab, quizOver] = useLessonTab('digits', jump);
   useEffect(() => { if (finished) learned(POINTS.training, 'digits'); }, [finished]);
   useTrainingSounds(t.playing, finished);
   const [design, setDesign] = useState('settings');
   useEffect(() => { if (tab === 'quiz') t.setPlaying(false); }, [tab]); // no training behind the quiz
   if (!view) return <View style={{ flex: 1 }} />;
+  const watch = () => { meeting.done(); setTab('watch'); };
   const { example } = view, picture = Math.round(Math.max(96, Math.min(160, width * 0.38, height * 0.2)));
   const right = example.label === null || example.says === example.label;
 
-  const stage = (
+  // Under Watch the network itself is shown at work. The other parts ask it about a picture, and show that one with the ten answers.
+  const work = tab === 'watch' ? view.atWork : null, across = Math.min(width - 32, 460), said = !work ? null : work.part >= 0 ? work.view.say[Math.min(work.part, work.view.say.length - 1)] : work.view.live;
+  const stage = work ? (
+    <View style={{ paddingHorizontal: 16, paddingTop: 4, alignItems: 'center' }}>
+      <AtWork view={work.view} sim={{ steps: view.step, slow: work.part >= 0 }} part={work.part} turn={view.step} wide={across} high={Math.round(Math.max(130, Math.min(170, height * 0.2)))} c={c} />
+      {!room && <View style={{ width: across, marginTop: 8 }}><Course marks={view.marks} measure={UNSEEN_READ} wide={across} high={Math.round(Math.max(70, Math.min(120, height * 0.12)))} c={c} /></View>}
+    </View>
+  ) : (
     <View style={{ backgroundColor: c.board, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', gap: 14 }}>
       <View>
         <View style={{ backgroundColor: '#ffffff', borderRadius: 6, padding: 4 }}>
@@ -288,8 +299,8 @@ export function DigitsLesson({ c, width, height, room, bottom, active, onBack, j
       </View>
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
         <Mascot pose={t.playing ? 'look' : view.step === 0 ? 'point' : right ? 'idea' : 'oops'} size={68} />
-        <Text accessibilityLiveRegion="polite" numberOfLines={3} style={{ flex: 1, color: right ? c.ink : c.circles, fontSize: 15, lineHeight: 20, height: 68, fontWeight: right ? '400' : '700' }}>
-          {verdict(view)}
+        <Text accessibilityLiveRegion="polite" numberOfLines={said ? 4 : 3} style={{ flex: 1, color: right || said ? c.ink : c.circles, fontSize: 15, lineHeight: 20, height: said ? 80 : 68, fontWeight: right || said ? '400' : '700' }}>
+          {said || verdict(view)}
         </Text>
       </View>
     </View>
@@ -297,20 +308,20 @@ export function DigitsLesson({ c, width, height, room, bottom, active, onBack, j
 
   const transport = (
     <View style={[styles.buttons, { paddingHorizontal: 16, marginTop: 4 }]}>
-      <Button c={c} main grow title={t.playing ? 'Pause' : view.done ? 'Train more' : 'Train'} onPress={() => t.setPlaying(!t.playing)} />
-      <Button c={c} grow title="One step" onPress={t.stepOnce} />
+      <Button c={c} main grow title={t.playing ? 'Pause' : view.done ? 'Train more' : work && work.part >= 0 ? 'Go on' : 'Train'} onPress={() => t.setPlaying(!t.playing)} />
+      <Button c={c} grow title={view.atWork ? 'Next part ›' : 'One step'} onPress={t.stepOnce} />
     </View>
   );
 
   const tabs = [
     { key: 'ideas', label: 'Ideas', quiet: true, alone: illustrated(CONCEPTS[way.key('digits')]), fill: true, render: () => (
-      <Concepts lesson="digits" jump={jump} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(true); }} />
+      <Concepts lesson="digits" jump={jump} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(!meeting.due); }} />
     ) },
     { key: 'watch', label: 'Watch', render: () => way.easy ? <EasyWatch t={{ speed: t.speed, setSpeed: t.setSpeed, names: SPEED_NAMES, count: SPEEDS.length }} c={c} state={t.playing ? 'learning' : view.step === 0 ? 'new' : view.done ? 'good' : 'paused'} /> : (
       <>
         <View style={[styles.block, { paddingTop: 10 }]}>
           <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20 }}>
-            Each correction uses {BATCH} training pictures: it answers, compares with the labels, and adjusts. One of the {BATCH} is shown above.
+            Each correction uses {BATCH} training pictures: it answers, compares with the labels, and adjusts. {work ? 'The same picture is followed from the first correction to the last.' : `One of the ${BATCH} is shown above.`}
           </Text>
           <View style={[styles.between, { marginTop: 8 }]}>
             <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>Speed</Text>
@@ -357,10 +368,10 @@ export function DigitsLesson({ c, width, height, room, bottom, active, onBack, j
       <>
         <Segments options={{ settings: 'Settings', why: 'Why this design' }} value={design} onChange={setDesign} c={c} />
         <View style={{ display: design === 'why' ? 'flex' : 'none' }}>
-          <DesignNotes notes={DESIGN_NOTES.digits} c={c} subject="the digits lesson" onTry={(change) => { t.start({ ...DEFAULTS, ...change }); setTab('watch'); }} />
+          <DesignNotes notes={DESIGN_NOTES.digits} c={c} subject="the digits lesson" onTry={(change) => { t.start({ ...DEFAULTS, ...change }); watch(); }} />
         </View>
         <View style={{ display: design === 'settings' ? 'flex' : 'none' }}>
-          <Settings t={{ ...t, start: (...a) => { t.start(...a); setTab('watch'); } }} c={c} />
+          <Settings t={{ ...t, start: (...a) => { t.start(...a); watch(); } }} c={c} />
           <Text style={{ color: c.soft, fontSize: 13, lineHeight: 18, paddingHorizontal: 16, marginTop: 24 }}>
             Digit pictures: Optical Recognition of Handwritten Digits (E. Alpaydin, C. Kaynak), UCI Machine Learning Repository, CC BY 4.0.
           </Text>
@@ -368,5 +379,5 @@ export function DigitsLesson({ c, width, height, room, bottom, active, onBack, j
       </>
     ) },
   ];
-  return <LessonShell lesson="digits" direct={!!jump} room={room} c={c} width={width} height={height} bottom={bottom} title={way.title('digits', 'Handwritten digits')} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
+  return <LessonShell train={t.setPlaying} lesson="digits" direct={!!jump} room={room} c={c} width={width} height={height} bottom={bottom} title={way.title('digits', 'Handwritten digits')} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
 }

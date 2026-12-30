@@ -16,6 +16,7 @@ import { ask } from './asks';
 import { useTourTab, useTouring } from './calm';
 import { CONCEPTS } from './concepts';
 import { inQuiz, placeOf } from './core/journey';
+import { Meet, useMeeting } from './Meet';
 import { useFlow } from './useFlow';
 import { useJourney } from './useJourney';
 
@@ -54,8 +55,9 @@ const STEP = {
 // `lesson` is the lesson's own key. With it, the parts of the lesson keep their order (see core/flow.js):
 // a tab that is not open yet is locked, and a lesson that was read before opens on a menu of its steps
 // instead of beginning to read again. `direct` says that it was opened for something particular, such as
-// one of its ideas: then there is no menu.
-export function LessonShell({ c, width, height, bottom, room, title, onBack, stage, status, transport, tabs: all, tab, setTab, lesson, direct }) {
+// one of its ideas: then there is no menu. `train(on)` starts and pauses the training of its model: a model that has
+// an explanation (see Meet.js) shows it in front of its first training, and again when asked.
+export function LessonShell({ c, width, height, bottom, room, title, onBack, stage, status, transport, tabs: all, tab, setTab, lesson, direct, train }) {
   const flow = useFlow(lesson || 'basics'), { journey } = useJourney(), touring = useTouring(), seen = useContext(OnScreen);
   const shut = (key) => !!lesson && ((key === 'quiz' && !flow.open.quiz) || (key === 'lab' && !flow.open.labs));
   const [hint, setHint] = useState(null); // what a locked tab is waiting for, said until it is closed
@@ -68,7 +70,15 @@ export function LessonShell({ c, width, height, bottom, room, title, onBack, sta
   was.current = seen;
   useEffect(() => { if (!seen) setHint(null); }, [seen]);
   useEffect(() => { if (direct || touring) setMenu(false); }, [direct, touring]);
-  const way = useWay(), tabs = way.easy ? all.filter((t) => EASY_TABS[t.key] || t.easy).map((t) => ({ ...t, label: EASY_TABS[t.key] || t.label })) : all;
+  const way = useWay(), meeting = useMeeting(lesson), [again, setAgain] = useState(false), edge = useSafeAreaInsets(), screen = useWindowDimensions();
+  // Before its first training the model is explained, in the place of the training itself.
+  const met = () => { if (meeting.due) meeting.done(); setAgain(false); if (!again) train(true); };
+  const explained = (t) => {
+    if (t.key !== 'watch' || !train || !meeting.has || touring) return t;
+    if (meeting.due || again) return { ...t, quiet: true, alone: true, fill: true, render: () => <Meet key={`${again}`} lesson={lesson} c={c} side={!!room} room={room ? { wide: screen.width - RAIL - edge.left - edge.right, high: screen.height } : { wide: width, high: height }} onDone={met} {...(again ? { finish: 'Back to the training', skip: 'Back to the training' } : {})} /> };
+    return { ...t, render: () => <><Pressable onPress={() => { train(false); setAgain(true); }} accessibilityRole="button" style={({ pressed }) => ({ minHeight: 44, marginHorizontal: 16, marginTop: 8, borderRadius: 14, backgroundColor: c.panel, justifyContent: 'center', alignItems: 'center', opacity: pressed ? 0.75 : 1 })}><Text style={{ color: c.accent, fontSize: 16, fontWeight: '800' }}>Explain this model again</Text></Pressable>{t.render()}</> };
+  };
+  const tabs = way.easy ? all.filter((t) => EASY_TABS[t.key] || t.easy).map((t) => ({ ...t, label: EASY_TABS[t.key] || t.label })) : all.map(explained);
   // While the tour shows this lesson, the part it speaks about is in view, whatever tab was open.
   const tourTab = useTourTab(), shownTab = touring && tabs.some((t) => t.key === tourTab) ? tourTab : tab;
   const current = tabs.find((t) => t.key === shownTab) || tabs[0];
@@ -82,7 +92,7 @@ export function LessonShell({ c, width, height, bottom, room, title, onBack, sta
   useEffect(() => { setVisited((list) => (list.includes(current.key) ? list : [...list, current.key])); }, [current.key]);
   // `room` is the real window when it is wide: the tabs go to the side, and the picture and the panel
   // stand next to each other. It is the same tree both ways, so nothing starts again when the phone is turned.
-  const edge = useSafeAreaInsets(), wide = !!room, full = wide && current.key === 'ideas' && !menu;
+  const wide = !!room, full = wide && current.key === 'ideas' && !menu;
   // while the menu is shown, nothing of the lesson itself is: no picture, no status, no controls
   const showStage = !menu && !current.alone && (wide ? !current.quiet : !(current.quiet && height < 780)), beside = !menu && (!current.quiet || showStage);
   // what the locked tab is waiting for, in the words of its step
@@ -137,7 +147,7 @@ export function LessonShell({ c, width, height, bottom, room, title, onBack, sta
   );
   // Seven parts and the counters do not fit one under the other on a phone that lies on its side. The last
   // parts would be below the edge, so the counters make room.
-  const crowded = useWindowDimensions().height - bottom < 44 + 84 + 44 * tabs.length;
+  const crowded = screen.height - bottom < 44 + 84 + 44 * tabs.length;
   const back = (
     <Pressable ref={backSpot} onPress={onBack} accessibilityRole="button" accessibilityLabel="Back to lessons" style={{ minWidth: 48, height: 44, paddingHorizontal: 8, justifyContent: 'center' }}>
       <Text numberOfLines={1} style={{ color: c.accent, fontSize: 17, fontWeight: '700' }}>{wide ? '‹ Back' : '‹ Lessons'}</Text>

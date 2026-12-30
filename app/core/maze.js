@@ -38,14 +38,16 @@ class Maze {
   // One attempt, from the start until the goal, a pit, or 200 moves.
   step() {
     const { curiosity, rate, patience, slip } = this.settings;
-    let at = this.start; this.path = [at]; this.how = 'lost';
+    let at = this.start; this.path = [at]; this.how = 'lost'; this.note = null;
     for (let k = 0; k < 200; k++) {
       let way = this.random() < curiosity ? Math.floor(this.random() * 4) : this.best(at);
       const meant = way;
       if (this.random() < slip) way = Math.floor(this.random() * 4); // slippery floor
       const { to, reward, over } = this.go(at, way), here = this.q[at[0] * N + at[1]];
       const worth = reward + (over ? 0 : patience * this.value(to));
-      here[meant] += rate * (worth - here[meant]);
+      // the move that surprised it most, to be looked at afterwards
+      const before = here.slice(); here[meant] += rate * (worth - here[meant]);
+      if (!this.note || Math.abs(worth - before[meant]) >= Math.abs(this.note.worth - this.note.before[this.note.way])) this.note = { at, way: meant, before, after: here[meant], worth, reward, over };
       this.visits[at[0] * N + at[1]]++;
       at = to; this.path.push(at);
       if (over) { this.how = reward > 0 ? 'goal' : 'pit'; break; }

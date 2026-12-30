@@ -24,7 +24,7 @@ export function Stage({ sim, size, c }) {
             {[['From memory', now.memory, false], ['With notes', now.answer === null ? 'I do not know.' : now.answer, now.right]].map(([head, text, right]) => (
               <View key={head} style={{ flex: 1 }}>
                 <Text style={{ color: right ? c.best : c.circles, fontSize: 13, fontWeight: '800' }}>{head} {right ? '✓' : '✕'}</Text>
-                <Text numberOfLines={3} style={{ color: c.ink, fontSize: 14, lineHeight: 18 }}>{text}</Text>
+                <Text numberOfLines={4} style={{ color: c.ink, fontSize: 14, lineHeight: 18 }}>{text}</Text>
               </View>
             ))}
           </View>

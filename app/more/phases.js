@@ -13,7 +13,7 @@ module.exports = {
     idea('Batch, iteration, epoch', 'The model does not take all examples at once. It takes a small batch, for example ten. One batch and one correction are called an iteration. When every example was used once, one epoch is over. So a thousand examples in batches of ten make a hundred iterations in each epoch.',
       cards(10, 'one batch of ten examples'), 'Handwritten digits takes sixteen pictures for each correction.'),
     idea('Inside one iteration', 'Every iteration has the same four steps. The model guesses. The loss says how wrong the guesses are. Backpropagation finds which weights are to blame. Then every weight is moved a little, and the next batch comes.',
-      flow(['guess', 'loss', 'blame', 'correct'], 'the same four steps, again and again'), 'One neuron, house prices shows them one at a time with One step.'),
+      flow(['guess', 'loss', 'blame', 'correct'], 'the same four steps, again and again'), 'One neuron, house prices shows them one at a time with Next part.'),
     idea('Before the long run', 'First let the model learn a handful of examples only. It should soon know them by heart. If it does not, there is a mistake in the data or in the program. Then try a few learning rates for a short time, and take one where the loss falls quickly and calmly.',
       flow(['ten examples', 'learned by heart?', 'choose the rate', 'long run'], 'a small trial before the long run'), 'The basics explains what training is.'),
     idea('What to watch', 'After every epoch, look at two numbers, the loss on the training set and the loss on the validation set. At first both fall, and that is what you want to see. Small jumps are normal. What counts is the direction over several epochs.',

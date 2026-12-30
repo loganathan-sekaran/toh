@@ -79,3 +79,14 @@ test('narrated-scenes: the kit and the stage work without the app, and the examp
   assert.equal(actorsAt(made, sentence, 0).filter((a) => a.here).length, 3);
   assert.equal(actorsAt(made, sentence, sentence.length).filter((a) => a.here).length, 5);
 });
+
+test('teaching-lessons: an explanation in pages is checked, and the words to explain are found where they come up first', () => {
+  const { check } = require(path.join(HOME, 'teaching-lessons/scripts/check-explanation.js')), good = JSON.parse(read('teaching-lessons', 'assets', 'explanation.json'));
+  assert.deepEqual(check(good), { faults: [], first: { 'The model': ['neuron'], 'What it learns': ['weight'], Error: ['loss'] } });
+  const bad = { ...good, pages: [{ ...good.pages[1], say: 'Watch the dots move.' }, ...good.pages.slice(0, 7), good.pages[1]] }, found = check(bad).faults.join('\n');
+  for (const what of [/no page says "back"/, /do not follow the order/, /does not say what the thing is/, /20 characters/, /two pages are called "What is it for\?"/]) assert.match(found, what);
+  const run = spawnSync(process.execPath, [path.join(HOME, 'teaching-lessons/scripts/check-explanation.js'), path.join(HOME, 'teaching-lessons/assets/explanation.json')], { encoding: 'utf8' });
+  assert.match(run.stdout, /explain on "Error": loss[\s\S]*no faults/); assert.equal(run.status, 0);
+  const { crowded } = require(path.join(HOME, 'teaching-lessons/assets/diagram.js'));
+  assert.equal(crowded({ parts: { a: { x: 50, y: 25, text: 'one' }, b: { x: 52, y: 25, text: 'two' } } }).length, 1);
+});

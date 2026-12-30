@@ -4,7 +4,7 @@
 import { useBusy, useTouring } from './calm';
 import { useSpot } from './spots';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, AppState, Easing, Image, PanResponder, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, AppState, Easing, Image, PanResponder, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { canSpeak, hush, say } from './narrator';
 import { RATES, spotAt, stopBeside, stopsOf, wordAt } from './core/voices';
 import { captionLook } from './core/captions';
@@ -223,7 +223,7 @@ const REPEAT_AFTER = 12; // letters into a sentence, about two words
 // `mode` is how the walkthrough is running: 'tour' reads each idea and moves on by itself,
 // 'step' reads the idea on screen and waits, 'paused' is silent.
 export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', jump }) {
-  const { called, hi } = useName(), way = useWay(), lesson = way.key(name), concepts = CONCEPTS[lesson], small = isSmall(way.grade);
+  const { called, hi } = useName(), way = useWay(), across = useWindowDimensions().width, lesson = way.key(name), concepts = CONCEPTS[lesson], small = isSmall(way.grade);
   // It opens where it was left: on that page, at that sentence. The place is kept with the journey.
   const trip = useJourney(), was = useRef(placeOf(trip.journey, lesson, concepts.length)).current;
   const [at, setAt] = useState(jump ? Math.min(jump.idea, concepts.length - 1) : was.idea);
@@ -384,11 +384,13 @@ export function Concepts({ lesson: name, c, active, onFinish, finish = 'Start', 
   const go = (step) => { setAt((i) => Math.max(0, Math.min(concepts.length - 1, i + step))); };
   latestGo.current = go;
   const greeting = called && at === 0 ? hi('Let us begin.') : last && concepts.length > 1 ? 'The last idea.' : '', saved = trip.isMarked(lesson, at);
-  const pill = { minHeight: 44, minWidth: 48, paddingHorizontal: wide ? 12 : 10, borderRadius: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: wide && !whole ? c.page : c.panel }, label = { color: c.ink, fontSize: 14, fontWeight: '700' };
+  // on the narrowest phones the buttons make room for the number of the idea
+  const narrow = !wide && across < 350;
+  const pill = { minHeight: 44, minWidth: narrow ? 44 : 48, paddingHorizontal: wide ? 12 : narrow ? 6 : 10, borderRadius: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: wide && !whole ? c.page : c.panel }, label = { color: c.ink, fontSize: 14, fontWeight: '700' };
   const head = (
     <View ref={controlsSpot} collapsable={false} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
       <View style={wide ? [pill, { flexShrink: 1 }] : { flexShrink: 1 }}><Text numberOfLines={1} style={{ color: wide ? c.ink : c.soft, fontSize: 14, fontWeight: '700' }}>{wide ? `${at + 1} of ${concepts.length}. ${concept.term}` : at > 0 || ended ? `${at + 1}/${concepts.length}` : `${at + 1} of ${concepts.length}`}</Text></View>
-      <View style={{ flexDirection: 'row', gap: 6 }}>
+      <View style={{ flexDirection: 'row', gap: narrow ? 3 : 6 }}>
         {(at > 0 || ended) && <Pressable onPress={startAgain} accessibilityRole="button" accessibilityLabel="Start again from the beginning" style={pill}><Image source={MODELS.round_again[0]} style={{ width: 24, height: 24 / MODELS.round_again[1] }} accessibilityIgnoresInvertColors />{!!wide && <Text style={label}>Start again</Text>}</Pressable>}
         <Pressable onPress={() => setWhole(!whole)} role="switch" aria-checked={whole} accessibilityLabel="Show all the words" style={pill}><Text style={label}>{whole ? 'Scene' : 'Words'}</Text></Pressable>
         <Pressable onPress={() => trip.mark(lesson, at)} role="switch" aria-checked={saved} accessibilityLabel={`Bookmark this idea: ${concept.term}`} style={pill}>

@@ -1,4 +1,5 @@
 const { Line, MODELS } = require('../core/line');
+const { sayPart } = require('./neuron-words');
 const { between, q } = require('../quiz-tools');
 
 const money = (v) => (v > 1e4 ? 'enormous' : `${Math.round(v * 100)} thousand`);
@@ -22,6 +23,7 @@ module.exports = {
     if (s.model === 'average') return sim.steps ? `It says ${money(sim.average)} for every house, big or small.` : 'Press Train. This model only works out the average price.';
     if (s.model === 'nearest') return sim.steps ? 'It copies the price of the closest house it remembers, so its line jumps from one sale to the next.' : 'Press Train. This model only stores the sales.';
     if (sim.broken) return 'The corrections overshot, each further than the last, and the numbers blew up. The learning rate is too big.';
+    if (sim.slow && sim.round) return sayPart(sim.round, sim.part);
     if (!sim.steps) return 'Before training it says every house costs nothing. The red lines are its misses.';
     const { slope } = sim.last;
     if (Math.abs(slope.w) + Math.abs(slope.b) < 0.01) return `Price = ${sim.w.toFixed(2)} x size + ${sim.b.toFixed(2)}. The corrections are now tiny: it has settled.`;
@@ -41,7 +43,7 @@ module.exports = {
     { term: 'One neuron', say: 'A single neuron does very little. It multiplies its input by a weight and adds a base amount. For a house, that means a price for each square metre, plus a starting price.', picture: { kind: 'flow', boxes: ['size', 'times weight', 'plus base', 'price'], note: 'one weight, one base' }, see: 'Watch: the two numbers are written under the picture.' },
     { term: 'A neuron draws a line', say: 'Because it only multiplies and adds, all its answers lie on one straight line. Learning means tilting and sliding that line until it passes close to the dots.', picture: { kind: 'dots', dots: [[-0.8, -0.6], [-0.5, -0.2], [-0.2, -0.25], [0.1, 0.1], [0.4, 0.2], [0.7, 0.65]], line: [[-0.3, -0.8], [0.8, 0.05]], note: 'the line finds its place' }, see: 'Watch: play it slowly and follow the line.' },
     { term: 'The error', say: 'For each house, the miss is the gap between the line and the dot. Square the misses and average them, and you have one number that says how wrong the line is. Squaring makes big misses count most.', picture: { kind: 'bars', labels: ['before', 'after some corrections', 'at the end'], from: [0.95, 0.95, 0.95], to: [0.95, 0.4, 0.12], note: 'the error shrinks' }, see: 'Watch: the red lines are the misses.' },
-    { term: 'Walking downhill', say: 'Ask a simple question for each number. If I turn it up a little, does the error grow or shrink? Then turn it the way that shrinks the error. Do this again and again. It is called gradient descent.', picture: { kind: 'dots', dots: [[-0.9, 0.8], [-0.6, 0.2], [-0.3, -0.2], [0, -0.4], [0.3, -0.2], [0.6, 0.2], [0.9, 0.8]], movers: [[[-0.9, 0.8], [0, -0.4], 1]], note: 'always the way that goes down' }, see: 'Watch: One step makes exactly one such move.' },
+    { term: 'Walking downhill', say: 'Ask a simple question for each number. If I turn it up a little, does the error grow or shrink? Then turn it the way that shrinks the error. Do this again and again. It is called gradient descent.', picture: { kind: 'dots', dots: [[-0.9, 0.8], [-0.6, 0.2], [-0.3, -0.2], [0, -0.4], [0.3, -0.2], [0.6, 0.2], [0.9, 0.8]], movers: [[[-0.9, 0.8], [0, -0.4], 1]], note: 'always the way that goes down' }, see: 'Watch: Next part shows one such move piece by piece.' },
     { term: 'The learning rate', say: 'How far should each step go? Too small, and it takes ages. Too big, and it leaps over the lowest point and lands higher up than before, further each time, until the numbers explode.', picture: { kind: 'bars', labels: ['too small', 'about right', 'too big'], from: [0.9, 0.9, 0.5], to: [0.7, 0.08, 1], note: 'the error that is left' }, see: 'Design: set the learning rate to its largest value.' },
     { term: 'Luck cannot be learned', say: 'Two houses of the same size can sell for different prices. The size alone cannot explain that, so even a perfect line will miss a little. A model that has no misses at all has probably memorised.', picture: { kind: 'dots', dots: [[-0.8, -0.2], [-0.5, -0.6], [-0.2, 0.2], [0.1, -0.3], [0.4, 0.5], [0.7, 0.1]], line: [[0.4, -0.05], [0.4, -0.05]], note: 'the best line still misses' }, see: 'Design: choose the nearest house, then compare the two scores.' },
   ],

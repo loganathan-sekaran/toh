@@ -9,12 +9,12 @@ import { Heading, Slider, percent, styles } from '../ui';
 
 const place = (cm, i) => (2 * (cm - LOW[i]) / (HIGH[i] - LOW[i]) - 1) * 0.92;
 
-export function Stage({ sim, size, c }) {
+export function Stage({ sim, size, c, bare }) {
   const [a, b] = sim.settings.inputs === 'sepals' ? [0, 1] : [2, 3], two = INPUTS[sim.settings.inputs].use.length === 2;
   const map = useMemo(() => (two ? askEverywhere(([x, y]) => { const p = sim.predict([x / 0.92, y / 0.92]), k = highest(p); return { group: [0, 1, 2][k], sure: Math.max(0, (p[k] - 1 / 3) * 1.5) }; }) : null), [sim, sim.steps]);
   const wrong = (e) => sim.steps > 0 && highest(sim.predict(e.x)) !== e.label;
-  return <Plot c={c} size={size} map={map} x={MEASURES[a]} y={MEASURES[b]} label={`Flowers by ${MEASURES[a]} and ${MEASURES[b]}`}
-    dots={[...sim.train, ...sim.unseen].map((e) => ({ x: [place(e.cm[a], a), place(e.cm[b], b)], group: e.label, ring: wrong(e) ? c.ink : undefined }))} />;
+  return <Plot c={c} size={size} map={map} {...(bare ? {} : { x: MEASURES[a], y: MEASURES[b] })} label={`Flowers by ${MEASURES[a]} and ${MEASURES[b]}`}
+    dots={[...sim.train, ...sim.unseen].map((e, i) => ({ x: [place(e.cm[a], a), place(e.cm[b], b)], group: e.label, r: !bare ? undefined : i === sim.followed ? 8 : 3, ring: wrong(e) ? c.ink : undefined }))} />;
 }
 
 export function Scores({ sim, c, width }) {

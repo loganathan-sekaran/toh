@@ -1,0 +1,22 @@
+{
+  "about": "What a thing is, explained before it is used or trained. One page for each role, in this order.",
+  "roles": ["what", "why", "parts", "input", "learned", "output", "truth", "error", "back", "rate", "round"],
+  "words": {
+    "neuron": "a tiny calculator: numbers times weights, added up",
+    "weight": "how much one number counts for the next. Training changes it",
+    "loss": "one number for how wrong the model was. Smaller is better"
+  },
+  "pages": [
+    { "role": "what", "name": "What is a decision boundary?", "say": "It is the border that a model draws between two groups. Think of mail. Each dot is a message, placed by how many links and how many capital letters it has. On one side of the border lies spam, on the other side good mail." },
+    { "role": "why", "name": "What is it for?", "say": "For every question with two answers: is it spam, is somebody ill, will it rain? The lesson before guessed a number, a price. This model chooses a side." },
+    { "role": "parts", "name": "The model", "say": "Think of the orange dots as spam and the blue ones as good mail. In the middle of the model work four neurons, and each of them draws one straight line." },
+    { "role": "input", "name": "Input", "say": "Two numbers go in: how far to the right the dot lies, and how far up. For a message that would be its links and its capital letters." },
+    { "role": "learned", "name": "What it learns", "say": "Every line between two neurons has a weight. With four neurons in the middle there are 17 numbers to learn." },
+    { "role": "output", "name": "Output", "say": "One number between 0 and 1 comes out: how sure the model is that the dot is orange. The border lies where it says one half." },
+    { "role": "truth", "name": "Right answer", "say": "We know the group of each dot that it learns from. This dot is orange, so the output should have been 1." },
+    { "role": "error", "name": "Error", "say": "The error is the output minus the right answer. The loss is made from the errors of all dots, and training makes it smaller." },
+    { "role": "back", "name": "How the error goes back", "say": "The error goes back the way the numbers came. Each weight gets the share of the blame that belongs to it." },
+    { "role": "rate", "name": "Learning rate", "say": "It says how far each number moves in one step. If it is too large, the border jumps about. If it is too small, it hardly bends." },
+    { "role": "round", "name": "One round", "say": "Guess, compare, go back, change. After 600 such rounds the border runs between the groups. Now watch it happen." }
+  ]
+}
