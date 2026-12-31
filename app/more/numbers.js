@@ -13,7 +13,7 @@ module.exports = {
       flow(['add them', 'divide by how many', 'one number'], 'many numbers, one summary'), 'One neuron, house prices measures its average miss.'),
     idea('Chance', 'A chance says how likely something is, from zero for never to one for always. A coin lands heads with a chance of one half. A model that says cat with a chance of nine tenths is fairly sure, and still wrong one time in ten.',
       bars(['never', 'a coin', 'fairly sure', 'always'], [0.02, 0.5, 0.9, 1], 'from zero to one'), 'Decision boundaries shows a chance for every dot.'),
-    idea('Reading a chart', 'A chart shows numbers as a picture. Along the bottom runs what you change, such as the days of training. Upwards runs what you measure, such as the error. A line that falls means the error is shrinking.',
+    idea('Reading a chart', 'A chart shows numbers as a picture. Along the bottom runs what you change, such as the days of training. Upwards runs what you measure, such as the error. Say the line stands at eight on day one, and at two on day ten. It falls, so the error is shrinking.',
       bars(['day 1', 'day 2', 'day 3', 'day 4'], [0.9, 0.6, 0.35, 0.2], 'the error falls'), 'Every training in this app draws such a chart.'),
     idea('Very big numbers', 'AI is full of big numbers. A thousand thousands make a million, and a thousand millions make a billion. A large language model has billions of weights, more than there are people on earth.',
       bars(['a thousand', 'a million', 'a billion'], [0.08, 0.4, 1], 'each a thousand times the last'), 'Tools for real projects says why such models need special machines.'),

@@ -38,6 +38,19 @@ It is shown once, can be skipped, and comes back with one button. A word of the 
 small print below the text, because people open lessons in any order. `node scripts/check-explanation.js assets/explanation.json` checks pages like
 these and lists where each word comes up first. `assets/diagram.js` finds parts of a drawing that lie on each other (`crowded`).
 
+## No number without its sum
+
+- A learner stopped at "62 off" and asked: of what, compared with what? A number, a score or a rate explains nothing until the
+  learner has seen where it comes from. Show the two values first, then what is done with them, then the result:
+  sold for 390 thousand, guessed 330 thousand, the difference is 60 thousand, so the guess is 60 thousand off.
+- Do it once with one case, then with three, and only then with the average. Only after that compare two models by it.
+- Every page that names a measure, a rule or a process ("the weights are adjusted", "the error shrinks", "it looks where it fits")
+  gets one tiny example with numbers a person can work out in the head: guess 7, right is 10, after the turn 8.
+- Write the unit into the picture too: `390,000`, not `390`, and `60,000 off`, not `60 off`.
+- To find such pages in a finished course, print all texts one below the other and ask at each: could I draw this with real values?
+  If not, the learner is guessing. Then let a test work out every sum in the texts, and take values that the app really uses
+  (settings, costs, sizes) from its code, so that text and app cannot drift apart.
+
 ## Words
 
 - Short main clauses. Words that are used every day. One new term at a time, explained in the sentence where it comes up.

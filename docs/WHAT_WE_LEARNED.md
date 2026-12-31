@@ -25,6 +25,8 @@ Written for the next project, whatever it is about. The skills in `.claude/skill
 - **Say how a thing is measured, and what can go wrong with it.** The questions people asked next were nearly always: how do I know
   that it is good, what do I look at in the graph, and when do I stop?
 - **Sections fill up unevenly.** What is fun to build gets more lessons. Count them from time to time, for each age as well.
+- **A number needs its sum.** "62 off" said nothing until the page showed what a house was sold for, what was guessed, and the difference.
+  We then read all 47 lessons for the same fault and gave 81 pages a small worked example, each checked by a test.
 
 ## About finding faults
 

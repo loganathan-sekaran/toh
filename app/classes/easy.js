@@ -122,7 +122,7 @@ const EASY = {
     young: {
       ideas: [
         idea('Words have feelings', 'Great, lovely and fun sound happy. Awful, broken and boring sound sad. A machine can learn which is which.', show('mood', 'happy or sad')),
-        idea('Points for words', 'Every word gets points. Happy words get plus points, sad words get minus points. A word like the gets none.', bars(['great', 'the', 'awful'], [0.5, 0.5, 0.5], [1, 0.5, 0.05], 'more is happier')),
+        idea('Points for words', 'Every word gets points. Great gets two plus points. Broken gets two minus points. A word like the gets none.', bars(['great', 'the', 'broken'], [0.5, 0.5, 0.5], [1, 0.5, 0.05], 'more is happier')),
         idea('Add them up', 'Now add all the points of a sentence. If the plus points win, the machine says happy. If the minus points win, it says sad.', { kind: 'words', words: ['the', 'film', 'was', 'great'], weights: [0, 0.1, 0, 1], note: 'great counts most' }),
         idea('The tricky word not', 'The film was not good. The machine sees good and thinks you are happy. The little word not turns it around, and that is hard for a machine.', { kind: 'words', words: ['not', 'good'], weights: [0.3, 1], note: 'oh no, it sees "good"' }),
       ],
@@ -339,7 +339,7 @@ const EASY = {
       ideas: [
         idea('Big and small houses', 'A small house costs less and a big house costs more. If you know how big a house is, you can guess its price.', show('line', 'bigger costs more')),
         idea('A line through the dots', 'Every dot is a house. The machine draws a straight line close to all the dots. The line shows its guess for any size.', { kind: 'dots', dots: [[-0.8, -0.6], [-0.4, -0.2], [0, 0], [0.4, 0.3], [0.8, 0.65]], line: [[-0.3, -0.8], [0.8, 0.05]], note: 'the line finds its place' }),
-        idea('How far off?', 'The gap between a dot and the line is the mistake. Small gaps are good. The machine moves the line so that the gaps get smaller.', bars(['at the start', 'later', 'at the end'], [1, 1, 1], [1, 0.4, 0.1], 'the gaps shrink')),
+        idea('How far off?', 'A house costs ten coins. The machine says seven. That is three coins too few, and this gap is the mistake. The machine moves the line so that the gaps get smaller.', bars(['at the start', 'later', 'at the end'], [1, 1, 1], [1, 0.4, 0.1], 'the gaps shrink')),
         idea('Small steps', 'It moves the line only a little each time. With giant steps it would jump too far, again and again.', row(['🐜', '👣', '🎯'], 'small steps get there')),
       ],
       quiz: [

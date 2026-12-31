@@ -6,7 +6,7 @@ const path = (points, tone, id, cue, more = {}) => points.slice(1).map(([x, y], 
   const [a, b] = points[i], long = Math.hypot(x - a, y - b);
   return line((x + a) / 2, (y + b) / 2, long + 0.8, { id: `${id}${i}`, turn: (Math.atan2(y - b, x - a) * 180) / Math.PI, tone, thick: 1.5, on: cue, ...more });
 });
-const axes = (x, y, on) => [line(50, 47, 68, { id: 'ax', tone: 'navy', thick: 1, on }), line(16, 27, 40, { id: 'ay', turn: 90, tone: 'navy', thick: 1, on }), ...(x ? [text(x, 72, 52, { id: 'nx', size: 4.4 })] : []), ...(y ? [text(y, 24, 4, { id: 'ny', size: 4.4 })] : [])];
+const axes = (x, y, on) => [line(50, 47, 68, { id: 'ax', tone: 'grey', thick: 1, on }), line(16, 27, 40, { id: 'ay', turn: 90, tone: 'grey', thick: 1, on }), ...(x ? [text(x, 72, 52, { id: 'nx', size: 4.4 })] : []), ...(y ? [text(y, 24, 4, { id: 'ny', size: 4.4 })] : [])];
 const down = [[18, 10], [26, 26], [36, 35], [50, 40], [66, 42], [82, 43]], near = [[18, 8], [26, 23], [36, 31], [50, 36], [66, 38], [82, 39]];
 const up = [[18, 8], [26, 23], [36, 30], [50, 31], [66, 25], [82, 16]];
 const legend = (cue) => [chip('training', 57, 9, { id: 'l1', tone: 'blue', size: 4, on: cue }), chip('validation', 83, 9, { id: 'l2', tone: 'orange', size: 4, on: cue })];
@@ -63,7 +63,7 @@ module.exports = {
   'Smoothing calms a jumpy line, but look at the raw line as well.': [...axes(), ...path([[18, 10], [26, 32], [34, 18], [42, 37], [50, 27], [58, 42], [66, 33], [74, 43], [82, 38]], 'grey', 'j'), ...path([[18, 14], [34, 25], [50, 33], [66, 38], [82, 41]], 'blue', 's', 'smoothing')],
   // Graphs that mislead
   'Check where the axis at the side begins.': [...axes(), chip('90', 9, 45, { tone: 'red', size: 5, on: 'begins' }), model('glass', 40, 28, 28, { on: 'check' }), arrow(24, 40, 12, { turn: 160, tone: 'orange', on: 'side' })],
-  'If it begins at ninety, a small step looks like a mountain.': [text('90', 9, 45, { size: 5, on: 'ninety' }), ...axes(), ...path([[20, 44], [38, 40], [54, 22], [70, 10], [82, 8]], 'red', 'm', 'mountain'), model('flag', 84, 24, 13, { on: 'mountain' })],
+  'If it begins at ninety, a step from ninety one to ninety three looks like a mountain.': [text('90', 9, 45, { size: 5, on: 'ninety' }), ...axes(), ...path([[20, 44], [38, 40], [54, 22], [70, 10], [82, 8]], 'red', 'm', 'mountain'), text('91', 22, 36, { size: 5, on: 'ninety#2' }), text('93', 91, 8, { size: 5, on: 'three' })],
   'Compare two graphs only when their scales are the same.': [...bars([['0 to 100', 0.92, 'two', 'teal']], 24, 24, 20, 32, 14), text('=', 50, 24, { size: 10, on: 'same' }), ...bars([['0 to 100 ', 0.88, 'graphs', 'orange']], 76, 24, 20, 32, 14).map((x) => ({ ...x, id: `${x.id || 't'}b` }))],
   'And ask how many cases there were, because with twenty cases a line jumps by chance.': [...axes(), ...path([[18, 34], [28, 18], [38, 38], [48, 22], [58, 36]], 'orange', 'j', 'jumps'), loop('dice', 78, 26, 26, { on: 'chance' })],
   // Scales by powers

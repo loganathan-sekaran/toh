@@ -24,7 +24,7 @@ const DATA = [
     flow(['tables', 'pictures', 'text', 'sound', 'over time'], 'the shape decides the model'), 'Which network when? matches a network to each kind.'),
   idea('With and without labels', 'Labelled data is costly, because a person has to give every answer. Data without labels is cheap and plentiful, like all the text on the internet. Models that predict the next word learn from such text, and nobody has to label it.',
     bars(['with labels', 'without labels'], [0.12, 1], 'how much there is'), 'Next letter and The next word learn from plain text.'),
-  idea('Training, validation, test', 'A dataset is split before any training. Most of it is for training. A smaller part, the validation set, is for choosing settings. The last part, the test set, stays hidden until the end, to give an honest score.',
+  idea('Training, validation, test', 'A dataset is split before any training. Of a thousand examples, perhaps seven hundred are for training. A hundred and fifty, the validation set, are for choosing settings. The last hundred and fifty, the test set, stay hidden until the end, to give an honest score.',
     flow(['training', 'validation', 'test'], 'split first, then train'), 'Handwritten digits is scored on pictures it has never seen.'),
   idea('Famous datasets', 'Some datasets are shared by everyone, so that results can be compared. Iris has one hundred and fifty flowers. MNIST has seventy thousand handwritten digits. ImageNet has over a million labelled photos, and helped to start modern deep learning.',
     bars(['Iris', 'MNIST', 'ImageNet'], [0.06, 0.4, 1], 'from tiny to huge'), 'Three kinds of flower uses Iris itself.'),
@@ -83,7 +83,7 @@ const DATA_QUIZ = [
 const CLEANING = [
   idea('Rubbish in, rubbish out', 'A model believes its data completely. If the examples are wrong, it learns the wrong thing, and no clever model can repair that. So people who build models spend much of their time checking and cleaning data.',
     flow(['bad data', 'training', 'bad model'], 'a model copies its data'), 'Happy or sad? has a model that knows only what it was shown.'),
-  idea('Missing values', 'Real data has holes. A form was left empty, or a sensor failed. You can drop those examples, or fill each hole with a typical value such as the average. Either way, decide on purpose, and write down what you did.',
+  idea('Missing values', 'Real data has holes. A form was left empty, or a sensor failed. You can drop those examples, or fill each hole with a typical value such as the average. If the known ages are ten, twenty and thirty, that is twenty. Either way, decide on purpose, and write down what you did.',
     flow(['find', 'drop or fill', 'note it'], 'holes in the table'), 'The house prices in One neuron are complete, because they were made up for the lesson.'),
   idea('Duplicates', 'The same example often appears twice. Copies make a case look more common than it is. Worse, a copy can land in the training set and in the test set, and then the test is no longer honest.',
     cards(8, 'the same one twice'), 'Handwritten digits keeps its test pictures apart from the training ones.'),
@@ -91,7 +91,7 @@ const CLEANING = [
     flow(['label', 'check', 'correct'], 'two pairs of eyes'), 'Handwritten digits lets you show it a mistake under Test.'),
   idea('Outliers', 'An outlier is a value far from all the others, such as a house with ninety rooms. It may be a typing mistake, or it may be real and rare. Look at it before you decide to keep it, fix it or remove it.',
     { kind: 'dots', dots: [[-0.6, -0.5], [-0.4, -0.3], [-0.5, -0.1], [-0.2, -0.4], [-0.3, -0.2], [0.8, 0.8]], note: 'one far from the rest' }, 'Finding groups shows how single points pull a centre.'),
-  idea('One form for everything', 'The same thing must always be written in the same way. Metres mixed with feet, or two ways of writing a date, confuse a model. Numbers on very different scales are also brought to one scale, so that no feature drowns out the others.',
+  idea('One form for everything', 'The same thing must always be written in the same way. A door of two metres is about six and a half feet high. Mix the two, and the model sees two different doors. Numbers on very different scales, such as rooms and prices, are brought to one scale too, so that no feature drowns out the others.',
     bars(['size in square metres', 'number of rooms'], [0.5, 0.5], 'the same scale for all', [1, 0.04]), 'Three kinds of flower has an idea called Same scale for all.'),
   idea('A fair mix', 'If ninety nine of a hundred examples say no, a model can be right ninety nine times in a hundred by always saying no, and still be useless. Count the examples of each answer. Check too that every kind of person and case is in the data.',
     bars(['no', 'yes'], [0.99, 0.04], 'count each answer'), 'Decision boundaries shows a chance for each answer.'),
@@ -148,13 +148,13 @@ const CLEANING_QUIZ = [
 ];
 
 const PROJECT = [
-  idea('Start with the question', 'Before any data or model, say exactly what you want to predict, and for whom. Then choose one number that tells you how good an answer is. Without that number, you cannot tell whether a change made things better.',
+  idea('Start with the question', 'Before any data or model, say exactly what you want to predict, and for whom. Then choose one number that tells you how good an answer is. For rain tomorrow, that can be how many days of a hundred were foretold right. Without that number, you cannot tell whether a change made things better.',
     flow(['question', 'measure', 'data', 'model'], 'the question comes first'), 'The Scores tab of each lesson shows the number it is judged by.'),
   idea('Get the data', 'Find or collect examples that look like the cases the model will meet later. Clean them, and split them into training, validation and test sets before anything else. This step often takes more time than all the others together.',
     bars(['data', 'model', 'testing'], [0.9, 0.3, 0.4], 'where the time goes'), 'Data and datasets, and Cleaning data, are about this step.'),
-  idea('A simple baseline first', 'A baseline is the simplest thing that could work, such as always guessing the average. It takes minutes to build. Every later model has to beat it, and you will be surprised how often a simple one is hard to beat.',
+  idea('A simple baseline first', 'A baseline is the simplest thing that could work. For rain tomorrow, just say the same as today. Suppose that is right seventy times in a hundred. A model that is right seventy two times has then added hardly anything. Every later model has to beat the baseline, and that is often harder than it sounds.',
     bars(['baseline', 'first model', 'tuned model'], [0.5, 0.7, 0.85], 'each has to beat the last'), 'One neuron, house prices lets you pick "Always the average" as the model.'),
-  idea('Train and compare', 'Now train a real model, and then change one thing at a time. Compare each try on the validation set, and keep notes of what you tried. Changing many things at once tells you nothing about which of them helped.',
+  idea('Train and compare', 'Now train a real model, and then change one thing at a time. Compare each try on the validation set, and keep notes of what you tried. Say the first try gets eighty right, and with twice the examples it gets eighty four. Changing many things at once tells you nothing about which of them helped.',
     flow(['change one thing', 'train', 'compare', 'note it'], 'one change at a time'), 'The Design tab keeps a list of your runs.'),
   idea('Look at the mistakes', 'A score hides a lot. Look at the examples the model gets wrong, one by one. Often they have something in common, such as dark photos or short sentences, and that tells you what data or change is needed next.',
     cards(9, 'what do the wrong ones share?'), 'Handwritten digits shows which digits it mixes up.'),
@@ -162,7 +162,7 @@ const PROJECT = [
     flow(['choose', 'open the test', 'report'], 'open it only once'), 'The basics calls this The real test.'),
   idea('Putting it to work', 'A trained model is a file of numbers. To be useful it has to run somewhere, in an app, on a website or inside a device. There it must be fast enough, small enough, and safe when it meets something it has never seen.',
     flow(['model file', 'app', 'people use it'], 'from a file to a product'), 'The models in this app run on your own device.'),
-  idea('Keeping watch', 'The world changes after training. Prices rise, new words appear, cameras improve. A model slowly gets worse on such new data, which is called drift. So its answers are checked regularly, and it is trained again when needed.',
+  idea('Keeping watch', 'The world changes after training. Prices rise, new words appear, cameras improve. A model that was right ninety times in a hundred may be right only eighty times a year later, which is called drift. So its answers are checked regularly, and it is trained again when needed.',
     bars(['at the start', 'a year later', 'after new training'], [0.9, 0.9, 0.9], 'the score over time', [0.9, 0.6, 0.6]), 'Happy or sad? fails on words it never saw.'),
 ];
 
@@ -270,7 +270,7 @@ const TOOLS_QUIZ = [
 const TRUST = [
   idea('A model can be wrong', 'Every model makes mistakes, and it does not know when. It gives a wrong answer just as calmly as a right one. So the more that depends on an answer, the more it needs a person to check it.',
     bars(['how sure it sounds', 'how often it is right'], [0.95, 0.7], 'sounding sure is not being right'), 'Decision boundaries shows a chance, not a verdict.'),
-  idea('Bias', 'A model learns the habits in its data, the unfair ones too. If past decisions favoured one group, a model trained on them will do the same. This is called bias. It has to be looked for on purpose, group by group.',
+  idea('Bias', 'A model learns the habits in its data, the unfair ones too. If a bank said yes to eighty of a hundred people in one group, and to forty in another, a model trained on that will do the same. This is called bias. It has to be looked for on purpose, group by group.',
     bars(['group one', 'group two'], [0.9, 0.55], 'the score for each group'), 'Word meanings has an idea called It learns our habits too.'),
   idea('Privacy', 'Data about people is not just numbers. Names, faces, health and messages belong to someone. Use only what you are allowed to, keep it safe, and remove what you do not need. Many countries have laws about this.',
     flow(['ask', 'use little', 'keep safe', 'delete'], 'it belongs to someone'), 'Your name and picture stay on your device, unless you make a backup.'),
