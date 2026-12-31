@@ -1,0 +1,19 @@
+{
+  "title": "House prices",
+  "ideas": [
+    { "term": "Predicting a number", "say": "Some questions have a number for an answer. What will this house cost? How hot will tomorrow be? Learning to answer with a number is called regression." },
+    { "term": "The guess to beat", "say": "Is a model good when it is sixty two thousand off, on average? You cannot tell from that alone. So compare it with the simplest guess: say the average price for every house, big or small. If that is sixty thousand off, your model has learned nothing from the size." }
+  ],
+  "quiz": [
+    { "idea": "Predicting a number", "ask": "Always guessing the average misses by 60 thousand. Your model misses by 62 thousand. What have you got?", "options": [
+      { "text": "A model that has learned next to nothing", "right": true, "why": "It does about as well as ignoring the input." },
+      { "text": "A good model", "why": "Missing by 62 thousand means little until you compare it with the simplest guess." },
+      { "text": "A broken model", "why": "It works. It has simply learned almost nothing beyond the average." },
+      { "text": "A model that memorised", "why": "Memorising shows as a gap between its own houses and new ones." } ] },
+    { "idea": "The guess to beat", "ask": "Somebody guesses the average price for every house, and is 60 thousand off, on average. Your model looks at the size of the house, and is 62 thousand off. What does that tell you?", "options": [
+      { "text": "Your model is no better than the simplest guess", "right": true, "why": "Looking at the size has not helped it." },
+      { "text": "It has learned a lot from the size of each house", "why": "Then it would be closer than somebody who never looks at the size." },
+      { "text": "The average price of these houses is 62 thousand", "why": "That is how far off the model is. It says nothing about the price." },
+      { "text": "Nothing, because the two numbers cannot be compared", "why": "They can. Both say how far off the guesses are, on average." } ] }
+  ]
+}

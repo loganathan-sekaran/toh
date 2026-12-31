@@ -13,7 +13,7 @@ const files = (folder) => fs.readdirSync(folder, { withFileTypes: true }).flatMa
 const scratch = () => fs.mkdtempSync(path.join(os.tmpdir(), 'skills-'));
 
 test('every skill has a name, a description that says when to use it, and only files that exist', () => {
-  assert.ok(SKILLS.length >= 8);
+  assert.ok(SKILLS.length >= 9);
   for (const name of SKILLS) {
     const [, head, body] = read(name, 'SKILL.md').match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
     assert.equal(head.match(/^name: (.*)$/m)[1], name);
@@ -89,4 +89,28 @@ test('teaching-lessons: an explanation in pages is checked, and the words to exp
   assert.match(run.stdout, /explain on "Error": loss[\s\S]*no faults/); assert.equal(run.status, 0);
   const { crowded } = require(path.join(HOME, 'teaching-lessons/assets/diagram.js'));
   assert.equal(crowded({ parts: { a: { x: 50, y: 25, text: 'one' }, b: { x: 52, y: 25, text: 'two' } } }).length, 1);
+});
+
+test('quiz-review: a choice that can be defended and a page that does not explain are pointed out', () => {
+  const { everyDraw, review, sheet } = require(path.join(HOME, 'quiz-review/scripts/review-quiz.js')), bank = JSON.parse(read('quiz-review', 'assets', 'quiz.json')), { gaps, doubts } = review(bank), [before, after] = bank.quiz;
+  assert.deepEqual(gaps.map((g) => g.ask), [before.ask]);
+  assert.deepEqual(doubts.map((d) => [d.ask, d.text]), [[before.ask, 'A good model'], [before.ask, 'A broken model']]);
+  const admits = (why) => review({ ideas: bank.ideas, quiz: [{ ...after, options: [after.options[0], { text: 'Something', why }] }] }).doubts.length;
+  for (const why of ['True, but not the reason.', 'Legs help a little. The weight helps most.', 'That can happen, but it is rare.', 'Length plays a part.', 'It is not the only reason.']) assert.equal(admits(why), 1, why);
+  for (const why of ['A cat is no dog.', 'Then the sum would be 5.']) assert.equal(admits(why), 0, why);
+  assert.equal(review({ quiz: [after] }).gaps[0].share, 0); // no such page
+  assert.match(sheet(bank), /The guess to beat \| Somebody[^\n]*\n \+ Your model is no better[^\n]*\n - It has learned/);
+  // a model that is sometimes 1 better than the guess makes "it is better" right for some learners
+  const make = (random) => ({ ask: 'x', guess: 60, model: 59 + Math.floor(random() * 4) });
+  assert.ok(everyDraw(make, (x) => x.model >= x.guess || 'the model is better here').length > 10); assert.equal(everyDraw(make, () => true).length, 0);
+  const out = path.join(scratch(), 'all.txt'), run = spawnSync(process.execPath, [path.join(HOME, 'quiz-review/scripts/review-quiz.js'), path.join(HOME, 'quiz-review/assets/quiz.json'), `--sheet=${out}`], { encoding: 'utf8' });
+  assert.match(run.stdout, /DOUBT[\s\S]*GAP[\s\S]*2 questions/); assert.match(fs.readFileSync(out, 'utf8'), /A broken model  \[It works/);
+});
+
+test('tiny-models-js: a model that is watched learns the same, and what is cramped is found', () => {
+  const at = (file) => path.join(HOME, 'tiny-models-js/assets', file), { walk } = require(at('walk.js')), { tight } = require(at('columns.js')), { Boundary } = require(at('boundary.js'));
+  const make = () => new Boundary({ pattern: 'corners', units: 4, layers: 1, rate: 0.03 }, 3), watched = make(), plain = make(), see = (sim) => ({ say: ['in', 'out', 'changed'], layers: [], now: sim.predict([0, 0]) });
+  for (let k = 0; k < 5; k++) { let parts = 1; while (!walk(watched, see)) parts++; assert.equal(parts, 3); plain.step(); }
+  assert.deepEqual(watched.scores(), plain.scores());
+  assert.ok(tight({ layers: [{ name: 'a', nodes: [{ text: 'a text that is long' }] }, { name: 'b', nodes: [{ text: 'and one more of them' }] }] }, 200, 130).length > 0);
 });

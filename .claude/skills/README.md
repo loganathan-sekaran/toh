@@ -6,6 +6,7 @@ Claude Code: `SKILL.md` says when to use it and how, `scripts/` runs as it is, `
 | Skill | What it gives you |
 |---|---|
 | [teaching-lessons](teaching-lessons/SKILL.md) | Lessons and quizzes for several ages, explanations page by page, and scripts that check them |
+| [quiz-review](quiz-review/SKILL.md) | Questions with choices of which only one can be right, and a script that says where to look |
 | [narrated-scenes](narrated-scenes/SKILL.md) | Pictures that come in at the word that names them |
 | [blender-films](blender-films/SKILL.md) | Small looping 3D animations from a Python script, on a Mac or in a container |
 | [tiny-models-js](tiny-models-js/SKILL.md) | Models that really learn, in plain JavaScript, and an honest way to measure them |

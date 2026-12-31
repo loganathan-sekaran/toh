@@ -54,6 +54,7 @@ these and lists where each word comes up first. `assets/diagram.js` finds parts 
   about the facts in the question is not.
 - **The idea behind the question must teach what is asked.** Read the two side by side. If the link "see where this is explained" leads to a page
   without the answer, the lesson has a gap. Set the scene in the question as well: who guesses, what the number measures, for which cases.
+- To check a whole question bank for these two faults, or when somebody disputes an answer, use `quiz-review`.
 - The right answer must not stand out: by chance it is the longest in one of four questions. Writers make it the longest in
   most. Check it with the script, and lengthen wrong answers or shorten right ones.
 - Shuffle the choices when the question is shown. Never write "all of these" or "none of these".

@@ -128,7 +128,7 @@ const CLEANING_QUIZ = [
     ['It is not a problem', '3 metres and 3 feet are far apart.'], ['Lengths in metres take more room to store', 'Both are plain numbers of the same size. The trouble is their meaning.']),
   q('A fair mix', 'A model for a rare fault says "no fault" every time and is right 99 times in 100. What does that show?',
     'The data is very uneven, and the score misleads', 'It never finds a single fault, which is the only thing it was built for.',
-    ['The model is excellent', 'It has learned nothing but the more common answer.'],
+    ['The model finds most of the faults', 'It never says "fault", so it finds none of them.'],
     ['Faults do not exist', 'One in a hundred is a fault. The model just misses all of them.'], ['The model needs a faster computer to find the last fault', 'Speed changes nothing. It has learned nothing about faults.']),
   q('Leaks', 'What is a leak in a dataset?',
     'A hint to the answer that will be missing in real use', 'The model leans on the hint, scores wonderfully, and then fails.',

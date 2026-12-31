@@ -30,6 +30,7 @@ version, its signature and its checksum.
 
 - A tool with a size limit: `split -b 14000000 -d app.apk part-`, copy the parts, `cat part-* > app.apk` at the other end, and
   compare `sha256sum` on both sides. Empty the parts afterwards.
+- The build can run while the tests of the same commit still do. Hand it over as tested only when they have passed, and say it when they have not finished.
 - Name the file with its number (`my-app-v75.apk`), never write over an older one, and give the person the link.
 - Say what is on in this build (testing mode, sample data) and what was not tried on a real phone.
 - The signature of the template (`debug.keystore`) is good for test builds only. A store needs a key of your own, kept outside
