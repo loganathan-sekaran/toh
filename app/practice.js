@@ -115,7 +115,7 @@ const RIVER = [
     ['7', 'Seven is the number of crossings in the shortest solution.']),
   q('Choosing the model', 'Here the lookup table needs 2 attempts and the rule-finding network about 19. What does that show?',
     'A more capable model is not always the better choice', 'On a small, fixed problem the simplest model that covers it wins.',
-    ['The network is broken', 'It works. It is simply doing more than this puzzle needs.'],
+    ['The network can never solve this puzzle', 'It did solve it, after about 19 attempts. It only needs longer than the table.'],
     ['A lookup table is always the best choice, whatever the problem', 'On the Tower of Hanoi the table cannot cope with a new size at all.'], ['Networks cannot learn puzzles', 'It did learn this one. It only needed more attempts than the table.']),
   (random) => {
     const [who, left] = pick(random, [['wolf', 'the goat with the cabbage'], ['cabbage', 'the wolf with the goat']]);

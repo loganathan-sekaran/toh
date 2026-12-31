@@ -198,7 +198,7 @@ const CHALLENGE = {
   project: [
     q('A simple baseline first', 'Always predicting "the same as yesterday" is right 80% of the time. Your network reaches 81%. What follows?',
       'The network has added almost nothing for all its effort', 'A score means something only next to the simplest alternative.',
-      ['The network is good, since 81% is a high number for any model', 'It is high because the task is easy to guess.'],
+      ['The network has found out 81% of what can be known about tomorrow', 'Most of these 81% were there without it, just by repeating yesterday.'],
       ['The baseline must be wrong', 'A simple rule can be strong. That is what a baseline shows.'],
       ['The task cannot be learned', 'It may be learnable with other data or features.']),
     q('Start with the question', 'A team builds a model that predicts which customers open an email. Sales do not rise. What went wrong at the start?',

@@ -34,6 +34,12 @@ Written for the next project, whatever it is about. The skills in `.claude/skill
   and write down the thought, not only the fault.
 - **Think of the one who comes back.** New lessons put behind somebody who had learned for weeks locked those after them. Nothing
   but the question "and what about somebody in the middle of it?" finds that.
+- **One complaint stands for a kind of fault.** "This question is not clear" was three faults in one: the wording, a page that was missing, and a second answer
+  that was right too. Looking for the same kind everywhere mended twenty more questions that nobody had complained about.
+- **Counting does not find what is ambiguous.** Tests had passed for all questions: four choices, one marked right, each with a reason. Only taking the side of
+  each wrong choice showed which of them were right as well. A script helps by saying where to look first.
+- **The smallest screen and the one on its side find the most.** What fits there fits everywhere. Give each kind of person another screen.
+- **Show it on a page of its own first.** A page with only the new part, sent before it went into the app, brought the most useful answers of the whole project.
 - **Prove a fault before reporting it.** A drag that is too fast, or a look while things still move, is a fault of the tester. Do it
   once by hand.
 - **Check data like code.** Every sentence, link, sum, cue and length can be tested by a loop. With thousands of texts nothing else

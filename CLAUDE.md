@@ -20,5 +20,5 @@ The app is in `app/` (React Native with Expo). Its README says how it is built.
 ## Skills
 
 What was worked out here is kept as skills in `.claude/skills/` (see its README): `add-lesson` for this app, and general ones for
-teaching texts, narrated scenes, Blender films, small models, walking through an app as different people, the rule about tests
+teaching texts, questions with choices, narrated scenes, Blender films, small models, walking through an app as different people, the rule about tests
 and Android builds. Use them, and when something new is learned, add it there in the same pull request.

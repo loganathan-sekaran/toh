@@ -17,15 +17,27 @@ way through the app that is wrong for a beginner. This does, in two passes.
    person, and on every screen looks for: exceptions and console errors, broken pictures, odd texts (`undefined`, `NaN`,
    `[object`), cut or overlapping texts, things off the side, controls that something covers, and targets too small to hit.
    It writes `faults.json` and a screenshot of each new fault.
-4. For flows that need knowledge (answering a quiz, dragging into an order), write a short script of your own with
+4. For something with pages (an onboarding, a wizard, an explanation), `node scripts/pages.js URL "Next" OUT_DIR` presses the button through all of them, on three
+   sizes. For each page it looks for the same faults and measures what is hidden below the fold. At the end it checks that something moves, where a player or
+   a training should have started.
+5. For flows that need knowledge (answering a quiz, dragging into an order), write a short script of your own with
    `open`, `audit` and `tapAll` from `scripts/walk.js`. Read the right answers from the app's own data.
 
+Look at all pictures at once: `node scripts/sheet.js OUT.png COLUMNS WIDTH *.png`. A hundred screens on one sheet show in a minute what clicking shows in an hour:
+labels that lie on each other, an empty half, one screen that looks unlike its neighbours.
+
+**Which screens.** 390x844 as the usual phone, 360x640, 320x568 as the smallest (faults show here first), 412x915 in the dark theme, and 844x390 on its side. There, look at
+what fell below the edge: the words beside a picture are often more important than the picture. Give each kind of learner another screen, so that both are covered.
+
+**After a change** walk only the screens that had findings, and those of the same kind. Before it is handed over, walk all of them once more.
+
 Then sort every finding: a fault of the app, or of the tester? Do it once by hand before you report it. Typical faults of
-the tester: a check 200 ms after a drag, while things still move, and an animation that covers a button for a moment.
+the tester: a check 200 ms after a drag, while things still move, an animation that covers a button for a moment, and "it does not move" after two seconds, when
+each step is shown for four. Words that lie on each other in a map or a chart are often the data, and not a fault.
 
 ## Pass 2: you read as that person
 
-Go through the texts in the order in which this person meets them, and write down for each persona:
+Go through the texts in the order in which this person meets them, and write down for each persona (`assets/read-through.md` is a form for it):
 
 - The first word that was not explained before. A script can list them: the terms, and the first place where each is used.
 - Anything that says what they know already, or treats them as somebody else.
@@ -39,6 +51,13 @@ Go through the texts in the order in which this person meets them, and write dow
 Useful personas: somebody who has never heard of the subject, somebody who knows the field and is bored quickly, a child
 who reads slowly, a school pupil, somebody over 60 with large text, somebody who comes back after a week, and somebody who
 reads English as a second language.
+
+## When somebody reports a fault
+
+1. Look at what they saw, on their screen, and find what they mean. "Not clear" can be the wording, a missing page or an answer that is unfair, and it can be all three.
+2. If they argue with the app, assume that they are right until shown otherwise.
+3. Ask where the same fault can be elsewhere, and look through everything of that kind. For questions with choices: the skill `quiz-review`.
+4. Tell them what you found and changed, by name. Before a large change goes into the app, show it on a page of its own that they can try.
 
 ## Rules
 

@@ -16,6 +16,8 @@ library: two numbers in, a few hundred weights, and dots on a square.
 | `gan.js` | Two rivals: one makes fakes, the other finds them. Seven shapes to copy |
 | `diffusion.js` | A network that takes noise away and so makes new dots |
 | `measure.js` | Runs one setting several times and gives the middle, the lowest and the highest result |
+| `walk.js` | Shows one correction of any model part by part, and makes the step only at the end |
+| `columns.js` | Where the nodes of a network stand in a drawing, and `tight`, which finds what is cramped on a small screen |
 
 Every model has the same form, so one screen can show them all: made with `(settings, seed)`, learns with `step()`, answers with
 `scores()`, and has `finished` when there is nothing left to do.
@@ -37,7 +39,7 @@ Every model has the same form, so one screen can show them all: made with `(sett
 ## Test that it learns
 
 One test for each claim of the text: better than at the start, better than guessing, fails where the text says it fails, the same
-run for the same seed. For the network itself, compare every slope with a numerical one. Use the middle of several seeds, or the
+run for the same seed. A model that is watched part by part has to end up exactly like one that is not: run both and compare. For the network itself, compare every slope with a numerical one. Use the middle of several seeds, or the
 test will fail one day by bad luck.
 
 ## Things that surprised us
