@@ -9,6 +9,8 @@ import { firstOrder } from './OrderLab';
 import { Bar } from './Motion';
 import { ReadPage, useReadAloud } from './ReadAloud';
 import { listWords } from './core/pageWords';
+import { Retake } from './Retake';
+import { retakeOf } from './core/retake';
 import { FirstTry } from './FirstTry';
 import { Shift, useShift } from './Motion';
 import { resultSound } from './core/transitions';
@@ -85,16 +87,18 @@ function Run({ lab, number, count, c, best, onDone, onFirst, onLeave, onNext, on
   // Only what was missed, once more: the missed cards, or the pairs that were not joined at once.
   const missedNow = notes.filter((note) => !note.ok).map((note) => note.row), retry = !lasting && lab.kind !== 'read' && missedNow.length > 0;
   const redo = () => {
-    if (hands) beginWith(lab.id, { joined: lab.pairs.map((_, k) => k).filter((k) => !missedNow.includes(k)), misses: [] }); else setOnly(missedNow);
+    if (hands) beginWith(lab.id, { joined: lab.pairs.map((_, k) => k).filter((k) => !missedNow.includes(k)), misses: [], again: missedNow.length }); else setOnly(missedNow);
     setAttempt(attempt + 1); setAt(0); setAnswers([]); back(); // which brings the lab in again
   };
   const again = () => { go('retry'); forget(lab.id); setOnly(null); setAttempt(attempt + 1); setAt(0); setAnswers([]); setScore(null); setNotes([]); setSaid(null); };
   // What is read aloud: the task and what is shown, with the choices by their letters, and after the
   // answer whether it was right, and why.
   const LETTERS = 'ABCDEFGH', orderNow = () => ((draftOf(lab.id) || {}).now || firstOrder(lab)).order;
+  // Pairs that come back are counted in the work itself, so that it is still said after leaving the lab.
+  const returned = hands ? ((draftOf(lab.id) || {}).now || {}).again : 0, retake = only ? retakeOf('card') : returned > 0 ? retakeOf('pairs', { many: returned }) : null;
   const words = () => {
     if (score) return `Accuracy ${accuracy(score)} percent. ${verdict(score)}${said ? ` ${said}` : ''}`;
-    const task = [lab.ask, ...(at === 0 && lab.facts ? lab.facts : [])].join(' '); // what is good to know once, with the first card
+    const task = [...(retake ? [retake.title] : []), lab.ask, ...(at === 0 && lab.facts ? lab.facts : [])].join(' '); // what is good to know once, with the first card
     if (lab.kind === 'order') return `${task} ${orderNow().map((n, k) => `${k + 1}: ${lab.steps[n]}.`).join(' ')}`; // the steps as they lie now
     if (hands) return task;
     if (answered) return `${good ? 'Right.' : `Not quite. It belongs in: ${lab.bins[lab.cards[item].bin]}.`} ${lab.cards[item].why}`;
@@ -172,12 +176,13 @@ function Run({ lab, number, count, c, best, onDone, onFirst, onLeave, onNext, on
       {top}
       <View style={{ paddingHorizontal: 16, paddingBottom: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
-          <Text style={{ flex: 1, color: c.soft, fontSize: 14, fontWeight: '700' }}>Card {at + 1} of {steps.length}</Text>
+          <Text style={{ flex: 1, color: c.soft, fontSize: 14, fontWeight: '700' }}>{only ? 'Another try: card' : 'Card'} {at + 1} of {steps.length}</Text>
           {buttons}
         </View>
         <Bar value={(at + (answered ? 1 : 0)) / steps.length} c={c} height={8} back={c.line} />
       </View>
       <Shift shift={shift}><ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12 }}>
+        {retake && <Retake words={retake} c={c} />}
         <Heading c={c}>{lab.ask}</Heading>
         {!answered && <Facts lab={lab} c={c} />}
         <View style={{ borderRadius: 16, backgroundColor: c.panel, padding: 16, marginTop: 10, minHeight: 86, justifyContent: 'center' }}>

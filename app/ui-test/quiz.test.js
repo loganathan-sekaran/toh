@@ -76,6 +76,23 @@ test('a wrong answer does not show the right one, and comes again at the end, wh
   expect(screen.getByLabelText('Next lesson: AI around you')).toBeTruthy();
 });
 
+test('a missed question that comes back says so, on the screen and aloud, and other questions do not', async () => {
+  const { heard } = require('./app');
+  await toQuiz();
+  for (let i = 0; i < 6; i++) { expect(screen.queryByTestId('retake')).toBeNull(); await answer(i > 1); await check(); await press(screen.getByText(i < 5 ? 'Next question' : 'Try the 2 missed ones again')); }
+  for (let i = 0; i < 2; i++) {
+    expect(screen.getByText('You missed this question before. Here it is again.')).toBeTruthy();
+    if (i === 0) { heard(); await press(screen.getByLabelText('Read aloud')); expect(heard().filter((t) => t !== '(stopped)')[0]).toMatch(/^You missed this question before\. Here it is again\. .+ A: /); }
+    await answer(true); await check(); await press(screen.getByText(i < 1 ? 'Next question' : 'See my score'));
+  }
+  await pass(3000);
+  expect(screen.queryByTestId('retake')).toBeNull();
+  // a new round is no retake
+  await press((await option('Take the quiz again')));
+  expect(screen.getByText('Question 1 of 6')).toBeTruthy();
+  expect(screen.queryByTestId('retake')).toBeNull();
+});
+
 test('what is still missed can be tried again from the score, until everything is right', async () => {
   await toQuiz();
   for (let i = 0; i < 6; i++) { await answer(i > 1); await check(); await press(screen.getByText(i < 5 ? 'Next question' : 'Try the 2 missed ones again')); }

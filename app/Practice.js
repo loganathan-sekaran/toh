@@ -27,6 +27,8 @@ import { useWay } from './useWay';
 import { Prop, hasProp } from './Prop';
 import { nextAfter, passed } from './path';
 import { restart } from './Concepts';
+import { Retake } from './Retake';
+import { retakeOf } from './core/retake';
 import { OpenLesson } from './Shell';
 import { sound, soundsOn } from './sounds';
 import { FirstTry } from './FirstTry';
@@ -40,14 +42,15 @@ import { useJourney } from './useJourney';
 // verdict. Whether that also happens by itself is a setting, and then a choice is read out when it is tapped. Left alone, only the younger classes hear it.
 const LETTERS = 'ABCD';
 // `label` says which question this is. The speaker button stands at the end of that line. `lead` is drawn
-// before the line, `note` under it, and `between` between the line and the question.
-export function Question({ question, picked, chosen = null, onChosen, c, grade, reveal = true, quiet = false, explain = null, label, lead = null, note = null, between = null }) {
+// before the line, and `between` between the line and the question. `retake` are the words that say that the
+// question was missed and comes back (see core/retake.js): they stand above it, and are read out before it.
+export function Question({ question, picked, chosen = null, onChosen, c, grade, reveal = true, quiet = false, explain = null, label, lead = null, retake = null, between = null }) {
   const { hi } = useName();
   const answered = picked !== undefined;
   // What is read: the question and its lettered answers, and after Check the verdict and its reason.
   const words = () => {
     const choices = question.options.map((o) => spoken(o.text)).filter(Boolean);
-    return answered ? `${question.options[picked].right ? 'Correct.' : 'Not quite.'} ${spoken(question.options[picked].why)}` : `${spoken(question.ask)} ${choices.length === question.options.length ? choices.map((text, i) => `${LETTERS[i]}: ${text}${/[.?!]$/.test(text) ? '' : '.'}`).join(' ') : ''}`;
+    return answered ? `${question.options[picked].right ? 'Correct.' : 'Not quite.'} ${spoken(question.options[picked].why)}` : `${retake ? `${retake.title} ` : ''}${spoken(question.ask)} ${choices.length === question.options.length ? choices.map((text, i) => `${LETTERS[i]}: ${text}${/[.?!]$/.test(text) ? '' : '.'}`).join(' ') : ''}`;
   };
   // the sound for the answer first, then his words. A quiz that is looked at again is read only when asked
   const { buttons, speak, auto } = useReadAloud({ text: words, when: [question, answered], c, grade, quiet, wait: answered && soundsOn() ? 650 : 0, hint: answered ? 'Reads the verdict and its reason' : 'Reads the question and its answers' });
@@ -55,11 +58,11 @@ export function Question({ question, picked, chosen = null, onChosen, c, grade, 
   const big = isSmall(grade);
   return (
     <>
+      {retake && <Retake words={retake} c={c} />}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         {lead}
         <View style={{ flex: 1 }}>
           <Text style={{ color: c.soft, fontSize: 14, fontWeight: '700' }}>{label}</Text>
-          {note}
         </View>
         {/* the speed, and the one speaker button with its three states: see ReadAloud.js */}
         {buttons}
@@ -344,7 +347,7 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
         <Question key={`${index}-${retrying}`} grade={way.grade}
           lead={!answered ? <Mascot key={`${at}-${rat}`} pose="think" size={60} /> : null}
           label={retrying ? `Another try: question ${rat + 1} of ${redo.length}` : `${hard ? 'Deep dive question' : 'Question'} ${at + 1} of ${round.length}${question.again ? '. You missed this one before' : ''}`}
-          note={retrying && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>{way.easy ? 'Try it once more. It still counts!' : 'Get it right now, and it counts in full.'}</Text>}
+          retake={retrying ? retakeOf('question', { easy: way.easy }) : null}
           between={<>
         {seen && !hard && !retrying && at === 0 && !answered && (
           <Pressable onPress={() => { go('open'); setLooking(opensAt(seen)); }} accessibilityRole="button" accessibilityLabel={`Review my last quiz: ${seen.right} of ${seen.of} correct`}
