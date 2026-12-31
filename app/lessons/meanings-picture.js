@@ -1,3 +1,4 @@
+import { TRY } from '../core/pageWords';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { NAMED } from '../core/meanings';
@@ -41,8 +42,8 @@ export function Test({ sim, c }) {
   const [word, setWord] = useState('cat'), near = sim.nearest(word, 5);
   return (
     <View style={styles.block}>
-      <Heading c={c}>Who is closest?</Heading>
-      <Text style={[styles.body, { color: c.soft }]}>{sim.steps ? 'Tap a word.' : 'Train it first. Until then the places are random.'}</Text>
+      <Heading c={c}>{TRY.meanings(sim.steps).title}</Heading>
+      <Text style={[styles.body, { color: c.soft }]}>{TRY.meanings(sim.steps).about}</Text>
       <View style={styles.notes}>
         {NAMED.map((n) => (
           <Pressable key={n.word} onPress={() => setWord(n.word)} role="radio" aria-checked={n.word === word}

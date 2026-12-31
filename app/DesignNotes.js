@@ -2,12 +2,14 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Button, Heading, styles } from './ui';
+import { ReadPage } from './ReadAloud';
+import { noteWords } from './core/pageWords';
 
 export function DesignNotes({ notes, c, onTry, subject }) {
   const [open, setOpen] = useState(0);
   return (
     <View style={styles.block}>
-      <Heading c={c}>Why it is built this way</Heading>
+      <ReadPage c={c} when={[open]} style={{ paddingHorizontal: 0, paddingTop: 0 }} text={() => noteWords(notes, open)}><Heading c={c}>Why it is built this way</Heading></ReadPage>
       <Text style={[styles.body, { color: c.soft }]}>
         The questions that came up while designing {subject}, what was tried, what was measured, and what was decided. Tap a step to open it.
       </Text>

@@ -1,3 +1,4 @@
+import { TRY } from '../core/pageWords';
 import { useMemo } from 'react';
 import { Text, View } from 'react-native';
 import { GROUPS, Plot, askEverywhere } from '../Plot';
@@ -31,8 +32,8 @@ export function Test({ sim, c }) {
   const [cm, setCm] = useKept('flowers.cm', [5.8, 3.0, 4.4, 1.4]), p = sim.fromCm(cm), used = INPUTS[sim.settings.inputs].use;
   return (
     <View style={styles.block}>
-      <Heading c={c}>Make up a flower</Heading>
-      <Text style={[styles.body, { color: c.soft }]}>{sim.steps ? 'Move a measurement and watch the chances.' : 'The model is not trained yet, so its answers mean nothing. Train it first.'}</Text>
+      <Heading c={c}>{TRY.flowers(sim.steps).title}</Heading>
+      <Text style={[styles.body, { color: c.soft }]}>{TRY.flowers(sim.steps).about}</Text>
       {KINDS.map((kind, k) => (
         <View key={kind} style={{ marginTop: 8 }}>
           <View style={styles.between}>

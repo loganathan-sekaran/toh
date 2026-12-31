@@ -24,8 +24,11 @@ import { useKept } from './useKept';
 import { useJourney } from './useJourney';
 import { useTrainingSounds } from './useTrainingSounds';
 import { useWay } from './useWay';
-import { EasyStatus, EasyWatch } from './EasyWatch';
+import { EasyStatus, EasyWatch, easyWords } from './EasyWatch';
 import { POINTS } from './core/journey';
+import { ReadPage, Side } from './ReadAloud';
+import { scoreWords, sentences, settingWords, testWords } from './core/pageWords';
+import { watchFor } from './classes';
 
 const said = (setting, value) => (setting.options ? setting.options[value].name : setting.show ? setting.show(value) : String(value));
 
@@ -36,6 +39,7 @@ function LessonSettings({ lesson, t, c, onStart }) {
   const runs = [...t.runs, ...(t.sim.steps > 0 ? [{ settings: t.settings, step: t.sim.steps, scores: now, current: true }] : [])];
   return (
     <View style={styles.block}>
+      <ReadPage c={c} style={{ paddingHorizontal: 0, paddingTop: 0, marginBottom: 8 }} text={() => settingWords(lesson.settings.map((s) => ({ name: s.name, value: said(s, draft[s.key]), help: s.help })))} />
       {lesson.settings.map((s) => (
         <View key={s.key} style={{ marginBottom: 14 }}>
           {s.options ? (
@@ -91,12 +95,13 @@ function Legend({ view, c }) {
   return <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 12 }}>In the drawing: thick lines are large weights, <Text style={{ color: PLUS, fontWeight: '800' }}>green-blue</Text> for plus and <Text style={{ color: MINUS, fontWeight: '800' }}>violet</Text> for minus. <Text style={{ color: BACK, fontWeight: '800' }}>Red</Text> is the error on its way back, <Text style={{ color: FRESH, fontWeight: '800' }}>green</Text> is what has just changed. At the lowest speed every correction is shown part by part.</Text>;
 }
 
+const afterWords = (lesson, t) => `After ${t.sim.steps} ${t.sim.steps === 1 ? lesson.stepName : `${lesson.stepName}s`}.`;
 function LessonScores({ lesson, t, c, width }) {
   const now = t.marks[t.marks.length - 1], More = PICTURES[lesson.key].Scores;
   return (
     <View style={styles.block}>
       <Heading c={c}>How is it doing?</Heading>
-      <Text style={[styles.body, { color: c.soft }]}>After {t.sim.steps} {t.sim.steps === 1 ? lesson.stepName : `${lesson.stepName}s`}.</Text>
+      <Text style={[styles.body, { color: c.soft }]}>{afterWords(lesson, t)}</Text>
       <Verdict verdict={lesson.diagnose(now, t.settings, t.sim)} c={c} />
       {lesson.measures.map((m) => (
         <View key={m.key}>
@@ -143,10 +148,13 @@ export function TrainLesson({ lesson, c, width, height, room, bottom, active, on
     </View>
   )}</View>;
   const good = lesson.diagnose(now, t.settings, t.sim).good;
+  // What Pico says about the training now, and which part of a correction the learner has asked for last.
+  const happens = round ? round.say[Math.min(part, round.say.length - 1)] : lesson.status(t.sim, t.settings), [asked, ask] = useState(0);
+  const mood = t.playing ? 'learning' : t.sim.steps === 0 ? 'new' : !t.done ? 'paused' : good ? 'good' : 'bad';
   const status = way.easy ? <EasyStatus lesson={lesson.key} pose={pose} c={c} /> : (
     <View style={{ paddingHorizontal: 16, paddingTop: 6, flexDirection: 'row', gap: 10 }}>
       <Mascot pose={pose} size={76} />
-      <Text accessibilityLiveRegion="polite" numberOfLines={width < 350 ? 5 : 4} style={{ flex: 1, color: c.ink, fontSize: width < 350 ? 13.5 : 15, lineHeight: width < 350 ? 16 : 20, height: 80 }}>{round ? round.say[Math.min(part, round.say.length - 1)] : lesson.status(t.sim, t.settings)}</Text>
+      <Text accessibilityLiveRegion="polite" numberOfLines={width < 350 ? 5 : 4} style={{ flex: 1, color: c.ink, fontSize: width < 350 ? 13.5 : 15, lineHeight: width < 350 ? 16 : 20, height: 80 }}>{happens}</Text>
     </View>
   );
   const transport = (
@@ -154,14 +162,14 @@ export function TrainLesson({ lesson, c, width, height, room, bottom, active, on
       {t.sim.finished
         ? <Button c={c} main grow title={lesson.noLuck ? 'Again' : 'Again, new luck'} onPress={() => { start(t.settings, t.seed + 1); t.setPlaying(true); }} />
         : <Button c={c} main grow title={t.playing ? 'Pause' : t.sim.steps === 0 && !t.sim.round ? (way.easy ? 'Go!' : lesson.go || 'Train') : t.done && !lesson.go ? 'Train more' : 'Go on'} onPress={() => t.setPlaying(!t.playing)} />}
-      <Button c={c} grow title={t.parts ? 'Next part ›' : 'One step'} disabled={!!t.sim.finished} onPress={t.step} />
+      <Button c={c} grow title={t.parts ? 'Next part ›' : 'One step'} disabled={!!t.sim.finished} onPress={() => { t.step(); if (t.parts) ask(asked + 1); }} />
     </View>
   );
   const tabs = [
     { key: 'ideas', label: 'Ideas', quiet: true, alone: illustrated(CONCEPTS[way.key(lesson.key)]), fill: true, render: () => (
       <Concepts lesson={lesson.key} jump={jump} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(!meeting.due); }} />
     ) },
-    { key: 'watch', label: 'Watch', render: () => way.easy ? <EasyWatch t={t} c={c} state={t.playing ? 'learning' : t.sim.steps === 0 ? 'new' : !t.done ? 'paused' : good ? 'good' : 'bad'} /> : (
+    { key: 'watch', label: 'Watch', say: () => (way.easy ? sentences(watchFor(lesson.key), easyWords(mood)) : sentences(happens, lesson.watch)), follow: asked, next: () => happens, render: () => way.easy ? <EasyWatch t={t} c={c} state={mood} /> : (
       <View style={[styles.block, { paddingTop: 10 }]}>
         <Text style={{ color: c.ink, fontSize: 15, lineHeight: 21 }}>{lesson.watch}</Text>
         <View style={[styles.between, { marginTop: 12 }]}>
@@ -174,16 +182,16 @@ export function TrainLesson({ lesson, c, width, height, room, bottom, active, on
         {Watch && <Watch {...shared} />}
       </View>
     ) },
-    { key: 'scores', label: 'Scores', render: () => <LessonScores lesson={lesson} t={t} c={c} width={width} /> },
-    ...(Test ? [{ key: 'test', label: lesson.testName || 'Test', easy: !!lesson.testName, alone: !!lesson.testName, quiet: !!lesson.testName, render: () => <Test key={t.runId} {...shared} /> }] : []),
+    { key: 'scores', label: 'Scores', say: () => scoreWords({ after: afterWords(lesson, t), verdict: lesson.diagnose(now, t.settings, t.sim), measures: lesson.measures.map((m) => ({ name: m.name, value: m.format(now[m.key]), about: m.about })) }), render: () => <LessonScores lesson={lesson} t={t} c={c} width={width} /> },
+    ...(Test ? [{ key: 'test', label: lesson.testName || 'Test', easy: !!lesson.testName, alone: !!lesson.testName, quiet: !!lesson.testName, say: testWords(lesson.key, 0) ? () => testWords(lesson.key, t.sim.steps) : undefined, render: () => <Test key={t.runId} {...shared} /> }] : []),
     { key: 'quiz', label: 'Quiz', quiet: true, alone: true, fill: true, render: () => <Practice lesson={lesson.key} c={c} active={active} onOver={quizOver} toIdeas={() => setTab('ideas')} /> },
     { key: 'design', label: 'Design', render: () => (
       <>
         <Segments options={{ settings: 'Settings', why: 'Why this design' }} value={design} onChange={setDesign} c={c} />
-        <View style={{ display: design === 'settings' ? 'flex' : 'none' }}><LessonSettings lesson={lesson} t={t} c={c} onStart={begin} /></View>
-        <View style={{ display: design === 'why' ? 'flex' : 'none' }}>
+        <Side on={design === 'settings'}><LessonSettings lesson={lesson} t={t} c={c} onStart={begin} /></Side>
+        <Side on={design === 'why'}>
           <DesignNotes notes={lesson.notes} c={c} subject={`"${lesson.name}"`} onTry={(change) => { begin({ ...lesson.defaults, ...change }); t.setPlaying(true); }} />
-        </View>
+        </Side>
       </>
     ) },
   ];

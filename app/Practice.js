@@ -10,7 +10,8 @@ import { buildChallenge, buildMix, buildRound, hasChallenge, hasMore } from './p
 import { challenged } from './core/journey';
 import { adviceOf, askedOf, enough, starsOf, starsText } from './core/stars';
 import { Stars } from './Stars';
-import { useReadAloud } from './ReadAloud';
+import { ReadPage, useReadAloud } from './ReadAloud';
+import { listWords, sentences } from './core/pageWords';
 import { onAsk, taken } from './asks';
 import { useFlow } from './useFlow';
 import { labPassed, ready as labReady } from './core/labs';
@@ -250,7 +251,7 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
     if (!mix && !hard && !following && (owesLab || !good) && nextAfter(way, name, progress)) steps.push({ icon: 'lock', title: 'Next lesson', note: !good ? `Opens when the quiz has ${wants}.` : 'Opens when one lab of this lesson has two stars.', state: 'locked' });
     const nextScreen = (
       <>
-        <Heading c={c}>What comes next</Heading>
+        <ReadPage c={c} grade={way.grade} when={['next']} style={{ paddingHorizontal: 0, paddingTop: 0 }} text={() => listWords('What comes next', null, steps.map((step) => ({ name: step.title, note: step.note })))}><Heading c={c}>What comes next</Heading></ReadPage>
         {!hard && good && owesLab && <Text style={{ color: c.ink, fontSize: 16, lineHeight: 22, fontWeight: '800', marginTop: 6 }}>Now the lab: the next lesson opens when one lab of this lesson has two stars.</Text>}
         {!mix && !hard && !good && <Text style={{ color: c.ink, fontSize: 15, lineHeight: 21, fontWeight: '700', marginTop: 6 }}>The next lesson opens with {wants}: {need === 3 ? 'every answer right' : need === 2 ? 'more than two thirds right' : 'more than a third right'}. Take the quiz again when you are ready.</Text>}
         <View style={{ gap: 8, marginTop: 12 }}>
@@ -272,8 +273,16 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
         <Pressable onPress={() => { go('close'); setOnward(false); }} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', marginTop: 6 }}><Text style={{ color: c.accent, fontSize: 15, fontWeight: '700' }}>‹ Back to my score</Text></Pressable>
       </>
     );
+    // what the result means, in words
+    const verdict = hard ? (missed.length === 0 ? 'Every answer was right, on questions that go beyond the lesson. That is real understanding.' : 'These questions go beyond the lesson. The reason under each answer says why, and the lesson gives the ground for it.')
+            : way.easy ? (missed.length === 0 ? 'Every answer was right. You are a star!' : passed({ right, of: round.length }) ? 'Well done! Only one was wrong.' : 'Good try! Look at the story again, and then play once more.')
+            : mix ? (missed.length > 0 ? 'What you missed comes back in another mix.' : firstMissed.length > 0 ? 'Every answer is right now. What you missed at first comes back in another mix.' : 'Every answer was right. The questions you missed before are off the list.') : missed.length > 0 ? `${ideas.length ? `Worth another look in Ideas: ${ideas.join(', ')}. ` : ''}I have noted what you missed for Fine-tuning, on the home screen.`
+            : hasMore(lesson, way.known) ? 'Every answer was right. A new round brings different questions, and some come with new numbers.'
+              : 'Every answer was right. A new round asks these again in a different order.';
+    const advice = !mix && !hard && good ? adviceOf(starsOf(score), way.easy) : null;
     body = onward ? nextScreen : (
       <>
+        <ReadPage c={c} grade={way.grade} when={['score']} style={{ paddingHorizontal: 0, paddingTop: 0 }} text={() => sentences(right === round.length ? 'All correct' : `${right} of ${round.length} correct`, sum > 0 ? `${sum} points` : null, still.length > 0 ? `Try ${still.length === 1 ? 'the missed one' : 'the missed ones'} again now: you can still get full marks.` : null, spoken(verdict), advice)} />
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 6, marginBottom: 8 }}>
           <Mascot pose={passed({ right, of: round.length }) ? 'cap' : 'note'} size={120} />
           {passed({ right, of: round.length }) && <Prop name={right === round.length ? 'trophy' : 'chest'} size={90} />}
@@ -293,14 +302,10 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
         {caught > 0 && <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21, marginTop: 4 }}>You put {caught} of {firstMissed.length} missed {firstMissed.length === 1 ? 'question' : 'questions'} right on another try. That counts in full.</Text>}
         {still.length > 0 && <Text style={{ color: c.ink, fontSize: 15, lineHeight: 21, fontWeight: '700', marginTop: 4 }}>Try {still.length === 1 ? 'the missed one' : 'the missed ones'} again now: you can still get full marks.</Text>}
         <Text style={[styles.body, { color: c.ink }]}>
-          {hard ? (missed.length === 0 ? 'Every answer was right, on questions that go beyond the lesson. That is real understanding.' : 'These questions go beyond the lesson. The reason under each answer says why, and the lesson gives the ground for it.')
-            : way.easy ? (missed.length === 0 ? 'Every answer was right. You are a star!' : passed({ right, of: round.length }) ? 'Well done! Only one was wrong.' : 'Good try! Look at the story again, and then play once more.')
-            : mix ? (missed.length > 0 ? 'What you missed comes back in another mix.' : firstMissed.length > 0 ? 'Every answer is right now. What you missed at first comes back in another mix.' : 'Every answer was right. The questions you missed before are off the list.') : missed.length > 0 ? `${ideas.length ? `Worth another look in Ideas: ${ideas.join(', ')}. ` : ''}I have noted what you missed for Fine-tuning, on the home screen.`
-            : hasMore(lesson, way.known) ? 'Every answer was right. A new round brings different questions, and some come with new numbers.'
-              : 'Every answer was right. A new round asks these again in a different order.'}
+          {verdict}
         </Text>
         {over && !mix && good && !following && !owesLab && <Text style={{ color: c.best, fontSize: 17, lineHeight: 23, fontWeight: '800', marginTop: 12 }}>{hi('You have finished every lesson.')}</Text>}
-        {!mix && !hard && good && !!adviceOf(starsOf(score), way.easy) && <Text style={{ color: c.ink, fontSize: 16, lineHeight: 22, fontWeight: '800', marginTop: 10 }}>{adviceOf(starsOf(score), way.easy)}</Text>}
+        {!!advice && <Text style={{ color: c.ink, fontSize: 16, lineHeight: 22, fontWeight: '800', marginTop: 10 }}>{advice}</Text>}
         {hard && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 10 }}>The deep dive quiz pays double and has a score of its own. It changes nothing about the lesson's quiz.</Text>}
       </>
     );

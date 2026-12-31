@@ -1,3 +1,5 @@
+import { ReadPage } from '../ReadAloud';
+import { listWords, sentences } from '../core/pageWords';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Pressable, ScrollView, Text, View } from 'react-native';
 import { ChessBoard, PIECE_NAMES, Piece } from '../ChessBoard';
@@ -64,6 +66,7 @@ export function Scores({ sim, settings, c, width }) {
 }
 
 // ---- Play against it.
+const TRAINED_ON = 'These players learned by the same method as the one under Watch, from nothing but the rules and the results of their own games. They were trained on a computer before the app was made. Only "The one you are training" learned on this device.';
 const LEVELS = [
   { key: 'random', name: 'It has never played', about: 'Moves at random.' },
   { key: '1000', name: 'After 1,000 games', about: 'Has found out that the queen matters, and not much else.' },
@@ -127,6 +130,7 @@ export function Test({ sim, c, width }) {
   if (choosing) {
     return (
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 16 }}>
+        <ReadPage c={c} style={{ paddingHorizontal: 0, paddingTop: 0 }} text={() => listWords(hi('Who do you want to play against?'), null, [...levels.map((l) => ({ name: l.name, note: l.about })), { name: TRAINED_ON }])} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Mascot pose="point" size={84} /><Text style={{ flex: 1, color: c.ink, fontSize: 20, lineHeight: 26, fontWeight: '800' }}>{hi('Who do you want to play against?')}</Text></View>
         <View accessibilityRole="radiogroup" style={{ gap: 8, marginTop: 10 }}>
           {levels.map((l) => {
@@ -142,19 +146,22 @@ export function Test({ sim, c, width }) {
           <Button c={c} main grow title="I play white" onPress={() => begin(WHITE)} />
           <Button c={c} grow title="I play black" onPress={() => begin(BLACK)} />
         </View>
-        <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 12 }}>These players learned by the same method as the one under Watch, from nothing but the rules and the results of their own games. They were trained on a computer before the app was made. Only "The one you are training" learned on this device.</Text>
+        <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 12 }}>{TRAINED_ON}</Text>
       </ScrollView>
     );
   }
+  // how the game stands, in words
+  const stands = end ? (won ? hi('You won!') + ' Checkmate.' : end.winner !== null ? `Checkmate. ${hi('It won this time.')}` : `A draw: ${end.how}.`) : asking ? 'What should your pawn become?' : !mine ? 'It is thinking.' : check !== null ? 'Check! Your king is attacked.' : picked === null ? `${hi('Your move.')} Tap a piece.` : targets.length ? 'Tap where it should go.' : 'This piece cannot move now.', odds = chance !== null && !end ? `It gives itself a chance of ${Math.round(100 * chance)}%.` : null;
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: 16 }}>
+      <ReadPage c={c} style={{ paddingHorizontal: 0, paddingTop: 0 }} text={() => sentences(stands, odds)} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 64 }}>
         {won ? <Prop name="trophy" size={64} /> : <Mascot pose={end ? (end.winner === null ? 'think' : 'oops') : mine ? 'point' : 'think'} size={60} />}
         <View style={{ flex: 1 }}>
           <Text accessibilityLiveRegion="polite" style={{ color: won ? c.best : c.ink, fontSize: 17, lineHeight: 22, fontWeight: '800' }}>
-            {end ? (won ? hi('You won!') + ' Checkmate.' : end.winner !== null ? `Checkmate. ${hi('It won this time.')}` : `A draw: ${end.how}.`) : asking ? 'What should your pawn become?' : !mine ? 'It is thinking.' : check !== null ? 'Check! Your king is attacked.' : picked === null ? `${hi('Your move.')} Tap a piece.` : targets.length ? 'Tap where it should go.' : 'This piece cannot move now.'}
+            {stands}
           </Text>
-          {chance !== null && !end && <Text style={{ color: c.soft, fontSize: 14 }}>It gives itself a chance of {Math.round(100 * chance)}%.</Text>}
+          {odds !== null && <Text style={{ color: c.soft, fontSize: 14 }}>{odds}</Text>}
         </View>
       </View>
       {asking && (
