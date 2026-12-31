@@ -20,11 +20,11 @@ module.exports = {
       bars(['left', 'where they cross', 'right'], [0.9, 0.3, 0.05], 'the false positive rate falls'), 'Error rates and thresholds explains the equal error rate.'),
     idea('Reading the ROC curve', 'Both axes run from zero to one. In the bottom left corner the model says no to everything, and in the top right corner yes to everything. Look how close the line comes to the top left corner. If two lines cross, neither model is better everywhere.',
       flow(['bottom left: always no', 'top right: always yes', 'top left: perfect'], 'three corners to know'), 'The labs of Error rates and thresholds draw this curve.'),
-    idea('Precision against recall', 'Here recall runs along the bottom, and precision upwards. A good line stays high for a long time, and falls only near the right side. When yes is rare, look at this graph as well as the ROC curve, because it shows how many alarms are false.',
+    idea('Precision against recall', 'Here recall runs along the bottom, and precision upwards. A good line stays high for a long time, and falls only near the right side. At a recall of eighty percent, the precision may still be ninety. When yes is rare, look at this graph as well as the ROC curve, because it shows how many alarms are false.',
       bars(['little found', 'half found', 'nearly all found'], [0.98, 0.93, 0.4], 'precision falls near the end'), 'Right and wrong in four ways explains both words.'),
     idea('Working with a graph', 'Most tools let you touch a graph. Point at a place to read its values. Switch lines off in the legend, so that you see the others better. Zoom into the part that matters. Smoothing calms a jumpy line, but look at the raw line as well.',
       flow(['point', 'switch', 'zoom', 'smooth'], 'four things to try'), 'The labs of this lesson let you do the first two.'),
-    idea('Graphs that mislead', 'Check where the axis at the side begins. If it begins at ninety, a small step looks like a mountain. Compare two graphs only when their scales are the same. And ask how many cases there were, because with twenty cases a line jumps by chance.',
+    idea('Graphs that mislead', 'Check where the axis at the side begins. If it begins at ninety, a step from ninety one to ninety three looks like a mountain. Compare two graphs only when their scales are the same. And ask how many cases there were, because with twenty cases a line jumps by chance.',
       bars(['from zero', 'from ninety'], [0.05, 0.9], 'the same step, drawn twice'), 'Numbers you need has more about charts.'),
   ],
   quiz: [

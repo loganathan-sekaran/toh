@@ -12,7 +12,7 @@ module.exports = {
       flow(['picture', 'one map', 'caption'], 'a picture lies next to its words'), 'Word meanings draws a map of words.'),
     idea('The sentence steers', 'The picture begins as noise and is cleaned turn by turn. In every turn the network also looks at the numbers of your sentence. So out of all the pictures that the noise could become, it moves towards one that fits your words.',
       flow(['noise', 'your words', 'a hint', 'the picture'], 'the words are looked at in every turn'), 'From noise to picture shows the turns.'),
-    idea('How strictly it listens', 'In each turn the model guesses twice, once with your words and once without. The difference shows what your words change, and it is made larger. This is called guidance. Too little of it ignores your wish. Too much makes the picture harsh and odd.',
+    idea('How strictly it listens', 'In each turn the model guesses twice, once with your words and once without. The difference shows what your words change, and it is made larger, often about seven times. This is called guidance. Too little of it ignores your wish. Too much makes the picture harsh and odd.',
       bars(['too little', 'about right', 'too much'], [0.2, 0.9, 0.35], 'how good the picture is'), 'Many tools have a slider for it.'),
     idea('A clear wish', 'Say what is in the picture, what it does, where it is, and how it should look. A dog is not much to go by. A small brown dog, running on a beach at sunset, drawn with coloured pencils, is a clear wish.',
       flow(['what', 'doing what', 'where', 'which style'], 'four things to say'), 'Talking to a chatbot has more about clear wishes.'),

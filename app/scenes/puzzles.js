@@ -31,7 +31,6 @@ module.exports = {
   'This is a recurrent network.': [loop('relay', 50, 24, 74), chip('recurrent network', 50, 52, { tone: 'purple', size: 5.6, on: 'recurrent', how: 'up' })],
   // Backpropagation
   'When the network picks the wrong move, the error is traced backwards through the chain, step by step, to find which weights were to blame.': [loop('backward', 46, 27, 66), model('cross', 90, 22, 15, { on: 'wrong' }), chip('error', 90, 38, { tone: 'red', on: 'error' }), arrow(46, 52, 60, { turn: 180, tone: 'red', on: 'backwards' }), model('glass', 46, 25, 18, { on: 'find', from: { x: 70 }, go: [['find', { x: 46 }], ['weights', { x: 27 }]] })],
-  'Each of those is nudged a little.': [model('knob', 26, 28, 28, { go: [['nudged', { r: 18 }]] }), model('knob', 74, 28, 28, { id: 'k2', go: [['nudged', { r: -15 }]] }), chip('a little', 50, 53, { tone: 'orange', on: 'little', how: 'up' })],
   // A rule or a memory
   'A learner can memorise the positions it has seen, or find the rule behind them.': [model('shelf', 26, 26, 40, { on: 'memorise', how: 'left' }), chip('memory', 26, 54, { tone: 'blue', on: 'seen' }), model('bulb', 76, 26, 34, { on: 'rule', how: 'right' }), chip('rule', 76, 54, { tone: 'green', on: 'behind' })],
   'Memorising gets hard fast, because the number of positions triples with every disc.': [...bars([['1 disc', 0.04, 'because', 'red'], ['2', 0.11, 'number', 'red'], ['3', 0.33, 'triples', 'red'], ['4 discs', 1, 'every', 'red']], 38, 28, 17, 42, 11), model('shelf', 13, 28, 20)],

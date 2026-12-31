@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { PRACTICE, buildRound } = require('../practice');
 const { CONCEPTS } = require('../concepts');
+const { seededRandom } = require('../core/nn');
 const { CLASSES, LEVELS, TEST, carry, choiceName, gradeOf, isEasy, keyFor, placement, questionsIn, startAt, testLessons, hasWords } = require('../classes');
 const { buildTest } = require('../practice');
 const { LESSONS, wayFor } = require('../path');
@@ -167,10 +168,9 @@ test('"Your turn" opens with its own level, not before', () => {
 test('a question leads to the idea that really explains it', () => {
   const ask = (key, words) => PRACTICE[key].map((x) => (typeof x === 'function' ? x(() => 0.4) : x)).find((x) => x.ask.includes(words)), says = (key, words) => CONCEPTS[key].find((k) => k.term === ask(key, words).idea).say;
   // a learner was asked about "always guessing the average", and no idea of the lesson had said what that is for
-  assert.match(says('line', 'average price'), /same price for every house|average price for every house/);
-  assert.match(ask('line', 'average price').ask, /every house/);
+  assert.match(says('line', 'Always saying the average'), /Always saying the average did just as well/);
   for (const words of ['Which first move is allowed', 'safe to leave the wolf', 'tries to take the']) assert.match(says('river', words), /the wolf eats the goat, and the goat eats the cabbage/, words);
-  assert.match(says('mood', 'my train is late again'), /Great pulls towards happy/);
+  assert.match(says('mood', 'my train is late again'), /minus two for slow/);
   assert.match(says('squeeze', 'With 16 numbers'), /map/);
   assert.match(says('boundary', '98% on its own'), /around single dots/);
   assert.match(says('digits', 'After 600 corrections'), /learn them by heart/);
@@ -181,5 +181,21 @@ test('no wrong choice is explained as true after all', () => {
   for (const [key, list] of [...Object.entries(PRACTICE), ...Object.entries(CHALLENGE)]) for (const x of list) {
     const question = typeof x === 'function' ? x(() => 0.4) : x;
     for (const o of question.options || []) if (!o.right) assert.ok(!/^(True|Right|Correct), |^That (is true|can happen),|[Hh]elps? a little\./.test(o.why || ''), `${key}: "${question.ask}" ${o.text} [${o.why}]`);
+  }
+});
+
+test('how far off a guess is, is shown with a sold price, a guess and their difference before it is used', () => {
+  // a learner could not tell what "60 thousand off" was the difference of
+  const ideas = CONCEPTS.line, at = (term) => ideas.findIndex((i) => i.term === term), first = ideas[at('How far off is a guess?')].say;
+  assert.match(first, /sold for[\s\S]*guessed[\s\S]*difference is/);
+  assert.ok(ideas.slice(0, at('How far off is a guess?')).every((i) => !/ off\b/.test(i.say)));
+  assert.ok(at('How far off is a guess?') < at('The guess to beat') && at('The guess to beat') < at('Did the size help?'));
+  assert.equal((90 + 0 + 90) / 3, 60); assert.equal((60 + 10 + 20) / 3, 30); assert.equal(Math.round(Math.sqrt((10 ** 2 + 50 ** 2) / 2)), 36); // the sums in the texts
+  // the questions with numbers drawn anew: the right answer is right, and no wrong one is the same
+  for (let k = 0; k < 200; k++) for (const x of PRACTICE.line) if (typeof x === 'function') {
+    const random = seededRandom(k + 1), { ask, options } = x(random), right = options.find((o) => o.right).text, n = (ask.match(/\d+/g) || []).map(Number);
+    assert.equal(new Set(options.map((o) => o.text)).size, 4, ask);
+    if (/^One house/.test(ask)) assert.equal(right, `${(Math.abs(n[0] - n[1]) + Math.abs(n[2] - n[3])) / 2} thousand`, ask);
+    if (/for each of them/.test(ask)) assert.equal(right, `${(Math.abs(n[0] - n[3]) + Math.abs(n[1] - n[3]) + Math.abs(n[2] - n[3])) / 3} thousand`, ask);
   }
 });
