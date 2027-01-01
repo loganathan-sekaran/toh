@@ -26,7 +26,7 @@ module.exports = {
   watch: 'A new sentence is weighed word by word. The stronger the colour, the heavier the word. All weights are added up, and the total decides. Nobody gave it a list of happy words. It found the weights from 200 sentences marked happy or sad.',
   diagnose(now, s, sim) {
     if (!sim.steps) return { name: 'Not trained yet', good: true, text: 'Press Train, then come back.' };
-    if (s.model === 'words' && now.tricky < 0.6 && s.tricky !== 'none') return { name: 'Too simple', good: false, text: 'It adds up single words, so "not" can only have one weight of its own. But "not" turns good into bad and bad into good. No single weight does both. Let it look at pairs.' };
+    if (s.model === 'words' && now.tricky < 0.6 && s.tricky !== 'none') return { name: 'Underfitting: too simple', good: false, text: 'It adds up single words, so "not" can only have one weight of its own. But "not" turns good into bad and bad into good. No single weight does both. Let it look at pairs.' };
     if (now.tricky < 0.2) return { name: 'Never saw a "not"', good: false, text: 'It is perfect on sentences like its own, and fails on every one with "not". It cannot know what it was never shown. Put such sentences into the training.' };
     if (now.unseen < 0.8) return { name: 'Not learned yet', good: false, text: 'Train for longer, or raise the learning rate.' };
     if (now.tricky < 0.85) return { name: 'Halfway there', good: true, text: 'It has met some pairs, such as "not good", but not all of them. Every pair has to be seen at least once. More examples with "not" will help.' };

@@ -106,7 +106,7 @@ function diagnose(project, run) {
   const slips = run.mistakes().length;
   if (slips >= 2 && s.training - s.test > 0.15) {
     const text = run.kind === 'pictures' && !settings.moved && settings.model !== 'nearest' ? 'Turn on moved copies, or draw more examples, each a little different.' : 'More examples, each a little different, are the best cure.';
-    return { name: 'It learned your examples by heart', good: false, go: run.kind === 'pictures' && !settings.moved && settings.model !== 'nearest' ? 'settings' : 'examples', text: `It knows its own examples and stumbles over the ones you kept back. ${text}${few}` };
+    return { name: 'Overfitting', good: false, go: run.kind === 'pictures' && !settings.moved && settings.model !== 'nearest' ? 'settings' : 'examples', text: `It knows its own examples and stumbles over the ones you kept back. ${text}${few}` };
   }
   if (slips > 0) return { name: 'Nearly there', good: true, go: 'examples', text: `It gets ${n - slips} of the ${n} examples you kept back right. Look at the ${slips === 1 ? 'mistake' : 'mistakes'} below: what do ${slips === 1 ? 'it' : 'they'} have that your other examples lack?${few}` };
   return { name: 'It works', good: true, go: null, text: `It does about as well on the examples you kept back as on its own.${few} Now try it on something new below, and look for things that fool it.` };

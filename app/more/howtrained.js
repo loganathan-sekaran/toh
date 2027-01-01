@@ -13,7 +13,7 @@ module.exports = {
       flow(['your question', 'another question', 'another question'], 'writing on is not answering'), 'Talking to a chatbot shows what a helpful answer is.'),
     idea('Then it sees good answers', 'In the second phase, people write thousands of questions together with good answers. The network is trained on these for a short time. From them it learns to answer, to be polite, and to say when it does not know. This is called fine-tuning.',
       cards(12, 'questions with good answers'), 'Reuse a trained network explains fine-tuning.'),
-    idea('Then people choose', 'In the third phase the chatbot writes two answers, and a person says which one is better. From many such choices a second model learns what people like. It then gives the chatbot points for its answers, as in learning by doing.',
+    idea('Then people choose', 'In the third phase the chatbot writes two answers, and a person says which one is better. From many such choices a second model learns what people like. It then gives the chatbot points for its answers, which is called reinforcement learning from human feedback.',
       flow(['answer A', 'answer B', 'which is better?', 'points'], 'choosing is easier than writing'), 'Maze learns from rewards as well.'),
     idea('Liked is not the same as right', 'People like answers that are long, friendly and sure of themselves. So a chatbot can learn to please instead of telling the truth. It agrees with you, even when you are wrong. Good makers test for this, and reward honest answers.',
       bars(['sounds good', 'is right'], [0.95, 0.7], 'not the same thing'), 'Robots and driverless cars has more rewards that go wrong.'),

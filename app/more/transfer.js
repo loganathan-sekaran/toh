@@ -9,7 +9,7 @@ module.exports = {
       flow(['millions of photos', 'a trained network', 'your 100 photos'], 'most of the learning is done'), 'Handwritten digits starts from zero.'),
     idea('What can be reused', 'The first layers of a network see edges, corners and colours. The next ones see shapes such as eyes and wheels. All that is useful for almost every photo. Only the last layers belong to the old task.',
       flow(['edges', 'shapes', 'parts', 'answer'], 'only the last part is special'), 'Handwritten digits shows its first filters.'),
-    idea('A new head', 'Cut off the last layer, which knew the old answers. Put a new one in its place, with your answers, such as ripe and unripe. Keep all other weights as they are, and train only the new layer. That takes minutes and not weeks.',
+    idea('A new head', 'Cut off the last layer, which knew the old answers. Put a new one in its place, with your answers, such as ripe and unripe. Keep all other weights frozen, as they are, and train only the new layer. That takes minutes and not weeks.',
       flow(['old layers: kept', 'old head: off', 'new head: trained'], 'only the end is new'), 'Which network when? names the kinds of layers.'),
     idea('Fine-tuning', 'When the new head has learned, the older layers may move a little too. Use a very small learning rate, or they forget what they knew. This is called fine-tuning. It helps when your photos look very different from the old ones.',
       bars(['old rate', 'fine-tuning'], [0.9, 0.08], 'the learning rate'), 'The phases of training explains the learning rate.'),

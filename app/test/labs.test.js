@@ -219,7 +219,7 @@ test('the result of cards says what was missed, where it belongs and why', () =>
 test('words that a lesson never explains are explained in its lab', () => {
   const { CONCEPTS } = require('../concepts'), { IDEAS } = require('../courses');
   const textOf = (o) => (typeof o === 'string' ? o : o && typeof o === 'object' ? Object.values(o).map(textOf).join(' ') : '');
-  const TERMS = ['supervised', 'unsupervised', 'reinforcement', 'loss', 'learning rate', 'leak', 'overfitting', 'stale', 'probability', 'autoencoder', 'convolutional', 'recurrent', 'transformer', 'validation', 'feature', 'baseline', 'bias', 'flag', 'scikit-learn', 'pandas', 'pytorch', 'git', 'accuracy'];
+  const TERMS = ['supervised', 'unsupervised', 'reinforcement', 'loss', 'learning rate', 'leak', 'overfitting', 'underfitting', 'stale', 'probability', 'autoencoder', 'convolutional', 'recurrent', 'transformer', 'validation', 'feature', 'baseline', 'bias', 'flag', 'scikit-learn', 'pandas', 'pytorch', 'git', 'accuracy'];
   for (const [key, lab] of Object.entries(LABS)) {
     const lesson = textOf(IDEAS[key] || CONCEPTS[key]).toLowerCase();
     assert.ok(lesson.length > 500, key);

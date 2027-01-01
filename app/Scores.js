@@ -96,7 +96,7 @@ export function DigitScores({ view, c, width }) {
       </Measure>
       <Measure name="Accuracy on unseen pictures" value={percent(now.unseen)} share={now.unseen} colour={c.best} c={c}>
         The share it gets right of {300} pictures it has never trained on. This is the one that counts. Guessing would score 10%.
-        {gap > GAP * 100 ? ` Lately it is ${gap} points below the training score. A gap like that means it is memorising some pictures.` : ' It is close to the training score, which is what you want.'}
+        {gap > GAP * 100 ? ` Lately it is ${gap} points below the training score. A gap like that means it is overfitting: learning some pictures by heart.` : ' It is close to the training score, which is what you want.'}
       </Measure>
       <Measure name="Accuracy when moved one pixel" value={percent(now.moved)} share={now.moved} colour={ORANGE} c={c}>
         The same unseen pictures, nudged sideways. This asks whether it copes with something a little different.
@@ -110,7 +110,7 @@ export function DigitScores({ view, c, width }) {
         <Trend values={marks.map((m) => m.loss)} colour={c.circles} at={at} c={c} />
         <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 4 }}>
           The error measures how little belief it gave to the right answer, averaged over the unseen pictures. Zero would be perfect. It started at {start.loss.toFixed(2)}.
-          Training pushes the error on the training pictures down, and this one usually follows. If it climbs while training goes on, the model is memorising.
+          Training pushes the error on the training pictures down, and this one usually follows. If it climbs while training goes on, the model is overfitting.
         </Text>
       </View>
 

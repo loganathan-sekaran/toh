@@ -153,13 +153,13 @@ const DIGITS = [
   },
   {
     term: 'Overfitting',
-    say: 'Given only a few pictures, a network can learn them by heart. It may get all of those right, and only sixty of a hundred new ones. So always judge by pictures that were held back.',
+    say: 'Given only a few pictures, a network can learn them by heart, which is called overfitting. It may get all of those right, and only sixty of a hundred new ones. So always judge by pictures that were held back.',
     picture: { kind: 'bars', labels: ['on its 20 pictures', 'on new pictures'], from: [0.1, 0.1], to: [1, 0.63], note: 'memorised, not learned' },
     see: 'Design: step 6 of Why this design lets you try twenty pictures.',
   },
   {
     term: 'Which mistakes it makes',
-    say: 'One number cannot say what goes wrong. A confusion table counts, for every digit, what it was mistaken for. It might show that fours are often read as nines, which tells you what to fix.',
+    say: 'One number cannot say what goes wrong. A confusion matrix counts, for every digit, what it was mistaken for. It might show that fours are often read as nines, which tells you what to fix.',
     picture: { kind: 'bars', labels: ['a 4 read as 4', 'a 4 read as 9', 'a 4 read as 1'], from: [0.33, 0.33, 0.33], to: [0.88, 0.09, 0.03], note: 'where the mistakes go' },
     see: 'Scores: "Which digits it mixes up".',
   },
@@ -205,19 +205,19 @@ const BASICS = [
   },
   {
     term: 'Training',
-    say: 'Training is how the dials get set. The model makes a guess, say seven. The right answer is ten, so the guess is three too low. Each dial is turned a tiny bit, and the next guess is eight. Then it does that again, thousands of times.',
+    say: 'Training is how the dials, called parameters, get set. The model makes a guess, say seven. The right answer is ten, so the guess is three too low. Each dial is turned a tiny bit, and the next guess is eight. Then it does that again, thousands of times.',
     picture: { kind: 'flow', boxes: ['guess', 'check', 'adjust', 'guess', 'check'], note: 'guess, check, adjust, repeat' },
     see: 'Press Train or Play in any lesson and watch it happen.',
   },
   {
     term: 'Mistakes are the teacher',
-    say: 'How wrong a guess is, we call the error. If the guess is seven and the right answer is ten, the error is three. A big error means a big change to the dials. As training goes on, the error gets smaller. So every mistake tells the model how to improve.',
+    say: 'How wrong a guess is, we call the error, or the loss. If the guess is seven and the right answer is ten, the error is three. A big error means a big change to the dials. As training goes on, the error gets smaller. So every mistake tells the model how to improve.',
     picture: { kind: 'bars', labels: ['error at the start', 'after some training', 'after more training'], from: [1, 1, 1], to: [1, 0.4, 0.1], note: 'the error shrinks' },
     see: 'The lessons show the error or the score changing as it learns.',
   },
   {
     term: 'The real test',
-    say: 'Answering questions you have already seen proves little. So a model is tested on examples it has never seen before. Say it names all of a hundred known pictures, but only sixty of a hundred new ones. Then sixty is the score that counts.',
+    say: 'Answering questions you have already seen proves little. So a model is tested on examples it has never seen before. Say it names all of a hundred known pictures, but only sixty of a hundred new ones. Then sixty is the score that counts: it shows how well the model generalises.',
     picture: { kind: 'bars', labels: ['examples it studied', 'new examples'], from: [0.2, 0.2], to: [0.98, 0.9], note: 'judge it on new examples' },
     see: 'Handwritten digits: the score on pictures it has never seen.',
   },

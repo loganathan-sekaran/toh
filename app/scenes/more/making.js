@@ -29,7 +29,7 @@ module.exports = {
   'Every wrong guess becomes a small correction.': [model('cross', 24, 28, 24), arrow(48, 28, 10, { tone: 'grey', on: 'becomes' }), model('knob', 76, 28, 32, { on: 'correction', go: [['correction', { r: 30 }]] })],
   'Now comes the trick.': [model('bulb', 34, 28, 34, { on: 'trick' }), pico('idea', 68, 30, 42)],
   'Give the trained network pure noise, with no picture in it.': [...noise(20, 28, 'nz', { on: 'noise' }), arrow(43, 28, 9, { tone: 'orange', on: 'give' }), loop('machine', 74, 30, 40)],
-  'It guesses what might be noise, and a little of that is taken away.': [loop('denoising', 34, 28, 48), model('broom', 78, 28, 32, { on: 'taken' })],
+  'It guesses what might be noise, and a little of that is taken away, which is called denoising.': [loop('denoising', 34, 28, 48), model('broom', 78, 28, 32, { on: 'taken' })],
   'After several turns, a picture stands there that nobody has ever seen.': [loop('denoising', 36, 28, 54), model('gold_star', 80, 28, 26, { on: 'ever' })],
   'Why not in one leap?': [loop('leap', 36, 28, 48), model('question', 78, 28, 28, { on: 'one' })],
   'From pure noise the first guess is only a blurry average of everything.': [...noise(20, 28), arrow(43, 28, 9, { tone: 'grey', on: 'guess' }), dot(74, 28, 'grey', { id: 'big', size: 30, on: 'blurry' }), text('?', 74, 28, { size: 12, on: 'average' })],

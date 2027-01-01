@@ -291,7 +291,7 @@ const LABS = {
       ['Training falls towards zero, and validation climbs', 1, 'That is overfitting. Go back to the epoch where validation was lowest.'],
       ['The loss grows with every single iteration', 2, 'Each correction overshoots, and the next one overshoots further.'],
     ], { facts: ['The loss says how wrong the model is. Smaller is better.', 'Overfitting: the model learns its examples by heart, and does worse on new ones.'] }),
-    sort('Read the numbers', 'Training loss first, then validation loss. What do they say?', ['Learns well', 'Learns by heart', 'Learns too little'], [
+    sort('Read the numbers', 'Training loss first, then validation loss. What do they say?', ['Good fit', 'Overfitting', 'Underfitting'], [
       ['0.30 and 0.34, both falling', 0, 'Both are low and close together, and still getting better.'],
       ['0.02 and 0.95', 1, 'Nearly perfect on its own examples and poor on new ones.'],
       ['0.88 and 0.90, after 50 epochs', 2, 'The gap is small, but both are high: it has hardly learned.'],
@@ -300,7 +300,7 @@ const LABS = {
       ['0.70 and 0.71. Always guessing the average gives 0.72', 2, 'It is hardly better than the simplest guess there is.'],
       ['0.25 and 0.29. Always guessing the average gives 0.90', 0, 'Far better than the simplest guess, on new examples too.'],
       ['Epoch 5: 0.6 and 0.6. Epoch 40: 0.6 and 0.6', 2, 'Nothing moves any more, and the loss is still high.'],
-    ], { hard: true, facts: ['The loss says how wrong the model is. Smaller is better.', 'Validation examples are ones the model does not learn from.'] }),
+    ], { hard: true, facts: ['The loss says how wrong the model is. Smaller is better.', 'Validation examples are ones the model does not learn from.', 'Good fit: both losses are low and close together.', 'Overfitting: it learns its examples by heart, and does worse on new ones.', 'Underfitting: it learns too little, so both losses stay high.'] }),
   ] },
   outcomes: { title: 'Count the outcomes', intro: 'Name each outcome, choose the right measure, then work it out.', tasks: [
     pairs('Name and question', 'Join each measure with the question it answers.', [
@@ -308,7 +308,7 @@ const LABS = {
       ['Precision', 'How many of the alarms were right?', 'It looks only at the cases where the model said yes.'],
       ['Recall', 'How much of what was there was found?', 'It looks only at the cases where yes is right.'],
       ['F1 score', 'Are the alarms and the finds both good?', 'It is high only when precision and recall are both high.'],
-      ['Average miss', 'How far off are the guessed numbers?', 'For models that give a number and not a yes or no.'],
+      ['Absolute error', 'How far off are the guessed numbers?', 'The mean absolute error is for models that give a number, not a yes or no.'],
     ]),
     sort('Which outcome is it?', 'A model answers yes or no. Which of the four outcomes is this?', ['True positive', 'True negative', 'False positive', 'False negative'], [
       ['Is it spam? It says yes, and it is an advert for fake pills', 0, 'It said yes, and yes was right.'],
@@ -320,7 +320,7 @@ const LABS = {
       ['Is the payment a fraud? It says no, and the money was stolen', 3, 'The fraud was there, and it was missed.'],
       ['Is the payment a fraud? It says no, and you bought some bread', 1, 'All was well, and it said so.'],
     ], { facts: ['Positive: the model said yes. Negative: it said no.', 'True: it was right. False: it was wrong.'] }),
-    sort('Which measure fits?', 'What matters most for this model?', ['Precision', 'Recall', 'Average miss'], [
+    sort('Which measure fits?', 'What matters most for this model?', ['Precision', 'Recall', 'Mean absolute error'], [
       ['It looks for a dangerous illness, and a doctor checks each alarm', 1, 'A miss is the worst that can happen. Alarms are checked anyway.'],
       ['It deletes mails for good, without asking', 0, 'A wrong alarm destroys a good mail.'],
       ['It guesses how many minutes a bus will be late', 2, 'The answer is a number, so what counts is how far off it is.'],

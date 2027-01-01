@@ -42,7 +42,7 @@ module.exports = {
   'Small jumps are normal.': [...pairs([[0.6, 0.66], [0.45, 0.6], [0.5, 0.54], [0.36, 0.48]]), ...legend, model('calm', 95, 9, 9, { on: 'normal' })],
   'What counts is the direction over several epochs.': [...pairs([[0.85, 0.9], [0.62, 0.72], [0.5, 0.58], [0.34, 0.46]]), arrow(52, 14, 62, { turn: 14, tone: 'green', on: 'direction' }), ...legend],
   // What to correct
-  'If both losses stay high, the model learns too little, so give it more units, better features or more time.': [bar(12, 26, 7, 34, { id: 'a', up: true, tone: 'blue', on: 'high', from: { v: 0.9 } }), bar(21, 26, 7, 34, { id: 'b', up: true, tone: 'orange', on: 'high', from: { v: 0.92 } }), model('layers', 41, 28, 19, { on: 'units' }), model('ruler', 65, 28, 18, { on: 'features' }), model('clock', 88, 28, 18, { on: 'time' })],
+  'If both stay high, it underfits, or learns too little, so give it more units, better features or time.': [bar(12, 26, 7, 34, { id: 'a', up: true, tone: 'blue', on: 'high', from: { v: 0.9 } }), bar(21, 26, 7, 34, { id: 'b', up: true, tone: 'orange', on: 'high', from: { v: 0.92 } }), model('layers', 41, 28, 19, { on: 'units' }), model('ruler', 65, 28, 18, { on: 'features' }), model('clock', 88, 28, 18, { on: 'time' })],
   'If the training loss falls to one and the other stays at five, it learns by heart: overfitting.': [...pairs([[0.8, 0.85], [0.5, 0.6], [0.25, 0.5], [0.1, 0.5]], 'falls'), ...legend],
   'Then it needs more examples, or a smaller model.': [...models([['photo_cat', 'more'], ['photo_dog', 'examples'], ['photo_cat_grey', 'examples']], 14, 28, 15, 14), text('or', 58, 28, { size: 6, on: 'or' }), model('machine', 80, 30, 34, { on: 'model', go: [['model', { size: 20 }]] })],
   // When to stop

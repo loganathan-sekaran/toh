@@ -74,7 +74,7 @@ last 60 keep their moves but drop the practice and study details, to save memory
 - `practice.js`, `Practice.js`: the Quiz tab. Questions with an explanation for every
   choice, mixed afresh each round, some with new numbers each time.
 - `Scores.js`: the Scores tab. For digits: accuracy on training, unseen and moved pictures,
-  the error over time, a confusion table and a plain-language diagnosis
+  the error over time, a confusion matrix and a plain-language diagnosis
   (`evaluate` and `diagnose` in `core/digits.js`). For puzzles: attempts solved, solved
   in the fewest moves, and agreement with practice.
 - `core/chess.js`: the rules of chess, checked against known counts of positions. `core/chess-learner.js`:
