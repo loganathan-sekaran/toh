@@ -64,13 +64,13 @@ module.exports = {
     chip('cat', 87, 30, { tone: 'green', size: 7, on: 'answer', how: 'fade', from: { x: 72, s: 0.5 }, go: [['comes', { x: 87, s: 1 }]] }),
   ],
   // Training
-  'Training is how the dials get set.': [loop('turning', 50, 24, 56), text('error', 72, 45, { size: 4.2 }), chip('training', 50, 52, { on: 'training', how: 'up' })],
+  'Training is how the dials, called parameters, get set.': [loop('turning', 50, 24, 56), text('error', 72, 45, { size: 4.2 }), chip('training', 50, 52, { on: 'training', how: 'up' })],
   'Then it does that again, thousands of times.': [
     model('round_again', 50, 27, 42, { go: [['again', { r: 180 }], ['thousands', { r: 540 }], ['times', { r: 900 }]] }), text('1', 50, 27, { size: 9, id: 'count', go: [['again', { text: '2' }], ['thousands', { text: '100' }], ['of', { text: '1000' }], ['times', { text: '5000' }]] }),
     text('guess', 14, 27, { size: 5 }), text('check', 86, 16, { size: 5 }), text('turn', 86, 38, { size: 5 }), chip('cat!', 50, 54, { tone: 'green', on: 'times', how: 'up' }),
   ],
   // Mistakes are the teacher
-  'How wrong a guess is, we call the error.': [
+  'How wrong a guess is, we call the error, or the loss.': [
     model('target', 30, 30, 46), model('dart', 62, 18, 22, { on: 'wrong', from: { x: 100, y: -10 }, go: [['wrong', { x: 62, y: 18 }]], how: 'fade' }),
     arrow(43, 27, 20, { turn: 171, tone: 'orange', on: 'is', how: 'fade' }), chip('the error', 72, 44, { tone: 'red', size: 6, on: 'error' }),
   ],

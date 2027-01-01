@@ -38,6 +38,12 @@ Read the general skills beside this one as well: `teaching-lessons` for the text
 10. A voice for every page: a new tab gets `say`, a function that gives its words (put together in `core/pageWords.js`), and the frame draws the
     speaker button. A page that is no tab uses `ReadPage` of `ReadAloud.js`. For the page to try a model, its title and text go into `TRY`.
 
+## Names
+
+Plain words first, and right beside them the standard name, once, in the idea that teaches it: "learns by heart, which is called overfitting". One thing has one
+name in all lessons, labs and verdicts. `test/terms.test.js` lists the names of each lesson: add those of a new one there. A sentence that changes has to change
+in `scenes/` too, and its cue words have to stay in it.
+
 ## Limits that the tests check
 
 An idea has 60 to 329 characters, for the young 40 to 234. No brackets or signs in what is spoken. A bin of a lab has at most

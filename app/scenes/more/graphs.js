@@ -27,8 +27,8 @@ module.exports = {
   'In a good training both lines fall steeply at first.': [...axes('epochs', 'loss'), ...path(down.slice(0, 3), 'blue', 'd', 'both'), ...path(near.slice(0, 3), 'orange', 'n', 'both'), arrow(46, 18, 14, { turn: 55, tone: 'green', on: 'steeply' })],
   'Then they slowly become flat, and stay close together.': [...axes('epochs', 'loss'), ...path(down, 'blue', 'd'), ...path(near, 'orange', 'n'), model('check', 74, 22, 17, { on: 'close' })],
   // What it warns of
-  'If the validation line turns upwards while the training line falls, the model learns by heart.': [...axes('epochs', 'loss'), ...path(down, 'blue', 'd'), ...path(up, 'orange', 'u', 'validation'), model('book', 60, 12, 15, { on: 'heart' })],
-  'If both lines stay high and flat, it learns too little.': [...axes('epochs', 'loss'), ...path([[18, 9], [40, 13], [82, 14]], 'orange', 'u', 'both'), ...path([[18, 12], [40, 17], [82, 18]], 'blue', 'd', 'both'), model('snail', 56, 33, 20, { on: 'little' })],
+  'If the validation line turns upwards while the training line falls, the model overfits: it learns by heart.': [...axes('epochs', 'loss'), ...path(down, 'blue', 'd'), ...path(up, 'orange', 'u', 'validation'), model('book', 60, 12, 15, { on: 'heart' })],
+  'If both lines stay high and flat, it underfits: it learns too little.': [...axes('epochs', 'loss'), ...path([[18, 9], [40, 13], [82, 14]], 'orange', 'u', 'both'), ...path([[18, 12], [40, 17], [82, 18]], 'blue', 'd', 'both'), model('snail', 56, 33, 20, { on: 'little' })],
   'If a line jumps like the teeth of a saw, the learning rate is too large.': [...axes('epochs', 'loss'), ...path([[18, 14], [25, 36], [32, 12], [39, 38], [46, 10], [53, 34], [60, 9]], 'red', 's', 'jumps'), model('knob', 78, 24, 22, { on: 'rate' })],
   // The table in colours
   'A confusion matrix is often drawn in colours.': cells('colours', ['01']),

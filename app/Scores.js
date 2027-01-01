@@ -91,10 +91,10 @@ function digitFacts(view) {
     measures: [
       { name: 'Accuracy on its training pictures', value: percent(now.training), share: now.training, colour: 'accent', about: 'The share it gets right of the pictures it is learning from. This says how well it remembers.' },
       { name: 'Accuracy on unseen pictures', value: percent(now.unseen), share: now.unseen, colour: 'best',
-        about: `The share it gets right of 300 pictures it has never trained on. This is the one that counts. Guessing would score 10%.${gap > GAP * 100 ? ` Lately it is ${gap} points below the training score. A gap like that means it is memorising some pictures.` : ' It is close to the training score, which is what you want.'}` },
+        about: `The share it gets right of 300 pictures it has never trained on. This is the one that counts. Guessing would score 10%.${gap > GAP * 100 ? ` Lately it is ${gap} points below the training score. A gap like that means it is overfitting: learning some pictures by heart.` : ' It is close to the training score, which is what you want.'}` },
       { name: 'Accuracy when moved one pixel', value: percent(now.moved), share: now.moved, colour: null, about: 'The same unseen pictures, nudged sideways. This asks whether it copes with something a little different.' },
     ],
-    loss: { name: 'Error (loss) over time', value: now.loss.toFixed(2), about: `The error measures how little belief it gave to the right answer, averaged over the unseen pictures. Zero would be perfect. It started at ${start.loss.toFixed(2)}. Training pushes the error on the training pictures down, and this one usually follows. If it climbs while training goes on, the model is memorising.` },
+    loss: { name: 'Error (loss) over time', value: now.loss.toFixed(2), about: `The error measures how little belief it gave to the right answer, averaged over the unseen pictures. Zero would be perfect. It started at ${start.loss.toFixed(2)}. Training pushes the error on the training pictures down, and this one usually follows. If it climbs while training goes on, the model is overfitting.` },
   };
 }
 export const digitScoreWords = (view) => { const { loss, ...facts } = digitFacts(view); return scoreWords({ ...facts, measures: [...facts.measures, loss] }); };

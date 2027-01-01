@@ -175,7 +175,7 @@ const DIGITS = [
   (random) => {
     const train = between(random, 30, 55), unseen = train - between(random, 0, 4);
     return q('Overfitting', `After 600 corrections it scores ${train}% on its training pictures and ${unseen}% on new ones. What is the likeliest cause?`,
-      'It has not learned enough yet: the learning rate is too small or it needs longer', 'Both scores are low and close together, so it is not memorising. That is what a model looks like that has not learned enough yet.',
+      'Underfitting: the learning rate is too small or it needs longer', 'Both scores are low and close together, so it is not memorising. That is what a model looks like that has not learned enough yet.',
       ['Overfitting', 'Overfitting shows a high training score and a low unseen one. Here both are low.'],
       ['Too many training pictures', 'More pictures do not hold the training score down like this.'], ['The test pictures are too easy', 'Then the score on new pictures would be high. Both scores are low here.']);
   },
@@ -233,7 +233,7 @@ const BASICS = [
 ];
 
 DIGITS.push(
-  q('Which mistakes it makes', 'The confusion table shows a large number in the row for 4 and the column for 9. What does it mean?',
+  q('Which mistakes it makes', 'The confusion matrix shows a large number in the row for 4 and the column for 9. What does it mean?',
     'Many 4s were read as 9', 'Rows are the true digit and columns are the answer given.',
     ['Many 9s were read as 4', 'That would be the row for 9 and the column for 4.'],
     ['4 and 9 were both read correctly', 'Correct answers are on the diagonal, where the row and the column are the same digit.'], ['The model saw more 4s than 9s', 'The table counts answers, not how many pictures there were of each.']),

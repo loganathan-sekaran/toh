@@ -10,8 +10,8 @@ const WORDS = [
   ['label', /\blabels?\b/i, 'the right answer, written beside an example'],
   ['softmax', /\bsoftmax\b/i, 'a sum that turns scores into chances. Together they make 100 percent'],
   ['loss', /\bthe loss\b/i, 'one number for how wrong the model was. Smaller is better'],
-  ['blame', /\bblamed?\b/i, 'how much a number had to do with the error'],
-  ['correction', /\bcorrections?\b/i, 'one small change of all the numbers that are learned'],
+  ['blame', /\bblamed?\b/i, 'its share in the error. The real name is gradient'],
+  ['correction', /\bcorrections?\b/i, 'one small change of all learned numbers, a training step'],
 ];
 // For each page the words that are new on it: [[word, what it means]].
 function newWords(pages) {
