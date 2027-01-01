@@ -1,3 +1,4 @@
+import { TRY } from '../core/pageWords';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { LETTERS } from '../core/letters';
@@ -39,8 +40,8 @@ export function Test({ sim, c }) {
   const invent = () => setMade(Array.from({ length: 8 }, () => sim.invent(Math.random, text)));
   return (
     <View style={styles.block}>
-      <Heading c={c}>You start, it goes on</Heading>
-      <Text style={[styles.body, { color: c.soft }]}>{sim.steps ? 'Type the beginning of a word. These are the letters it expects next.' : 'Train it first, or it only guesses.'}</Text>
+      <Heading c={c}>{TRY.letters(sim.steps).title}</Heading>
+      <Text style={[styles.body, { color: c.soft }]}>{TRY.letters(sim.steps).about}</Text>
       <Field c={c} label="The beginning of a word" value={start} onChange={setStart} max={12} />
       <Chances c={c} rows={top(p, 5).map(({ i, share }) => [i ? LETTERS[i] : 'the end', share])} />
       <View style={styles.buttons}><Button c={c} main title={text ? `Finish "${text}" 8 times` : 'Make up 8 words'} onPress={invent} /></View>

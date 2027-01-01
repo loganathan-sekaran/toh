@@ -5,17 +5,20 @@ import { PanResponder, Text, View } from 'react-native';
 import { MODELS } from './core/digits';
 import { BATCH, DEFAULTS, MOVED, SPEEDS, UNSEEN, useDigits } from './useDigits';
 import { Button, Choices, Heading, Segments, Slider, percent, styles } from './ui';
-import { DigitScores } from './Scores';
+import { DigitScores, digitScoreWords } from './Scores';
 import { DesignNotes } from './DesignNotes';
 import { LessonShell } from './Shell';
 import { useMeeting } from './Meet';
 import { AtWork, Course } from './AtWork';
 import { Mascot } from './Mascot';
 import { useKept } from './useKept';
+import { ReadPage, Side } from './ReadAloud';
+import { sentences, settingWords } from './core/pageWords';
+import { watchFor } from './classes';
 import { useJourney } from './useJourney';
 import { useTrainingSounds } from './useTrainingSounds';
 import { useWay } from './useWay';
-import { EasyStatus, EasyWatch } from './EasyWatch';
+import { EasyStatus, EasyWatch, easyWords } from './EasyWatch';
 import { POINTS } from './core/journey';
 import { Concepts } from './Concepts';
 import { CONCEPTS } from './concepts';
@@ -71,24 +74,30 @@ function Answers({ p, before, label, says, c }) {
   );
 }
 
-// What the model looked at on the way to its answer.
+// What the model looked at on the way to its answer, in words: a title, and what stands above each of its pictures.
+function insideWords({ model, example, settings }) {
+  const { out } = example;
+  if (settings.model === 'conv') return ['Inside the network', `Its ${model.F} filters. Each is a 3x3 pattern that it slides over the picture. Teal means "ink here helps", orange means "ink here counts against". They start random and take shape as it learns.`,
+    'Where each filter found its pattern in this picture. Darker is a stronger match.', `Each map shrunk to its strongest spots (pooling). These ${model.F * 9} numbers decide the answer.`];
+  if (settings.model === 'dense') return ['Inside the network', `Its ${model.H} hidden units. Each one is a full-size stencil laid over the whole picture: teal where ink helps, orange where it counts against. A ring marks the units that respond to this picture.`];
+  return ['Inside its memory', out.match ? `It has kept ${model.kept.length.toLocaleString()} pictures. This is the one most like the picture above, and it is labelled ${out.match.label}. That label is its answer.` : 'It has not kept any pictures yet, so it can only guess.'];
+}
 function Inside({ view, c, width }) {
-  const { model, example, settings } = view, { out } = example, inner = width - 32;
+  const { model, example, settings } = view, { out } = example, inner = width - 32, [title, ...lines] = insideWords(view);
   if (settings.model === 'conv') {
     const F = model.F, tile = Math.floor((inner - 6 * (F - 1)) / F), scale = largest(model.kernel), most = largest(out.maps);
     const row = (render) => <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>{Array.from({ length: F }, (_, f) => <View key={f}>{render(f)}</View>)}</View>;
     return (
       <View style={styles.block}>
-        <Heading c={c}>Inside the network</Heading>
+        <Heading c={c}>{title}</Heading>
         <Text style={[styles.body, { color: c.soft }]}>
-          Its {F} filters. Each is a 3x3 pattern that it slides over the picture. Teal means "ink here helps", orange means "ink here counts against".
-          They start random and take shape as it learns.
+          {lines[0]}
         </Text>
         {row((f) => <Cells values={model.kernel} offset={f * 9} side={3} size={tile} c={c} signed scale={scale} version={view.version} />)}
-        <Text style={[styles.body, { color: c.soft, marginTop: 12 }]}>Where each filter found its pattern in this picture. Darker is a stronger match.</Text>
+        <Text style={[styles.body, { color: c.soft, marginTop: 12 }]}>{lines[1]}</Text>
         {row((f) => <Cells values={out.maps} offset={f * 36} side={6} size={tile} c={c} scale={most} />)}
         <Text style={[styles.body, { color: c.soft, marginTop: 12 }]}>
-          Each map shrunk to its strongest spots (pooling). These {F * 9} numbers decide the answer.
+          {lines[2]}
         </Text>
         {row((f) => <Cells values={out.pooled} offset={f * 9} side={3} size={tile} c={c} scale={most} />)}
       </View>
@@ -101,10 +110,9 @@ function Inside({ view, c, width }) {
     const responds = Array.from({ length: H }, (_, j) => out.hidden[j] > 0.25 * most);
     return (
       <View style={styles.block}>
-        <Heading c={c}>Inside the network</Heading>
+        <Heading c={c}>{title}</Heading>
         <Text style={[styles.body, { color: c.soft }]}>
-          Its {H} hidden units. Each one is a full-size stencil laid over the whole picture: teal where ink helps, orange where it counts against.
-          A ring marks the units that respond to this picture.
+          {lines[0]}
         </Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
           {Array.from({ length: H }, (_, j) => <Cells key={j} values={stencil(j)} side={8} size={tile} c={c} signed scale={scale} ring={responds[j]} version={view.version} />)}
@@ -114,11 +122,9 @@ function Inside({ view, c, width }) {
   }
   return (
     <View style={styles.block}>
-      <Heading c={c}>Inside its memory</Heading>
+      <Heading c={c}>{title}</Heading>
       <Text style={[styles.body, { color: c.soft }]}>
-        {out.match
-          ? `It has kept ${model.kept.length.toLocaleString()} pictures. This is the one most like the picture above, and it is labelled ${out.match.label}. That label is its answer.`
-          : 'It has not kept any pictures yet, so it can only guess.'}
+        {lines[0]}
       </Text>
       {out.match && <View style={{ marginTop: 8 }}><Cells values={out.match.x} side={8} size={120} c={c} /></View>}
     </View>
@@ -191,6 +197,7 @@ export function Pad({ c, paint, size }) {
   );
 }
 
+const COPIES = 'When on, each training picture is nudged by up to a pixel in a random direction before it is shown. This is called data augmentation.';
 function Settings({ t, c }) {
   const [draft, setDraft] = useKept('design.digits', t.view.settings), shown = useRef(t.view.runId);
   // A run started elsewhere (a "try it" button) shows its settings here too.
@@ -199,6 +206,7 @@ function Settings({ t, c }) {
   const runs = last.step >= 50 ? [...t.runs, { ...last, steps: last.step, settings, current: true }] : t.runs;
   return (
     <View style={styles.block}>
+      <ReadPage c={c} style={{ paddingHorizontal: 0, paddingTop: 0 }} text={() => sentences(`The model: ${MODELS[draft.model].name}`, settingWords([...SETTINGS.map((s) => ({ name: s.name, value: draft[s.key], help: s.help })), { name: 'Moved copies', value: draft.moved ? 'on' : 'off', help: COPIES }]))} />
       <Heading c={c}>Choose the model</Heading>
       <Choices options={MODELS} value={draft.model} onChange={(model) => setDraft((d) => ({ ...d, model }))} c={c} />
       <Heading c={c}>Change how it learns</Heading>
@@ -216,7 +224,7 @@ function Settings({ t, c }) {
       <View style={{ marginTop: 18 }}>
         <Button c={c} title={draft.moved ? 'Moved copies: on' : 'Moved copies: off'} onPress={() => setDraft((d) => ({ ...d, moved: !d.moved }))} />
         <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 6 }}>
-          When on, each training picture is nudged by up to a pixel in a random direction before it is shown. This is called data augmentation.
+          {COPIES}
         </Text>
       </View>
       <View style={[styles.buttons, { marginTop: 20 }]}>
@@ -256,12 +264,14 @@ function verdict({ example, taught, settings, notice }) {
   return says === label ? `${start} ${says}. Correct.` : `${start} ${says}, but this is a ${label}.`;
 }
 
+const TRYING = 'Put a picture in front of it and see what it answers above. "Teach it this one" makes a single correction from that picture, so you can watch one step of learning.';
+const DRAWING = 'Fill most of the pad. The training digits are thick and reach nearly to the edges, so a small or thin drawing is something new to it.';
 export function DigitsLesson({ c, width, height, room, bottom, active, onBack, jump }) {
   const way = useWay(), t = useDigits(active, !way.easy), { view } = t, { learned } = useJourney(), meeting = useMeeting('digits'), finished = !!view && view.done;
   const [tab, setTab, quizOver] = useLessonTab('digits', jump);
   useEffect(() => { if (finished) learned(POINTS.training, 'digits'); }, [finished]);
   useTrainingSounds(t.playing, finished);
-  const [design, setDesign] = useState('settings');
+  const [design, setDesign] = useState('settings'), [asked, ask] = useState(0); // `asked`: how often a single step was asked for
   useEffect(() => { if (tab === 'quiz') t.setPlaying(false); }, [tab]); // no training behind the quiz
   if (!view) return <View style={{ flex: 1 }} />;
   const watch = () => { meeting.done(); setTab('watch'); };
@@ -309,19 +319,21 @@ export function DigitsLesson({ c, width, height, room, bottom, active, onBack, j
   const transport = (
     <View style={[styles.buttons, { paddingHorizontal: 16, marginTop: 4 }]}>
       <Button c={c} main grow title={t.playing ? 'Pause' : view.done ? 'Train more' : work && work.part >= 0 ? 'Go on' : 'Train'} onPress={() => t.setPlaying(!t.playing)} />
-      <Button c={c} grow title={view.atWork ? 'Next part ›' : 'One step'} onPress={t.stepOnce} />
+      <Button c={c} grow title={view.atWork ? 'Next part ›' : 'One step'} onPress={() => { t.stepOnce(); if (view.atWork) ask(asked + 1); }} />
     </View>
   );
 
+  const mood = t.playing ? 'learning' : view.step === 0 ? 'new' : view.done ? 'good' : 'paused', happens = said || verdict(view);
+  const corrects = `Each correction uses ${BATCH} training pictures: it answers, compares with the labels, and adjusts. ${work ? 'The same picture is followed from the first correction to the last.' : `One of the ${BATCH} is shown above.`}`;
   const tabs = [
     { key: 'ideas', label: 'Ideas', quiet: true, alone: illustrated(CONCEPTS[way.key('digits')]), fill: true, render: () => (
       <Concepts lesson="digits" jump={jump} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(!meeting.due); }} />
     ) },
-    { key: 'watch', label: 'Watch', render: () => way.easy ? <EasyWatch t={{ speed: t.speed, setSpeed: t.setSpeed, names: SPEED_NAMES, count: SPEEDS.length }} c={c} state={t.playing ? 'learning' : view.step === 0 ? 'new' : view.done ? 'good' : 'paused'} /> : (
+    { key: 'watch', label: 'Watch', say: () => (way.easy ? sentences(watchFor('digits'), easyWords(mood)) : sentences(happens, corrects)), follow: asked, next: () => happens, render: () => way.easy ? <EasyWatch t={{ speed: t.speed, setSpeed: t.setSpeed, names: SPEED_NAMES, count: SPEEDS.length }} c={c} state={mood} /> : (
       <>
         <View style={[styles.block, { paddingTop: 10 }]}>
           <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20 }}>
-            Each correction uses {BATCH} training pictures: it answers, compares with the labels, and adjusts. {work ? 'The same picture is followed from the first correction to the last.' : `One of the ${BATCH} is shown above.`}
+            {corrects}
           </Text>
           <View style={[styles.between, { marginTop: 8 }]}>
             <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>Speed</Text>
@@ -332,13 +344,13 @@ export function DigitsLesson({ c, width, height, room, bottom, active, onBack, j
         <Progress view={view} c={c} look={t.look} width={width} />
       </>
     ) },
-    { key: 'inside', label: 'Inside', render: () => <Inside view={view} c={c} width={width} /> },
-    { key: 'scores', label: 'Scores', render: () => <DigitScores view={view} c={c} width={width} /> },
-    { key: 'test', label: 'Test', render: () => (
+    { key: 'inside', label: 'Inside', say: () => sentences(insideWords(view)), render: () => <Inside view={view} c={c} width={width} /> },
+    { key: 'scores', label: 'Scores', say: () => digitScoreWords(view), render: () => <DigitScores view={view} c={c} width={width} /> },
+    { key: 'test', label: 'Test', say: () => sentences('Test it yourself', TRYING, verdict(view), 'Or draw your own', DRAWING), render: () => (
       <View style={styles.block}>
         <Heading c={c}>Test it yourself</Heading>
         <Text style={[styles.body, { color: c.soft }]}>
-          Put a picture in front of it and see what it answers above. "Teach it this one" makes a single correction from that picture, so you can watch one step of learning.
+          {TRYING}
         </Text>
         <View style={[styles.buttons, { flexWrap: 'wrap' }]}>
           <Button c={c} title="New picture" onPress={t.nextUnseen} />
@@ -359,7 +371,7 @@ export function DigitsLesson({ c, width, height, room, bottom, active, onBack, j
           </Text>
         )}
         <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 6 }}>
-          Fill most of the pad. The training digits are thick and reach nearly to the edges, so a small or thin drawing is something new to it.
+          {DRAWING}
         </Text>
       </View>
     ) },
@@ -367,15 +379,15 @@ export function DigitsLesson({ c, width, height, room, bottom, active, onBack, j
     { key: 'design', label: 'Design', render: () => (
       <>
         <Segments options={{ settings: 'Settings', why: 'Why this design' }} value={design} onChange={setDesign} c={c} />
-        <View style={{ display: design === 'why' ? 'flex' : 'none' }}>
+        <Side on={design === 'why'}>
           <DesignNotes notes={DESIGN_NOTES.digits} c={c} subject="the digits lesson" onTry={(change) => { t.start({ ...DEFAULTS, ...change }); watch(); }} />
-        </View>
-        <View style={{ display: design === 'settings' ? 'flex' : 'none' }}>
+        </Side>
+        <Side on={design === 'settings'}>
           <Settings t={{ ...t, start: (...a) => { t.start(...a); watch(); } }} c={c} />
           <Text style={{ color: c.soft, fontSize: 13, lineHeight: 18, paddingHorizontal: 16, marginTop: 24 }}>
             Digit pictures: Optical Recognition of Handwritten Digits (E. Alpaydin, C. Kaynak), UCI Machine Learning Repository, CC BY 4.0.
           </Text>
-        </View>
+        </Side>
       </>
     ) },
   ];

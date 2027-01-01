@@ -1,3 +1,4 @@
+import { TRY } from '../core/pageWords';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { INVENTED } from '../core/nextword';
@@ -26,8 +27,8 @@ export function Test({ sim, c }) {
   const pick = (s) => { setStart(s); setMade([]); };
   return (
     <View style={styles.block}>
-      <Heading c={c}>Let it write</Heading>
-      <Text style={[styles.body, { color: c.soft }]}>{sim.steps ? 'Choose a beginning. The last one is a trap.' : 'Train it first, or it only guesses.'}</Text>
+      <Heading c={c}>{TRY.nextword(sim.steps).title}</Heading>
+      <Text style={[styles.body, { color: c.soft }]}>{TRY.nextword(sim.steps).about}</Text>
       <View accessibilityRole="radiogroup" style={{ gap: 6, marginTop: 8 }}>
         {STARTS.map((s) => (
           <Pressable key={s} onPress={() => pick(s)} role="radio" aria-checked={s === start} style={{ minHeight: 44, borderRadius: 10, borderWidth: 2, borderColor: s === start ? c.accent : c.line, justifyContent: 'center', paddingHorizontal: 12 }}>

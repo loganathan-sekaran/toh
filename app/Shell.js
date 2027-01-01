@@ -19,6 +19,8 @@ import { inQuiz, placeOf } from './core/journey';
 import { Meet, useMeeting } from './Meet';
 import { useFlow } from './useFlow';
 import { useJourney } from './useJourney';
+import { ReadPage } from './ReadAloud';
+import { listWords } from './core/pageWords';
 
 // The younger classes get three tabs.
 const EASY_TABS = { ideas: 'Story', watch: 'Watch', quiz: 'Quiz' };
@@ -44,6 +46,7 @@ const RAIL = 78;
 // The room of one column when the window is wide: `width` and `height` for a lesson, or null.
 export const wideRoom = (width, height) => (width > height && height < 700 ? { width: Math.floor((width - RAIL) / 2), height: Math.round(height * 1.7) } : null);
 
+// A tab with `say` gets a speaker button that reads what it gives. `follow` and `next` are for what is read by itself, see ReadPage.
 // A tab can be `quiet` (hides the status and controls, for the introduction) and `fill`
 // (lays out its own space and does its own scrolling). `alone` leaves out the picture too.
 // What each step of a lesson is called on its menu, and the picture it has.
@@ -51,6 +54,8 @@ const STEP = {
   lesson: { icon: 'ideas', title: 'Take the lesson again', tab: 'ideas' }, quiz: { icon: 'quiz', title: 'Take the quiz', tab: 'quiz' }, labs: { icon: 'lab', title: 'Go to the labs', tab: 'lab' },
   deep: { icon: 'challenge', title: 'Take the deep dive quiz', tab: 'quiz' }, hard: { icon: 'lab', title: 'Take the advanced lab', tab: 'lab' },
 };
+
+const MENU = { title: 'What would you like to do?', about: 'You have read this lesson. Its steps come in this order.' };
 
 // `lesson` is the lesson's own key. With it, the parts of the lesson keep their order (see core/flow.js):
 // a tab that is not open yet is locked, and a lesson that was read before opens on a menu of its steps
@@ -75,10 +80,12 @@ export function LessonShell({ c, width, height, bottom, room, title, onBack, sta
   const met = () => { if (meeting.due) meeting.done(); setAgain(false); if (!again) train(true); };
   const explained = (t) => {
     if (t.key !== 'watch' || !train || !meeting.has || touring) return t;
-    if (meeting.due || again) return { ...t, quiet: true, alone: true, fill: true, render: () => <Meet key={`${again}`} lesson={lesson} c={c} side={!!room} room={room ? { wide: screen.width - RAIL - edge.left - edge.right, high: screen.height } : { wide: width, high: height }} onDone={met} {...(again ? { finish: 'Back to the training', skip: 'Back to the training' } : {})} /> };
-    return { ...t, render: () => <><Pressable onPress={() => { train(false); setAgain(true); }} accessibilityRole="button" style={({ pressed }) => ({ minHeight: 44, marginHorizontal: 16, marginTop: 8, borderRadius: 14, backgroundColor: c.panel, justifyContent: 'center', alignItems: 'center', opacity: pressed ? 0.75 : 1 })}><Text style={{ color: c.accent, fontSize: 16, fontWeight: '800' }}>Explain this model again</Text></Pressable>{t.render()}</> };
+    if (meeting.due || again) return { ...t, say: undefined, quiet: true, alone: true, fill: true, render: () => <Meet key={`${again}`} lesson={lesson} c={c} side={!!room} room={room ? { wide: screen.width - RAIL - edge.left - edge.right, high: screen.height } : { wide: width, high: height }} onDone={met} {...(again ? { finish: 'Back to the training', skip: 'Back to the training' } : {})} /> };
+    return { ...t, top: <Pressable onPress={() => { train(false); setAgain(true); }} accessibilityRole="button" style={({ pressed }) => ({ minHeight: 48, borderRadius: 14, paddingHorizontal: 8, backgroundColor: c.panel, justifyContent: 'center', alignItems: 'center', opacity: pressed ? 0.75 : 1 })}><Text style={{ color: c.accent, fontSize: 16, fontWeight: '800' }}>Explain this model again</Text></Pressable> };
   };
-  const tabs = way.easy ? all.filter((t) => EASY_TABS[t.key] || t.easy).map((t) => ({ ...t, label: EASY_TABS[t.key] || t.label })) : all.map(explained);
+  // The training pauses while it is read, so that the words on the screen stay the ones that are heard.
+  const read = (t) => (!t.say && !t.top ? t : { ...t, render: () => <><ReadPage text={t.say} when={[t.key]} c={c} grade={way.grade} before={t.key === 'watch' && train ? () => train(false) : undefined} follow={t.follow} next={t.next}>{t.top}</ReadPage>{t.render()}</> });
+  const tabs = way.easy ? all.filter((t) => EASY_TABS[t.key] || t.easy).map((t) => ({ ...t, label: EASY_TABS[t.key] || t.label })).map(read) : all.map(explained).map(read);
   // While the tour shows this lesson, the part it speaks about is in view, whatever tab was open.
   const tourTab = useTourTab(), shownTab = touring && tabs.some((t) => t.key === tourTab) ? tourTab : tab;
   const current = tabs.find((t) => t.key === shownTab) || tabs[0];
@@ -100,15 +107,19 @@ export function LessonShell({ c, width, height, bottom, room, title, onBack, sta
   // The menu of a lesson that was read before: its steps in their order, each with how it stands.
   const key = way.key(lesson || 'basics'), place = lesson && CONCEPTS[key] ? placeOf(journey, key, CONCEPTS[key].length) : null, going = !!place && (place.idea > 0 || place.line > 0);
   const choose = (step) => { setMenu(false); setHint(null); if (step.key === 'deep') ask(lesson, 'deep'); setTab(STEP[step.key].tab); };
+  const listed = flow.steps.filter((step) => tabs.some((t) => t.key === STEP[step.key].tab));
+  const nameOf = (step) => (step.key === 'lesson' && going ? 'Go on with the lesson' : step.key === 'quiz' && /^Best/.test(step.note) ? 'Take the quiz again' : STEP[step.key].title);
+  const noteOf = (step) => (step.key === 'lesson' && going ? `You were at idea ${place.idea + 1} of ${CONCEPTS[key].length}.` : step.note);
   const steps = menu && (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 20 }}>
-      <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 21, lineHeight: 27, fontWeight: '800' }}>What would you like to do?</Text>
-      <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21, marginTop: 2 }}>You have read this lesson. Its steps come in this order.</Text>
+      <ReadPage c={c} grade={way.grade} when={['menu']} style={{ paddingHorizontal: 0, paddingTop: 0 }} text={() => listWords(MENU.title, MENU.about, listed.map((step) => ({ name: nameOf(step), note: noteOf(step) })))}>
+        <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 21, lineHeight: 27, fontWeight: '800' }}>{MENU.title}</Text>
+      </ReadPage>
+      <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21, marginTop: 2 }}>{MENU.about}</Text>
       <View style={{ gap: 8, marginTop: 12 }}>
-        {flow.steps.filter((step) => tabs.some((t) => t.key === STEP[step.key].tab)).map((step) => {
+        {listed.map((step) => {
           const locked = step.state === 'locked', now = step.state === 'now';
-          const name = step.key === 'lesson' && going ? 'Go on with the lesson' : step.key === 'quiz' && /^Best/.test(step.note) ? 'Take the quiz again' : STEP[step.key].title;
-          const note = step.key === 'lesson' && going ? `You were at idea ${place.idea + 1} of ${CONCEPTS[key].length}.` : step.note;
+          const name = nameOf(step), note = noteOf(step);
           return (
             <Pressable key={step.key} testID={`flow-${step.key}`} onPress={() => choose(step)} disabled={locked} accessibilityRole="button" accessibilityState={{ disabled: locked }} accessibilityLabel={`${name}. ${note}`}
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, borderRadius: 16, borderWidth: 2, borderColor: now ? c.accent : step.state === 'done' ? c.best : c.line, backgroundColor: now ? c.accent : c.panel, paddingHorizontal: 12, paddingVertical: 8, opacity: locked ? 0.55 : pressed ? 0.85 : 1 })}>

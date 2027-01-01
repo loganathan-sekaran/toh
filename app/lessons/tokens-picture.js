@@ -1,3 +1,4 @@
+import { TRY } from '../core/pageWords';
 import { Text, View } from 'react-native';
 import { GROUPS } from '../Plot';
 import { TESTS } from '../core/tokens';
@@ -40,8 +41,8 @@ export function Test({ sim, c }) {
   const [text, setText] = useKept('tokens.text', 'unbelievable strawberry farmer'), words = sim.cut(text), n = words.reduce((s, p) => s + p.length, 0);
   return (
     <View style={styles.block}>
-      <Heading c={c}>Cut your own text</Heading>
-      <Text style={[styles.body, { color: c.soft }]}>{sim.steps ? `With the ${sim.steps} joins learned so far.` : 'No joins yet, so every letter stands alone.'}</Text>
+      <Heading c={c}>{TRY.tokens(sim.steps).title}</Heading>
+      <Text style={[styles.body, { color: c.soft }]}>{TRY.tokens(sim.steps).about}</Text>
       <Field c={c} label="Your text" value={text} onChange={setText} />
       <View style={{ marginTop: 14 }}><Cut words={words} c={c} size={19} /></View>
       <Text style={{ color: c.ink, fontSize: 16, lineHeight: 23, marginTop: 12 }}><Text style={{ fontWeight: '800' }}>{n} {n === 1 ? 'piece' : 'pieces'}</Text> for {words.length} {words.length === 1 ? 'word' : 'words'} and signs, or {words.reduce((s, p) => s + p.join('').replace('_', '').length, 0)} letters.</Text>

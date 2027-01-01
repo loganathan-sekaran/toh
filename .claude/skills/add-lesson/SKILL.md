@@ -35,6 +35,8 @@ Read the general skills beside this one as well: `teaching-lessons` for the text
 9. With a model: an entry in `SEE` of `core/atwork.js`, which shows the network itself while it trains: its layers, its lines, one example that
    is followed from the first correction to the last, and a sentence of at most 150 characters for each part. `test/atwork.test.js` checks that
    looking at it changes nothing, that the numbers are the real ones and that nothing is cramped at 288 points. If its own picture is clear when small, add it to `SMALL` in `TrainLesson.js`.
+10. A voice for every page: a new tab gets `say`, a function that gives its words (put together in `core/pageWords.js`), and the frame draws the
+    speaker button. A page that is no tab uses `ReadPage` of `ReadAloud.js`. For the page to try a model, its title and text go into `TRY`.
 
 ## Names
 

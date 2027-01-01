@@ -237,7 +237,7 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
         <Part>
         <View style={styles.block}>
           <Titled c={c}>Quiz questions</Titled>
-          <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>{canSpeak ? 'I can read each question and its answers to you. The speaker button next to a question reads it at any time, as often as you like.' : 'This browser cannot speak.'}</Text>
+          <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>{canSpeak ? 'I can read each question and its answers to you. The speaker button next to a question reads it at any time, as often as you like. The same choice counts for the labs and for the pages that explain a model. Every other page of a lesson has a speaker button too.' : 'This browser cannot speak.'}</Text>
         </View>
         {canSpeak && <Segments options={{ on: 'Read them aloud', off: 'Only when I tap' }} value={settings.readQuiz === false ? 'off' : 'on'} onChange={(v) => change(v === 'on' ? { readQuiz: true, sound: true } : { readQuiz: false })} c={c} />}
         </Part>

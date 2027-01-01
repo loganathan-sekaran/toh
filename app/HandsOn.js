@@ -9,6 +9,8 @@ import { GATES, GOAL, HEIGHTS, RATES, START, TILTS, balanceScore, buildScore, cl
 import { shuffled } from './core/labs';
 import { Chart } from './Chart';
 import { OrderLab, firstOrder } from './OrderLab';
+import { Retake } from './Retake';
+import { retakeOf } from './core/retake';
 import { Button, Field, Slider } from './ui';
 import { useWork } from './useWork';
 
@@ -134,10 +136,11 @@ function TuneLab({ c, onDone, work }) {
   );
 }
 
-// ---- Things that belong together. Tap one on the left, then its partner on the right.
+// ---- Things that belong together. Tap one on the left, then its partner on the right. `again` is how many pairs
+// were missed in the run before, when only those are joined once more.
 function PairsLab({ lab, c, onDone, seed, work }) {
   const order = shuffled(lab.pairs.map((_, k) => k), seed + 5);
-  const { joined, misses } = work.now, [picked, setPicked] = useState(null), [last, setLast] = useState(null);
+  const { joined, misses, again } = work.now, [picked, setPicked] = useState(null), [last, setLast] = useState(null);
   const join = (right) => {
     if (picked === null) return;
     if (right === picked) {
@@ -149,6 +152,7 @@ function PairsLab({ lab, c, onDone, seed, work }) {
   const box = (on, done) => ({ minHeight: 52, borderRadius: 12, borderWidth: 2, borderColor: done ? c.best : on ? c.accent : c.line, backgroundColor: done || on ? c.panel : 'transparent', paddingHorizontal: 8, paddingVertical: 6, justifyContent: 'center', opacity: done ? 0.6 : 1 });
   return (
     <View>
+      {again > 0 && <View style={{ marginTop: 6 }}><Retake words={retakeOf('pairs', { many: again })} c={c} /></View>}
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
         <View style={{ flex: 2, gap: 8 }}>
           {lab.pairs.map((pair, k) => { const done = joined.includes(k); return (

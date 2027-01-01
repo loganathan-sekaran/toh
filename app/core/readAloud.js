@@ -15,4 +15,7 @@ const LOOK = {
   off: { icon: 'mute', label: 'Read aloud is off for all questions. Turn it on and read this one' },
 };
 
-module.exports = { LOOK, pressed, stateOf };
+// On a page that is read only when asked for, there is nothing to turn off: a press reads it, and another one stops him.
+const plainly = { state: (reading) => (reading ? 'speaking' : 'idle'), press: (state) => (state === 'speaking' ? { stop: true } : { read: true }), label: (state) => (state === 'speaking' ? 'Reading aloud. Stop' : 'Read this page aloud') };
+
+module.exports = { LOOK, plainly, pressed, stateOf };
