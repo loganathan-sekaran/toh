@@ -105,7 +105,7 @@ const CLEANING_QUIZ = [
   q('Rubbish in, rubbish out', 'A model was trained on examples with many errors. What can fix it?',
     'Better data', 'A model can only be as good as what it learned from.',
     ['A bigger model', 'A bigger model learns the errors even more faithfully.'],
-    ['Training for longer', 'More training on wrong examples gives a model that is wrong with more confidence.'], ['A higher learning rate', 'Faster steps on wrong examples lead to the same wrong answers.']),
+    ['Training for longer', 'More training on wrong examples gives a model that is wrong with more confidence.'], ['Larger corrections', 'Faster steps on wrong examples lead to the same wrong answers.']),
   q('Missing values', 'You want to train a network on a table of houses. For some of them no age is written down. What is a sound way to go on?',
     'Drop them or fill in a typical value, and note which', 'Both can be right. What matters is deciding on purpose and writing it down.',
     ['Write 0 for the age', 'Then the model takes them for new houses, which is false.'],

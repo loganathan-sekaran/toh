@@ -92,15 +92,15 @@ module.exports = {
     loop('machine', 28, 32, 42), model('photo_cat_grey', 74, 30, 32, { on: 'examples', how: 'fade' }), model('shades', 74, 28, 38, { id: 'curtain', on: 'tested', how: 'down', go: [['never', { y: -18 }]] }), chip('new!', 74, 53, { tone: 'orange', on: 'seen', how: 'up' }),
   ],
   // Three ways to learn
-  'A model can learn from examples that come with answers.': [
+  'A model can learn from examples that come with answers, which is supervised learning.': [
     ...[['photo_cat', 'cat'], ['photo_dog', 'dog'], ['photo_cat_grey', 'cat']].flatMap(([name, answer], i) => [model(name, 18 + 22 * i, 24, 21, { on: 'examples', how: 'down' }), chip(answer, 18 + 22 * i, 43, { tone: 'green', on: 'answers', how: 'up' })]),
     loop('machine', 86, 28, 24), chip('1', 6, 7, { id: 'way', tone: 'navy' }),
   ],
-  'It can learn by trying things and seeing what works, like learning a game.': [
+  'It can learn by trying things and seeing what works, like learning a game, which is reinforcement learning.': [
     chip('2', 6, 7, { id: 'way', tone: 'navy' }), model('cross', 22, 20, 15, { on: 'trying' }), model('cross', 42, 20, 15, { id: 'cross2', on: 'things' }), model('check', 62, 20, 17, { on: 'works' }), model('gold_star', 82, 19, 18, { on: 0.55 }),
     model('gamepad', 50, 46, 30, { on: 'learning', how: 'up' }),
   ],
-  'Or it can look for groups in examples that have no answers at all.': [
+  'Or it can look for groups in examples that have no answers at all, which is unsupervised learning.': [
     chip('3', 6, 7, { id: 'way', tone: 'navy' }), ...HOME.map(([x, y, tone], i) => dot(MIXED[i][0], MIXED[i][1], 'grey', { id: `dot${i}`, size: 5, off: 'answers', go: [['groups', { x, y }]] })),
     ...HOME.map(([x, y, tone], i) => dot(x, y, tone, { id: `found${i}`, size: 5, on: 'answers', how: 'fade' })),
   ],

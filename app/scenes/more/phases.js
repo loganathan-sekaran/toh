@@ -18,12 +18,22 @@ module.exports = {
   'Mix the examples first, so that every part is alike.': [model('cards', 18, 28, 26), model('round_again', 44, 28, 20, { on: 'mix' }), ...models([['cards', 'every'], ['cards', 'every'], ['cards', 'every']], 64, 26, 13, 12), chip('alike', 77, 44, { tone: 'green', on: 'alike' })],
   'If they follow time, such as prices, do not mix them.': [model('clock', 22, 28, 30, { on: 'time' }), model('coin', 50, 28, 22, { on: 'prices' }), model('round_again', 80, 28, 24, { on: 'not' }), model('cross', 80, 28, 18, { id: 'no', on: 'mix' })],
   'Then test on the newest ones.': [line(48, 28, 74, { tone: 'grey', thick: 1.2 }), ...chips([['old', undefined], ['older', undefined]].reverse(), 18, 28, 24, { tone: 'blue' }), chip('newest', 80, 28, { tone: 'purple', size: 5.6, on: 'newest' })],
-  // Batch, iteration, epoch
-  'The model does not take all examples at once.': [model('library', 24, 28, 38, { on: 'all' }), loop('machine', 76, 30, 38), model('cross', 48, 28, 16, { on: 'once' })],
-  'It takes a small batch, for example ten.': [model('cards', 22, 30, 24, { on: 'batch' }), chip('10', 22, 11, { tone: 'orange', size: 7, on: 'ten' }), arrow(46, 30, 12, { tone: 'orange', on: 'batch' }), loop('machine', 76, 30, 40)],
-  'One batch and one correction are called an iteration.': [loop('batches', 50, 24, 86), chip('iteration', 50, 50, { tone: 'navy', size: 6, on: 'iteration', how: 'up' })],
-  'When every example was used once, one epoch is over.': [loop('batches', 50, 24, 86), chip('epoch', 50, 50, { tone: 'navy', size: 6.4, on: 'epoch', how: 'up' })],
-  'So a thousand examples in batches of ten make a hundred iterations in each epoch.': [chip('1,000', 18, 26, { tone: 'blue', size: 7, on: 'thousand' }), text('÷', 37, 26, { size: 8, on: 'batches' }), chip('10', 50, 26, { tone: 'orange', size: 7, on: 'ten' }), text('=', 63, 26, { size: 8, on: 'make' }), chip('100', 80, 26, { tone: 'green', size: 7, on: 'hundred' }), text('iterations in one epoch', 50, 48, { size: 5, on: 'iterations' })],
+  // Batch
+  'Say you have a thousand photos for training.': [model('library', 30, 28, 40, { on: 'photos' }), chip('1,000 photos', 74, 28, { tone: 'blue', size: 6.4, on: 'thousand' })],
+  'The model does not look at all of them before it learns something.': [model('library', 24, 28, 38, { on: 'all' }), loop('machine', 76, 30, 38), model('cross', 48, 28, 16, { on: 'before' })],
+  'It takes a handful, say a hundred photos, and learns from these first.': [model('cards', 22, 30, 24, { on: 'handful' }), chip('100', 22, 11, { tone: 'orange', size: 7, on: 'hundred' }), arrow(46, 30, 12, { tone: 'orange', on: 'learns' }), loop('machine', 76, 30, 40)],
+  'Such a handful is called a batch.': [model('cards', 50, 24, 32), chip('a batch', 50, 50, { tone: 'navy', size: 6.4, on: 'batch', how: 'up' })],
+  'So a thousand photos make ten batches of a hundred.': [...Array.from({ length: 10 }, (_, i) => chip('100', 14 + 18 * (i % 5), 18 + 20 * Math.floor(i / 5), { id: `b${i}`, tone: 'orange', size: 6, on: 'ten' }))],
+  // Iteration
+  'One batch goes in, the model guesses, and its weights are corrected once.': [loop('batches', 50, 24, 86), ...chips([['guess', 'guesses', { tone: 'blue' }], ['correct', 'corrected', { tone: 'green' }]], 34, 50, 32, { size: 5.4 })],
+  'That is one iteration.': [chip('1 batch', 20, 28, { tone: 'orange', size: 6 }), arrow(39, 28, 7, { tone: 'grey' }), chip('1 correction', 66, 28, { tone: 'green', size: 6 }), chip('1 iteration', 50, 49, { tone: 'navy', size: 6, on: 'iteration', how: 'up' })],
+  'The first hundred photos are iteration one, and the next hundred are iteration two.': [chip('photos 1 to 100', 28, 17, { tone: 'orange', size: 5, on: 'first' }), chip('iteration 1', 76, 17, { tone: 'navy', size: 5, on: 'one' }), chip('photos 101 to 200', 28, 39, { id: 'p2', tone: 'orange', size: 5, on: 'next' }), chip('iteration 2', 76, 39, { tone: 'navy', size: 5, on: 'two' })],
+  'After ten iterations, all the thousand photos were used.': [chip('10 iterations', 27, 28, { tone: 'navy', size: 6, on: 'ten' }), arrow(54, 28, 8, { tone: 'grey', on: 'all' }), chip('1,000 photos', 78, 28, { tone: 'blue', size: 5.4, on: 'thousand' })],
+  // Epoch
+  'When every photo was used once, one epoch is over.': [loop('batches', 50, 24, 86), chip('1 epoch', 50, 50, { tone: 'navy', size: 6.4, on: 'epoch', how: 'up' })],
+  'Here that takes ten iterations.': [...Array.from({ length: 10 }, (_, i) => chip(String(i + 1), 14 + 18 * (i % 5), 18 + 20 * Math.floor(i / 5), { id: `i${i}`, tone: 'navy', size: 6.4, on: 'ten' }))],
+  'One look is rarely enough, so the model goes through all the photos again.': [model('cards', 24, 28, 28), model('round_again', 52, 28, 22, { on: 'again' }), loop('machine', 82, 30, 30, { on: 'model' })],
+  'After five epochs it has seen each photo five times, and its weights were corrected fifty times.': [chip('5 epochs', 18, 26, { tone: 'navy', size: 5.4, on: 'five' }), text('×', 36, 26, { size: 8, on: 'seen' }), chip('10', 48, 26, { tone: 'orange', size: 7, on: 'seen' }), text('=', 61, 26, { size: 8, on: 'corrected' }), chip('50', 76, 26, { tone: 'green', size: 7, on: 'fifty' }), text('corrections', 76, 42, { size: 4.8, on: 'fifty' })],
   // Inside one iteration
   'Every iteration has the same four steps.': [...[1, 2, 3, 4].map((n) => chip(String(n), 8 + 17 * n, 28, { id: `n${n}`, tone: ['blue', 'orange', 'purple', 'green'][n - 1], size: 9, on: 'four' }))],
   'The model guesses.': [loop('guessing', 50, 28, 94)],
