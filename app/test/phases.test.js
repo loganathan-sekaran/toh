@@ -32,3 +32,17 @@ test('it comes after the first models and before the pictures, from the age of 1
   }
   assert.deepEqual(labsOf('phases').map((lab) => lab.hard === true), [false, false, false, true]);
 });
+
+test('learning by heart is always the fault called overfitting, never a step to take', () => {
+  const { LABS } = require('../labs');
+  const heart = /by heart|memori[sz]/i;
+  for (const [key, lab] of Object.entries(LABS)) for (const task of lab.tasks) for (const step of task.steps || []) assert.doesNotMatch(step, heart, `${key}, ${task.title}`);
+  // the small trial before the long run is a check of the program, and says so without those words
+  const trial = CONCEPTS.phases.find((idea) => idea.term === 'Before the long run');
+  assert.doesNotMatch(JSON.stringify(trial), heart);
+  assert.match(trial.say, /check of the program, not the real training/);
+  const asked = PRACTICE.phases.find((item) => item.idea === 'Before the long run');
+  assert.doesNotMatch(JSON.stringify(asked), heart);
+  // and the lesson itself gives the fault its name, before the quiz and the labs use it
+  assert.match(CONCEPTS.phases.find((idea) => idea.term === 'What to correct').say, /by heart: overfitting/);
+});

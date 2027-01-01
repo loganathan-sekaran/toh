@@ -55,6 +55,8 @@ these and lists where each word comes up first. `assets/diagram.js` finds parts 
 
 - Short main clauses. Words that are used every day. One new term at a time, explained in the sentence where it comes up.
 - Nothing that only one country knows: no school systems, brands, currencies, holidays or units without need.
+- One phrase, one meaning, and one judgement. If "learns by heart" is the fault in the lesson, it cannot be a step to tick off in the exercise, even where
+  an expert would say so. Name the step by its purpose ("check on ten photos that learning works"). Search all texts for the phrase before you reuse it.
 - No dash chains, no brackets, no symbols in what is read aloud. Numbers as words in spoken text.
 - For ages 8 to 11: at most 24 words in a sentence. For 5 to 7: at most 16, three ideas, large pictures.
 - Never call the learner's group by a school grade, and never explain to grown-ups what a percent is if they said they know.

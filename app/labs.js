@@ -272,8 +272,8 @@ const LABS = {
   ] },
   phases: { title: 'Run a training', intro: 'Put one training in order, then decide what to do when the numbers speak.', tasks: [
     order('One training, start to end', 'You have a set of labelled photos. Put the steps of one training in order.', [
-      'Split the photos into three sets', 'Check that it can learn ten photos by heart', 'Choose a learning rate in short trials', 'Train, epoch after epoch', 'Stop when validation no longer improves', 'Open the test set once',
-    ], 'Split first, try small, then train. Validation says when to stop, and the test comes once, at the end.'),
+      'Split the photos into three sets', 'Check on ten photos that learning works', 'Choose a learning rate in short trials', 'Train, epoch after epoch', 'Stop when validation no longer improves', 'Open the test set once',
+    ], 'Split first. The ten photos only show that nothing is broken. Then train: validation says when to stop, and the test comes once, at the end.'),
     sort('Which word is meant?', 'Which word fits?', ['Batch', 'Iteration', 'Epoch'], [
       ['The 32 photos that are shown together', 0, 'A batch is the handful of examples for one correction.'],
       ['Every photo of the training set was used once', 2, 'One round through all of them is an epoch.'],
