@@ -375,7 +375,7 @@ export function DigitsLesson({ c, width, height, room, bottom, active, onBack, j
         </Text>
       </View>
     ) },
-    { key: 'quiz', label: 'Quiz', quiet: true, alone: true, fill: true, render: () => <Practice lesson="digits" c={c} active={active} onOver={quizOver} toIdeas={() => setTab('ideas')} /> },
+    { key: 'quiz', label: 'Quiz', quiet: true, alone: true, fill: true, render: () => <Practice lesson="digits" c={c} active={active} onOver={quizOver} toIdeas={() => setTab('ideas')} toTrain={() => setTab('watch')} /> },
     { key: 'design', label: 'Design', render: () => (
       <>
         <Segments options={{ settings: 'Settings', why: 'Why this design' }} value={design} onChange={setDesign} c={c} />

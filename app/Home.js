@@ -8,7 +8,10 @@ import { RING, Ring, ringColours } from './Ring';
 import { ringOf } from './core/ring';
 import { useMover, useSpot } from './spots';
 import { useGuiding } from './calm';
-import { ready as labReady, standing as labStanding } from './core/labs';
+import { standing as labStanding } from './core/labs';
+import { OWED, wasTrained } from './core/owed';
+import { trains } from './path';
+import { useOwed } from './useOwed';
 import { labsOf } from './labs';
 import { MuteButton } from './Mute';
 import { Pager } from './Pager';
@@ -48,10 +51,10 @@ function useInView() {
 // has to get its stars first.
 const STARS = ['☆☆☆', '★☆☆', '★★☆', '★★★'];
 // How a lesson stands, in the words of its card and of a screen reader.
-function standing({ lesson, best, going, far = 0, next, skipped, again, need = 1, hard, lockedBy, lab, owes = false, gateLab = false }) {
+function standing({ lesson, best, going, far = 0, next, skipped, again, need = 1, hard, lockedBy, lab, owes = null, gateOwes = null }) {
   const stars = starsOf(best), reached = enough(best, need), done = reached && !owes, wants = need === 1 ? '1 star' : `${need} stars`;
-  const state = lockedBy ? (gateLab ? `Locked: needs 2 stars in a lab of "${lockedBy}"` : `Locked: needs ${wants} in "${lockedBy}"`) : best ? `${done ? '✓ Done · ' : ''}${STARS[stars]} · quiz ${best.right} of ${best.of}${reached ? (owes ? ' · needs 2 stars in a lab' : '') : ` · needs ${wants}`}` : going || far > 0 ? 'In progress' : next ? 'Up next' : skipped ? 'You may skip this one' : null;
-  const said = lockedBy ? state : best ? `${done ? 'Done, ' : ''}${starsText(stars)}, quiz ${best.right} of ${best.of}${reached ? (owes ? ', needs 2 stars in a lab' : '') : `, needs ${wants}`}` : state;
+  const state = lockedBy ? (gateOwes ? `Locked: ${OWED[gateOwes].there(lockedBy)}` : `Locked: needs ${wants} in "${lockedBy}"`) : best ? `${done ? '✓ Done · ' : ''}${STARS[stars]} · quiz ${best.right} of ${best.of}${reached ? (owes ? ` · ${OWED[owes].here}` : '') : ` · needs ${wants}`}` : going || far > 0 ? 'In progress' : next ? 'Up next' : skipped ? 'You may skip this one' : null;
+  const said = lockedBy ? state : best ? `${done ? 'Done, ' : ''}${starsText(stars)}, quiz ${best.right} of ${best.of}${reached ? (owes ? `, ${OWED[owes].here}` : '') : `, needs ${wants}`}` : state;
   const label = `${lesson.name}. ${lesson.kind ? `${lesson.kind}. ` : ''}${lesson.about}${said ? ` ${said}.` : ''}${hard ? ` Deep dive quiz ${hard.right} of ${hard.of}.` : ''}${lab && lab.tried ? ` Labs passed: ${lab.passed} of ${lab.of}.` : ''}${best && again ? ` ${again}.` : ''}`;
   return { stars, done, state, label };
 }
@@ -159,17 +162,17 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
   const quiz = !!last && inQuiz(journey, baseOf(last.lesson)); // it was left while its quiz was open
   // What comes next is the first lesson without the stars that are asked for. What follows it is locked
   // until then, except lessons that were taken before (see core/stars.js).
-  // A lesson with labs also asks for two stars in one of them, where stars are asked for at all.
-  const owes = (l) => !way.easy && needOf(stars) > 0 && !labReady(labs.best, labsOf(l.key).map((lab) => lab.id));
-  // The ring of a lesson: how far the lesson itself, its quiz and its labs are.
-  const ringFor = (l) => { const key = way.key(l.key), ideas = (CONCEPTS[key] || []).length; return ringOf({ heard: journey.heard[key] || 0, ideas, read: !!reads.done[l.key] || !!progress[key], quiz: progress[key], need: needOf(stars), quizzing: inQuiz(journey, l.key), labs: way.easy ? [] : labsOf(l.key), labBest: labs.best }); };
+  // A lesson also asks for the training of its model, and for two stars in one of its labs, where stars are asked for at all.
+  const { owed } = useOwed(), owes = (l) => owed(l.key);
+  // The ring of a lesson: how far the lesson itself, its training, its quiz and its labs are.
+  const ringFor = (l) => { const key = way.key(l.key), ideas = (CONCEPTS[key] || []).length; return ringOf({ heard: journey.heard[key] || 0, ideas, read: !!reads.done[l.key] || !!progress[key], trains: trains(l.key), trained: wasTrained(journey, l.key), quiz: progress[key], need: needOf(stars), quizzing: inQuiz(journey, l.key), labs: way.easy ? [] : labsOf(l.key), labBest: labs.best }); };
   const finished = (l) => enough(progress[way.key(l.key)], needOf(stars)) && !owes(l);
   const order = way.lessons, need = needOf(stars), { locked, gate } = lockedOf(order.map((l) => ({ key: way.key(l.key), ready: !owes(l) })), progress, need, way.start);
   const open_ = (l) => !finished(l), next = (gate && order.find((l) => way.key(l.key) === gate.key)) || order.find(open_);
   const missed = journey.missed.filter((m) => gradeOf(m.lesson) === way.grade).length;
   // Where a lesson is being gone through once more: at one of its ideas, or in its quiz.
   const again = (lesson) => { const at = (journey.places || {})[way.key(lesson.key)], ideas = CONCEPTS[way.key(lesson.key)]; return inQuiz(journey, lesson.key) ? 'Taking the quiz again' : at && ideas && at.idea < ideas.length && (at.idea > 0 || at.line > 0) ? `Reading it again: idea ${at.idea + 1} of ${ideas.length}` : null; };
-  const given = (lesson) => ({ lesson, need, ring: ringFor(lesson), owes: owes(lesson), gateLab: !!next && enough(progress[way.key(next.key)], need) && owes(next), lab: way.easy ? null : labStanding(labs.best, labsOf(lesson.key).map((l) => l.id)), hard: challenges.best[way.key(lesson.key)], lockedBy: locked.has(way.key(lesson.key)) && next ? next.name : null, again: again(lesson), best: progress[way.key(lesson.key)], going: started.includes(way.key(lesson.key)), far: lessonShare(way.key(lesson.key), journey, progress), next: lesson === next, skipped: order.indexOf(lesson) >= 0 && order.indexOf(lesson) < way.start, open, c });
+  const given = (lesson) => ({ lesson, need, ring: ringFor(lesson), owes: owes(lesson), gateOwes: next && enough(progress[way.key(next.key)], need) ? owes(next) : null, lab: way.easy ? null : labStanding(labs.best, labsOf(lesson.key).map((l) => l.id)), hard: challenges.best[way.key(lesson.key)], lockedBy: locked.has(way.key(lesson.key)) && next ? next.name : null, again: again(lesson), best: progress[way.key(lesson.key)], going: started.includes(way.key(lesson.key)), far: lessonShare(way.key(lesson.key), journey, progress), next: lesson === next, skipped: order.indexOf(lesson) >= 0 && order.indexOf(lesson) < way.start, open, c });
   const card = (lesson) => <Card key={lesson.key} {...given(lesson)} />;
   const done = order.filter(finished).length;
   const { width: across, height: tall } = useWindowDimensions(), wide = across >= 640 && across > tall;
@@ -231,8 +234,8 @@ export function Home({ c, width, bottom, open, started, openSettings, openProgre
           <Text numberOfLines={1} style={{ flex: 1, color: c.onAccent, fontSize: 15, fontWeight: '800' }}>{sectionOf(pinnedAt.i).name}  ›  {pinnedAt.level.name}</Text>
         </View>
               {/* what the ring around each lesson says */}
-        <View accessible accessibilityLabel="The ring around a lesson shows three things: the lesson, its quiz and its labs" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14, paddingVertical: 5, backgroundColor: c.page, borderBottomWidth: 1, borderColor: c.line }}>
-          {[['lesson', 'Lesson'], ['quiz', 'Quiz'], ['labs', 'Labs']].map(([key, name]) => (
+        <View accessible accessibilityLabel="The ring around a lesson shows what there is to do: the lesson, the training of its model, its quiz and its labs" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14, paddingVertical: 5, backgroundColor: c.page, borderBottomWidth: 1, borderColor: c.line }}>
+          {[['lesson', 'Lesson'], ['train', 'Training'], ['quiz', 'Quiz'], ['labs', 'Labs']].map(([key, name]) => (
             <View key={key} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><View style={{ width: 18, height: 8, borderRadius: 4, backgroundColor: ringColours(c)[key] }} /><Text style={{ color: c.soft, fontSize: 13, fontWeight: '700' }}>{name}</Text></View>
           ))}
         </View>

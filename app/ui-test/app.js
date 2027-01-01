@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import App from '../App';
 
 // `toured`: the tour at the start has been seen. tour.test.js looks at it.
-const LESSON_KEYS = require('../path').LESSONS.map((lesson) => lesson.key);
+const { LESSONS, trains } = require('../path'), LESSON_KEYS = LESSONS.map((lesson) => lesson.key);
 export const LEARNER = { name: 'Asha', asked: true, voiced: true, turned: true, level: 'some', grade: 'none', rating: 5, part: 0, stage: 'work', knows: [], toured: true };
 
 // Lets time pass, with everything that is due in it.
@@ -32,7 +32,7 @@ export const speak = async (n = 1) => { for (let i = 0; i < n; i++) { await act(
 export const LABS_DONE = { 'ai-tutor:labs': { best: Object.fromEntries(['basics', 'around', 'rules', 'numbers', 'prompts', 'data', 'cleaning', 'networks', 'phases', 'outcomes', 'thresholds', 'graphs', 'faces', 'wordpics', 'sounds', 'madeup', 'finding', 'transfer', 'speech', 'translate', 'robots', 'howtrained', 'invented', 'project', 'tools', 'trust'].flatMap((key) => [0, 1, 2, 3].map((k) => [`${key}:${k}`, { right: 8, of: 8 }]))) } };
 // The explanation in front of each training is behind them too, unless `meet` is set: meet.test.js looks at it.
 // `again` starts the app once more with everything it has kept, as after closing it or installing an update.
-export async function start({ learner = LEARNER, settings = {}, extra = {}, again = false, meet = false } = {}) {
+export async function start({ learner = LEARNER, settings = {}, extra = {}, again = false, meet = false, untrained = false } = {}) {
   jest.useFakeTimers();
   global.voice.reset(); read = 0;
   if (again) { await screen.unmount(); await pass(50); await render(<App />); await pass(100); const first = screen.queryByLabelText(/^Easy Learn AI\./); if (first) await press(first); await pass(1000); heard(); return screen; }
@@ -41,6 +41,8 @@ export async function start({ learner = LEARNER, settings = {}, extra = {}, agai
   // and every lesson counts as read to its end, so that its quiz is open: flow.test.js looks at the order of a lesson
   const keep = { 'ai-tutor:met': { times: 3 }, 'ai-tutor:settings': { sound: true, effects: 'off', stars: 0, testing: false, ...settings }, 'ai-tutor:reads': { done: Object.fromEntries(LESSON_KEYS.map((key) => [key, true])) }, ...extra };
   if (!meet) { const tries = keep['ai-tutor:tries'] || {}; keep['ai-tutor:tries'] = { ...tries, kept: { met: Object.fromEntries(LESSON_KEYS.map((key) => [key, true])), ...tries.kept } }; }
+  // every model counts as trained once, unless `untrained` is set: training.test.js looks at that
+  if (!untrained) { const trip = keep['ai-tutor:journey'] || {}; keep['ai-tutor:journey'] = { ...trip, ever: { ...Object.fromEntries(LESSON_KEYS.filter(trains).map((key) => [key, 1])), ...trip.ever } }; }
   if (learner) keep['ai-tutor:learner'] = learner;
   for (const [key, value] of Object.entries(keep)) AsyncStorage.kept[key] = JSON.stringify(value);
   await render(<App />);

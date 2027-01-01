@@ -36,6 +36,9 @@ last 60 keep their moves but drop the practice and study details, to save memory
   points, a score of its own), and the stars of a lesson: one for more than a third right, two for more
   than two thirds, three for all. The next lesson on the way opens when a lesson has the stars chosen
   under Settings, Goals (one unless changed; "All open" takes the locks away).
+- `core/flow.js`, `core/owed.js`, `useOwed.js`: the order inside a lesson (the lesson, the training of its model, the quiz, the labs,
+  the deep dive), and what a lesson asks for besides its quiz before the next one opens: its model trained to the end once, or two
+  stars in one lab. A lesson opens on a menu of these steps, and its title brings the menu back.
 - The lessons on the home screen are a path drawn as a small neural network (`Neuron`, `Wire` and
   `LevelPath` in `Home.js`): a lesson is a neuron, the wire to the next one lights up when it is done,
   and each level begins with its emblem. The lock, the stars, the challenge flag and the eight emblems

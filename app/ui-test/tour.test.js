@@ -223,9 +223,11 @@ test('a new profile gets the tour before its first lesson, and the lesson opens 
   await pass(1000);
   await press(screen.getByText('Start learning'));
   await pass(1000);
-  // now the lesson that was chosen is open, and begins
+  // now the lesson that was chosen is open on its steps, and begins when it is asked to
   expect(screen.queryByText(/^Tour: /)).toBeNull();
   expect(screen.getByLabelText('Back to lessons')).toBeTruthy();
+  await press(screen.getByTestId('flow-lesson'));
+  await pass(1000);
   expect(said().join(' ')).toMatch(/Why learn about AI\?/);
 });
 

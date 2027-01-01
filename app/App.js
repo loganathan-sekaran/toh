@@ -623,7 +623,7 @@ function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, 
         <TestIt c={c} tryScrambled={actions.tryScrambled} game={game} />
       </>
     ) },
-    { key: 'quiz', label: 'Quiz', quiet: true, alone: true, fill: true, render: () => <Practice lesson={view.game} c={c} active={active} onOver={quizOver} toIdeas={() => setTab('ideas')} /> },
+    { key: 'quiz', label: 'Quiz', quiet: true, alone: true, fill: true, render: () => <Practice lesson={view.game} c={c} active={active} onOver={quizOver} toIdeas={() => setTab('ideas')} toTrain={() => setTab('watch')} /> },
     { key: 'design', label: 'Design', render: () => (
       <>
         <Segments options={{ settings: 'Settings', why: 'Why this design' }} value={design} onChange={setDesign} c={c} />
