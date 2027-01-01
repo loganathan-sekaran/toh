@@ -5,6 +5,8 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { MEET } from './meet';
 import { useKept } from './useKept';
 import { useWay } from './useWay';
+import { useReadAloud } from './ReadAloud';
+import { meetWords } from './core/pageWords';
 
 // Whether the model of a lesson is still to be explained. It is once, for those who do not have the simple view.
 export function useMeeting(lesson) {
@@ -28,11 +30,16 @@ function Go({ title, main, onPress, label, c }) {
 // its three valleys alone, so that its words are seen without scrolling.
 export function Meet({ lesson, room, side, c, onDone, first = 0, finish = 'Start the training', skip = 'Skip to the training' }) {
   const { pages, About } = MEET[lesson], [at, setAt] = useState(first), page = pages[at], last = at === pages.length - 1, next = pages[at + 1];
+  // each page is read by itself, like the questions of a quiz
+  const way = useWay(), { buttons } = useReadAloud({ text: () => meetWords(page), when: [lesson, at], c, grade: way.grade, hint: 'Reads this page' });
   const wide = side ? Math.floor((room.wide - 48) / 2) : room.wide - 32, high = Math.round(Math.max(150, Math.min(210, room.high * (side ? 0.6 : 0.26))));
   const picture = <About page={page} at={at} wide={wide} high={high} tight={room.high < 700} c={c} />;
   const words = (
     <View accessibilityLiveRegion="polite" style={{ marginTop: side ? 0 : 12 }}>
-      <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 21, lineHeight: 27, fontWeight: '800' }}>{page.name}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Text accessibilityRole="header" style={{ flex: 1, color: c.ink, fontSize: 21, lineHeight: 27, fontWeight: '800' }}>{page.name}</Text>
+        {buttons}
+      </View>
       <Text style={{ color: c.ink, fontSize: 16, lineHeight: 23, marginTop: 4 }}>{page.say}</Text>
       {(page.words || []).map(([word, means]) => <Text key={word} style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 6 }}><Text style={{ color: c.ink, fontWeight: '800' }}>{word[0].toUpperCase() + word.slice(1)}</Text>: {means}.</Text>)}
     </View>

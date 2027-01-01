@@ -437,14 +437,26 @@ test('pairs are joined by hand: a wrong pair is told, and the missed ones can be
   expect(stored('labs').best['around:0']).toEqual({ right: 5, of: 6 });
   expect(screen.getByText('+20 points')).toBeTruthy();
   // only that one again: the others stay joined, and the lost points come too
+  expect(screen.queryByTestId('retake')).toBeNull();
   await press(screen.getByText('Try the missed one again'));
   expect(screen.getByLabelText(`${task.pairs[1].left}, joined`)).toBeTruthy();
+  expect(screen.getByText('You missed one pair. Here it is again.')).toBeTruthy();
+  heard();
+  await press(screen.getByLabelText('Read aloud'));
+  expect(heard().filter((t) => t !== '(stopped)')[0]).toMatch(/^You missed one pair\. Here it is again\. /);
+  // it is still said after leaving the lab
+  await press(screen.getByLabelText('Back to the labs of this lesson'));
+  await press(screen.getByLabelText(/^Lab 1: Which AI is behind it\?/));
+  expect(screen.getByTestId('retake')).toBeTruthy();
   expect(screen.getByLabelText(task.pairs[0].left).props.accessibilityState.disabled).toBe(false);
   await press(screen.getByLabelText(task.pairs[0].left)); await press(screen.getByLabelText(task.pairs[0].right));
   expect(screen.getByLabelText('Accuracy: 100 percent. 6 of 6 right')).toBeTruthy();
   expect(screen.getByText('+4 points')).toBeTruthy();
   expect(stored('labs').best['around:0']).toEqual({ right: 6, of: 6 });
   expect(stored('journey').firsts).toEqual({ 'lab around:0': 0 });
+  // the whole lab again is no retake of what was missed
+  await press(screen.getByText('Run this lab again'));
+  expect(screen.queryByTestId('retake')).toBeNull();
 });
 
 test('a prompt is built from parts, and what comes back depends on the parts that were chosen', async () => {
@@ -631,14 +643,20 @@ test('only the missed cards are tried again, as often as needed, also after leav
   expect(screen.getByLabelText('Accuracy: 80 percent. 8 of 10 right')).toBeTruthy();
   expect(screen.getByText('Try what you missed again now: you can still get full marks.')).toBeTruthy();
   expect(screen.getByText('Next lab ›')).toBeTruthy(); // nobody has to
+  expect(screen.queryByTestId('retake')).toBeNull();
   await press(screen.getByText('Try the 2 missed ones again'));
-  expect(screen.getByText('Card 1 of 2')).toBeTruthy();
+  expect(screen.getByText('Another try: card 1 of 2')).toBeTruthy();
+  expect(screen.getByText('You missed this card before. Here it is again.')).toBeTruthy();
+  heard();
+  await press(screen.getByLabelText('Read aloud'));
+  expect(heard().filter((t) => t !== '(stopped)')[0]).toMatch(/^You missed this card before\. Here it is again\. /);
   expect(missed).toContain((await answerCard(task, true)).text);
   await press(screen.getByText('Next ›'));
   // left in the middle, and gone on with
   await press(screen.getByLabelText('Back to the labs of this lesson'));
   await press(screen.getByLabelText(/^Lab 2: Which fits the job\?/));
-  expect(screen.getByText('Card 2 of 2')).toBeTruthy();
+  expect(screen.getByText('Another try: card 2 of 2')).toBeTruthy();
+  expect(screen.getByTestId('retake')).toBeTruthy();
   await answerCard(task, false);
   await press(screen.getByText('See my accuracy'));
   expect(screen.getByLabelText('Accuracy: 90 percent. 9 of 10 right')).toBeTruthy();
@@ -653,6 +671,7 @@ test('only the missed cards are tried again, as often as needed, also after leav
   // the whole lab again has all its cards
   await press(screen.getByText('Run this lab again'));
   expect(screen.getByText('Card 1 of 10')).toBeTruthy();
+  expect(screen.queryByTestId('retake')).toBeNull();
 });
 
 test('labs that are all right in their very first run are counted, and how many in a row', async () => {

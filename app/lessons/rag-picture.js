@@ -1,3 +1,4 @@
+import { TRY } from '../core/pageWords';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useKept } from '../useKept';
@@ -47,8 +48,8 @@ export function Test({ sim, c, show }) {
       <Field c={c} label="Your question" value={ask} onChange={setAsk} />
       {r && r.found.map((n, i) => <Note key={n.i} note={n} c={{ ...c, page: c.panel }} top={i === 0} />)}
       {r && <Text style={{ color: c.ink, fontSize: 16, lineHeight: 23, marginTop: 8 }}><Text style={{ fontWeight: '800' }}>Answer: </Text>{r.answer === null ? 'I do not know.' : r.answer}</Text>}
-      <View style={{ marginTop: 20 }}><Heading c={c}>Add a note</Heading></View>
-      <Text style={[styles.body, { color: c.soft }]}>Write a fact it cannot know, such as "My cat is called Pixel". Then ask about it above. It is known at once, without any training.</Text>
+      <View style={{ marginTop: 20 }}><Heading c={c}>{TRY.rag().title}</Heading></View>
+      <Text style={[styles.body, { color: c.soft }]}>{TRY.rag().about}</Text>
       <Field c={c} label="Your note" value={note} onChange={setNote} placeholder="A new fact" onSubmit={add} />
       <View style={styles.buttons}><Button c={c} main title="Add to the library" disabled={note.trim().length < 4} onPress={add} /></View>
       <Text style={{ color: c.soft, fontSize: 14, marginTop: 8 }}>{sim.notes.length} notes in the library. New ones stay until you start again.</Text>

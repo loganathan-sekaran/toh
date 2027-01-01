@@ -8,7 +8,7 @@ import { GAMES } from './games';
 import { MODELS } from './core/models';
 import { DEFAULTS, SPEEDS, useTrainer } from './useTrainer';
 import { Button, Choices, Heading, Segments, Slider, percent, styles, useTheme } from './ui';
-import { PuzzleScores } from './Scores';
+import { PuzzleScores, puzzleScoreWords } from './Scores';
 import { DigitsLesson } from './DigitsLesson';
 import { LessonShell, OpenLesson, wideRoom } from './Shell';
 import { useMeeting } from './Meet';
@@ -22,6 +22,8 @@ import { BY_KEY } from './lessons';
 import { Settings as AppSettings } from './Settings';
 import { loadStore, removeProfile, useStored } from './store';
 import { useKept } from './useKept';
+import { ReadPage, Side } from './ReadAloud';
+import { sentences, settingWords } from './core/pageWords';
 import { useJourney } from './useJourney';
 import { useTrainingSounds } from './useTrainingSounds';
 import { sound } from './sounds';
@@ -39,7 +41,7 @@ import { DailyMix } from './DailyMix';
 import { Practice } from './Practice';
 import { DesignNotes } from './DesignNotes';
 import { DESIGN_NOTES } from './design-notes';
-import { EasyStatus, EasyWatch } from './EasyWatch';
+import { EasyStatus, EasyWatch, easyWords } from './EasyWatch';
 import { Profiles } from './Profiles';
 import { Themes } from './Themes';
 import { Welcome } from './Welcome';
@@ -54,7 +56,7 @@ import { useAwake } from './useAwake';
 import { NavigationBar } from 'expo-navigation-bar';
 import { canTurn, useTurn } from './useTurn';
 import { useWay } from './useWay';
-import { baseOf, gradeOf } from './classes';
+import { baseOf, gradeOf, watchFor } from './classes';
 import VALUES from './setting-values';
 
 // The still picture shown by the phone while the app loads stays until the opening is drawn.
@@ -164,14 +166,14 @@ function Diagram({ e, size, K, c, width, blame, wanted, game }) {
   );
 }
 
+const readingWords = (view) => `${GAMES[view.game].reading} Each column is its memory after one of them: ${view.notes} possible notes, and the brighter a note glows the more it leans that way. The ringed note is the one it settles on. The last note picks the move: the bar under each move shows how strongly, and the boxed one is its choice.`;
 function Inside({ view, c, width }) {
   const e = view.last && view.last.glow ? view.last : null, game = GAMES[view.game];
   return (
     <View style={styles.block}>
       <Heading c={c}>Inside the network</Heading>
       <Text style={[styles.body, { color: c.soft }]}>
-        {game.reading} Each column is its memory after one of them: {view.notes} possible notes, and the
-        brighter a note glows the more it leans that way. The ringed note is the one it settles on. The last note picks the move: the bar under each move shows how strongly, and the boxed one is its choice.
+        {readingWords(view)}
       </Text>
       <Diagram e={e} size={view.size} K={view.notes} c={c} width={width} game={game} />
       <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20 }}>
@@ -407,7 +409,7 @@ function TestIt({ c, tryScrambled, game }) {
     <View style={styles.block}>
       <Heading c={c}>Is it a rule or a memory? Test it</Heading>
       <Text style={[styles.body, { color: c.soft }]}>
-        Each tap mixes things up in a new way and lets it play, at any point in training. {game.testNote}
+        {TESTING} {game.testNote}
       </Text>
       <View style={[styles.buttons, { flexWrap: 'wrap' }]}>
         {game.testSizes.map((n) => <Button key={n} c={c} main title={game.testLabel(n)} onPress={() => tryScrambled(n)} />)}
@@ -432,6 +434,7 @@ function Settings({ t, c }) {
   useEffect(() => { if (shown.current !== t.view.runId) setDraft(t.view.settings); shown.current = t.view.runId; }, [t.view.runId]);
   return (
     <View style={styles.block}>
+      <ReadPage c={c} style={{ paddingHorizontal: 0, paddingTop: 0 }} text={() => sentences(`The model: ${MODELS[draft.model].name}`, MODELS[draft.model].about, settingWords(SETTINGS.map((s) => ({ name: s.name, value: show(s, draft[s.key]), help: s.help }))))} />
       <Heading c={c}>Choose the model</Heading>
       <Text style={[styles.body, { color: c.soft }]}>
         All three are taught in exactly the same way. Train each one, test it on mixed-up positions, and compare the runs below.
@@ -479,12 +482,14 @@ function Settings({ t, c }) {
   );
 }
 
+const ALONE = 'The model is playing alone, using only what it has learned so far. If it fails, it practises by trial and error (stage 2), then studies what practice showed (stage 3), and tries again. Open Inside to see what it is thinking on each move.';
+const TESTING = 'Each tap mixes things up in a new way and lets it play, at any point in training.';
 function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, jump }) {
   const t = useTrainer(lesson), { learned } = useJourney(), way = useWay(), meeting = useMeeting(lesson), finished = !!t.view && !!t.view.done;
   const [tab, setTab, quizOver] = useLessonTab(lesson, jump);
   useEffect(() => { if (finished) learned(POINTS.training, lesson); }, [finished]);
   useTrainingSounds(t.playing, finished);
-  const [design, setDesign] = useState('settings');
+  const [design, setDesign] = useState('settings'), [asked, ask] = useState(0); // `asked`: how often a single step was asked for
   // Nothing runs while it cannot be seen: on another lesson, or behind the quiz.
   useEffect(() => { if (!active || tab === 'quiz') t.setPlaying(false); }, [active, tab]);
   // Under Watch the network, or the notebook, stands below the board, and the board is smaller. On a small phone the
@@ -552,18 +557,21 @@ function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, 
     <View style={[styles.buttons, { paddingHorizontal: 16, marginTop: 4 }]}>
       {!way.easy && <Button c={c} grow title="Back" disabled={view.atStart} onPress={t.back} />}
       <Button c={c} main grow title={t.playing ? 'Pause' : 'Play'} disabled={ended} onPress={() => t.setPlaying(!t.playing)} />
-      <Button c={c} grow title="Step" disabled={ended} onPress={t.step} />
+      <Button c={c} grow title="Step" disabled={ended} onPress={() => { t.step(); ask(asked + 1); }} />
       {!way.easy && <Button c={c} grow title="Skip" disabled={ended} onPress={t.skip} />}
     </View>
   );
 
   const counts = view.kind === 'attempt' ? `${view.moves} ${view.moves === 1 ? 'move' : 'moves'} so far. The fewest possible is ${view.fewest}.`
     : view.kind === 'practice' ? `Practice move ${view.step} of ${view.steps}.` : `Study step ${view.step} of ${view.steps}.`;
+  const mood = view.done ? 'good' : view.gaveUp ? 'bad' : t.playing ? 'learning' : view.atStart ? 'new' : 'paused';
+  const follows = `This panel follows the model while it plays on its own. Right now it is ${view.kind === 'practice' ? 'practising' : 'studying'}, which is shown under Watch.`;
+  const inWords = () => (view.kind !== 'attempt' ? sentences('Inside the model', follows) : view.model === 'reader' ? sentences('Inside the network', readingWords(view), game.topRow) : sentences(`The model: ${MODELS[view.model].name}`, MODELS[view.model].about));
   const tabs = [
     { key: 'ideas', label: 'Ideas', quiet: true, alone: illustrated(CONCEPTS[way.key(view.game)]), fill: true, render: () => (
       <Concepts lesson={view.game} jump={jump} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(!meeting.due); }} />
     ) },
-    { key: 'watch', label: 'Watch', render: () => way.easy ? <EasyWatch t={{ speed: t.speed, setSpeed: t.setSpeed, names: SPEED_NAMES, count: SPEEDS.length }} c={c} state={view.done ? 'good' : view.gaveUp ? 'bad' : t.playing ? 'learning' : view.atStart ? 'new' : 'paused'} /> : (
+    { key: 'watch', label: 'Watch', say: () => (way.easy ? sentences(watchFor(view.game), easyWords(mood)) : sentences(whatHappened(view), counts, view.kind === 'attempt' && !view.done ? ALONE : null)), follow: asked, next: () => whatHappened(view), render: () => way.easy ? <EasyWatch t={{ speed: t.speed, setSpeed: t.setSpeed, names: SPEED_NAMES, count: SPEEDS.length }} c={c} state={mood} /> : (
       <>
         {!!room && inside}
         <View style={[styles.block, { paddingTop: 10 }]}>
@@ -586,22 +594,17 @@ function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, 
         {view.kind === 'attempt' && !view.done && (
           <View style={styles.block}>
             <Heading c={c}>{view.test ? 'A test' : 'Stage 1: try'}</Heading>
-            <Text style={[styles.body, { color: c.soft }]}>
-              The model is playing alone, using only what it has learned so far. If it fails, it practises by trial and error (stage 2), then studies
-              what practice showed (stage 3), and tries again. Open Inside to see what it is thinking on each move.
-            </Text>
+            <Text style={[styles.body, { color: c.soft }]}>{ALONE}</Text>
           </View>
         )}
       </>
     ) },
-    { key: 'inside', label: 'Inside', render: () => (
+    { key: 'inside', label: 'Inside', say: inWords, render: () => (
       <>
         {view.kind !== 'attempt' && (
           <View style={styles.block}>
             <Heading c={c}>Inside the model</Heading>
-            <Text style={[styles.body, { color: c.soft }]}>
-              This panel follows the model while it plays on its own. Right now it is {view.kind === 'practice' ? 'practising' : 'studying'}, which is shown under Watch.
-            </Text>
+            <Text style={[styles.body, { color: c.soft }]}>{follows}</Text>
           </View>
         )}
         {view.kind === 'attempt' && (view.model === 'reader' ? <Inside view={view} c={c} width={width} /> : <AboutModel model={view.model} c={c} />)}
@@ -613,8 +616,8 @@ function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, 
         )}
       </>
     ) },
-    { key: 'scores', label: 'Scores', render: () => <PuzzleScores history={t.history} view={view} c={c} game={game} /> },
-    { key: 'attempts', label: 'Tries', render: () => (
+    { key: 'scores', label: 'Scores', say: () => puzzleScoreWords({ history: t.history, view, game }), render: () => <PuzzleScores history={t.history} view={view} c={c} game={game} /> },
+    { key: 'attempts', label: 'Tries', say: () => sentences('Every attempt so far', t.history.map((h) => `Attempt ${h.attempt}: ${OUTCOMES[h.outcome]}, ${h.moves} moves`).slice(-5), 'Tap an attempt to watch it again', 'Is it a rule or a memory? Test it', TESTING, game.testNote), render: () => (
       <>
         <History history={t.history} c={c} replay={actions.replay} game={game} />
         <TestIt c={c} tryScrambled={actions.tryScrambled} game={game} />
@@ -625,11 +628,11 @@ function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, 
       <>
         <Segments options={{ settings: 'Settings', why: 'Why this design' }} value={design} onChange={setDesign} c={c} />
         {/* both stay alive, so sliders you have moved and the step you opened are kept */}
-        <View style={{ display: design === 'settings' ? 'flex' : 'none' }}><Settings t={actions} c={c} /></View>
-        <View style={{ display: design === 'why' ? 'flex' : 'none' }}>
+        <Side on={design === 'settings'}><Settings t={actions} c={c} /></Side>
+        <Side on={design === 'why'}>
           <DesignNotes key={view.game} notes={DESIGN_NOTES[view.game]} c={c} subject={game.name === 'Tower of Hanoi' ? 'the Tower of Hanoi learner' : `the ${game.name.toLowerCase()}`}
             onTry={(change) => actions.start({ ...DEFAULTS, game: view.game, ...change }, t.seed)} />
-        </View>
+        </Side>
       </>
     ) },
   ];

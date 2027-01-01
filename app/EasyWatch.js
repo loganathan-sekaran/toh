@@ -24,6 +24,7 @@ const WORDS = {
   good: ['It did it!', 'It was not easy, but it kept trying. Now try the quiz!'],
   bad: ['Not yet.', 'It still makes mistakes. Let it try some more.'],
 };
+export const easyWords = (state) => WORDS[state];
 export function EasyWatch({ state, t, c }) {
   const { hi } = useName(), [plain, text] = WORDS[state], title = state === 'learning' ? plain : hi(plain);
   return (

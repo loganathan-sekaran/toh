@@ -1,3 +1,4 @@
+import { TRY } from '../core/pageWords';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { GROUPS, Pixels, Plot } from '../Plot';
@@ -55,8 +56,8 @@ export function Test({ sim, c, width }) {
   const { picture } = sim.rebuild(SCRIBBLE), off = sim.miss(SCRIBBLE, picture), usual = sim.scores().unseen;
   return (
     <View style={styles.block}>
-      <Heading c={c}>Invent a picture</Heading>
-      <Text style={[styles.body, { color: c.soft }]}>{sim.steps ? 'Choose the numbers yourself. The second half of the network draws them.' : 'Train it first, or it can only draw noise.'}</Text>
+      <Heading c={c}>{TRY.squeeze(sim.steps).title}</Heading>
+      <Text style={[styles.body, { color: c.soft }]}>{TRY.squeeze(sim.steps).about}</Text>
       <View style={{ alignItems: 'center', marginTop: 10 }}><Pixels values={sim.imagine(code)} size={s} label="The invented picture" /></View>
       {code.slice(0, 4).map((v, i) => (
         <View key={i} style={{ marginTop: 6 }}>

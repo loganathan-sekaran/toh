@@ -1,3 +1,4 @@
+import { TRY } from '../core/pageWords';
 import { Text, View } from 'react-native';
 import { GROUPS } from '../Plot';
 import { useKept } from '../useKept';
@@ -66,8 +67,8 @@ export function Test({ sim, c }) {
   const [text, setText] = useKept('mood.text', 'the party was not boring'), read = sim.read(text);
   return (
     <View style={styles.block}>
-      <Heading c={c}>Write your own</Heading>
-      <Text style={[styles.body, { color: c.soft }]}>{sim.steps ? 'It knows words such as good, lovely, tasty, bad, boring and broken. See what it does with others.' : 'Train it first. No word has a weight yet.'}</Text>
+      <Heading c={c}>{TRY.mood(sim.steps).title}</Heading>
+      <Text style={[styles.body, { color: c.soft }]}>{TRY.mood(sim.steps).about}</Text>
       <Field c={c} label="Your sentence" value={text} onChange={setText} />
       {read.words.length > 0 && <View style={{ marginTop: 14 }}><Weighed read={read} c={c} /></View>}
       <Chances c={c} marked={read.p > 0.5 ? 'happy' : 'sad'} rows={[['happy', read.p, HAPPY], ['sad', 1 - read.p, SAD]]} />
