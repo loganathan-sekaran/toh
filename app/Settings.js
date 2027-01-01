@@ -126,7 +126,7 @@ export function Settings({ c, width, bottom, onBack, openWelcome, openName, open
         <Segments options={{ 30: 'Easy: 30', 50: 'Usual: 50', 100: 'Keen: 100' }} value={String(settings.goal)} onChange={(v) => change({ goal: Number(v) })} c={c} />
         <View style={styles.block}>
           <Titled c={c}>Stars to go on</Titled>
-          <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>A quiz gives one star for more than a third right, two for more than two thirds, and three for all. The next lesson opens when a lesson has this many. Lessons you took before stay open.</Text>
+          <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21 }}>A quiz gives one star for more than a third right, two for more than two thirds, and three for all. The next lesson opens when a lesson has this many, and its model is trained to the end or one of its labs has two stars. Lessons you took before stay open.</Text>
         </View>
         <View accessibilityLabel="Stars needed to go on"><Segments options={{ 0: 'All open', 1: '★', 2: '★★', 3: '★★★' }} value={String(needOf(settings.stars))} onChange={(v) => change({ stars: Number(v) })} c={c} /></View>
 

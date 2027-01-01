@@ -1,4 +1,4 @@
-// The ring around a lesson: a part for the lesson, one for its quiz and one for its labs, each lit as
+// The ring around a lesson: a part for the lesson, one for its training, one for its quiz and one for its labs, each lit as
 // far as it is done (see core/ring.js). When all of it is done, the ring glows.
 import { View } from 'react-native';
 import { Icon } from './Mascot';
@@ -6,7 +6,7 @@ import { complete, marksOf, ringText } from './core/ring';
 
 export const RING = 9; // how far the ring stands out around what it surrounds
 // The colour of each part, lit. They are the same in the legend.
-export const ringColours = (c) => ({ lesson: c.accent, quiz: c.pop, labs: c.bar });
+export const ringColours = (c) => ({ lesson: c.accent, train: c.best, quiz: c.pop, labs: c.bar });
 
 // `size` is the size of what the ring goes round. The ring itself is drawn `RING` further out, in a
 // box of `size + 2 * RING` that it fills.

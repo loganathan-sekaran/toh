@@ -1,6 +1,7 @@
 // The way through the app: levels from simple to complex, and the lessons in each.
 const { TRAINED } = require('./lessons');
 const { passed } = require('./core/journey');
+const { lockedOf } = require('./core/stars');
 const { COURSES } = require('./courses');
 const { EASY_LEVELS, NONE, describe, doubled, hasWords, keyFor, knownAt, isEasy, titleFor, number, onPath: ofAge, schoolLesson, startAt } = require('./classes');
 const { needless } = require('./classes/stages');
@@ -52,10 +53,20 @@ function nextAfter(way, key, progress) {
   return way.lessons.slice(at + 1).find(open) || way.lessons.slice(way.start).find(open) || way.lessons.find(open) || null;
 }
 
+// The same, for the button that leads on: never a lesson that the home screen keeps locked. Where an earlier lesson still
+// holds up the way, that one comes next. `owed(key)` says what a lesson asks for besides its quiz (see core/owed.js).
+function nextOpen(way, key, progress, need, owed) {
+  const next = nextAfter(way, key, progress), { locked, gate } = lockedOf(way.lessons.map((l) => ({ key: way.key(l.key), ready: !owed(l.key) })), progress, need, way.start);
+  return next && gate && gate.key !== way.key(key) && locked.has(way.key(next.key)) ? way.lessons.find((l) => way.key(l.key) === gate.key) : next;
+}
+
 // What core/certificates.js needs to know of a way.
 const certifiable = (way) => [way.lessons.map((l) => ({ key: way.key(l.key), level: l.level })), way.grade !== NONE];
 
 // The lessons that are ideas and a quiz, with nothing to train: { key: name }.
 const PLAIN = Object.fromEntries(LESSONS.filter((l) => ['basics', 'networks'].includes(l.key) || COURSES.includes(l)).map((l) => [l.key, l.name]));
 
-module.exports = { PLAIN, LEVELS, LESSONS, certifiable, nextAfter, passed, wayFor };
+// Whether a lesson has a model that is trained in it.
+const trains = (key) => !PLAIN[key] && LESSONS.some((l) => l.key === key);
+
+module.exports = { PLAIN, LEVELS, LESSONS, certifiable, nextAfter, nextOpen, passed, trains, wayFor };

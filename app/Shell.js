@@ -51,31 +51,37 @@ export const wideRoom = (width, height) => (width > height && height < 700 ? { w
 // (lays out its own space and does its own scrolling). `alone` leaves out the picture too.
 // What each step of a lesson is called on its menu, and the picture it has.
 const STEP = {
-  lesson: { icon: 'ideas', title: 'Take the lesson again', tab: 'ideas' }, quiz: { icon: 'quiz', title: 'Take the quiz', tab: 'quiz' }, labs: { icon: 'lab', title: 'Go to the labs', tab: 'lab' },
+  lesson: { icon: 'ideas', title: 'Take the lesson again', tab: 'ideas' }, train: { icon: 'watch', title: 'Train the model', tab: 'watch' }, quiz: { icon: 'quiz', title: 'Take the quiz', tab: 'quiz' }, labs: { icon: 'lab', title: 'Go to the labs', tab: 'lab' },
   deep: { icon: 'challenge', title: 'Take the deep dive quiz', tab: 'quiz' }, hard: { icon: 'lab', title: 'Take the advanced lab', tab: 'lab' },
 };
 
-const MENU = { title: 'What would you like to do?', about: 'You have read this lesson. Its steps come in this order.' };
+// The parts of a lesson that are no step of it. They are listed below the steps, and nothing waits for them.
+const MORE = {
+  inside: ['Look inside the model', 'What it holds while it works.'], scores: ['See the scores', 'How well the model is doing.'], test: ['Try the model', 'Give it something of your own.'],
+  attempts: ['See every try', 'Watch an attempt again, or test it from a mixed-up start.'], design: ['Change the design', 'Its settings, and why it is built this way.'],
+};
+
+const MENU = { title: 'What would you like to do?', about: 'You have read this lesson. Its steps come in this order.', fresh: 'These are the steps of this lesson, in their order.', more: 'Also in this lesson' };
 
 // `lesson` is the lesson's own key. With it, the parts of the lesson keep their order (see core/flow.js):
-// a tab that is not open yet is locked, and a lesson that was read before opens on a menu of its steps
-// instead of beginning to read again. `direct` says that it was opened for something particular, such as
+// a tab that is not open yet is locked, and a lesson opens on a menu of its steps instead of beginning to read.
+// The title brings that menu back at any time. Only the story of the youngest begins at once, until it was read. `direct` says that it was opened for something particular, such as
 // one of its ideas: then there is no menu. `train(on)` starts and pauses the training of its model: a model that has
 // an explanation (see Meet.js) shows it in front of its first training, and again when asked.
 export function LessonShell({ c, width, height, bottom, room, title, onBack, stage, status, transport, tabs: all, tab, setTab, lesson, direct, train }) {
-  const flow = useFlow(lesson || 'basics'), { journey } = useJourney(), touring = useTouring(), seen = useContext(OnScreen);
+  const flow = useFlow(lesson || 'basics'), { journey } = useJourney(), touring = useTouring(), seen = useContext(OnScreen), way = useWay();
   const shut = (key) => !!lesson && ((key === 'quiz' && !flow.open.quiz) || (key === 'lab' && !flow.open.labs));
   const [hint, setHint] = useState(null); // what a locked tab is waiting for, said until it is closed
-  // The menu comes each time the lesson is opened, when it was read before and nothing particular was asked for.
+  // The menu comes each time the lesson is opened, when nothing particular was asked for.
   // It is decided before anything is drawn, so that the lesson behind it never begins to speak.
-  const wanted = () => !!lesson && flow.read && !direct && !touring && !inQuiz(journey, lesson);
+  const wanted = () => !!lesson && (flow.read || !way.easy) && !direct && !touring && !inQuiz(journey, lesson);
   const [menu, setMenu] = useState(() => seen && wanted()), was = useRef(seen);
   // each time it comes into view again: decided while drawing, not after it
   if (seen && !was.current && menu !== wanted()) setMenu(wanted());
   was.current = seen;
   useEffect(() => { if (!seen) setHint(null); }, [seen]);
   useEffect(() => { if (direct || touring) setMenu(false); }, [direct, touring]);
-  const way = useWay(), meeting = useMeeting(lesson), [again, setAgain] = useState(false), edge = useSafeAreaInsets(), screen = useWindowDimensions();
+  const meeting = useMeeting(lesson), [again, setAgain] = useState(false), edge = useSafeAreaInsets(), screen = useWindowDimensions();
   // Before its first training the model is explained, in the place of the training itself.
   const met = () => { if (meeting.due) meeting.done(); setAgain(false); if (!again) train(true); };
   const explained = (t) => {
@@ -83,9 +89,16 @@ export function LessonShell({ c, width, height, bottom, room, title, onBack, sta
     if (meeting.due || again) return { ...t, say: undefined, quiet: true, alone: true, fill: true, render: () => <Meet key={`${again}`} lesson={lesson} c={c} side={!!room} room={room ? { wide: screen.width - RAIL - edge.left - edge.right, high: screen.height } : { wide: width, high: height }} onDone={met} {...(again ? { finish: 'Back to the training', skip: 'Back to the training' } : {})} /> };
     return { ...t, top: <Pressable onPress={() => { train(false); setAgain(true); }} accessibilityRole="button" style={({ pressed }) => ({ minHeight: 48, borderRadius: 14, paddingHorizontal: 8, backgroundColor: c.panel, justifyContent: 'center', alignItems: 'center', opacity: pressed ? 0.75 : 1 })}><Text style={{ color: c.accent, fontSize: 16, fontWeight: '800' }}>Explain this model again</Text></Pressable> };
   };
+  // Above the training stands what it is for in the order of the lesson, and, once it is done, the way on to the quiz.
+  const led = (t) => {
+    if (t.key !== 'watch' || !lesson || touring || (!way.easy && (meeting.due || again))) return t;
+    const lead = !flow.trained ? flow.strict && <Text style={{ color: c.ink, fontSize: 15, lineHeight: 20, fontWeight: '700', paddingHorizontal: 16, paddingTop: 10 }}>{flow.steps.find((step) => step.key === 'train').note} A higher speed gets there sooner.</Text>
+      : flow.open.quiz && !flow.quizDone && <Pressable onPress={() => { train(false); setTab('quiz'); }} accessibilityRole="button" style={({ pressed }) => ({ minHeight: 48, borderRadius: 14, marginHorizontal: 16, marginTop: 10, paddingHorizontal: 12, backgroundColor: c.accent, justifyContent: 'center', alignItems: 'center', opacity: pressed ? 0.75 : 1 })}><Text style={{ color: c.onAccent, fontSize: 16, fontWeight: '800' }}>The model is trained: take the quiz ›</Text></Pressable>;
+    return { ...t, render: () => <>{lead || null}{t.render()}</> };
+  };
   // The training pauses while it is read, so that the words on the screen stay the ones that are heard.
   const read = (t) => (!t.say && !t.top ? t : { ...t, render: () => <><ReadPage text={t.say} when={[t.key]} c={c} grade={way.grade} before={t.key === 'watch' && train ? () => train(false) : undefined} follow={t.follow} next={t.next}>{t.top}</ReadPage>{t.render()}</> });
-  const tabs = way.easy ? all.filter((t) => EASY_TABS[t.key] || t.easy).map((t) => ({ ...t, label: EASY_TABS[t.key] || t.label })).map(read) : all.map(explained).map(read);
+  const tabs = way.easy ? all.filter((t) => EASY_TABS[t.key] || t.easy).map((t) => ({ ...t, label: EASY_TABS[t.key] || t.label })).map(led).map(read) : all.map(explained).map(led).map(read);
   // While the tour shows this lesson, the part it speaks about is in view, whatever tab was open.
   const tourTab = useTourTab(), shownTab = touring && tabs.some((t) => t.key === tourTab) ? tourTab : tab;
   const current = tabs.find((t) => t.key === shownTab) || tabs[0];
@@ -108,14 +121,16 @@ export function LessonShell({ c, width, height, bottom, room, title, onBack, sta
   const key = way.key(lesson || 'basics'), place = lesson && CONCEPTS[key] ? placeOf(journey, key, CONCEPTS[key].length) : null, going = !!place && (place.idea > 0 || place.line > 0);
   const choose = (step) => { setMenu(false); setHint(null); if (step.key === 'deep') ask(lesson, 'deep'); setTab(STEP[step.key].tab); };
   const listed = flow.steps.filter((step) => tabs.some((t) => t.key === STEP[step.key].tab));
-  const nameOf = (step) => (step.key === 'lesson' && going ? 'Go on with the lesson' : step.key === 'quiz' && /^Best/.test(step.note) ? 'Take the quiz again' : STEP[step.key].title);
+  const nameOf = (step) => (step.key === 'lesson' && going ? 'Go on with the lesson' : step.key === 'lesson' && !flow.read ? 'Start the lesson' : step.key === 'train' && step.state === 'done' ? 'Train the model again' : step.key === 'quiz' && /^Best/.test(step.note) ? 'Take the quiz again' : STEP[step.key].title);
   const noteOf = (step) => (step.key === 'lesson' && going ? `You were at idea ${place.idea + 1} of ${CONCEPTS[key].length}.` : step.note);
+  const about = flow.read ? MENU.about : MENU.fresh, more = tabs.filter((t) => MORE[t.key]).map((t) => ({ key: t.key, name: t.key === 'test' && t.label !== 'Test' ? t.label : MORE[t.key][0], note: MORE[t.key][1] }));
+  const openMenu = () => { if (train) train(false); setHint(null); setMenu(true); };
   const steps = menu && (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 20 }}>
-      <ReadPage c={c} grade={way.grade} when={['menu']} style={{ paddingHorizontal: 0, paddingTop: 0 }} text={() => listWords(MENU.title, MENU.about, listed.map((step) => ({ name: nameOf(step), note: noteOf(step) })))}>
+      <ReadPage c={c} grade={way.grade} when={['menu']} style={{ paddingHorizontal: 0, paddingTop: 0 }} text={() => listWords(MENU.title, about, [...listed.map((step) => ({ name: nameOf(step), note: noteOf(step) })), ...more])}>
         <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 21, lineHeight: 27, fontWeight: '800' }}>{MENU.title}</Text>
       </ReadPage>
-      <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21, marginTop: 2 }}>{MENU.about}</Text>
+      <Text style={{ color: c.soft, fontSize: 15, lineHeight: 21, marginTop: 2 }}>{about}</Text>
       <View style={{ gap: 8, marginTop: 12 }}>
         {listed.map((step) => {
           const locked = step.state === 'locked', now = step.state === 'now';
@@ -133,6 +148,18 @@ export function LessonShell({ c, width, height, bottom, room, title, onBack, sta
           );
         })}
       </View>
+      {more.length > 0 && <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 17, lineHeight: 22, fontWeight: '800', marginTop: 18 }}>{MENU.more}</Text>}
+      {more.map(({ key: part, name, note }) => (
+        <Pressable key={part} testID={`more-${part}`} onPress={() => { setMenu(false); setHint(null); setTab(part); }} accessibilityRole="button" accessibilityLabel={`${name}. ${note}`}
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, borderRadius: 16, borderWidth: 1, borderColor: c.line, paddingHorizontal: 12, paddingVertical: 6, marginTop: 8, opacity: pressed ? 0.75 : 1 })}>
+          <Icon name={part} size={28} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: c.ink, fontSize: 16, lineHeight: 21, fontWeight: '700' }}>{name}</Text>
+            <Text style={{ color: c.soft, fontSize: 14, lineHeight: 19 }}>{note}</Text>
+          </View>
+          <Text style={{ color: c.ink, fontSize: 22, fontWeight: '800' }}>›</Text>
+        </Pressable>
+      ))}
     </ScrollView>
   );
   const fixed = (
@@ -166,7 +193,9 @@ export function LessonShell({ c, width, height, bottom, room, title, onBack, sta
   );
   // upright, the title shares its line with the counters: a long one is set smaller and may take two lines
   const long = !wide && title.length > 13, tiny = long && width < 350;
-  const heading = <Text accessibilityRole="header" numberOfLines={wide ? 1 : 2} style={{ flex: wide ? undefined : 1, color: c.ink, fontSize: tiny ? 13 : long ? 15 : 18, lineHeight: tiny ? 17 : long ? 19 : 24, fontWeight: '800', textAlign: wide ? 'left' : 'right', paddingRight: 8, ...(wide ? { paddingLeft: 16, paddingTop: 8 } : {}) }}>{title}</Text>;
+  // The title brings back the menu with the steps of the lesson.
+  const words = <Text accessibilityRole="header" numberOfLines={wide ? 1 : 2} style={{ flexShrink: 1, color: c.ink, fontSize: tiny ? 13 : long ? 15 : 18, lineHeight: tiny ? 17 : long ? 19 : 24, fontWeight: '800', textAlign: wide ? 'left' : 'right', paddingRight: 8, ...(wide ? { paddingLeft: 16, paddingTop: 8 } : {}) }}>{title}</Text>;
+  const heading = lesson && !menu ? <Pressable onPress={openMenu} accessibilityRole="button" accessibilityLabel={`${title}: the steps of this lesson`} style={({ pressed }) => ({ flex: wide ? undefined : 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: wide ? 'flex-start' : 'flex-end', opacity: pressed ? 0.6 : 1 })}>{words}<Text style={{ color: c.accent, fontSize: 15, fontWeight: '800', paddingTop: wide ? 8 : 0, paddingRight: 6, marginLeft: -4 }}>▾</Text></Pressable> : <View style={{ flex: wide ? undefined : 1 }}>{words}</View>;
   const rail = wide && <View key="top" style={{ width: RAIL, borderRightWidth: 1, borderColor: c.line, paddingBottom: bottom, backgroundColor: c.page, zIndex: 20 }}>{back}{!crowded && <Counters c={c} spot="lesson-counters" small stacked far={120} />}{bar}</View>;
   return (
     <WideFrame.Provider value={wide ? { rail, bottom, edge } : null}>

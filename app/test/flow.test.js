@@ -74,3 +74,35 @@ test('in testing mode everything is open at once, also the advanced lab and the 
   // a lesson without labs or a deep dive gets none from it
   assert.deepEqual(flowOf({ free: true, need: 0 }).open, { quiz: true, labs: false, deep: false, hard: false });
 });
+
+test('a lesson with a model: the training comes between the lesson and its quiz, and the quiz waits for it', () => {
+  const given = { trains: true, challenge: true };
+  let flow = flowOf(given);
+  assert.deepEqual(states(flow), { lesson: 'now', train: 'open', quiz: 'locked', deep: 'locked' });
+  assert.deepEqual(flow.steps.map((step) => step.key), ['lesson', 'train', 'quiz', 'deep']);
+  assert.match(flow.steps[2].note, /Opens when the lesson is read and the model is trained/);
+  flow = flowOf({ ...given, read: true });
+  assert.deepEqual(states(flow), { lesson: 'done', train: 'now', quiz: 'locked', deep: 'locked' });
+  assert.match(flow.steps[1].note, /The quiz and the next lesson wait for it/);
+  assert.match(flow.steps[2].note, /Opens when the model is trained to the end/);
+  flow = flowOf({ ...given, read: true, trained: true });
+  assert.deepEqual(states(flow), { lesson: 'done', train: 'done', quiz: 'now', deep: 'locked' });
+  flow = flowOf({ ...given, read: true, trained: true, quiz: { right: 6, of: 6 } });
+  assert.deepEqual(states(flow), { lesson: 'done', train: 'done', quiz: 'done', deep: 'open' });
+  // trained before it was read: the quiz waits for the lesson
+  assert.match(flowOf({ ...given, trained: true }).steps[2].note, /Opens when the lesson is read to its end/);
+});
+
+test('a quiz that was taken before the training was asked for stays open, and the training is the step to take', () => {
+  const flow = flowOf({ trains: true, challenge: true, read: true, quiz: { right: 6, of: 6 } });
+  assert.deepEqual(states(flow), { lesson: 'done', train: 'now', quiz: 'done', deep: 'locked' });
+  assert.match(flow.steps[1].note, /The next lesson waits for it/);
+  assert.match(flow.steps[3].note, /Opens when the model is trained/);
+});
+
+test('where nothing is asked for, the training is listed and holds nothing up', () => {
+  for (const flow of [flowOf({ trains: true, need: 0 }), flowOf({ trains: true, need: 0, free: true })]) {
+    assert.equal(flow.open.quiz, true);
+    assert.equal(flow.steps[1].note, 'Not trained to the end yet.');
+  }
+});

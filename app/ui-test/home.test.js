@@ -174,8 +174,8 @@ test('the ring around a lesson says how far the lesson, its quiz and its labs ar
   } });
   await press(screen.getByRole('tab', { name: 'The network: all lessons, layer by layer' }));
   await pass(400);
-  // the legend says what the three parts are
-  expect(screen.getByLabelText('The ring around a lesson shows three things: the lesson, its quiz and its labs')).toBeTruthy();
+  // the legend says what the parts are
+  expect(screen.getByLabelText('The ring around a lesson shows what there is to do: the lesson, the training of its model, its quiz and its labs')).toBeTruthy();
   const rings = screen.getAllByTestId('ring', { includeHiddenElements: true }).map((ring) => ring.props.accessibilityLabel);
   // everything done, and it glows
   expect(rings[0]).toBe('lesson read, quiz done, labs done');

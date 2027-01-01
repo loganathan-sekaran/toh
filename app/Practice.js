@@ -14,7 +14,9 @@ import { ReadPage, useReadAloud } from './ReadAloud';
 import { listWords, sentences } from './core/pageWords';
 import { onAsk, taken } from './asks';
 import { useFlow } from './useFlow';
-import { labPassed, ready as labReady } from './core/labs';
+import { labPassed } from './core/labs';
+import { OWED } from './core/owed';
+import { useOwed } from './useOwed';
 import { labsOf } from './labs';
 import { POINTS, askKey, dayName, worth } from './core/journey';
 import { dayText, ideasToRead, kept, missed as missedIn, opensAt, sound as shown, wasRight } from './core/review';
@@ -25,7 +27,7 @@ import { canSpeak, hush, say } from './narrator';
 import { useName } from './useName';
 import { useWay } from './useWay';
 import { Prop, hasProp } from './Prop';
-import { nextAfter, passed } from './path';
+import { passed } from './path';
 import { restart } from './Concepts';
 import { Retake } from './Retake';
 import { retakeOf } from './core/retake';
@@ -104,7 +106,7 @@ export function Question({ question, picked, chosen = null, onChosen, c, grade, 
 const againTitle = (n) => (n === 1 ? 'Try the missed one again' : `Try the ${n} missed ones again`);
 
 // `lesson` is a lesson's key, or 'mix' for the daily mix from all lessons practised so far.
-export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
+export function Practice({ lesson: name, c, toIdeas, toTrain, toLab, active, onOver }) {
   const { called, hi } = useName(), way = useWay(), mix = name === 'mix', lesson = mix ? name : way.key(name);
   const { journey, learned, answer, firstRun } = useJourney(), [progress, change] = useStored('progress');
   // The last quiz of this lesson is kept, to look at again. `looking` is the question shown of it, or null.
@@ -166,11 +168,11 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
   // The next lesson opens when this one has the stars that are asked for (see core/stars.js).
   const score = { right: round.filter((question, i) => isGood(i, last(i))).length, of: round.length }, need = askedOf(settings);
   const good = over && !hard && (mix ? passed(score) : enough(score, need) || enough(progress[lesson], need));
-  // A lesson with labs also asks for two stars in one of them before the next lesson opens.
-  const [labs] = useStored('labs'), labIds = labsOf(name).map((lab) => lab.id), owesLab = !mix && !way.easy && need > 0 && !labReady(labs.best, labIds);
-  const following = good && !mix && !owesLab && openLesson ? nextAfter(way, name, progress) : null;
+  // A lesson also asks for the training of its model, or for two stars in one of its labs, before the next lesson opens.
+  const [labs] = useStored('labs'), labIds = labsOf(name).map((lab) => lab.id), { owed, next: nextOf } = useOwed(), owes = mix ? null : owed(name), coming = mix ? null : nextOf(name);
+  const following = good && !owes && openLesson ? coming : null;
   // The deep dive quiz opens when the quiz and the labs of the lesson are done (see core/flow.js).
-  const flow = useFlow(mix ? 'basics' : name), deep = flow.steps.find((step) => step.key === 'deep'), offered = !mix && flow.open.deep;
+  const flow = useFlow(mix ? 'basics' : name), deep = flow.steps.find((step) => step.key === 'deep'), train = flow.steps.find((step) => step.key === 'train'), offered = !mix && flow.open.deep;
   // The menu of the lesson can ask for the deep dive.
   const wish = useRef(null); wish.current = () => { if (!mix && taken(name) === 'deep' && flow.open.deep) again(true); };
   useEffect(() => { wish.current(); return onAsk(() => wish.current()); }, []);
@@ -246,16 +248,17 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
       { icon: 'quiz', title: 'Back to the lesson quiz', note: 'The quiz that earns the stars.', state: 'open', go: () => restartQuiz(false) },
     ] : [
       { icon: 'quiz', title: way.easy ? 'Play again' : mix ? 'Another mix' : 'Take the quiz again', note: mix ? 'A new mix of questions from your lessons.' : good ? `${starsText(starsOf(progress[lesson] || score))} so far. Your best score stays.` : `It needs ${wants} for the next lesson.`, state: good && !mix ? 'done' : 'now', go: () => restartQuiz() },
-      hasLabs && { icon: 'lab', title: 'Go to the labs', note: !good ? `Opens when the quiz has ${wants}.` : owesLab ? 'The next step: two stars in one lab.' : `${labsDone} of ${labIds.length} labs passed.`, state: !good ? 'locked' : owesLab ? 'now' : 'done', go: toLab },
+      !mix && !!toTrain && { icon: 'watch', title: 'Train the model', note: train.note, state: train.state === 'done' ? 'done' : good ? 'now' : 'open', go: toTrain },
+      hasLabs && { icon: 'lab', title: 'Go to the labs', note: !good ? `Opens when the quiz has ${wants}.` : owes === 'lab' ? 'The next step: two stars in one lab.' : `${labsDone} of ${labIds.length} labs passed.`, state: !good ? 'locked' : owes === 'lab' ? 'now' : 'done', go: toLab },
       !mix && hasChallenge(way, lesson) && { icon: 'challenge', title: 'Take the deep dive quiz', note: offered ? 'Harder questions, double points.' : deep ? deep.note : '', state: offered ? 'open' : 'locked', go: () => { go('dive'); again(true); } },
       seen && { icon: 'watch', title: way.easy ? 'See my answers' : 'Review my answers', note: 'Each question as you answered it, with the reasons.', state: 'open', go: () => { go('open'); setLooking(opensAt(seen)); } },
     ].filter(Boolean);
     if (!mix) steps.push({ icon: 'ideas', title: way.easy ? 'Hear the story again' : 'Take the lesson again', note: 'From its first idea.', state: 'open', go: () => { restart(lesson); toIdeas(); } });
-    if (!mix && !hard && !following && (owesLab || !good) && nextAfter(way, name, progress)) steps.push({ icon: 'lock', title: 'Next lesson', note: !good ? `Opens when the quiz has ${wants}.` : 'Opens when one lab of this lesson has two stars.', state: 'locked' });
+    if (!mix && !hard && !following && (owes || !good) && coming) steps.push({ icon: 'lock', title: 'Next lesson', note: !good ? `Opens when the quiz has ${wants}.`  : OWED[owes].then, state: 'locked' });
     const nextScreen = (
       <>
         <ReadPage c={c} grade={way.grade} when={['next']} style={{ paddingHorizontal: 0, paddingTop: 0 }} text={() => listWords('What comes next', null, steps.map((step) => ({ name: step.title, note: step.note })))}><Heading c={c}>What comes next</Heading></ReadPage>
-        {!hard && good && owesLab && <Text style={{ color: c.ink, fontSize: 16, lineHeight: 22, fontWeight: '800', marginTop: 6 }}>Now the lab: the next lesson opens when one lab of this lesson has two stars.</Text>}
+        {!hard && good && owes && <Text style={{ color: c.ink, fontSize: 16, lineHeight: 22, fontWeight: '800', marginTop: 6 }}>{OWED[owes].now}</Text>}
         {!mix && !hard && !good && <Text style={{ color: c.ink, fontSize: 15, lineHeight: 21, fontWeight: '700', marginTop: 6 }}>The next lesson opens with {wants}: {need === 3 ? 'every answer right' : need === 2 ? 'more than two thirds right' : 'more than a third right'}. Take the quiz again when you are ready.</Text>}
         <View style={{ gap: 8, marginTop: 12 }}>
           {steps.map((step) => {
@@ -307,7 +310,7 @@ export function Practice({ lesson: name, c, toIdeas, toLab, active, onOver }) {
         <Text style={[styles.body, { color: c.ink }]}>
           {verdict}
         </Text>
-        {over && !mix && good && !following && !owesLab && <Text style={{ color: c.best, fontSize: 17, lineHeight: 23, fontWeight: '800', marginTop: 12 }}>{hi('You have finished every lesson.')}</Text>}
+        {over && !mix && good && !following && !owes && <Text style={{ color: c.best, fontSize: 17, lineHeight: 23, fontWeight: '800', marginTop: 12 }}>{hi('You have finished every lesson.')}</Text>}
         {!!advice && <Text style={{ color: c.ink, fontSize: 16, lineHeight: 22, fontWeight: '800', marginTop: 10 }}>{advice}</Text>}
         {hard && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 10 }}>The deep dive quiz pays double and has a score of its own. It changes nothing about the lesson's quiz.</Text>}
       </>

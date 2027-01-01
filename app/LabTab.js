@@ -23,7 +23,7 @@ import { LABS, labsOf } from './labs';
 import { sound } from './sounds';
 import { useStored } from './store';
 import { useJourney } from './useJourney';
-import { nextAfter } from './path';
+import { useOwed } from './useOwed';
 import { OpenLesson } from './Shell';
 import { useWay } from './useWay';
 import { beginWith, cardsOf, draftOf, forget, keepCards } from './useWork';
@@ -219,7 +219,7 @@ export function LabTab({ lesson, c, bottom = 0, onBack }) {
   const labs = labsOf(lesson), about = LABS[lesson], [open, setOpened] = useState(null);
   // into a lab, on to the next one, and back to the list
   const [shift, go] = useShift(), setOpen = (k) => { go(k === null ? 'close' : open === null ? 'dive' : 'forward'); setOpened(k); };
-  const openLesson = useContext(OpenLesson), way = useWay(), [progress] = useStored('progress');
+  const openLesson = useContext(OpenLesson), way = useWay(), { next: nextOf } = useOwed();
   // The tab itself opens when the quiz is done (see core/flow.js). Here, the advanced labs wait for the regular ones.
   const [kept, change] = useStored('labs'), trip = useJourney();
   // A finished run: the better run stays, and it pays a few points for each right
@@ -237,7 +237,7 @@ export function LabTab({ lesson, c, bottom = 0, onBack }) {
     // way leads on from here, to the next lesson or back to the lessons, and an advanced lab is offered.
     const todo = (hard) => { const order = [...labs.keys()].filter((k) => k !== open && !!labs[k].hard === hard && !shut(labs[k]) && !labPassed(kept.best[labs[k].id])); return order.find((k) => k > open) ?? order[0]; };
     const next = todo(false), allDone = labs.filter((lab) => !lab.hard).every((lab) => labPassed(kept.best[lab.id])), extra = allDone ? todo(true) : undefined;
-    const following = allDone && openLesson ? nextAfter(way, lesson, progress) : null;
+    const following = allDone && openLesson ? nextOf(lesson) : null;
     const onward = !allDone ? null : following ? { title: `Next lesson: ${following.name} ›`, go: () => openLesson(following.key) } : onBack ? { title: 'Back to the lessons ›', go: onBack } : null;
     return <Shift shift={shift}><Run key={open} lab={labs[open]} number={open + 1} count={labs.length} c={c} best={kept.best[labs[open].id]} bottom={bottom} onDone={done(labs[open].id, labs[open].hard)} onLeave={() => setOpen(null)}
       onFirst={(perfect) => trip.firstRun(`lab ${labs[open].id}`, perfect, !!kept.best[labs[open].id])}

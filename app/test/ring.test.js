@@ -63,3 +63,11 @@ test('the marks go round clockwise, part after part, and light up as far as the 
   // two parts share the round
   assert.equal(marksOf(ringOf({ ideas: 9 }), 8).length, 16);
 });
+
+test('a lesson with a model has a part for its training, between the lesson and the quiz', () => {
+  assert.equal(states(ringOf({ ideas: 9, trains: true })), 'lesson none, train none, quiz none');
+  const ring = ringOf({ read: true, trains: true, quiz: { right: 6, of: 6 } });
+  assert.equal(ringText(ring), 'lesson read, model not trained, quiz done');
+  assert.equal(complete(ring), false);
+  assert.equal(complete(ringOf({ read: true, trains: true, trained: true, quiz: { right: 6, of: 6 } })), true);
+});

@@ -1,5 +1,5 @@
 // The order inside a lesson: the lesson, then its quiz, then its labs, then what goes deeper. And a
-// lesson that was read before opens on a menu of these steps.
+// lesson opens on a menu of these steps. The training has its own file: training.test.js.
 import { screen } from '@testing-library/react-native';
 import { LABS_DONE, back, heard, openLesson, pass, press, speak, start, stored } from './app';
 
@@ -12,8 +12,12 @@ const disabled = (label) => screen.getByLabelText(label).props.accessibilityStat
 test('a new lesson: the quiz and the labs are locked and say what they wait for, and reading it to its end opens the quiz', async () => {
   await start({ settings: { sound: true, effects: 'off', stars: 1 }, extra: UNREAD });
   await openLesson('The basics', 'keep');
-  // it has not been read: no menu, the lesson begins
-  expect(screen.queryByText('What would you like to do?')).toBeNull();
+  // the menu shows its steps before it is begun, and nothing is read behind it
+  expect(screen.getByText('These are the steps of this lesson, in their order.')).toBeTruthy();
+  expect(disabled('Take the quiz. Opens when the lesson is read to its end.')).toBe(true);
+  await pass(3000);
+  expect(heard()).toEqual([]);
+  await press(screen.getByLabelText('Start the lesson. Read it to its end: then the quiz opens.'));
   expect(tabNamed('Quiz, locked')).toBeTruthy();
   expect(tabNamed('Lab, locked')).toBeTruthy();
   // a locked tab does not open. It says what it waits for, and that stays until it is closed

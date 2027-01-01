@@ -38,6 +38,12 @@ Read the general skills beside this one as well: `teaching-lessons` for the text
 10. A voice for every page: a new tab gets `say`, a function that gives its words (put together in `core/pageWords.js`), and the frame draws the
     speaker button. A page that is no tab uses `ReadPage` of `ReadAloud.js`. For the page to try a model, its title and text go into `TRY`.
 
+## The order inside a lesson
+
+Lesson, training, quiz, labs, deep dive (`core/flow.js`). The quiz and the next lesson wait for the training. It counts when `learned(POINTS.training, KEY)` is called,
+which `TrainLesson.js` does when `steps` is reached, so `steps` has to be reached within a few minutes at the usual speed. A new tab that is no step needs its words in `MORE` of `Shell.js`, or it is
+missing on the overview.
+
 ## Names
 
 Plain words first, and right beside them the standard name, once, in the idea that teaches it: "learns by heart, which is called overfitting". One thing has one

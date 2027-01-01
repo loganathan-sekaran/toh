@@ -184,7 +184,7 @@ export function TrainLesson({ lesson, c, width, height, room, bottom, active, on
     ) },
     { key: 'scores', label: 'Scores', say: () => scoreWords({ after: afterWords(lesson, t), verdict: lesson.diagnose(now, t.settings, t.sim), measures: lesson.measures.map((m) => ({ name: m.name, value: m.format(now[m.key]), about: m.about })) }), render: () => <LessonScores lesson={lesson} t={t} c={c} width={width} /> },
     ...(Test ? [{ key: 'test', label: lesson.testName || 'Test', easy: !!lesson.testName, alone: !!lesson.testName, quiet: !!lesson.testName, say: testWords(lesson.key, 0) ? () => testWords(lesson.key, t.sim.steps) : undefined, render: () => <Test key={t.runId} {...shared} /> }] : []),
-    { key: 'quiz', label: 'Quiz', quiet: true, alone: true, fill: true, render: () => <Practice lesson={lesson.key} c={c} active={active} onOver={quizOver} toIdeas={() => setTab('ideas')} /> },
+    { key: 'quiz', label: 'Quiz', quiet: true, alone: true, fill: true, render: () => <Practice lesson={lesson.key} c={c} active={active} onOver={quizOver} toIdeas={() => setTab('ideas')} toTrain={() => setTab('watch')} /> },
     { key: 'design', label: 'Design', render: () => (
       <>
         <Segments options={{ settings: 'Settings', why: 'Why this design' }} value={design} onChange={setDesign} c={c} />
