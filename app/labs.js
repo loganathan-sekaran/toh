@@ -327,7 +327,7 @@ const LABS = {
       ['It looks for cracks in the wings of an aeroplane', 1, 'No crack may be missed, even if it costs a second look.'],
       ['It picks three songs that you will surely like', 0, 'Its few picks should be right. Nobody misses the others.'],
       ['It guesses the price of a used car', 2, 'A price is close or far off, not simply right or wrong.'],
-    ]),
+    ], { facts: ['Precision: of all its alarms, how many were right? It matters when a false alarm hurts.', 'Recall: of all there was to find, how much was found? It matters when a miss hurts.', 'Mean absolute error: how far off its numbers are, on average.'] }),
     sort('Work it out', 'Of 100 photos, 20 show a cat. The model says "cat" 25 times, and 15 of those are cats. True or false?', ['True', 'False'], [
       ['There are 15 true positives', 0, 'It said cat, and it was one, 15 times.'],
       ['There are 5 false positives', 1, 'It said cat 25 times and was right 15 times, so there are 10.'],
