@@ -223,7 +223,7 @@ const BASICS = [
   },
   {
     term: 'Three ways to learn',
-    say: 'A model can learn from examples that come with answers. It can learn by trying things and seeing what works, like learning a game. Or it can look for groups in examples that have no answers at all.',
+    say: 'A model can learn from examples that come with answers, which is supervised learning. It can learn by trying things and seeing what works, like learning a game, which is reinforcement learning. Or it can look for groups in examples that have no answers at all, which is unsupervised learning.',
     picture: { kind: 'flow', boxes: ['with answers', 'by trying', 'finding groups'], note: 'supervised, reinforcement, unsupervised' },
     see: 'Digits learns with answers. The puzzles learn by trying.',
   },

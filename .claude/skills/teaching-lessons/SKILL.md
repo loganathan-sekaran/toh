@@ -55,6 +55,8 @@ these and lists where each word comes up first. `assets/diagram.js` finds parts 
 
 - Short main clauses. Words that are used every day. One new term at a time, explained in the sentence where it comes up.
 - Nothing that only one country knows: no school systems, brands, currencies, holidays or units without need.
+- Terms that belong together (batch, iteration, epoch) still get a page each, all with the same example, so that the numbers of one page lead to the next.
+  One page for three new words is read, and not learned.
 - One phrase, one meaning, and one judgement. If "learns by heart" is the fault in the lesson, it cannot be a step to tick off in the exercise, even where
   an expert would say so. Name the step by its purpose ("check on ten photos that learning works"). Search all texts for the phrase before you reuse it.
 - No dash chains, no brackets, no symbols in what is read aloud. Numbers as words in spoken text.

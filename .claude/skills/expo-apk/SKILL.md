@@ -24,6 +24,8 @@ version, its signature and its checksum.
 - **Maven Central answers 429** in a shared network: `--init-script scripts/mirror.gradle` asks Google's mirror first.
 - **The bundle is old**: remove `/tmp/metro-*` and `android/app/build/generated/assets`.
 - **A new value of `EXPO_PUBLIC_...` has no effect**: it is read when the bundle is made. Clear the cache (`--clear`).
+- **Cannot find a Java installation matching 17**: a newer Java alone is not enough. `apt-get install openjdk-17-jdk-headless`, and set `JAVA_HOME` to it.
+- **The Gradle daemon disappeared**: the memory ran out. With 16 GB, do not run the whole test suite beside the build: it also pushes long tests over their time limit.
 - **No space left**: remove `android/app/build/intermediates` of architectures that are not needed.
 
 ## Handing it over

@@ -67,7 +67,7 @@ test('every film is listed with its shape, is shown somewhere, and fits on the s
 
 test('the ideas of training and measuring are shown at work', () => {
   const shows = (sentence, name) => SCENES[sentence].some((a) => a.kind === 'loop' && a.name === name);
-  assert.ok(shows('When every example was used once, one epoch is over.', 'batches'));
+  assert.ok(shows('When every photo was used once, one epoch is over.', 'batches'));
   assert.ok(shows('The validation loss falls and then begins to rise, for example eight, five, four, five, six.', 'drifting'));
   assert.ok(shows('That makes four outcomes.', 'mailing'));
   assert.ok(shows('Above the threshold the model says yes, and below it no.', 'sliding'));
