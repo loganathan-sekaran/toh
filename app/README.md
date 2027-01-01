@@ -56,6 +56,10 @@ last 60 keep their moves but drop the practice and study details, to save memory
   screen they share and `useSim.js` runs their models. To add a lesson: a model in `core/`,
   these two files, an entry in `lessons/index.js` and `lessons/pictures.js`, and a card
   picture in `Home.js`. The tests then check it.
+- `Begin.js`, `core/begin.js`: the model before its first training and after it: what it will learn, a few questions that it
+  cannot answer yet, where its numbers begin, the real first correction of one weight, and afterwards the same questions side by side.
+- `core/tune.js`, `useTune.js`: settings of one's own, compared with the standard ones of the same luck, and the way back to them.
+  Which lessons leave room comes from `scripts/measure-room.js` and `scripts/measure-room-own.js`.
 - `Meet.js`, `meet/`: the explanation of a model in front of its first training: what it is, what it is for (`meet/first.js`), input, what it learns, output, right answer,
   error, how that goes back, learning rate, one round. `meet/models.js` has the words and drawings, `Diagram.js` and
   `core/diagram.js` draw them. One neuron has its own in `lessons/line-model.js` and `lessons/line-picture.js`, and shows its first

@@ -15,7 +15,7 @@ test('one neuron: its steps are all listed, and the quiz opens only when the mod
   await start(strict());
   await openLesson('One neuron', 'keep');
   const order = screen.getAllByTestId(/^(flow|more)-/).map((e) => e.props.testID);
-  expect(order.slice(0, 4)).toEqual(['flow-lesson', 'flow-train', 'flow-quiz', 'flow-deep']);
+  expect(order.slice(0, 6)).toEqual(['flow-lesson', 'flow-before', 'flow-train', 'flow-quiz', 'flow-deep', 'flow-tune']);
   expect(order).toEqual(expect.arrayContaining(['more-scores', 'more-design']));
   expect(disabled('Take the quiz. Opens when the model is trained to the end.')).toBe(true);
   await press(screen.getByLabelText('Train the model. Train it to the end. The quiz and the next lesson wait for it.'));

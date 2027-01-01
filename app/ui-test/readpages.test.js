@@ -81,7 +81,7 @@ test('scores, trying it out, settings and reasons of a trained lesson', async ()
   await tab('Test');
   expect(await listen()).toBe('Write your own. Train it first. No word has a weight yet.');
   await tab('Design');
-  expect(await listen()).toMatch(/^Change how it learns\. /);
+  expect(await listen()).toMatch(/^Can you do better\? .+ Change how it learns\. /);
   await press(screen.getByText('Why this design'));
   expect(await listen()).toMatch(/ Decision: /);
 });
@@ -94,7 +94,7 @@ test('a puzzle: every one of its parts', async () => {
   await tab('Inside'); expect(await listen()).toMatch(/^Inside the network\. It reads the discs/);
   await tab('Scores'); expect(await listen()).toMatch(/^How is it doing\? After 0 attempts .+Sizes mastered: 0 of 8/);
   await tab('Tries'); expect(await listen()).toMatch(/^Every attempt so far\. .+Is it a rule or a memory\?/);
-  await tab('Design'); expect(await listen()).toMatch(/^The model: .+Learning rate: /);
+  await tab('Design'); expect(await listen()).toMatch(/^Can you do better\? .+The model: .+Learning rate: /);
   await press(screen.getByText('Why this design'));
   expect(await listen()).toContain(DESIGN_NOTES.hanoi[0].question);
   await tab('Watch'); heard();

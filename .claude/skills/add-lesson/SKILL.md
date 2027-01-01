@@ -37,6 +37,11 @@ Read the general skills beside this one as well: `teaching-lessons` for the text
    looking at it changes nothing, that the numbers are the real ones and that nothing is cramped at 288 points. If its own picture is clear when small, add it to `SMALL` in `TrainLesson.js`.
 10. A voice for every page: a new tab gets `say`, a function that gives its words (put together in `core/pageWords.js`), and the frame draws the
     speaker button. A page that is no tab uses `ReadPage` of `ReadAloud.js`. For the page to try a model, its title and text go into `TRY`.
+11. With a model: an entry in `BEGIN` of `core/begin.js`, shown before and after the training: what it will learn, where its numbers begin
+    (zeros, or random, and why), how one of them is moved, and two to four questions that it answers wrongly at first and better afterwards.
+    Asking must not draw random numbers from the model. And an entry in `TUNE` of `core/tune.js`: run `node scripts/measure-room.js KEY`
+    first. Say `room` only where a change wins, with that change as `better`, and otherwise how many mixes were `tried`.
+    Settings that change the task or its data are `fixed`, or an easier task would count as a better model.
 
 ## The order inside a lesson
 

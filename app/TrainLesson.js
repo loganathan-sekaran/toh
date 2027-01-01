@@ -14,6 +14,9 @@ import { useMeeting } from './Meet';
 import { AtWork, Course, FRESH, MINUS, PLUS } from './AtWork';
 import { BACK } from './Diagram';
 import { SEE } from './core/atwork';
+import { mainOf } from './core/tune';
+import { BeforeAfter, Reset, TuneCard, Usual, tuneWords } from './Begin';
+import { useTune } from './useTune';
 import { Mascot } from './Mascot';
 import { Measure, Trend, Verdict } from './Scores';
 import { PICTURES } from './lessons/pictures';
@@ -32,14 +35,15 @@ import { watchFor } from './classes';
 
 const said = (setting, value) => (setting.options ? setting.options[value].name : setting.show ? setting.show(value) : String(value));
 
-function LessonSettings({ lesson, t, c, onStart }) {
+function LessonSettings({ lesson, t, c, onStart, tune }) {
   const [draft, setDraft] = useKept(`design.${lesson.key}`, t.settings), shown = useRef(t.runId);
   useEffect(() => { if (shown.current !== t.runId) setDraft(t.settings); shown.current = t.runId; }, [t.runId]);
   const main = lesson.measures.find((m) => m.main), now = t.marks[t.marks.length - 1];
   const runs = [...t.runs, ...(t.sim.steps > 0 ? [{ settings: t.settings, step: t.sim.steps, scores: now, current: true }] : [])];
   return (
     <View style={styles.block}>
-      <ReadPage c={c} style={{ paddingHorizontal: 0, paddingTop: 0, marginBottom: 8 }} text={() => settingWords(lesson.settings.map((s) => ({ name: s.name, value: said(s, draft[s.key]), help: s.help })))} />
+      <ReadPage c={c} style={{ paddingHorizontal: 0, paddingTop: 0, marginBottom: 8 }} text={() => sentences(tuneWords(lesson.key, tune), settingWords(lesson.settings.map((s) => ({ name: s.name, value: said(s, draft[s.key]), help: s.help }))))} />
+      <TuneCard lesson={lesson.key} tune={tune} c={c} />
       {lesson.settings.map((s) => (
         <View key={s.key} style={{ marginBottom: 14 }}>
           {s.options ? (
@@ -47,6 +51,7 @@ function LessonSettings({ lesson, t, c, onStart }) {
               <Heading c={c}>{s.name}</Heading>
               {s.help && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20 }}>{s.help}</Text>}
               <View style={{ marginBottom: -20 }}><Choices options={s.options} value={draft[s.key]} onChange={(v) => setDraft((d) => ({ ...d, [s.key]: v }))} c={c} /></View>
+              {draft[s.key] !== lesson.defaults[s.key] && <View style={{ marginTop: 24 }}><Usual now={draft[s.key]} usual={lesson.defaults[s.key]} text={said(s, lesson.defaults[s.key])} c={c} /></View>}
             </>
           ) : (
             <>
@@ -56,6 +61,7 @@ function LessonSettings({ lesson, t, c, onStart }) {
               </View>
               <Slider c={c} label={s.name} text={said(s, draft[s.key])} count={s.values.length} value={s.values.indexOf(draft[s.key])} onChange={(i) => setDraft((d) => ({ ...d, [s.key]: s.values[i] }))} />
               <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20 }}>{s.help}</Text>
+              <Usual now={draft[s.key]} usual={lesson.defaults[s.key]} text={said(s, lesson.defaults[s.key])} c={c} />
             </>
           )}
         </View>
@@ -64,6 +70,7 @@ function LessonSettings({ lesson, t, c, onStart }) {
         <Button c={c} main title="Start with these" onPress={() => onStart(draft)} />
         {!lesson.noLuck && <Button c={c} title="Same, new luck" onPress={() => onStart(draft, t.seed + 1)} />}
       </View>
+      <Reset draft={draft} standard={lesson.defaults} onPress={() => setDraft(lesson.defaults)} c={c} />
       {!lesson.noLuck && <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 6 }}>"New luck" draws different random numbers: new starting weights{lesson.freshData ? ' and new examples' : ''}. A good setting works whatever the luck.</Text>}
       {runs.length > 0 && (
         <View style={{ marginTop: 22 }}>
@@ -117,7 +124,13 @@ function LessonScores({ lesson, t, c, width }) {
 export function TrainLesson({ lesson, c, width, height, room, bottom, active, onBack, jump }) {
   const way = useWay(), meeting = useMeeting(lesson.key), t = useSim(lesson, active, !way.easy, SEE[lesson.key]), { learned } = useJourney();
   const [tab, setTab, quizOver] = useLessonTab(lesson.key, jump);
-  useEffect(() => { if (t.done) learned(POINTS.training, lesson.key); }, [t.done, t.runId]);
+  const over = t.done && t.sim.steps > 0, tune = useTune(lesson.key, mainOf(lesson.key), lesson.defaults, Object.fromEntries(lesson.settings.map((s) => [s.key, s.name])));
+  useEffect(() => {
+    if (!t.done) return;
+    learned(POINTS.training, lesson.key);
+    // only a run of the usual length is compared with the standard one: whoever trains on for longer has had more corrections
+    if (over && t.sim.steps <= lesson.steps) tune.note({ settings: t.settings, seed: t.seed, score: t.sim.scores()[mainOf(lesson.key).key] });
+  }, [t.done, t.runId]);
   const [design, setDesign] = useState('settings');
   useEffect(() => { if (tab === 'quiz' || (tab === 'test' && lesson.testName)) t.setPlaying(false); }, [tab]); // nothing runs behind the quiz or a game
   useTrainingSounds(t.playing, t.done && t.sim.steps > 0);
@@ -171,6 +184,7 @@ export function TrainLesson({ lesson, c, width, height, room, bottom, active, on
     ) },
     { key: 'watch', label: 'Watch', say: () => (way.easy ? sentences(watchFor(lesson.key), easyWords(mood)) : sentences(happens, lesson.watch)), follow: asked, next: () => happens, render: () => way.easy ? <EasyWatch t={t} c={c} state={mood} /> : (
       <View style={[styles.block, { paddingTop: 10 }]}>
+        {over && !t.playing && <View style={{ marginHorizontal: -16, marginTop: -14, marginBottom: 16 }}><BeforeAfter key={`${t.runId}-${t.sim.steps}`} lesson={lesson.key} settings={t.settings} seed={t.seed} sim={t.sim} measure={[main.name, main.format(t.marks[0][main.key]), main.format(now[main.key])]} onTune={() => { setDesign('settings'); setTab('design'); }} c={c} /></View>}
         <Text style={{ color: c.ink, fontSize: 15, lineHeight: 21 }}>{lesson.watch}</Text>
         <View style={[styles.between, { marginTop: 12 }]}>
           <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>Speed</Text>
@@ -188,12 +202,12 @@ export function TrainLesson({ lesson, c, width, height, room, bottom, active, on
     { key: 'design', label: 'Design', render: () => (
       <>
         <Segments options={{ settings: 'Settings', why: 'Why this design' }} value={design} onChange={setDesign} c={c} />
-        <Side on={design === 'settings'}><LessonSettings lesson={lesson} t={t} c={c} onStart={begin} /></Side>
+        <Side on={design === 'settings'}><LessonSettings lesson={lesson} t={t} c={c} onStart={begin} tune={tune} /></Side>
         <Side on={design === 'why'}>
           <DesignNotes notes={lesson.notes} c={c} subject={`"${lesson.name}"`} onTry={(change) => { begin({ ...lesson.defaults, ...change }); t.setPlaying(true); }} />
         </Side>
       </>
     ) },
   ];
-  return <LessonShell train={t.setPlaying} lesson={lesson.key} direct={!!jump} room={room} c={c} width={width} height={height} bottom={bottom} title={way.title(lesson.key, lesson.name)} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
+  return <LessonShell train={t.setPlaying} design={setDesign} lesson={lesson.key} direct={!!jump} room={room} c={c} width={width} height={height} bottom={bottom} title={way.title(lesson.key, lesson.name)} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
 }

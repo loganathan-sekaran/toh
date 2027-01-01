@@ -3,7 +3,7 @@ import { useLessonTab } from './useLessonTab';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, Text, View } from 'react-native';
 import { MODELS } from './core/digits';
-import { BATCH, DEFAULTS, MOVED, SPEEDS, UNSEEN, useDigits } from './useDigits';
+import { BATCH, DEFAULTS, LESSON_STEPS, MOVED, SPEEDS, UNSEEN, useDigits } from './useDigits';
 import { Button, Choices, Heading, Segments, Slider, percent, styles } from './ui';
 import { DigitScores, digitScoreWords } from './Scores';
 import { DesignNotes } from './DesignNotes';
@@ -16,6 +16,9 @@ import { ReadPage, Side } from './ReadAloud';
 import { sentences, settingWords } from './core/pageWords';
 import { watchFor } from './classes';
 import { useJourney } from './useJourney';
+import { mainOf } from './core/tune';
+import { BeforeAfter, Reset, TuneCard, Usual, tuneWords } from './Begin';
+import { useTune } from './useTune';
 import { useTrainingSounds } from './useTrainingSounds';
 import { useWay } from './useWay';
 import { EasyStatus, EasyWatch, easyWords } from './EasyWatch';
@@ -198,7 +201,7 @@ export function Pad({ c, paint, size }) {
 }
 
 const COPIES = 'When on, each training picture is nudged by up to a pixel in a random direction before it is shown. This is called data augmentation.';
-function Settings({ t, c }) {
+function Settings({ t, c, tune }) {
   const [draft, setDraft] = useKept('design.digits', t.view.settings), shown = useRef(t.view.runId);
   // A run started elsewhere (a "try it" button) shows its settings here too.
   useEffect(() => { if (shown.current !== t.view.runId) setDraft(t.view.settings); shown.current = t.view.runId; }, [t.view.runId]);
@@ -206,7 +209,8 @@ function Settings({ t, c }) {
   const runs = last.step >= 50 ? [...t.runs, { ...last, steps: last.step, settings, current: true }] : t.runs;
   return (
     <View style={styles.block}>
-      <ReadPage c={c} style={{ paddingHorizontal: 0, paddingTop: 0 }} text={() => sentences(`The model: ${MODELS[draft.model].name}`, settingWords([...SETTINGS.map((s) => ({ name: s.name, value: draft[s.key], help: s.help })), { name: 'Moved copies', value: draft.moved ? 'on' : 'off', help: COPIES }]))} />
+      <ReadPage c={c} style={{ paddingHorizontal: 0, paddingTop: 0 }} text={() => sentences(tuneWords('digits', tune), `The model: ${MODELS[draft.model].name}`, settingWords([...SETTINGS.map((s) => ({ name: s.name, value: draft[s.key], help: s.help })), { name: 'Moved copies', value: draft.moved ? 'on' : 'off', help: COPIES }]))} />
+      <TuneCard lesson="digits" tune={tune} c={c} />
       <Heading c={c}>Choose the model</Heading>
       <Choices options={MODELS} value={draft.model} onChange={(model) => setDraft((d) => ({ ...d, model }))} c={c} />
       <Heading c={c}>Change how it learns</Heading>
@@ -219,6 +223,7 @@ function Settings({ t, c }) {
           <Slider c={c} label={s.name} text={String(draft[s.key])} count={s.values.length} value={s.values.indexOf(draft[s.key])}
             onChange={(i) => setDraft((d) => ({ ...d, [s.key]: s.values[i] }))} />
           <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20 }}>{s.help}</Text>
+          <Usual now={draft[s.key]} usual={DEFAULTS[s.key]} text={String(DEFAULTS[s.key])} c={c} />
         </View>
       ))}
       <View style={{ marginTop: 18 }}>
@@ -230,6 +235,7 @@ function Settings({ t, c }) {
       <View style={[styles.buttons, { marginTop: 20 }]}>
         <Button c={c} main grow title="Train from scratch" onPress={() => t.start(draft)} />
       </View>
+      <Reset draft={draft} standard={DEFAULTS} onPress={() => setDraft(DEFAULTS)} c={c} />
       {runs.length > 0 && (
         <View style={{ marginTop: 22 }}>
           <Heading c={c}>Your runs</Heading>
@@ -269,7 +275,12 @@ const DRAWING = 'Fill most of the pad. The training digits are thick and reach n
 export function DigitsLesson({ c, width, height, room, bottom, active, onBack, jump }) {
   const way = useWay(), t = useDigits(active, !way.easy), { view } = t, { learned } = useJourney(), meeting = useMeeting('digits'), finished = !!view && view.done;
   const [tab, setTab, quizOver] = useLessonTab('digits', jump);
-  useEffect(() => { if (finished) learned(POINTS.training, 'digits'); }, [finished]);
+  const tune = useTune('digits', mainOf('digits'), DEFAULTS);
+  useEffect(() => {
+    if (!finished) return;
+    learned(POINTS.training, 'digits');
+    if (view.step === LESSON_STEPS) tune.note({ settings: view.settings, seed: 1, score: view.marks[view.marks.length - 1].unseen });
+  }, [finished]);
   useTrainingSounds(t.playing, finished);
   const [design, setDesign] = useState('settings'), [asked, ask] = useState(0); // `asked`: how often a single step was asked for
   useEffect(() => { if (tab === 'quiz') t.setPlaying(false); }, [tab]); // no training behind the quiz
@@ -331,6 +342,7 @@ export function DigitsLesson({ c, width, height, room, bottom, active, onBack, j
     ) },
     { key: 'watch', label: 'Watch', say: () => (way.easy ? sentences(watchFor('digits'), easyWords(mood)) : sentences(happens, corrects)), follow: asked, next: () => happens, render: () => way.easy ? <EasyWatch t={{ speed: t.speed, setSpeed: t.setSpeed, names: SPEED_NAMES, count: SPEEDS.length }} c={c} state={mood} /> : (
       <>
+        {view.done && !t.playing && !view.lookingBack && <BeforeAfter key={`${view.runId}-${view.step}`} lesson="digits" settings={view.settings} seed={1} sim={view} measure={[UNSEEN_READ.name, percent(view.marks[0].unseen), percent(view.marks[view.marks.length - 1].unseen)]} onTune={() => { setDesign('settings'); setTab('design'); }} c={c} />}
         <View style={[styles.block, { paddingTop: 10 }]}>
           <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20 }}>
             {corrects}
@@ -383,7 +395,7 @@ export function DigitsLesson({ c, width, height, room, bottom, active, onBack, j
           <DesignNotes notes={DESIGN_NOTES.digits} c={c} subject="the digits lesson" onTry={(change) => { t.start({ ...DEFAULTS, ...change }); watch(); }} />
         </Side>
         <Side on={design === 'settings'}>
-          <Settings t={{ ...t, start: (...a) => { t.start(...a); watch(); } }} c={c} />
+          <Settings t={{ ...t, start: (...a) => { t.start(...a); watch(); } }} c={c} tune={tune} />
           <Text style={{ color: c.soft, fontSize: 13, lineHeight: 18, paddingHorizontal: 16, marginTop: 24 }}>
             Digit pictures: Optical Recognition of Handwritten Digits (E. Alpaydin, C. Kaynak), UCI Machine Learning Repository, CC BY 4.0.
           </Text>
@@ -391,5 +403,5 @@ export function DigitsLesson({ c, width, height, room, bottom, active, onBack, j
       </>
     ) },
   ];
-  return <LessonShell train={t.setPlaying} lesson="digits" direct={!!jump} room={room} c={c} width={width} height={height} bottom={bottom} title={way.title('digits', 'Handwritten digits')} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
+  return <LessonShell train={t.setPlaying} design={setDesign} lesson="digits" direct={!!jump} room={room} c={c} width={width} height={height} bottom={bottom} title={way.title('digits', 'Handwritten digits')} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
 }

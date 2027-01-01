@@ -16,6 +16,7 @@ import { ask } from './asks';
 import { useTourTab, useTouring } from './calm';
 import { CONCEPTS } from './concepts';
 import { inQuiz, placeOf } from './core/journey';
+import { Begin } from './Begin';
 import { Meet, useMeeting } from './Meet';
 import { useFlow } from './useFlow';
 import { useJourney } from './useJourney';
@@ -51,14 +52,14 @@ export const wideRoom = (width, height) => (width > height && height < 700 ? { w
 // (lays out its own space and does its own scrolling). `alone` leaves out the picture too.
 // What each step of a lesson is called on its menu, and the picture it has.
 const STEP = {
-  lesson: { icon: 'ideas', title: 'Take the lesson again', tab: 'ideas' }, train: { icon: 'watch', title: 'Train the model', tab: 'watch' }, quiz: { icon: 'quiz', title: 'Take the quiz', tab: 'quiz' }, labs: { icon: 'lab', title: 'Go to the labs', tab: 'lab' },
-  deep: { icon: 'challenge', title: 'Take the deep dive quiz', tab: 'quiz' }, hard: { icon: 'lab', title: 'Take the advanced lab', tab: 'lab' },
+  lesson: { icon: 'ideas', title: 'Take the lesson again', tab: 'ideas' }, before: { icon: 'inside', title: 'See what it will learn', tab: 'watch' }, train: { icon: 'watch', title: 'Train the model', tab: 'watch' }, quiz: { icon: 'quiz', title: 'Take the quiz', tab: 'quiz' }, labs: { icon: 'lab', title: 'Go to the labs', tab: 'lab' },
+  deep: { icon: 'challenge', title: 'Take the deep dive quiz', tab: 'quiz' }, hard: { icon: 'lab', title: 'Take the advanced lab', tab: 'lab' }, tune: { icon: 'design', title: 'Improve the model', tab: 'design' },
 };
 
 // The parts of a lesson that are no step of it. They are listed below the steps, and nothing waits for them.
 const MORE = {
   inside: ['Look inside the model', 'What it holds while it works.'], scores: ['See the scores', 'How well the model is doing.'], test: ['Try the model', 'Give it something of your own.'],
-  attempts: ['See every try', 'Watch an attempt again, or test it from a mixed-up start.'], design: ['Change the design', 'Its settings, and why it is built this way.'],
+  attempts: ['See every try', 'Watch an attempt again, or test it from a mixed-up start.'], design: ['Read why it is built this way', 'The reasons behind its settings.'],
 };
 
 const MENU = { title: 'What would you like to do?', about: 'You have read this lesson. Its steps come in this order.', fresh: 'These are the steps of this lesson, in their order.', more: 'Also in this lesson' };
@@ -67,8 +68,9 @@ const MENU = { title: 'What would you like to do?', about: 'You have read this l
 // a tab that is not open yet is locked, and a lesson opens on a menu of its steps instead of beginning to read.
 // The title brings that menu back at any time. Only the story of the youngest begins at once, until it was read. `direct` says that it was opened for something particular, such as
 // one of its ideas: then there is no menu. `train(on)` starts and pauses the training of its model: a model that has
-// an explanation (see Meet.js) shows it in front of its first training, and again when asked.
-export function LessonShell({ c, width, height, bottom, room, title, onBack, stage, status, transport, tabs: all, tab, setTab, lesson, direct, train }) {
+// an explanation (see Meet.js) shows it in front of its first training, and again when asked. After it comes the model before its
+// training (see Begin.js). `design('settings')` or `design('why')` turns the tab Design to one of its two sides.
+export function LessonShell({ c, width, height, bottom, room, title, onBack, stage, status, transport, tabs: all, tab, setTab, lesson, direct, train, design }) {
   const flow = useFlow(lesson || 'basics'), { journey } = useJourney(), touring = useTouring(), seen = useContext(OnScreen), way = useWay();
   const shut = (key) => !!lesson && ((key === 'quiz' && !flow.open.quiz) || (key === 'lab' && !flow.open.labs));
   const [hint, setHint] = useState(null); // what a locked tab is waiting for, said until it is closed
@@ -81,17 +83,25 @@ export function LessonShell({ c, width, height, bottom, room, title, onBack, sta
   was.current = seen;
   useEffect(() => { if (!seen) setHint(null); }, [seen]);
   useEffect(() => { if (direct || touring) setMenu(false); }, [direct, touring]);
-  const meeting = useMeeting(lesson), [again, setAgain] = useState(false), edge = useSafeAreaInsets(), screen = useWindowDimensions();
+  const meeting = useMeeting(lesson), [again, setAgain] = useState(null), // 'meet' or 'begin', when it was asked for
+     edge = useSafeAreaInsets(), screen = useWindowDimensions();
   // Before its first training the model is explained, in the place of the training itself.
-  const met = () => { if (meeting.due) meeting.done(); setAgain(false); if (!again) train(true); };
+  const part = again || meeting.due, met = () => {
+    meeting.pass(part);
+    if (again) { setAgain(null); return; }
+    if (part === 'begin' || meeting.looked) train(true); // or else the second part comes next
+  };
   const explained = (t) => {
     if (t.key !== 'watch' || !train || !meeting.has || touring) return t;
-    if (meeting.due || again) return { ...t, say: undefined, quiet: true, alone: true, fill: true, render: () => <Meet key={`${again}`} lesson={lesson} c={c} side={!!room} room={room ? { wide: screen.width - RAIL - edge.left - edge.right, high: screen.height } : { wide: width, high: height }} onDone={met} {...(again ? { finish: 'Back to the training', skip: 'Back to the training' } : {})} /> };
-    return { ...t, top: <Pressable onPress={() => { train(false); setAgain(true); }} accessibilityRole="button" style={({ pressed }) => ({ minHeight: 48, borderRadius: 14, paddingHorizontal: 8, backgroundColor: c.panel, justifyContent: 'center', alignItems: 'center', opacity: pressed ? 0.75 : 1 })}><Text style={{ color: c.accent, fontSize: 16, fontWeight: '800' }}>Explain this model again</Text></Pressable> };
+    if (part) {
+      const Part = part === 'meet' ? Meet : Begin, words = again ? { finish: 'Back to the training', skip: 'Back to the training' } : part === 'meet' && !meeting.looked ? { finish: 'Next: what it will learn ›', skip: 'Skip the explanation' } : {};
+      return { ...t, say: undefined, quiet: true, alone: true, fill: true, render: () => <Part key={`${part} ${again}`} lesson={lesson} c={c} side={!!room} room={room ? { wide: screen.width - RAIL - edge.left - edge.right, high: screen.height } : { wide: width, high: height }} onDone={met} {...words} /> };
+    }
+    return { ...t, top: <Pressable onPress={() => { train(false); setAgain('meet'); }} accessibilityRole="button" style={({ pressed }) => ({ minHeight: 48, borderRadius: 14, paddingHorizontal: 8, backgroundColor: c.panel, justifyContent: 'center', alignItems: 'center', opacity: pressed ? 0.75 : 1 })}><Text style={{ color: c.accent, fontSize: 16, fontWeight: '800' }}>Explain this model again</Text></Pressable> };
   };
   // Above the training stands what it is for in the order of the lesson, and, once it is done, the way on to the quiz.
   const led = (t) => {
-    if (t.key !== 'watch' || !lesson || touring || (!way.easy && (meeting.due || again))) return t;
+    if (t.key !== 'watch' || !lesson || touring || (!way.easy && part)) return t;
     const lead = !flow.trained ? flow.strict && <Text style={{ color: c.ink, fontSize: 15, lineHeight: 20, fontWeight: '700', paddingHorizontal: 16, paddingTop: 10 }}>{flow.steps.find((step) => step.key === 'train').note} A higher speed gets there sooner.</Text>
       : flow.open.quiz && !flow.quizDone && <Pressable onPress={() => { train(false); setTab('quiz'); }} accessibilityRole="button" style={({ pressed }) => ({ minHeight: 48, borderRadius: 14, marginHorizontal: 16, marginTop: 10, paddingHorizontal: 12, backgroundColor: c.accent, justifyContent: 'center', alignItems: 'center', opacity: pressed ? 0.75 : 1 })}><Text style={{ color: c.onAccent, fontSize: 16, fontWeight: '800' }}>The model is trained: take the quiz ›</Text></Pressable>;
     return { ...t, render: () => <>{lead || null}{t.render()}</> };
@@ -119,9 +129,9 @@ export function LessonShell({ c, width, height, bottom, room, title, onBack, sta
   const waiting = hint ? (flow.steps.find((step) => step.key === (hint === 'lab' ? 'labs' : hint)) || {}).note : null;
   // The menu of a lesson that was read before: its steps in their order, each with how it stands.
   const key = way.key(lesson || 'basics'), place = lesson && CONCEPTS[key] ? placeOf(journey, key, CONCEPTS[key].length) : null, going = !!place && (place.idea > 0 || place.line > 0);
-  const choose = (step) => { setMenu(false); setHint(null); if (step.key === 'deep') ask(lesson, 'deep'); setTab(STEP[step.key].tab); };
+  const choose = (step) => { setMenu(false); setHint(null); if (step.key === 'deep') ask(lesson, 'deep'); if (step.key === 'tune') design('settings'); setAgain(step.key === 'before' && !meeting.due ? 'begin' : null); setTab(STEP[step.key].tab); };
   const listed = flow.steps.filter((step) => tabs.some((t) => t.key === STEP[step.key].tab));
-  const nameOf = (step) => (step.key === 'lesson' && going ? 'Go on with the lesson' : step.key === 'lesson' && !flow.read ? 'Start the lesson' : step.key === 'train' && step.state === 'done' ? 'Train the model again' : step.key === 'quiz' && /^Best/.test(step.note) ? 'Take the quiz again' : STEP[step.key].title);
+  const nameOf = (step) => (step.key === 'lesson' && going ? 'Go on with the lesson' : step.key === 'lesson' && !flow.read ? 'Start the lesson' : step.key === 'before' && step.state === 'done' ? 'See it untrained again' : step.key === 'train' && step.state === 'done' ? 'Train the model again' : step.key === 'quiz' && /^Best/.test(step.note) ? 'Take the quiz again' : STEP[step.key].title);
   const noteOf = (step) => (step.key === 'lesson' && going ? `You were at idea ${place.idea + 1} of ${CONCEPTS[key].length}.` : step.note);
   const about = flow.read ? MENU.about : MENU.fresh, more = tabs.filter((t) => MORE[t.key]).map((t) => ({ key: t.key, name: t.key === 'test' && t.label !== 'Test' ? t.label : MORE[t.key][0], note: MORE[t.key][1] }));
   const openMenu = () => { if (train) train(false); setHint(null); setMenu(true); };
@@ -150,7 +160,7 @@ export function LessonShell({ c, width, height, bottom, room, title, onBack, sta
       </View>
       {more.length > 0 && <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 17, lineHeight: 22, fontWeight: '800', marginTop: 18 }}>{MENU.more}</Text>}
       {more.map(({ key: part, name, note }) => (
-        <Pressable key={part} testID={`more-${part}`} onPress={() => { setMenu(false); setHint(null); setTab(part); }} accessibilityRole="button" accessibilityLabel={`${name}. ${note}`}
+        <Pressable key={part} testID={`more-${part}`} onPress={() => { setMenu(false); setHint(null); if (part === 'design') design('why'); setTab(part); }} accessibilityRole="button" accessibilityLabel={`${name}. ${note}`}
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, borderRadius: 16, borderWidth: 1, borderColor: c.line, paddingHorizontal: 12, paddingVertical: 6, marginTop: 8, opacity: pressed ? 0.75 : 1 })}>
           <Icon name={part} size={28} />
           <View style={{ flex: 1 }}>

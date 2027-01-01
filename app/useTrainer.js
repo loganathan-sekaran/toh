@@ -240,5 +240,6 @@ export function useTrainer(game = DEFAULTS.game) {
   return {
     view, history, runs, playing, speed, showPractice, seed: box.current.seed,
     setPlaying, setSpeed, setShowPractice, step, back, skip, replay, start, tryScrambled,
+    trained: () => ({ game: box.current.settings.game, learner: box.current.learner }), // the model itself, to be asked (core/begin.js)
   };
 }

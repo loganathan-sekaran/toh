@@ -58,6 +58,9 @@ import { canTurn, useTurn } from './useTurn';
 import { useWay } from './useWay';
 import { baseOf, gradeOf, watchFor } from './classes';
 import VALUES from './setting-values';
+import { MOST, mainOf } from './core/tune';
+import { BeforeAfter, Reset, TuneCard, Usual, tuneWords } from './Begin';
+import { useTune } from './useTune';
 
 // The still picture shown by the phone while the app loads stays until the opening is drawn.
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -428,13 +431,15 @@ function AboutModel({ model, c }) {
   );
 }
 
-function Settings({ t, c }) {
+function Settings({ t, c, tune }) {
+  const standard = { ...DEFAULTS, game: t.view.game };
   const [draft, setDraft] = useKept(`design.${t.view.game}`, t.view.settings), shown = useRef(t.view.runId);
   // A run started elsewhere (a "try it" button) shows its settings here too.
   useEffect(() => { if (shown.current !== t.view.runId) setDraft(t.view.settings); shown.current = t.view.runId; }, [t.view.runId]);
   return (
     <View style={styles.block}>
-      <ReadPage c={c} style={{ paddingHorizontal: 0, paddingTop: 0 }} text={() => sentences(`The model: ${MODELS[draft.model].name}`, MODELS[draft.model].about, settingWords(SETTINGS.map((s) => ({ name: s.name, value: show(s, draft[s.key]), help: s.help }))))} />
+      <ReadPage c={c} style={{ paddingHorizontal: 0, paddingTop: 0 }} text={() => sentences(tuneWords(t.view.game, tune), `The model: ${MODELS[draft.model].name}`, MODELS[draft.model].about, settingWords(SETTINGS.map((s) => ({ name: s.name, value: show(s, draft[s.key]), help: s.help }))))} />
+      <TuneCard lesson={t.view.game} tune={tune} c={c} />
       <Heading c={c}>Choose the model</Heading>
       <Text style={[styles.body, { color: c.soft }]}>
         All three are taught in exactly the same way. Train each one, test it on mixed-up positions, and compare the runs below.
@@ -453,12 +458,14 @@ function Settings({ t, c }) {
           <Slider c={c} label={s.name} text={show(s, draft[s.key])} count={s.values.length} value={s.values.indexOf(draft[s.key])}
             onChange={(i) => setDraft((d) => ({ ...d, [s.key]: s.values[i] }))} />
           <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20 }}>{s.help}</Text>
+          <Usual now={draft[s.key]} usual={DEFAULTS[s.key]} text={show(s, DEFAULTS[s.key])} c={c} />
         </View>
       ))}
       <View style={[styles.buttons, { marginTop: 20 }]}>
         <Button c={c} main grow title="Train again" onPress={() => t.start(draft, t.seed)} />
         <Button c={c} grow title="New random start" onPress={() => t.start(draft, Math.floor(Math.random() * 1e6))} />
       </View>
+      <Reset draft={draft} standard={standard} onPress={() => setDraft(standard)} c={c} />
       <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 10 }}>
         Train again keeps the same random start, so any difference comes from your change. Luck matters too, so try a few random starts before you trust a result.
       </Text>
@@ -487,7 +494,9 @@ const TESTING = 'Each tap mixes things up in a new way and lets it play, at any 
 function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, jump }) {
   const t = useTrainer(lesson), { learned } = useJourney(), way = useWay(), meeting = useMeeting(lesson), finished = !!t.view && !!t.view.done;
   const [tab, setTab, quizOver] = useLessonTab(lesson, jump);
+  const tune = useTune(lesson, mainOf(lesson), { ...DEFAULTS, game: lesson }), stopped = !!t.view && !!t.view.gaveUp;
   useEffect(() => { if (finished) learned(POINTS.training, lesson); }, [finished]);
+  useEffect(() => { if (finished || stopped) tune.note({ settings: t.view.settings, seed: t.seed, score: finished ? t.view.done.attempts : MOST }); }, [finished, stopped]);
   useTrainingSounds(t.playing, finished);
   const [design, setDesign] = useState('settings'), [asked, ask] = useState(0); // `asked`: how often a single step was asked for
   // Nothing runs while it cannot be seen: on another lesson, or behind the quiz.
@@ -589,6 +598,7 @@ function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, 
           </Pressable>
         </View>
         {view.done && <Finished done={view.done} c={c} model={view.model} game={game} />}
+        {view.done && !t.playing && !view.test && <BeforeAfter key={view.runId} lesson={view.game} settings={view.settings} seed={t.seed} sim={t.trained()} onTune={() => { setDesign('settings'); setTab('design'); }} c={c} />}
         {view.kind === 'practice' && <Notebook view={view} c={c} />}
         {view.kind === 'study' && <Study view={view} c={c} width={width} />}
         {view.kind === 'attempt' && !view.done && (
@@ -628,7 +638,7 @@ function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, 
       <>
         <Segments options={{ settings: 'Settings', why: 'Why this design' }} value={design} onChange={setDesign} c={c} />
         {/* both stay alive, so sliders you have moved and the step you opened are kept */}
-        <Side on={design === 'settings'}><Settings t={actions} c={c} /></Side>
+        <Side on={design === 'settings'}><Settings t={actions} c={c} tune={tune} /></Side>
         <Side on={design === 'why'}>
           <DesignNotes key={view.game} notes={DESIGN_NOTES[view.game]} c={c} subject={game.name === 'Tower of Hanoi' ? 'the Tower of Hanoi learner' : `the ${game.name.toLowerCase()}`}
             onTry={(change) => actions.start({ ...DEFAULTS, game: view.game, ...change }, t.seed)} />
@@ -636,7 +646,7 @@ function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, 
       </>
     ) },
   ];
-  return <LessonShell train={t.setPlaying} lesson={lesson} direct={!!jump} room={room} c={c} width={width} height={height} bottom={bottom} title={way.title(view.game, game.name)} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
+  return <LessonShell train={t.setPlaying} design={setDesign} lesson={lesson} direct={!!jump} room={room} c={c} width={width} height={height} bottom={bottom} title={way.title(view.game, game.name)} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
 }
 
 // A class: ideas and a quiz, with nothing to train.

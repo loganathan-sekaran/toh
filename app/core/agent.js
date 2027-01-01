@@ -48,7 +48,7 @@ class Agent {
     }
     this.trail.push(turn);
     if (!this.over && this.moves >= limit) { this.over = { answer: null, right: false, truth }; }
-    if (this.over) { this.done.push({ right: this.over.right, moves: this.moves, stopped: this.over.answer === null }); if (this.k === TASKS.length - 1) this.finished = true; }
+    if (this.over) { this.done.push({ answer: this.over.answer, right: this.over.right, moves: this.moves, stopped: this.over.answer === null }); if (this.k === TASKS.length - 1) this.finished = true; }
   }
 
   scores() { const n = this.done.length || 1; return { right: this.done.filter((d) => d.right).length / n, wrong: this.done.filter((d) => !d.right && !d.stopped).length / n, moves: this.done.reduce((s, d) => s + d.moves, 0) / n }; }
