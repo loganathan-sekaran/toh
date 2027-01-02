@@ -8,8 +8,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Learner } from './core/learner';
 import { GAMES } from './games';
 import { MODELS } from './core/models';
+import { standardOf } from './core/standard';
 
-export const DEFAULTS = { game: 'hanoi', model: 'reader', rate: 0.01, curiosity: 0.1, practiceMoves: 120, notes: 16 };
+export const DEFAULTS = standardOf('hanoi');
 // Milliseconds per step, slowest to fastest.
 export const SPEEDS = [1600, 900, 450, 200, 80, 25, 4];
 export const MAX_ATTEMPTS = 300; // a run that has not finished by then is stopped
@@ -209,6 +210,21 @@ export function useTrainer(game = DEFAULTS.game) {
     if (b.s > 0) { b.s = list.length - 1; b.i = 0; b.jump = true; draw(); }
   }, [showPractice, draw]);
 
+  // A kept model: it is trained again from its settings and its start, out of sight, and comes out as it was.
+  const [opening, setOpening] = useState(null), going = useRef(null);
+  useEffect(() => () => clearTimeout(going.current), []);
+  const open = (settings, seed) => {
+    start(settings, seed, false); setOpening(0);
+    const more = () => {
+      const b = box.current, until = Date.now() + 40; let rest = 1;
+      while (rest !== null && Date.now() < until) rest = advance();
+      b.jump = true;
+      if (rest === null) { setOpening(null); draw(); return; }
+      setOpening((b.game.sizes.indexOf(b.rounds[b.r].size) + 0.5) / b.game.sizes.length);
+      going.current = setTimeout(more, 0);
+    };
+    going.current = setTimeout(more, 0);
+  };
   const step = () => { setPlaying(false); advance(); draw(); };
   const back = () => { setPlaying(false); retreat(); draw(); };
   // Jump to the end of this stage, or on to the next one if already there.
@@ -240,5 +256,6 @@ export function useTrainer(game = DEFAULTS.game) {
   return {
     view, history, runs, playing, speed, showPractice, seed: box.current.seed,
     setPlaying, setSpeed, setShowPractice, step, back, skip, replay, start, tryScrambled,
+    trained: () => ({ game: box.current.settings.game, learner: box.current.learner, settings: box.current.settings, attempts: box.current.done && box.current.done.gaveUp ? MAX_ATTEMPTS : box.current.rounds.length }), opening, open, // the model itself, to be asked (core/begin.js)
   };
 }

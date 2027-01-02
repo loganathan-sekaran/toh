@@ -10,6 +10,7 @@
 //   'one of'  chances that add up to 1, for picking one of several classes
 // `glide` is how much of the last corrections' direction is kept in the next one.
 const { seededRandom } = require('./digits');
+const { open } = require('./shares');
 
 function gauss(random) {
   return Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
@@ -100,16 +101,22 @@ class Net {
     this.layers.forEach((l, k) => { const m = this.memory[k]; nudge(l.w, g[k].w, m.w1, m.w2, this.decay); nudge(l.b, g[k].b, m.b1, m.b2, 0); });
   }
 
-  slopes(batch) {
+  slopes(batch, book = open(false)) {
     const g = this.zeros();
     for (const { x, y } of batch) {
       const outs = this.trace(x), p = outs[outs.length - 1];
       this.back(outs, Float64Array.from(p, (v, j) => (v - y[j]) / batch.length), g);
+      book.add(g[g.length - 1].w);
     }
     return g;
   }
 
-  learn(batch, rate) { this.apply(this.slopes(batch), rate); }
+  // `tell`: how the examples come together in one weight of the last layer is kept in `told` (see shares.js).
+  learn(batch, rate, tell = false) {
+    const { w } = this.layers[this.layers.length - 1], book = open(tell, w);
+    this.apply(this.slopes(batch, book), rate);
+    this.told = book.close(w, { rate, times: batch.length, by: batch.length });
+  }
 }
 
 const pickSome = (list, n, random) => Array.from({ length: n }, () => list[Math.floor(random() * list.length)]);

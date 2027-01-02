@@ -3,7 +3,7 @@ import { useLessonTab } from './useLessonTab';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, Text, View } from 'react-native';
 import { MODELS } from './core/digits';
-import { BATCH, DEFAULTS, MOVED, SPEEDS, UNSEEN, useDigits } from './useDigits';
+import { DEFAULTS, MOVED, SPEEDS, UNSEEN, useDigits } from './useDigits';
 import { Button, Choices, Heading, Segments, Slider, percent, styles } from './ui';
 import { DigitScores, digitScoreWords } from './Scores';
 import { DesignNotes } from './DesignNotes';
@@ -11,11 +11,17 @@ import { LessonShell } from './Shell';
 import { useMeeting } from './Meet';
 import { AtWork, Course } from './AtWork';
 import { Mascot } from './Mascot';
+import { lengthSettings } from './core/length';
+import { Folded, PlayerBar } from './PlayerBar';
+import { Shares } from './Shares';
 import { useKept } from './useKept';
 import { ReadPage, Side } from './ReadAloud';
 import { sentences, settingWords } from './core/pageWords';
 import { watchFor } from './classes';
 import { useJourney } from './useJourney';
+import { shapeOf } from './core/advice';
+import { Models, Fetching, TestResult, modelWords, useModels } from './Models';
+import { BeforeAfter, Reset, TuneCard, Usual, tuneWords } from './Begin';
 import { useTrainingSounds } from './useTrainingSounds';
 import { useWay } from './useWay';
 import { EasyStatus, EasyWatch, easyWords } from './EasyWatch';
@@ -34,7 +40,10 @@ const SETTINGS = [
     help: 'How big each correction is. Too small is slow. Too big and it overshoots.' },
   { key: 'examples', name: 'Pictures to learn from', values: VALUES.digits.examples,
     help: 'How many different labelled pictures it gets. With few, it can learn them by heart and still fail on new ones.' },
+  ...lengthSettings('digits', 600, 'correction').settings,
 ];
+
+const saidOf = (s, settings) => (s.show ? s.show(settings[s.key], settings) : String(settings[s.key]));
 
 // A square grid of cells. Plain: brighter = more. Signed: teal above zero, orange below.
 // Weights are changed in place while training, so a grid is redrawn when its `version` changes.
@@ -131,8 +140,8 @@ function Inside({ view, c, width }) {
   );
 }
 
-// Marks over the course of training, as two rows of bars, with a slider to look back.
-function Progress({ view, c, look, width }) {
+// Marks over the course of training, as two rows of bars.
+function Progress({ view, c }) {
   const { marks, at } = view, gap = marks.length > 100 ? 0 : 1;
   const row = (key, color) => (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 54, gap, marginTop: 4 }}>
@@ -156,15 +165,6 @@ function Progress({ view, c, look, width }) {
       <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 8 }}>
         Each bar is a mark taken during training. Guessing would score 10%. It now keeps {now.size.toLocaleString()} numbers.
       </Text>
-      {marks.length > 2 && (
-        <>
-          <View style={[styles.between, { marginTop: 12 }]}>
-            <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>Look back in time</Text>
-            <Text style={{ color: c.ink, fontSize: 16 }}>{view.lookingBack ? `after ${now.step} corrections` : 'now'}</Text>
-          </View>
-          <Slider c={c} label="Look back in time" text={`after ${now.step} corrections`} count={marks.length} value={at} onChange={look} />
-        </>
-      )}
     </View>
   );
 }
@@ -198,15 +198,17 @@ export function Pad({ c, paint, size }) {
 }
 
 const COPIES = 'When on, each training picture is nudged by up to a pixel in a random direction before it is shown. This is called data augmentation.';
-function Settings({ t, c }) {
+const NAMES = { model: 'Model', moved: 'Moved copies' };
+const sayOf = (key, settings) => { const s = SETTINGS.find((one) => one.key === key); return s ? [s.name, saidOf(s, settings)] : [NAMES[key], key === 'model' ? MODELS[settings.model].name : settings.moved ? 'on' : 'off']; };
+
+function Settings({ t, c, models, onCompare }) {
   const [draft, setDraft] = useKept('design.digits', t.view.settings), shown = useRef(t.view.runId);
   // A run started elsewhere (a "try it" button) shows its settings here too.
   useEffect(() => { if (shown.current !== t.view.runId) setDraft(t.view.settings); shown.current = t.view.runId; }, [t.view.runId]);
-  const { marks, settings } = t.view, last = marks[marks.length - 1];
-  const runs = last.step >= 50 ? [...t.runs, { ...last, steps: last.step, settings, current: true }] : t.runs;
   return (
     <View style={styles.block}>
-      <ReadPage c={c} style={{ paddingHorizontal: 0, paddingTop: 0 }} text={() => sentences(`The model: ${MODELS[draft.model].name}`, settingWords([...SETTINGS.map((s) => ({ name: s.name, value: draft[s.key], help: s.help })), { name: 'Moved copies', value: draft.moved ? 'on' : 'off', help: COPIES }]))} />
+      <ReadPage c={c} style={{ paddingHorizontal: 0, paddingTop: 0 }} text={() => sentences(tuneWords(models), `The model: ${MODELS[draft.model].name}`, settingWords([...SETTINGS.map((s) => ({ name: s.name, value: saidOf(s, draft), help: s.help })), { name: 'Moved copies', value: draft.moved ? 'on' : 'off', help: COPIES }]))} />
+      <TuneCard models={models} onCompare={onCompare} c={c} />
       <Heading c={c}>Choose the model</Heading>
       <Choices options={MODELS} value={draft.model} onChange={(model) => setDraft((d) => ({ ...d, model }))} c={c} />
       <Heading c={c}>Change how it learns</Heading>
@@ -214,11 +216,12 @@ function Settings({ t, c }) {
         <View key={s.key} style={{ marginTop: 18 }}>
           <View style={styles.between}>
             <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>{s.name}</Text>
-            <Text style={{ color: c.ink, fontSize: 16 }}>{draft[s.key]}</Text>
+            <Text style={{ color: c.ink, fontSize: 16 }}>{saidOf(s, draft)}</Text>
           </View>
-          <Slider c={c} label={s.name} text={String(draft[s.key])} count={s.values.length} value={s.values.indexOf(draft[s.key])}
+          <Slider c={c} label={s.name} text={saidOf(s, draft)} count={s.values.length} value={s.values.indexOf(draft[s.key])}
             onChange={(i) => setDraft((d) => ({ ...d, [s.key]: s.values[i] }))} />
           <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20 }}>{s.help}</Text>
+          <Usual now={draft[s.key]} usual={DEFAULTS[s.key]} text={saidOf(s, DEFAULTS)} c={c} />
         </View>
       ))}
       <View style={{ marginTop: 18 }}>
@@ -230,22 +233,7 @@ function Settings({ t, c }) {
       <View style={[styles.buttons, { marginTop: 20 }]}>
         <Button c={c} main grow title="Train from scratch" onPress={() => t.start(draft)} />
       </View>
-      {runs.length > 0 && (
-        <View style={{ marginTop: 22 }}>
-          <Heading c={c}>Your runs</Heading>
-          {runs.map((r, i) => (
-            <View key={i} style={{ marginTop: 12 }}>
-              <Text style={{ color: c.ink, fontSize: 15 }}>
-                {r.current ? 'This run so far' : `Run ${i + 1}`}: {MODELS[r.settings.model].name}, {r.settings.examples} pictures{r.settings.moved ? ' and moved copies' : ''}, rate {r.settings.rate}
-              </Text>
-              <View style={{ height: 12, borderRadius: 6, marginVertical: 5, backgroundColor: c.best, width: `${r.unseen * 100}%` }} />
-              <Text style={{ color: c.soft, fontSize: 14 }}>
-                After {r.steps} corrections: {percent(r.unseen)} on new pictures, {percent(r.moved)} when moved. Keeps {r.size.toLocaleString()} numbers.
-              </Text>
-            </View>
-          ))}
-        </View>
-      )}
+      <Reset draft={draft} standard={DEFAULTS} onPress={() => setDraft(DEFAULTS)} c={c} />
     </View>
   );
 }
@@ -269,18 +257,26 @@ const DRAWING = 'Fill most of the pad. The training digits are thick and reach n
 export function DigitsLesson({ c, width, height, room, bottom, active, onBack, jump }) {
   const way = useWay(), t = useDigits(active, !way.easy), { view } = t, { learned } = useJourney(), meeting = useMeeting('digits'), finished = !!view && view.done;
   const [tab, setTab, quizOver] = useLessonTab('digits', jump);
-  useEffect(() => { if (finished) learned(POINTS.training, 'digits'); }, [finished]);
+  const models = useModels('digits', DEFAULTS, view ? view.settings : DEFAULTS), over = finished && t.opening === null, [side, setSide] = useState('now');
+  const run = view && { settings: view.settings, seed: 1, steps: view.step }, shape = () => shapeOf(view.marks, UNSEEN_READ), kept = useRef(''), counted = useRef(0); // as in TrainLesson.js
+  useEffect(() => {
+    if (!over) return;
+    if (counted.current !== view.runId) { counted.current = view.runId; learned(POINTS.training, 'digits'); }
+    const id = JSON.stringify(run);
+    if (!way.easy && kept.current !== id) { kept.current = id; models.save(view, { ...run, shape: shape() }); }
+  }, [over, view && view.runId, view && view.step]);
   useTrainingSounds(t.playing, finished);
-  const [design, setDesign] = useState('settings'), [asked, ask] = useState(0); // `asked`: how often a single step was asked for
+  const [design, setDesign] = useState('settings'), [folded, setFolded] = useKept('folded', false), [asked, ask] = useState(0); // `asked`: how often a single step was asked for
   useEffect(() => { if (tab === 'quiz') t.setPlaying(false); }, [tab]); // no training behind the quiz
   if (!view) return <View style={{ flex: 1 }} />;
   const watch = () => { meeting.done(); setTab('watch'); };
+  const tested = over ? models.of(run) : null, tryIt = (settings) => { t.start(settings); watch(); t.setPlaying(true); }, compare = () => { setSide('models'); setTab('scores'); }, reopen = (m) => { watch(); t.open({ ...DEFAULTS, ...m.settings }, m.seed, m.steps); };
   const { example } = view, picture = Math.round(Math.max(96, Math.min(160, width * 0.38, height * 0.2)));
   const right = example.label === null || example.says === example.label;
 
   // Under Watch the network itself is shown at work. The other parts ask it about a picture, and show that one with the ten answers.
   const work = tab === 'watch' ? view.atWork : null, across = Math.min(width - 32, 460), said = !work ? null : work.part >= 0 ? work.view.say[Math.min(work.part, work.view.say.length - 1)] : work.view.live;
-  const stage = work ? (
+  const stage = folded && !way.easy && !room && tab === 'watch' ? null : work ? (
     <View style={{ paddingHorizontal: 16, paddingTop: 4, alignItems: 'center' }}>
       <AtWork view={work.view} sim={{ steps: view.step, slow: work.part >= 0 }} part={work.part} turn={view.step} wide={across} high={Math.round(Math.max(130, Math.min(170, height * 0.2)))} c={c} />
       {!room && <View style={{ width: across, marginTop: 8 }}><Course marks={view.marks} measure={UNSEEN_READ} wide={across} high={Math.round(Math.max(70, Math.min(120, height * 0.12)))} c={c} /></View>}
@@ -301,12 +297,12 @@ export function DigitsLesson({ c, width, height, room, bottom, active, onBack, j
 
   const status = way.easy ? <EasyStatus lesson="digits" pose={t.playing ? 'look' : view.step === 0 ? 'point' : right ? 'idea' : 'oops'} c={c} /> : (
     <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
-      <View style={styles.between}>
+      {!work && <View style={styles.between}>
         <Text style={{ color: c.ink, fontSize: 17, fontWeight: '800' }}>{MODELS[view.settings.model].name}</Text>
         <Text style={{ color: c.soft, fontSize: 14 }}>
-          {view.lookingBack ? `Looking back: after ${view.step} of ${view.frontier}` : `${view.step} corrections so far`}
+          {`${view.step} corrections so far`}
         </Text>
-      </View>
+      </View>}
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
         <Mascot pose={t.playing ? 'look' : view.step === 0 ? 'point' : right ? 'idea' : 'oops'} size={68} />
         <Text accessibilityLiveRegion="polite" numberOfLines={said ? 4 : 3} style={{ flex: 1, color: right || said ? c.ink : c.circles, fontSize: 15, lineHeight: 20, height: said ? 80 : 68, fontWeight: right || said ? '400' : '700' }}>
@@ -316,36 +312,37 @@ export function DigitsLesson({ c, width, height, room, bottom, active, onBack, j
     </View>
   );
 
-  const transport = (
-    <View style={[styles.buttons, { paddingHorizontal: 16, marginTop: 4 }]}>
-      <Button c={c} main grow title={t.playing ? 'Pause' : view.done ? 'Train more' : work && work.part >= 0 ? 'Go on' : 'Train'} onPress={() => t.setPlaying(!t.playing)} />
-      <Button c={c} grow title={view.atWork ? 'Next part ›' : 'One step'} onPress={() => { t.stepOnce(); if (view.atWork) ask(asked + 1); }} />
-    </View>
-  );
+  const transport = <PlayerBar c={c} fold={way.easy || room ? null : { folded, set: setFolded }}
+    line={way.easy ? null : { at: view.step, far: view.far, of: view.target, name: 'correction', go: t.go }}
+    speed={way.easy ? null : { at: t.speed, names: SPEED_NAMES, set: t.setSpeed }}
+    restart={{ onPress: t.restart, disabled: view.atStart }} back={{ label: 'One step back', onPress: t.back, disabled: view.atStart }}
+    main={{ title: t.playing ? 'Pause' : view.done ? 'Train more' : work && work.part >= 0 ? 'Go on' : 'Train', onPress: () => t.setPlaying(!t.playing) }}
+    next={{ label: view.atWork ? 'Next part' : 'One step', onPress: () => { t.stepOnce(); if (view.atWork) ask(asked + 1); } }} />;
 
   const mood = t.playing ? 'learning' : view.step === 0 ? 'new' : view.done ? 'good' : 'paused', happens = said || verdict(view);
-  const corrects = `Each correction uses ${BATCH} training pictures: it answers, compares with the labels, and adjusts. ${work ? 'The same picture is followed from the first correction to the last.' : `One of the ${BATCH} is shown above.`}`;
+  const corrects = `Each correction uses ${view.settings.batch} training pictures: it answers, compares with the labels, and adjusts. ${work ? 'The same picture is followed from the first correction to the last.' : `One of the ${view.settings.batch} is shown above.`}`;
   const tabs = [
     { key: 'ideas', label: 'Ideas', quiet: true, alone: illustrated(CONCEPTS[way.key('digits')]), fill: true, render: () => (
       <Concepts lesson="digits" jump={jump} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(!meeting.due); }} />
     ) },
-    { key: 'watch', label: 'Watch', say: () => (way.easy ? sentences(watchFor('digits'), easyWords(mood)) : sentences(happens, corrects)), follow: asked, next: () => happens, render: () => way.easy ? <EasyWatch t={{ speed: t.speed, setSpeed: t.setSpeed, names: SPEED_NAMES, count: SPEEDS.length }} c={c} state={mood} /> : (
+    { key: 'watch', label: 'Watch', busy: t.playing, say: () => (way.easy ? sentences(watchFor('digits'), easyWords(mood)) : sentences(happens, corrects)), follow: asked, next: () => happens, render: () => way.easy ? <EasyWatch t={{ speed: t.speed, setSpeed: t.setSpeed, names: SPEED_NAMES, count: SPEEDS.length }} c={c} state={mood} /> : (
       <>
-        <View style={[styles.block, { paddingTop: 10 }]}>
-          <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20 }}>
-            {corrects}
-          </Text>
-          <View style={[styles.between, { marginTop: 8 }]}>
-            <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>Speed</Text>
-            <Text style={{ color: c.ink, fontSize: 16 }}>{SPEED_NAMES[t.speed]}</Text>
-          </View>
-          <Slider c={c} label="Speed" text={SPEED_NAMES[t.speed]} count={SPEEDS.length} value={t.speed} onChange={t.setSpeed} />
-        </View>
-        <Progress view={view} c={c} look={t.look} width={width} />
+        {t.opening !== null && <Fetching share={t.opening} c={c} />}
+        {tested && !t.playing && <TestResult models={models} m={tested} say={sayOf} onTry={tryIt} onCompare={compare} c={c} />}
+        {over && !t.playing && !view.lookingBack && <BeforeAfter key={`${view.runId}-${view.step}`} lesson="digits" settings={view.settings} seed={1} sim={view} measure={[UNSEEN_READ.name, percent(view.marks[0].unseen), percent(view.marks[view.marks.length - 1].unseen)]} onTune={() => { setDesign('settings'); setTab('design'); }} c={c} />}
+        {work && work.part === work.view.say.length - 1 && view.model.told && <View style={styles.block}><Shares told={view.model.told} lesson="digits" c={c} /></View>}
+        <Progress view={view} c={c} />
+        <View style={[styles.block, { paddingTop: 10 }]}><Folded title="What do I see here?" open={view.atStart} c={c}><Text style={{ color: c.ink, fontSize: 15, lineHeight: 21 }}>{corrects}</Text></Folded></View>
       </>
     ) },
     { key: 'inside', label: 'Inside', say: () => sentences(insideWords(view)), render: () => <Inside view={view} c={c} width={width} /> },
-    { key: 'scores', label: 'Scores', say: () => digitScoreWords(view), render: () => <DigitScores view={view} c={c} width={width} /> },
+    { key: 'scores', label: 'Scores', whole: side === 'models', say: () => (side === 'models' ? modelWords(models) : digitScoreWords(view)), render: () => (
+      <>
+        <Segments options={{ now: 'This training', models: 'My models' }} value={side} onChange={setSide} c={c} />
+        <Side on={side === 'now'}><DigitScores view={view} c={c} width={width} /></Side>
+        <Side on={side === 'models'}>{side === 'models' && <Models models={models} current={{ sim: view, run, started: view.step > 0 && t.opening === null, shape: view.marks.length > 4 ? shape() : null }} say={sayOf} onOpen={reopen} onTry={tryIt} c={c} />}</Side>
+      </>
+    ) },
     { key: 'test', label: 'Test', say: () => sentences('Test it yourself', TRYING, verdict(view), 'Or draw your own', DRAWING), render: () => (
       <View style={styles.block}>
         <Heading c={c}>Test it yourself</Heading>
@@ -383,7 +380,7 @@ export function DigitsLesson({ c, width, height, room, bottom, active, onBack, j
           <DesignNotes notes={DESIGN_NOTES.digits} c={c} subject="the digits lesson" onTry={(change) => { t.start({ ...DEFAULTS, ...change }); watch(); }} />
         </Side>
         <Side on={design === 'settings'}>
-          <Settings t={{ ...t, start: (...a) => { t.start(...a); watch(); } }} c={c} />
+          <Settings t={{ ...t, start: (...a) => { t.start(...a); watch(); } }} c={c} models={models} onCompare={compare} />
           <Text style={{ color: c.soft, fontSize: 13, lineHeight: 18, paddingHorizontal: 16, marginTop: 24 }}>
             Digit pictures: Optical Recognition of Handwritten Digits (E. Alpaydin, C. Kaynak), UCI Machine Learning Repository, CC BY 4.0.
           </Text>
@@ -391,5 +388,5 @@ export function DigitsLesson({ c, width, height, room, bottom, active, onBack, j
       </>
     ) },
   ];
-  return <LessonShell train={t.setPlaying} lesson="digits" direct={!!jump} room={room} c={c} width={width} height={height} bottom={bottom} title={way.title('digits', 'Handwritten digits')} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
+  return <LessonShell train={t.setPlaying} design={setDesign} lesson="digits" direct={!!jump} room={room} c={c} width={width} height={height} bottom={bottom} title={way.title('digits', 'Handwritten digits')} onBack={onBack} stage={stage} status={status} transport={transport} tabs={tabs} tab={tab} setTab={setTab} />;
 }

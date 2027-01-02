@@ -52,7 +52,7 @@ test('the training: he reads what is happening, the training waits, and quizzes 
   expect(screen.getByText('Pause')).toBeTruthy();
   const text = await listen();
   expect(text).toMatch(/goes in\. Its size is .+ Each dot is a house that was sold/);
-  expect(screen.getByText('Go on')).toBeTruthy(); // it paused, so that the words fit the picture
+  expect(screen.getByText('Go on')).toBeTruthy();
   expect(stored('settings').readQuiz ?? null).toBeNull();
   // leaving the page stops him
   await press(screen.getByLabelText(READ)); heard();
@@ -63,13 +63,13 @@ test('the training: he reads what is happening, the training waits, and quizzes 
 test('the next part of a correction is read by itself when the voice is on, and not when it is off', async () => {
   await start({ settings: { sound: true } });
   await openLesson('One neuron'); await tab('Watch'); heard();
-  await press(screen.getByText('Next part ›'));
+  await press(screen.getByLabelText('Next part'));
   expect(words()).toEqual([expect.stringMatching(/goes in\. Its size is/)]);
-  await press(screen.getByText('Next part ›'));
+  await press(screen.getByLabelText('Next part'));
   expect(words()).toEqual([expect.stringMatching(/^Input times weight/)]);
   await start({ settings: { sound: false } });
   await openLesson('One neuron'); await tab('Watch'); heard();
-  await press(screen.getByText('Next part ›'));
+  await press(screen.getByLabelText('Next part'));
   expect(words()).toEqual([]);
 });
 
@@ -81,7 +81,7 @@ test('scores, trying it out, settings and reasons of a trained lesson', async ()
   await tab('Test');
   expect(await listen()).toBe('Write your own. Train it first. No word has a weight yet.');
   await tab('Design');
-  expect(await listen()).toMatch(/^Change how it learns\. /);
+  expect(await listen()).toMatch(/^Can you do better\? .+ Change how it learns\. /);
   await press(screen.getByText('Why this design'));
   expect(await listen()).toMatch(/ Decision: /);
 });
@@ -94,11 +94,11 @@ test('a puzzle: every one of its parts', async () => {
   await tab('Inside'); expect(await listen()).toMatch(/^Inside the network\. It reads the discs/);
   await tab('Scores'); expect(await listen()).toMatch(/^How is it doing\? After 0 attempts .+Sizes mastered: 0 of 8/);
   await tab('Tries'); expect(await listen()).toMatch(/^Every attempt so far\. .+Is it a rule or a memory\?/);
-  await tab('Design'); expect(await listen()).toMatch(/^The model: .+Learning rate: /);
+  await tab('Design'); expect(await listen()).toMatch(/^Can you do better\? .+The model: .+Learning rate: /);
   await press(screen.getByText('Why this design'));
   expect(await listen()).toContain(DESIGN_NOTES.hanoi[0].question);
   await tab('Watch'); heard();
-  await press(screen.getByText('Step'));
+  await press(screen.getByLabelText('Step'));
   expect(words()).toEqual([]);
 });
 
@@ -106,7 +106,7 @@ test('the digits: every one of their parts', async () => {
   await start({ settings: { sound: false } });
   await openLesson('Handwritten digits');
   await tab('Watch'); expect(await listen()).toMatch(/Each correction uses \d+ training pictures/);
-  await press(screen.getByText('Next part ›'));
+  await press(screen.getByLabelText('Next part'));
   await tab('Inside'); expect(await listen()).toMatch(/^Inside the network\. Its \d+ filters/);
   await tab('Scores'); expect(await listen()).toMatch(/Accuracy on unseen pictures: .+Error \(loss\) over time: /);
   await tab('Test'); expect(await listen()).toMatch(/^Test it yourself\. .+Or draw your own\./);

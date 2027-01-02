@@ -27,7 +27,7 @@ class Squeeze {
     return v;
   }
 
-  step() { this.net.learn(pickSome(this.train, 16, this.random).map((e) => ({ x: e.x, y: e.x })), this.settings.rate); this.steps++; }
+  step() { this.net.learn(pickSome(this.train, this.settings.batch || 16, this.random).map((e) => ({ x: e.x, y: e.x })), this.settings.rate, this.slow); this.steps++; }
 
   // The average difference in one pixel, from 0 (the same) to 1.
   miss(x, picture) { let s = 0; for (let i = 0; i < 64; i++) s += Math.abs(x[i] - picture[i]); return s / 64; }

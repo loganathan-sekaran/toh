@@ -38,7 +38,7 @@ class Flowers {
   }
   fromCm(cm) { return this.predict(this.use.map((i) => scaled(cm[i], i))); }
 
-  step() { if (this.settings.model !== 'nearest') this.net.learn(pickSome(this.train, 16, this.random), this.settings.rate); else this.finished = true; this.steps++; }
+  step() { if (this.settings.model !== 'nearest') this.net.learn(pickSome(this.train, this.settings.batch || 16, this.random), this.settings.rate, this.slow); else this.finished = true; this.steps++; }
 
   right(examples) { return examples.filter((e) => highest(this.predict(e.x)) === e.label).length / examples.length; }
   confusion() {

@@ -3,6 +3,7 @@
 // and reads the items in those shares.
 //   query: what the answer is looking for      key: what an item has to offer
 const { gauss, seededRandom } = require('./nn');
+const { open } = require('./shares');
 
 const NAMES = ['Ann', 'Ben', 'Cem', 'Dia', 'Eva', 'Fay', 'Gus', 'Hal'];
 const TASKS = {
@@ -45,21 +46,24 @@ class Attention {
   mix(e, a) { const p = new Array(DIGITS).fill(0); a.forEach((share, i) => { p[e.digits[i]] += share; }); return p; }
 
   step() {
-    const gq = new Float64Array(this.q.length), gk = new Float64Array(this.k.length), { D } = this;
-    for (let b = 0; b < 8; b++) {
+    const many = this.settings.batch || 8;
+    const gq = new Float64Array(this.q.length), gk = new Float64Array(this.k.length), { D } = this, book = open(this.slow, this.q);
+    for (let b = 0; b < many; b++) {
       const e = this.make(); this.example = e;
       if (this.settings.model === 'even') continue;
       e.asks.forEach((ask, t) => {
-        const { a, p } = this.look(e, ask), right = Math.max(1e-6, p[e.wants[t]]), n = 8 * e.asks.length;
+        const { a, p } = this.look(e, ask), right = Math.max(1e-6, p[e.wants[t]]), n = many * e.asks.length;
         e.keys.forEach((key, i) => { // more on items that hold the right digit, less on the others
           const push = (a[i] - (e.digits[i] === e.wants[t] ? a[i] / right : 0)) / n;
           for (let d = 0; d < D; d++) { gq[ask * D + d] += push * this.k[key * D + d]; gk[key * D + d] += push * this.q[ask * D + d]; }
         });
       });
+      book.add(gq);
     }
     this.steps++;
     if (this.settings.model === 'even') { this.finished = true; return; }
     [[this.q, gq], [this.k, gk]].forEach(([w, g], z) => { for (let i = 0; i < w.length; i++) { this.m[z][i] = 0.95 * this.m[z][i] + 0.05 * g[i] * g[i]; w[i] -= this.settings.rate * g[i] / (Math.sqrt(this.m[z][i]) + 1e-4); } });
+    this.told = book.close(this.q, { rate: this.settings.rate, times: many, by: many });
   }
 
   scores() {

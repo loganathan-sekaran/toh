@@ -27,17 +27,17 @@ class Gan {
   judge(x) { return this.detective.forward(x)[0]; }
 
   step() {
-    const { rate, balance } = this.settings;
+    const { rate, balance, batch = BATCH } = this.settings;
     const make = SHAPES[this.settings.shape].make;
     // The detective studies real dots (answer 1, softened to 0.9) and fakes (answer 0).
     for (let k = 0; k < balance; k++) {
-      this.detective.learn([...Array.from({ length: BATCH }, () => ({ x: make(this.random), y: [0.9] })), ...Array.from({ length: BATCH }, () => ({ x: this.forger.forward(this.noise()), y: [0] }))], rate);
+      this.detective.learn([...Array.from({ length: batch }, () => ({ x: make(this.random), y: [0.9] })), ...Array.from({ length: batch }, () => ({ x: this.forger.forward(this.noise()), y: [0] }))], rate, this.slow);
     }
     // The forger is told, through the detective, which way to move each fake to look more real.
     const g = this.forger.zeros(), unused = this.detective.zeros();
-    for (let k = 0; k < BATCH; k++) {
+    for (let k = 0; k < batch; k++) {
       const outs = this.forger.trace(this.noise()), seen = this.detective.trace(outs[outs.length - 1]);
-      const blame = this.detective.back(seen, Float64Array.of((seen[seen.length - 1][0] - 1) / BATCH), unused);
+      const blame = this.detective.back(seen, Float64Array.of((seen[seen.length - 1][0] - 1) / batch), unused);
       this.forger.back(outs, blame, g);
     }
     this.forger.apply(g, rate);

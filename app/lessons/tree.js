@@ -6,7 +6,7 @@ const percent = (v) => `${Math.floor(v * 1000) / 10}%`;
 module.exports = {
   key: 'tree', name: 'Deciding by questions', level: 1, kind: 'Decision tree',
   about: 'A model that you can read. It asks one question after the other, and learns which questions to ask.',
-  steps: 40, stepName: 'question', speed: 0, go: 'Start asking', markEvery: 1, freshData: true,
+  steps: 40, stepName: 'question', most: (s) => s.questions, speed: 0, go: 'Start asking', markEvery: 1, freshData: true,
   create: (settings, seed) => new Tree(settings, seed),
   defaults: { pattern: 'ring', questions: 7, trees: 1, mistakes: 'some' },
   settings: [

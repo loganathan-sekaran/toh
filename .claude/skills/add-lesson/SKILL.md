@@ -37,6 +37,19 @@ Read the general skills beside this one as well: `teaching-lessons` for the text
    looking at it changes nothing, that the numbers are the real ones and that nothing is cramped at 288 points. If its own picture is clear when small, add it to `SMALL` in `TrainLesson.js`.
 10. A voice for every page: a new tab gets `say`, a function that gives its words (put together in `core/pageWords.js`), and the frame draws the
     speaker button. A page that is no tab uses `ReadPage` of `ReadAloud.js`. For the page to try a model, its title and text go into `TRY`.
+11. With a model: an entry in `BEGIN` of `core/begin.js`, shown before and after the training: what it will learn, where its numbers begin
+    (zeros, or random, and why), how one of them is moved, and two to four questions that it answers wrongly at first and better afterwards.
+    Asking must not draw random numbers from the model. And an entry in `TUNE` of `core/tune.js`: run `node scripts/measure-room.js KEY`
+    first. Say `room` only where a change wins, with that change as `better`, and otherwise how many mixes were `tried`.
+    Settings that change the task or its data are `fixed`, or an easier task would count as a better model.
+12. With a model: it can go back to any step (`core/rewind.js`). For that its random numbers must come from `seededRandom` and be kept in
+    `this.random`, and everything that training changes must be a field of the model. A field that never changes, or belongs to the learner,
+    goes into `STAYS`. `test/rewind.test.js` goes back and forth in every model. Give `most` where the number of steps depends on the settings.
+13. With a model that learns from several examples at once: show where the average comes from. Let it write down the shares of the examples in one weight
+    (`core/shares.js`), only while `this.slow` is set, and name its examples in `KINDS`. A result that appears without its sum is what learners ask about first.
+14. With a model: an entry in `EXAM` of `core/exam.js`, a test on data that no setting and no luck changes, with an accuracy and an error, and which of them decides.
+    If it learns step by step, an entry in `HAS` of `core/length.js` gives it a training length and a batch size. If only this lesson knows what can go wrong with a
+    setting, a line in `KNOWS` of `core/advice.js`. Then run `node scripts/measure-advice.js KEY 40`: an advice that does not help clearly more often than it harms goes out again.
 
 ## The order inside a lesson
 

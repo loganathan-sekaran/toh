@@ -1,6 +1,7 @@
 // Guessing the next letter of a word, and so inventing new words. A small recurrent network
 // reads one letter at a time and carries a memory along.
 const { gauss, pickSome, seededRandom, shuffle } = require('./nn');
+const { open } = require('./shares');
 
 const WORDS = {
   animals: { name: 'Animals', about: 'Names such as tiger, rabbit and dolphin.', list: 'tiger lion rabbit dolphin elephant giraffe monkey panda koala zebra horse donkey camel otter badger beaver hamster gerbil parrot pigeon eagle falcon raven sparrow robin swallow turtle lizard gecko python cobra viper salmon trout tuna shark whale seal walrus penguin ostrich turkey chicken rooster duck goose swan heron stork spider beetle cricket hornet wasp butterfly dragonfly mosquito squirrel chipmunk weasel ferret leopard panther cheetah jaguar cougar buffalo bison antelope gazelle reindeer moose hedgehog mole mouse rat badger porcupine armadillo kangaroo wombat wallaby platypus crocodile alligator iguana chameleon salamander newt toad frog octopus lobster shrimp oyster mussel starfish jellyfish seahorse stingray piranha barracuda marlin sardine herring mackerel anchovy canary finch magpie cuckoo kingfisher woodpecker pelican flamingo peacock pheasant quail vulture condor buzzard kestrel'.split(' ') },
@@ -53,7 +54,7 @@ class Letters {
       for (const word of this.train) { const t = `.${word}.`; for (let i = 0; i < t.length - 1; i++) { const key = t.slice(Math.max(0, i + 1 - back), i + 1); (this.counts[key] = this.counts[key] || new Array(N).fill(0))[LETTERS.indexOf(t[i + 1])]++; } }
       this.steps++; this.finished = true; return;
     }
-    const { H, w } = this, g = Object.fromEntries(Object.keys(w).map((k) => [k, new Float64Array(w[k].length)])), batch = pickSome(this.train, 8, this.random);
+    const { H, w } = this, g = Object.fromEntries(Object.keys(w).map((k) => [k, new Float64Array(w[k].length)])), batch = pickSome(this.train, this.settings.batch || 8, this.random), book = open(this.slow, w.y);
     this.example = batch[0];
     for (const word of batch) {
       const seen = this.read(`.${word}`), want = `${word}.`; let blame = new Float64Array(H);
@@ -69,6 +70,7 @@ class Letters {
         }
         blame = back;
       }
+      book.add(g.y);
     }
     this.steps++;
     for (const k of Object.keys(w)) for (let i = 0; i < w[k].length; i++) {
@@ -76,6 +78,7 @@ class Letters {
       m1[i] = 0.9 * m1[i] + 0.1 * slope; m2[i] = 0.999 * m2[i] + 0.001 * slope * slope;
       w[k][i] -= this.settings.rate * (m1[i] / (1 - 0.9 ** this.steps)) / (Math.sqrt(m2[i] / (1 - 0.999 ** this.steps)) + 1e-8);
     }
+    this.told = book.close(w.y, { rate: this.settings.rate, by: batch.length });
   }
 
   // Make up a word, letter by letter, by drawing from the chances.

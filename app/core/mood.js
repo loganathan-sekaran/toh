@@ -1,5 +1,6 @@
 // Is a sentence happy or sad? Each word gets a weight, and the weights are added up.
 const { chance, seededRandom, shuffle, pickSome } = require('./nn');
+const { open } = require('./shares');
 
 const GOOD = ['good', 'great', 'lovely', 'fun', 'tasty', 'happy', 'brilliant', 'kind', 'exciting', 'perfect'];
 const BAD = ['bad', 'awful', 'boring', 'horrible', 'sad', 'terrible', 'dull', 'rude', 'broken', 'nasty'];
@@ -14,6 +15,7 @@ function sentences(tricky, random) {
     out.push({ text: `the ${thing} was not ${word}`, label: 1 - mood, tricky: true });
   }
   const mixed = shuffle(out, random), plain = mixed.filter((s) => !s.tricky), hard = mixed.filter((s) => s.tricky);
+  if (tricky === 'all') return { tricky: hard, rest: plain };
   const n = { none: 0, some: 0.2, many: 0.5 }[tricky];
   // 60 tricky ones are always kept back, to test on whatever it was trained on
   return { tricky: hard.slice(0, 60), rest: shuffle([...plain.slice(0, Math.round(280 * (1 - n))), ...hard.slice(60, 60 + Math.round(280 * n))], random) };
@@ -51,11 +53,14 @@ class Mood {
   }
 
   step() {
-    const batch = pickSome(this.train, 8, this.random), g = {}; let base = 0;
-    for (const s of batch) { const { parts, p } = this.read(s.text), e = (p - s.label) / batch.length; base += e; for (const part of parts) g[part.key] = (g[part.key] || 0) + e; }
+    const batch = pickSome(this.train, this.settings.batch || 8, this.random), g = {}; let base = 0;
+    // the words of these sentences, in a fixed order, so that their shares can be written down
+    const words = this.slow ? [...new Set(batch.flatMap((s) => this.parts(s.text).map((part) => part.key)))] : [], now = () => words.map((key) => this.weight[key] || 0), book = open(this.slow, now());
+    for (const s of batch) { const { parts, p } = this.read(s.text), e = (p - s.label) / batch.length; base += e; for (const part of parts) g[part.key] = (g[part.key] || 0) + e; book.add(words.map((key) => g[key] || 0)); }
     // the small pull towards zero (0.002) keeps words that say nothing near zero
     for (const key of Object.keys(g)) this.weight[key] = (this.weight[key] || 0) * (1 - 0.002) - this.settings.rate * g[key];
     this.base -= this.settings.rate * base;
+    this.told = book.close(now(), { rate: this.settings.rate, times: batch.length, by: batch.length });
     this.example = batch[0]; this.steps++;
   }
 
@@ -63,4 +68,4 @@ class Mood {
   scores() { return { unseen: this.right(this.unseen), tricky: this.right(this.hard), training: this.right(this.train) }; }
 }
 
-module.exports = { Mood, MODELS, GOOD, BAD, clean };
+module.exports = { Mood, MODELS, GOOD, BAD, clean, sentences };

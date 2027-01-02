@@ -274,9 +274,9 @@ class Notebook {
 
 // ---------------------------------------------------------------- learner
 class Learner {
-  constructor(puzzle, { seed = 1, practiceMoves = 120, studySteps = 40, rate = 0.01, curiosity = 0.1, notes = 16, drillUpTo = 4, patience = 15,
+  constructor(puzzle, { seed = 1, practiceMoves = 120, studySteps = 40, rate = 0.01, curiosity = 0.1, notes = 16, batch = 64, drillUpTo = 4, patience = 15,
     createNetwork = (p, random) => new Network(p.symbols, p.moves.length, random, notes) } = {}) {
-    Object.assign(this, { puzzle, practiceMoves, studySteps, rate, curiosity, drillUpTo, patience });
+    Object.assign(this, { puzzle, practiceMoves, studySteps, rate, curiosity, batch, drillUpTo, patience });
     this.random = seededRandom(seed);
     this.network = createNetwork(puzzle, this.random);
     this.failures = {};
@@ -342,7 +342,7 @@ class Learner {
     if (!shelves.length) return null;
     let loss = 0;
     for (let s = 0; s < steps; s++) {
-      const batch = Array.from({ length: 64 }, (_, i) => {
+      const batch = Array.from({ length: this.batch }, (_, i) => {
         const shelf = shelves[i % shelves.length];
         return shelf[Math.floor(this.random() * shelf.length)];
       });

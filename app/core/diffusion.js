@@ -24,10 +24,10 @@ class Diffusion {
   // One correction: real dots, each with some noise mixed in, and the noise is what has to be guessed.
   step() {
     const make = SHAPES[this.settings.shape].make;
-    this.net.learn(Array.from({ length: BATCH }, () => {
+    this.net.learn(Array.from({ length: this.settings.batch || BATCH }, () => {
       const real = make(this.random), t = this.random(), y = this.noise(), a = kept(t), n = Math.sqrt(1 - a * a);
       return { x: eyes(real.map((v, i) => a * WIDE * v + n * y[i]), t), y };
-    }), this.settings.rate);
+    }), this.settings.rate, this.slow);
     this.steps++;
   }
 

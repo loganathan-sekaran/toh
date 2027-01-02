@@ -5,7 +5,7 @@ const one = (v) => v.toFixed(2);
 module.exports = {
   key: 'tokens', name: 'Cutting text into pieces', level: 6, kind: 'Tokens', test: true,
   about: 'A chatbot reads neither letters nor words, but something in between. Watch the pieces grow.',
-  steps: 100, stepName: 'join', speed: 1, go: 'Start joining', noLuck: true,
+  steps: 100, stepName: 'join', most: (s) => s.pieces, speed: 1, go: 'Start joining', noLuck: true,
   create: (settings) => new Tokens(settings),
   defaults: { text: 'english', pieces: 100 },
   settings: [

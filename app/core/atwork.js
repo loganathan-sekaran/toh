@@ -17,7 +17,7 @@ const first = (n, all) => Array.from({ length: Math.min(n, all) }, (_, i) => i);
 const units = (n, all, name = 'units') => (n < all ? `${n} of ${all}` : name);
 const BACK = 'The error goes back the way the numbers came. The thicker a red line, the more its weight was to blame.';
 // What the correction did to the example that is followed. `close` is how near it is to the right answer: it can also move away.
-const CHANGE = (many, name, was, is) => `The same for ${many}, then each weight moves a little. ${name} ${was.now === is.now ? `is still ${is.now}: one step is small.` : `goes from ${was.now} to ${is.now}${is.close < was.close ? '. This time the others pulled it away' : ''}.`}`;
+const CHANGE = (many, name, was, is) => `${many.startsWith('1 ') ? 'This time a single example counts:' : `All ${many} are averaged, then`} each weight moves. ${name} ${was.now === is.now ? `is still ${is.now}: one step is small.` : `goes from ${was.now} to ${is.now}${is.close < was.close ? '. This time the others pulled it away' : ''}.`}`;
 // The parts of a correction of a network with `n` layers: goes in, forward, output, error, back, change.
 const STAGES = (n, out = 1) => [{ to: 1 }, { to: Math.max(1, n - out), run: true }, { to: n }, { to: n, error: true }, { to: n, error: true, back: true }, { to: n, error: true, change: true }];
 
@@ -39,7 +39,7 @@ const SEE = {
         n > 2 ? 'Each unit takes both numbers times its weights and adds them up. A bright unit answers strongly.' : 'Both numbers are taken times their weights and added up. There are no units in between.',
         `The output is ${two(p)}. So it is ${percent(p)} sure that this dot is orange.`,
         `The dot is ${colour}, so ${e.label} would be right. The error is ${two(p)} - ${e.label} = ${two(p - e.label)}.`, BACK, ''],
-      done(was) { return CHANGE('24 dots', 'This output', was, this); }, now: two(p), close: -Math.abs(p - e.label),
+      done(was) { return CHANGE(`${sim.settings.batch || 24} dots`, 'This output', was, this); }, now: two(p), close: -Math.abs(p - e.label),
     };
   },
   flowers(sim) {
@@ -53,7 +53,7 @@ const SEE = {
         n > 2 ? 'Each unit takes the numbers times its weights and adds them up.' : 'Each kind has its own weights. It takes the numbers times these weights and adds them up.',
         `The three scores become chances: ${names.map((name, k) => `${name} ${percent(p[k])}`).join(', ')}.`,
         `It is a ${kind}. That got ${two(p[e.label])} and should have got 1, so ${two(1 - p[e.label])} is missing.`, BACK, ''],
-      done(was) { return CHANGE('16 flowers', `The chance of ${kind}`, was, this); }, now: percent(p[e.label]), close: p[e.label],
+      done(was) { return CHANGE(`${sim.settings.batch || 16} flowers`, `The chance of ${kind}`, was, this); }, now: percent(p[e.label]), close: p[e.label],
     };
   },
   squeeze(sim) {
@@ -67,7 +67,7 @@ const SEE = {
       wires: [ends(0), between(1, some, code), between(2, code, some), ends(3)], truth: null, error: ['off by', percent(miss)], at: STAGES(5),
       say: [`We follow one picture, a ${e.label}. Its 64 dots go in as 64 numbers.`, `The first half squeezes them into ${sim.code === 1 ? 'one number' : `${sim.code} numbers`}, the code. The second half has only this code to work with.`,
         'Out come 64 numbers again, the copy. At first it is only a grey cloud.', `The right answer is the picture itself. Each dot of the copy is off by ${percent(miss)} on average.`, BACK, ''],
-      done(was) { return CHANGE('16 pictures', 'The difference', was, this); }, now: `${(miss * 100).toFixed(1)}%`, close: -miss,
+      done(was) { return CHANGE(`${sim.settings.batch || 16} pictures`, 'The difference', was, this); }, now: `${(miss * 100).toFixed(1)}%`, close: -miss,
     };
   },
   diffusion(sim) {
@@ -78,7 +78,7 @@ const SEE = {
       wires: wiresOf(net, net.slopes([e]), shown), truth: ['real noise', `${e.y[0]}, ${e.y[1]}`], error: ['off by', two(miss)], at: STAGES(4),
       say: ['We follow one real dot that was pushed away by noise. Its place goes in, and how much noise was used.', 'Two layers of units take these numbers times their weights and add them up.', `It guesses the noise: ${two(p[0])} to the right and ${two(p[1])} up.`,
         `We mixed the noise in ourselves: ${e.y[0]} and ${e.y[1]}. So we know that the guess is off by ${two(miss)}.`, BACK, ''],
-      done(was) { return CHANGE('64 dots', 'The miss', was, this); }, now: two(miss), close: -miss,
+      done(was) { return CHANGE(`${sim.settings.batch || 64} dots`, 'The miss', was, this); }, now: two(miss), close: -miss,
     };
   },
   gan(sim) {
@@ -102,7 +102,7 @@ const SEE = {
       wires: [wires[0].map((w) => ({ ...w, i: n - 1 - w.i })), wires[1]], truth: ['next word', e.word], error: ['missing', two(1 - share)], at: STAGES(3),
       say: [`We follow one place in the text: "${START} ...". It sees the last ${n === 1 ? 'word' : `${n} words`}.`, 'Every word has its own weights to the units. The units add up what comes in.', `Each of the 53 words gets a chance. "Paris" gets ${percent(share)}.`,
         `The next word is "paris". It should have got 1 and got ${two(share)}, so ${two(1 - share)} is missing.`, BACK, ''],
-      done(was) { return CHANGE('16 places in the text', 'The chance of "paris"', was, this); }, now: `${(share * 100).toFixed(1)}%`, close: share,
+      done(was) { return CHANGE(`${sim.settings.batch || 16} places in the text`, 'The chance of "paris"', was, this); }, now: `${(share * 100).toFixed(1)}%`, close: share,
     };
   },
   mood(sim) {
@@ -112,7 +112,7 @@ const SEE = {
       wires: [shown.map((x, i) => ({ i, j: 0, w: x.weight, blame: p - e.label, tell: x.weight.toFixed(1) }))], truth: ['right', String(e.label)], error: ['error', two(p - e.label)], at: STAGES(2),
       say: [`We follow one sentence: "${e.text}". Each word goes in on its own.`, `Each word has one weight, written on its line. The one of "${word.key}" is ${word.weight.toFixed(1)}. They are added up.`, `The sum is squeezed to between 0 and 1. It says ${two(p)}: ${percent(p)} sure that it is happy.`,
         `The sentence is ${mood}, so ${e.label} would be right. The error is ${two(p)} - ${e.label} = ${two(p - e.label)}.`, 'The error goes straight back to the words of the sentence. Each gets the same share of the blame.', ''],
-      done(was) { return CHANGE('8 sentences', 'This output', was, this); }, now: two(p), close: -Math.abs(p - e.label),
+      done(was) { return CHANGE(`${sim.settings.batch || 8} sentences`, 'This output', was, this); }, now: two(p), close: -Math.abs(p - e.label),
     };
   },
   letters(sim) {
@@ -126,7 +126,7 @@ const SEE = {
       truth: ['next letter', want], error: ['missing', two(1 - share)], at: STAGES(3),
       say: [`We follow the word "${word}". It has read "${read}". The letter ${LETTERS[i]} goes in, together with the memory of what came before.`, `Both are taken times their weights. That makes the new memory, ${H} numbers. ${Math.min(5, H)} are shown.`, `From the memory comes a chance for each letter. The letter ${want} gets ${percent(share)}.`,
         `The word goes on with ${want}. It should have got 1 and got ${two(share)}, so ${two(1 - share)} is missing.`, 'The error goes back to the memory, and from there letter by letter to the start of the word.', ''],
-      done(was) { return CHANGE('8 words', `The chance of ${want}`, was, this); }, now: `${(share * 100).toFixed(1)}%`, close: share,
+      done(was) { return CHANGE(`${sim.settings.batch || 8} words`, `The chance of ${want}`, was, this); }, now: `${(share * 100).toFixed(1)}%`, close: share,
     };
   },
   attention(sim) {
@@ -139,7 +139,7 @@ const SEE = {
       truth: ['right', String(want + 1)], error: ['missing', two(1 - share)], at: STAGES(3),
       say: [look ? `We follow one question: what does ${name} have? The question goes in, and ${a.length} people with a number each.` : `We follow one task: ${name} of a row of ${a.length} numbers.`, 'The query of the question is compared with the key of each item. The better they fit, the larger the share.', `The answer is read in these shares. Most of it comes from the number ${says + 1}.`,
         `Right is ${want + 1}. It got ${two(share)} of the attention and should have got 1, so ${two(1 - share)} is missing.`, 'The error goes back to the query and the keys. Items that were looked at wrongly get the blame.', ''],
-      done(was) { return CHANGE('8 examples', 'The share of the right number', was, this).replace('each weight moves', 'queries and keys move'); }, now: percent(share), close: share,
+      done(was) { return CHANGE(`${sim.settings.batch || 8} examples`, 'The share of the right number', was, this).replace('each weight moves', 'queries and keys move'); }, now: percent(share), close: share,
     };
   },
   meanings(sim) {
@@ -150,7 +150,7 @@ const SEE = {
       truth: ['near it', words[0]], error: ['missing', two(1 - share)], at: STAGES(3),
       say: ['We follow the word "cat" in the sentence "the cat sleeps on straw".', `Its weights are its place on the map: ${axes.slice(0, 2).map((d) => two(sim.place[i * D + d])).join(' and ')}.`, `From this place comes a chance for each word to stand nearby. "Sleeps" gets ${(share * 100).toFixed(1)}%.`,
         `"Sleeps" does stand nearby. It got only ${two(share)}, so ${two(1 - share)} is missing. The other words got that instead.`, 'The error goes back to the place of "cat". It is pulled towards the words that it met.', ''],
-      done(was) { return CHANGE('12 words', 'The chance of "sleeps"', was, this).replace('each weight moves', 'each word moves on the map'); }, now: `${(share * 100).toFixed(1)}%`, close: share,
+      done(was) { return CHANGE(`${sim.settings.batch || 12} words`, 'The chance of "sleeps"', was, this).replace('each weight moves', 'each word moves on the map'); }, now: `${(share * 100).toFixed(1)}%`, close: share,
     };
   },
   chess(sim) {
@@ -233,7 +233,7 @@ const SEE = {
   },
 };
 // The network of the lesson about handwritten digits, and one picture that it gets wrong at the start. Not for the model that only remembers.
-function seeDigits(model, e) {
+function seeDigits(model, e, batch = 16) {
   const conv = !!model.kernel; if (!conv && !model.w1) return null;
   const out = model.forward(e.x), { p } = out, right = e.label, ids = [right, ...[3, 8, 1, 0, 7].filter((d) => d !== right)].slice(0, 5), pixels = Array.from(e.x), error = Array.from(p, (v, k) => v - (k === right ? 1 : 0));
   const n = conv ? model.F : 6, H = conv ? 0 : model.b1.length, some = first(n, n), seen = conv ? some.map((f) => Math.max(...out.pooled.slice(f * 9, f * 9 + 9))) : some.map((j) => out.hidden[j]), top = Math.max(1e-6, ...seen);
@@ -246,7 +246,7 @@ function seeDigits(model, e) {
     wires: [some.map((f) => ({ i: 0, j: f, w: goes(f), blame: blame(f) })), some.flatMap((f) => ids.map((d, j) => ({ i: f, j, w: speaks(f, d), blame: error[d] * seen[f] })))], truth: ['right', String(right)], error: ['missing', two(1 - share)], at: STAGES(3),
     say: [`We follow one picture, a ${right}. Its 64 dots go in as 64 numbers.`, conv ? 'Each filter slides over the picture and looks for one kind of stroke. A bright one has found much of it.' : 'Each unit takes all 64 numbers times its weights and adds them up. Six of them are shown.', `Each digit gets a chance. It says ${says}, with ${percent(p[says])}. The ${right} gets ${percent(share)}.`,
       `It is a ${right}. That should have got 1 and got ${two(share)}, so ${two(1 - share)} is missing.`, BACK, ''],
-    done(was) { return CHANGE('16 pictures', `The chance of ${right}`, was, this); }, now: `${(share * 100).toFixed(1)}%`, close: share, live: `The same ${right} goes through it after every correction. It now gets ${percent(share)}, and says ${says}.`,
+    done(was) { return CHANGE(`${batch} pictures`, `The chance of ${right}`, was, this); }, now: `${(share * 100).toFixed(1)}%`, close: share, live: `The same ${right} goes through it after every correction. It now gets ${percent(share)}, and says ${says}.`,
   };
 }
 // River crossing and Tower of Hanoi. `view` is what useTrainer.js shows, `game` one of games.js. While it tries and studies this is the network,
