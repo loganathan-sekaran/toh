@@ -68,6 +68,7 @@ export function useDigits(active, slow = false) {
   const start = useCallback((settings, seed = 1) => {
     const b = box.current;
     record();
+    b.quick = b.quick || (!!b.run && b.run.steps >= lengthOf(b.settings)); // as in useSim.js
     const random = seededRandom(seed);
     Object.assign(b, {
       settings, random, runId: (b.runId || 0) + 1, model: MODELS[settings.model].create(random), marks: [],
@@ -108,7 +109,7 @@ export function useDigits(active, slow = false) {
     const b = box.current;
     if (!playing) return undefined;
     if (b.run.steps >= b.target) b.target += lengthOf(b.settings); // Play after the end means: keep training
-    const { walker } = b, can = slow && !!walker.see(), bySlow = () => can && (b.speed === 0 || b.run.steps < FIRST_SLOW || midway(walker));
+    const { walker } = b, can = slow && !!walker.see(), bySlow = () => can && (b.speed === 0 || (b.run.steps < FIRST_SLOW && !b.quick && b.speed < SPEEDS.length - 1) || midway(walker));
     let timer = null;
     const turn = () => {
       if (bySlow()) { const rest = b.speed === 0 || b.run.steps === 0 ? READ : PART; walk(walker, walker.see); draw(); if (b.run.steps >= b.target) setPlaying(false); else timer = setTimeout(turn, rest); return; }

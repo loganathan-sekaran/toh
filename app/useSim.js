@@ -53,7 +53,9 @@ export function useSim(lesson, active, slow = false, see = null) {
   const start = useCallback((settings, seed) => {
     const b = box.current;
     if (b.sim.steps > 0) { mark(); setRuns((r) => [...r, { settings: b.settings, step: b.sim.steps, scores: b.marks[b.marks.length - 1] }].slice(-12)); }
+    const quick = b.quick || b.sim.steps >= stepsOf(lesson, b.settings) || !!b.sim.finished;
     begin(settings, seed === undefined ? b.seed : seed);
+    box.current.quick = quick; // who compares one training with another has seen the first corrections part by part before
     setPlaying(false);
     show();
   }, []);
@@ -105,7 +107,7 @@ export function useSim(lesson, active, slow = false, see = null) {
     if (b.sim.steps >= b.target) b.target += stepsOf(lesson, b.settings); // Play after the end means: keep going
     const perSecond = SPEEDS[speed], frames = Math.min(perSecond, 8);
     let owed = 0, timer = null;
-    const bySlow = () => inParts() && !(b.sim.finished && !midway(b.sim)) && (speed === 0 || b.sim.steps < FIRST_SLOW || (b.can && midway(b.sim) && b.sim.slow));
+    const bySlow = () => inParts() && !(b.sim.finished && !midway(b.sim)) && (speed === 0 || (b.sim.steps < FIRST_SLOW && !b.quick && speed < SPEEDS.length - 1) || (b.can && midway(b.sim) && b.sim.slow));
     const turn = () => {
       if (bySlow()) { const rest = (speed === 0 && lesson.speed !== 0) || (b.sim.steps === 0 || (b.can && see.early && b.sim.steps === 1)) ? READ : PART; walkOnce(); show(); timer = setTimeout(turn, rest); return; }
       b.sim.slow = false;

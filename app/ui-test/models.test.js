@@ -23,7 +23,8 @@ test('one neuron: a training is tested and kept, the advice trains a better one,
   expect(kept('line')).toHaveLength(1);
   await press(screen.getByText('Try Length: 200 corrections = 200 epochs'));
   expect(screen.getByText('Pause')).toBeTruthy(); // it trains at once
-  await finish();
+  await pass(4000); // and does not go through the first corrections part by part again
+  expect(screen.getByText('Test of model 2')).toBeTruthy();
   expect(screen.getByText('Test of model 2')).toBeTruthy();
   expect(screen.getByText(/^An improvement: it is better than the best one before it, model 1 \(/)).toBeTruthy();
   await press(screen.getByText('Compare my 2 models ›'));
