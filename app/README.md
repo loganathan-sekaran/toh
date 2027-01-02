@@ -60,6 +60,10 @@ last 60 keep their moves but drop the practice and study details, to save memory
   cannot answer yet, where its numbers begin, the real first correction of one weight, and afterwards the same questions side by side.
 - `core/tune.js`, `useTune.js`: settings of one's own, compared with the standard ones of the same luck, and the way back to them.
   Which lessons leave room comes from `scripts/measure-room.js` and `scripts/measure-room-own.js`.
+- `Models.js`: the trained models of a lesson side by side. `core/exam.js` is the test that all of them get (an accuracy and an error for each
+  lesson), `core/kept.js` keeps and compares them (settings and luck, not weights: the same model comes out again), `core/advice.js` says what
+  may have gone wrong and what to change, and `core/length.js` adds the training length (epochs) and the batch size to the settings.
+  `scripts/measure-advice.js` measures how often the advice helps.
 - `Shares.js`, `core/shares.js`: how the examples of one correction come together in one weight: the share of each, their sum, the division, the step.
 - `PlayerBar.js`, `core/rewind.js`: the controls of every training (to the beginning, back, play, on, and a line to go to any step), and
   how a model gets back to an earlier step: it is saved now and then, and the steps from there are made again with the same random numbers.

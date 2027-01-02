@@ -6,7 +6,8 @@ import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { beginning, counted, sideBySide } from './core/begin';
 import { sentences } from './core/pageWords';
-import { TUNE, same } from './core/tune';
+import { EXAM, percent } from './core/exam';
+import { TUNE, same, told } from './core/tune';
 import { Pages } from './Meet';
 import { Pixels } from './Plot';
 import { Button, Heading } from './ui';
@@ -94,21 +95,22 @@ export function BeforeAfter({ lesson, settings, seed, sim, measure, onTune, c })
   );
 }
 
-// At the top of the settings: what there is to beat, and how the last run did.
-export function TuneCard({ lesson, tune, c }) {
-  const [hint, show] = useState(false), { room, hint: text } = TUNE[lesson];
+// At the top of the settings: what there is to beat, and how the best model so far did. `models` are the kept ones, see Models.js.
+const reached = ({ lesson, models, best }) => { const first = models.find((m) => m.standard), words = (m) => `${percent(m.accuracy)} right, ${EXAM[lesson].error.format(m.error)}`; return { first: first ? words(first) : 'not trained yet', best: best && !best.standard ? `model ${best.n}: ${words(best)}` : null }; };
+export function TuneCard({ models, names, onCompare, c }) {
+  const [hint, show] = useState(false), { room, hint: text } = TUNE[models.lesson], { task, keep } = told(models.lesson, names), { first, best } = reached(models);
   return (
-    <View style={{ borderRadius: 16, borderWidth: 2, borderColor: tune.good ? c.best : c.line, backgroundColor: c.panel, padding: 14, marginBottom: 18 }}>
+    <View style={{ borderRadius: 16, borderWidth: 2, borderColor: best ? c.best : c.line, backgroundColor: c.panel, padding: 14, marginBottom: 18 }}>
       <Heading c={c}>{room ? 'Can you do better?' : 'What do the settings do?'}</Heading>
-      <Text style={{ color: c.ink, fontSize: 15, lineHeight: 21, marginTop: 2 }}>{tune.task}{tune.keep ? ` ${tune.keep}` : ''}</Text>
-      {(tune.standard || tune.best) && <View style={{ marginTop: 6 }}><Line c={c} name="Standard" text={tune.standard || 'not trained yet'} bold />{tune.best && <Line c={c} name="Your best" text={tune.best} colour={c.best} bold />}</View>}
-      {tune.said && <Text accessibilityLiveRegion="polite" style={{ color: tune.good ? c.best : c.ink, fontSize: 15, lineHeight: 21, fontWeight: '700', marginTop: 8 }}>{tune.said}</Text>}
+      <Text style={{ color: c.ink, fontSize: 15, lineHeight: 21, marginTop: 2 }}>{task}{keep ? ` ${keep}` : ''}</Text>
+      <View style={{ marginTop: 6 }}><Line c={c} name="Standard" text={first} bold />{best && <Line c={c} name="Your best" text={best} colour={c.best} bold />}</View>
       {room && (hint ? <Text style={{ color: c.ink, fontSize: 15, lineHeight: 21, marginTop: 8 }}>{text}</Text>
         : <Pressable onPress={() => show(true)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}><Text style={{ color: c.accent, fontSize: 15, fontWeight: '800' }}>Give me a hint</Text></Pressable>)}
+      {models.models.length > 0 && <View style={{ marginTop: 8 }}><Button c={c} main title={`Compare my ${models.models.length === 1 ? 'model' : `${models.models.length} models`} ›`} onPress={onCompare} /></View>}
     </View>
   );
 }
-export const tuneWords = (lesson, tune) => sentences(TUNE[lesson].room ? 'Can you do better?' : 'What do the settings do?', tune.task, tune.keep, tune.standard && `Standard: ${tune.standard}`, tune.best && `Your best: ${tune.best}`, tune.said);
+export const tuneWords = (models, names) => { const { task, keep } = told(models.lesson, names), { first, best } = reached(models); return sentences(TUNE[models.lesson].room ? 'Can you do better?' : 'What do the settings do?', task, keep, `Standard: ${first}`, best && `Your best: ${best}`); };
 
 // Below a setting that was moved: what it stands at otherwise. And the button that puts all of them back.
 export const Usual = ({ now, usual, text, c }) => (now === usual ? null : <Text style={{ color: c.accent, fontSize: 14, lineHeight: 20, fontWeight: '700' }}>Changed. The standard is {text}.</Text>);

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ALL } from './core/digit-pictures';
 import { seeDigits } from './core/atwork';
+import { DIGITS } from './core/standard';
 import { Rewind } from './core/rewind';
 import { lastOf, midway, walk } from './core/walk';
 import { FIRST_SLOW, PART, READ } from './useSim';
@@ -13,8 +14,9 @@ const TRAIN = ALL.slice(0, 1200);
 export const UNSEEN = ALL.slice(1200, 1500);
 export const MOVED = UNSEEN.map((e) => ({ x: shift(e.x, 1, 0), label: e.label }));
 
-export const DEFAULTS = { model: 'conv', rate: 0.1, examples: 1200, moved: false };
+export const DEFAULTS = DIGITS;
 export const BATCH = 16, MARK_EVERY = 10, LESSON_STEPS = 600;
+const lengthOf = (settings) => settings.steps || LESSON_STEPS;
 // Corrections per second, slowest to fastest.
 export const SPEEDS = [1, 2, 5, 15, 50, 200];
 
@@ -69,14 +71,14 @@ export function useDigits(active, slow = false) {
     const random = seededRandom(seed);
     Object.assign(b, {
       settings, random, runId: (b.runId || 0) + 1, model: MODELS[settings.model].create(random), marks: [],
-      taught: null, notice: null, teachings: 0, target: LESSON_STEPS, example: { ...UNSEEN[0], source: UNSEEN[0], kind: 'unseen' },
+      taught: null, notice: null, teachings: 0, target: lengthOf(settings), example: { ...UNSEEN[0], source: UNSEEN[0], kind: 'unseen' },
     });
     // the picture that is followed: a clear round 0, or another one that this model reads wrongly at the start
     const followed = TRAIN.find((e) => e.label === 0 && best(b.model.forward(e.x).p) !== 0) || TRAIN.find((e) => best(b.model.forward(e.x).p) !== e.label) || TRAIN[0];
     // what core/rewind.js saves and puts back: the model and its random numbers
     b.run = { steps: 0, random, model: b.model, step: () => { b.model = b.run.model; learnOnce(); } };
-    b.past = new Rewind(b.run, LESSON_STEPS);
-    b.walker = { see: () => seeDigits(b.model, followed), step: () => learnOnce(), round: null, part: null };
+    b.past = new Rewind(b.run, lengthOf(settings));
+    b.walker = { see: () => seeDigits(b.model, followed, settings.batch), step: () => learnOnce(), round: null, part: null };
     mark();
     draw();
     setPlaying(false);
@@ -85,8 +87,8 @@ export function useDigits(active, slow = false) {
   // One correction from a handful of examples. The first of them is put on screen,
   // with the answer the model gave before it was corrected.
   const learnOnce = () => {
-    const b = box.current, { examples, moved, rate } = b.settings;
-    const batch = Array.from({ length: BATCH }, () => {
+    const b = box.current, { examples, moved, rate, batch: many = BATCH } = b.settings;
+    const batch = Array.from({ length: many }, () => {
       const e = TRAIN[Math.floor(b.random() * examples)];
       if (!moved) return e;
       return { x: shift(e.x, Math.floor(b.random() * 3) - 1, Math.floor(b.random() * 3) - 1), label: e.label };
@@ -105,7 +107,7 @@ export function useDigits(active, slow = false) {
   useEffect(() => {
     const b = box.current;
     if (!playing) return undefined;
-    if (b.run.steps >= b.target) b.target += LESSON_STEPS; // Play after the end means: keep training
+    if (b.run.steps >= b.target) b.target += lengthOf(b.settings); // Play after the end means: keep training
     const { walker } = b, can = slow && !!walker.see(), bySlow = () => can && (b.speed === 0 || b.run.steps < FIRST_SLOW || midway(walker));
     let timer = null;
     const turn = () => {
@@ -121,7 +123,7 @@ export function useDigits(active, slow = false) {
     return () => clearTimeout(timer);
   }, [playing, speed, draw]);
 
-  const stepOnce = () => { setPlaying(false); const b = box.current; if (b.run.steps >= b.target) b.target += LESSON_STEPS; if (slow && b.walker.see()) walk(b.walker, b.walker.see); else learnOnce(); draw(); };
+  const stepOnce = () => { setPlaying(false); const b = box.current; if (b.run.steps >= b.target) b.target += lengthOf(b.settings); if (slow && b.walker.see()) walk(b.walker, b.walker.see); else learnOnce(); draw(); };
   // To any correction so far, one step back, and back to the beginning: as in useSim.js.
   const go = (step) => {
     setPlaying(false);
@@ -140,11 +142,26 @@ export function useDigits(active, slow = false) {
     do walk(w, w.see); while (w.part < lastOf(w) - (last ? 1 : 0));
     draw();
   };
+  const [opening, setOpening] = useState(null), going = useRef(null);
+  useEffect(() => () => clearTimeout(going.current), []);
+  const open = (settings, seed, steps) => { // as in useSim.js
+    clearTimeout(going.current); start(settings, seed);
+    const b = box.current, run = b.runId; b.target = steps; setOpening(0);
+    const more = () => {
+      if (b.runId !== run) { setOpening(null); return; }
+      const until = Date.now() + 40;
+      while (b.run.steps < steps && Date.now() < until) learnOnce();
+      if (b.run.steps >= steps) { mark(); setOpening(null); draw(); return; }
+      setOpening(b.run.steps / steps);
+      going.current = setTimeout(more, 0);
+    };
+    going.current = setTimeout(more, 0);
+  };
   const restart = () => {
     const b = box.current;
-    if (b.run.steps >= LESSON_STEPS) record();
+    if (b.run.steps >= lengthOf(b.settings)) record();
     go(0);
-    b.past.note(true); b.marks = b.marks.slice(0, 1); b.target = LESSON_STEPS; b.runId++; b.teachings = 0;
+    b.past.note(true); b.marks = b.marks.slice(0, 1); b.target = lengthOf(b.settings); b.runId++; b.teachings = 0;
     b.example = { ...UNSEEN[0], source: UNSEEN[0], kind: 'unseen' };
     draw();
   };
@@ -178,5 +195,5 @@ export function useDigits(active, slow = false) {
     draw();
   };
 
-  return { view, runs, playing, speed, setPlaying, setSpeed, start, stepOnce, go, back, restart, nextUnseen, showMistake, nudge, paint, teach };
+  return { view, runs, playing, speed, setPlaying, setSpeed, start, stepOnce, go, back, restart, open, opening, nextUnseen, showMistake, nudge, paint, teach };
 }

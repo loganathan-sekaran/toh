@@ -41,7 +41,7 @@ class Meanings {
   // One step: 12 words, each with the words within `reach` of it.
   step() {
     const { D, V } = this, g = [this.place, this.pull, this.lean].map((w) => new Float64Array(w.length)), book = open(this.slow, this.place); let n = 0;
-    for (let b = 0; b < 12; b++) {
+    for (let b = 0; b < (this.settings.batch || 12); b++) {
       const sentence = this.sentences[Math.floor(this.random() * this.sentences.length)], c = Math.floor(this.random() * sentence.length), i = this.id[sentence[c]], p = this.chances(i);
       this.sentence = sentence; this.centre = c;
       for (let k = Math.max(0, c - this.settings.reach); k <= Math.min(sentence.length - 1, c + this.settings.reach); k++) {

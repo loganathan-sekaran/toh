@@ -54,7 +54,7 @@ class Letters {
       for (const word of this.train) { const t = `.${word}.`; for (let i = 0; i < t.length - 1; i++) { const key = t.slice(Math.max(0, i + 1 - back), i + 1); (this.counts[key] = this.counts[key] || new Array(N).fill(0))[LETTERS.indexOf(t[i + 1])]++; } }
       this.steps++; this.finished = true; return;
     }
-    const { H, w } = this, g = Object.fromEntries(Object.keys(w).map((k) => [k, new Float64Array(w[k].length)])), batch = pickSome(this.train, 8, this.random), book = open(this.slow, w.y);
+    const { H, w } = this, g = Object.fromEntries(Object.keys(w).map((k) => [k, new Float64Array(w[k].length)])), batch = pickSome(this.train, this.settings.batch || 8, this.random), book = open(this.slow, w.y);
     this.example = batch[0];
     for (const word of batch) {
       const seen = this.read(`.${word}`), want = `${word}.`; let blame = new Float64Array(H);

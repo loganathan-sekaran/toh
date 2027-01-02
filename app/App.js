@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -59,9 +59,8 @@ import { canTurn, useTurn } from './useTurn';
 import { useWay } from './useWay';
 import { baseOf, gradeOf, watchFor } from './classes';
 import VALUES from './setting-values';
-import { MOST, mainOf } from './core/tune';
+import { Models, Fetching, TestResult, modelWords, useModels } from './Models';
 import { BeforeAfter, Reset, TuneCard, Usual, tuneWords } from './Begin';
-import { useTune } from './useTune';
 
 // The still picture shown by the phone while the app loads stays until the opening is drawn.
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -81,6 +80,10 @@ const SETTINGS = [
     help: 'How much trial and error it gets before trying again.' },
   { key: 'notes', name: 'Network memory', values: VALUES.puzzles.notes,
     help: 'Note reader only. How many different notes it can hold while reading a position. Too few and there is no room for the rule.' },
+  { key: 'studySteps', name: 'Corrections in each study', values: VALUES.puzzles.studySteps,
+    help: 'How long the network studies its notebook after a failure. It trains until it has learned the puzzle, so this takes the place of the epochs.' },
+  { key: 'batch', name: 'Batch size', values: VALUES.puzzles.batch,
+    help: 'How many positions are averaged for one correction. Few make it restless, many make it steady.' },
 ];
 const show = (s, v) => (s.percent ? `${Math.round(v * 100)}%` : String(v));
 
@@ -432,15 +435,16 @@ function AboutModel({ model, c }) {
   );
 }
 
-function Settings({ t, c, tune }) {
+const sayOf = (key, settings) => { const s = SETTINGS.find((one) => one.key === key); return s ? [s.name, show(s, settings[key])] : key === 'model' ? ['Model', MODELS[settings.model].name] : null; };
+function Settings({ t, c, models, onCompare }) {
   const standard = { ...DEFAULTS, game: t.view.game };
   const [draft, setDraft] = useKept(`design.${t.view.game}`, t.view.settings), shown = useRef(t.view.runId);
   // A run started elsewhere (a "try it" button) shows its settings here too.
   useEffect(() => { if (shown.current !== t.view.runId) setDraft(t.view.settings); shown.current = t.view.runId; }, [t.view.runId]);
   return (
     <View style={styles.block}>
-      <ReadPage c={c} style={{ paddingHorizontal: 0, paddingTop: 0 }} text={() => sentences(tuneWords(t.view.game, tune), `The model: ${MODELS[draft.model].name}`, MODELS[draft.model].about, settingWords(SETTINGS.map((s) => ({ name: s.name, value: show(s, draft[s.key]), help: s.help }))))} />
-      <TuneCard lesson={t.view.game} tune={tune} c={c} />
+      <ReadPage c={c} style={{ paddingHorizontal: 0, paddingTop: 0 }} text={() => sentences(tuneWords(models), `The model: ${MODELS[draft.model].name}`, MODELS[draft.model].about, settingWords(SETTINGS.map((s) => ({ name: s.name, value: show(s, draft[s.key]), help: s.help }))))} />
+      <TuneCard models={models} onCompare={onCompare} c={c} />
       <Heading c={c}>Choose the model</Heading>
       <Text style={[styles.body, { color: c.soft }]}>
         All three are taught in exactly the same way. Train each one, test it on mixed-up positions, and compare the runs below.
@@ -470,22 +474,6 @@ function Settings({ t, c, tune }) {
       <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 10 }}>
         Train again keeps the same random start, so any difference comes from your change. Luck matters too, so try a few random starts before you trust a result.
       </Text>
-      {t.runs.length > 0 && (
-        <View style={{ marginTop: 22 }}>
-          <Heading c={c}>Your runs</Heading>
-          {t.runs.map((r, i) => {
-            const changed = SETTINGS.filter((s) => r.settings[s.key] !== DEFAULTS[s.key]).map((s) => `${s.name.toLowerCase()} ${show(s, r.settings[s.key])}`);
-            const most = Math.max(...t.runs.map((x) => x.attempts));
-            return (
-              <View key={i} style={{ marginTop: 12 }}>
-                <Text style={{ color: c.ink, fontSize: 15 }}>Run {i + 1}, start {r.seed}: {GAMES[r.settings.game].name}, {MODELS[r.settings.model].name.toLowerCase()}, {changed.join(', ') || 'standard settings'}</Text>
-                <View style={{ height: 12, borderRadius: 6, marginVertical: 5, backgroundColor: r.reached ? c.circles : c.best, width: `${r.attempts / most * 100}%` }} />
-                <Text style={{ color: c.soft, fontSize: 14 }}>{r.reached ? `Stopped after ${r.attempts} attempts, still on ${GAMES[r.settings.game].sizeLabel(r.reached)}` : `Finished in ${r.attempts} attempts`}.{r.bigger === null ? '' : ` Best move on ${GAMES[r.settings.game].sizeLabel(GAMES[r.settings.game].bigger)}: ${percent(r.bigger)}`}</Text>
-              </View>
-            );
-          })}
-        </View>
-      )}
     </View>
   );
 }
@@ -495,9 +483,10 @@ const TESTING = 'Each tap mixes things up in a new way and lets it play, at any 
 function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, jump }) {
   const t = useTrainer(lesson), { learned } = useJourney(), way = useWay(), meeting = useMeeting(lesson), finished = !!t.view && !!t.view.done;
   const [tab, setTab, quizOver] = useLessonTab(lesson, jump);
-  const tune = useTune(lesson, mainOf(lesson), { ...DEFAULTS, game: lesson }), stopped = !!t.view && !!t.view.gaveUp;
-  useEffect(() => { if (finished) learned(POINTS.training, lesson); }, [finished]);
-  useEffect(() => { if (finished || stopped) tune.note({ settings: t.view.settings, seed: t.seed, score: finished ? t.view.done.attempts : MOST }); }, [finished, stopped]);
+  const usual = useMemo(() => ({ ...DEFAULTS, game: lesson }), [lesson]), stopped = !!t.view && !!t.view.gaveUp, models = useModels(lesson, usual, t.view ? t.view.settings : usual), [side, setSide] = useState('now'), over = (finished || stopped) && t.opening === null;
+  const run = t.view && { settings: t.view.settings, seed: t.seed, steps: 0 }; // it trains until it has learned the puzzle, so there is no length to keep
+  useEffect(() => { if (finished && t.opening === null) learned(POINTS.training, lesson); }, [finished, t.opening]);
+  useEffect(() => { if (over && !way.easy) models.save(t.trained(), run); }, [over, t.view && t.view.runId]);
   useTrainingSounds(t.playing, finished);
   const [design, setDesign] = useState('settings'), [asked, ask] = useState(0); // `asked`: how often a single step was asked for
   // Nothing runs while it cannot be seen: on another lesson, or behind the quiz.
@@ -515,6 +504,7 @@ function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, 
   // Anything that starts or replays a run brings the Watch panel back.
   const watch = () => { meeting.done(); setTab('watch'); };
   const actions = { ...t, start: (...a) => { t.start(...a); watch(); }, replay: (h) => { t.replay(h); watch(); }, tryScrambled: (n) => { t.tryScrambled(n); watch(); } };
+  const tested = over ? models.of(run) : null, tryIt = (settings, seed) => { t.start(settings, seed); watch(); }, compare = () => { setSide('models'); setTab('scores'); }, reopen = (m) => { watch(); t.open({ ...usual, ...m.settings }, m.seed); };
   const ended = view.ended;
   const stages = view.test || view.round.mastered ? ['attempt'] : ['attempt', 'practice', 'study'];
 
@@ -588,8 +578,10 @@ function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, 
             <Text style={{ color: c.ink, fontSize: 16, flex: 1 }}>Show the practice moves (turn off to go faster)</Text>
           </Pressable>
         </View>
+        {t.opening !== null && <Fetching share={t.opening} c={c} />}
+        {tested && !t.playing && !view.test && <TestResult models={models} m={tested} say={sayOf} onTry={tryIt} onCompare={compare} c={c} />}
         {view.done && <Finished done={view.done} c={c} model={view.model} game={game} />}
-        {view.done && !t.playing && !view.test && <BeforeAfter key={view.runId} lesson={view.game} settings={view.settings} seed={t.seed} sim={t.trained()} onTune={() => { setDesign('settings'); setTab('design'); }} c={c} />}
+        {view.done && t.opening === null && !t.playing && !view.test && <BeforeAfter key={view.runId} lesson={view.game} settings={view.settings} seed={t.seed} sim={t.trained()} onTune={() => { setDesign('settings'); setTab('design'); }} c={c} />}
         {view.kind === 'practice' && <Notebook view={view} c={c} />}
         {view.kind === 'study' && <Study view={view} c={c} width={width} />}
         {view.kind === 'attempt' && !view.done && (
@@ -617,7 +609,13 @@ function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, 
         )}
       </>
     ) },
-    { key: 'scores', label: 'Scores', say: () => puzzleScoreWords({ history: t.history, view, game }), render: () => <PuzzleScores history={t.history} view={view} c={c} game={game} /> },
+    { key: 'scores', label: 'Scores', whole: side === 'models', say: () => (side === 'models' ? modelWords(models) : puzzleScoreWords({ history: t.history, view, game })), render: () => (
+      <>
+        <Segments options={{ now: 'This training', models: 'My models' }} value={side} onChange={setSide} c={c} />
+        <Side on={side === 'now'}><PuzzleScores history={t.history} view={view} c={c} game={game} /></Side>
+        <Side on={side === 'models'}>{side === 'models' && <Models models={models} current={{ sim: t.trained(), run, started: over, shape: null }} say={sayOf} onOpen={reopen} onTry={tryIt} c={c} />}</Side>
+      </>
+    ) },
     { key: 'attempts', label: 'Tries', say: () => sentences('Every attempt so far', t.history.map((h) => `Attempt ${h.attempt}: ${OUTCOMES[h.outcome]}, ${h.moves} moves`).slice(-5), 'Tap an attempt to watch it again', 'Is it a rule or a memory? Test it', TESTING, game.testNote), render: () => (
       <>
         <History history={t.history} c={c} replay={actions.replay} game={game} />
@@ -629,7 +627,7 @@ function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, 
       <>
         <Segments options={{ settings: 'Settings', why: 'Why this design' }} value={design} onChange={setDesign} c={c} />
         {/* both stay alive, so sliders you have moved and the step you opened are kept */}
-        <Side on={design === 'settings'}><Settings t={actions} c={c} tune={tune} /></Side>
+        <Side on={design === 'settings'}><Settings t={actions} c={c} models={models} onCompare={compare} /></Side>
         <Side on={design === 'why'}>
           <DesignNotes key={view.game} notes={DESIGN_NOTES[view.game]} c={c} subject={game.name === 'Tower of Hanoi' ? 'the Tower of Hanoi learner' : `the ${game.name.toLowerCase()}`}
             onTry={(change) => actions.start({ ...DEFAULTS, game: view.game, ...change }, t.seed)} />

@@ -31,7 +31,7 @@ class Boundary {
   }
 
   predict(x) { return this.net.forward(x)[0]; } // the chance that a dot here is in group 1
-  step() { this.net.learn(pickSome(this.train, 24, this.random), this.settings.rate, this.slow); this.steps++; }
+  step() { this.net.learn(pickSome(this.train, this.settings.batch || 24, this.random), this.settings.rate, this.slow); this.steps++; }
 
   right(examples) { return examples.filter((e) => (this.predict(e.x) > 0.5) === (e.label === 1)).length / examples.length; }
   scores() {

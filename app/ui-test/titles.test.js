@@ -1,6 +1,6 @@
 // Long titles are not cut off, and what the screens say of each other and of what is kept is true.
 import { screen } from '@testing-library/react-native';
-import { back, openLesson, press, start, tab } from './app';
+import { back, openLesson, press, start, tab, nameOf } from './app';
 import { LABS } from '../labs';
 
 afterEach(() => { jest.useRealTimers(); });
@@ -55,7 +55,8 @@ test('on its side, a lesson with seven parts has room for all of them, and one w
   await tab('Scores');
   expect(screen.queryAllByTestId('counters').length).toBe(1);
   await at(844, 390);
-  expect(screen.getAllByRole('tab').length).toBe(7);
+  // the page of the scores has two sides of its own, which are no parts of the lesson
+  expect(screen.getAllByRole('tab').map((t) => nameOf(t)).filter((name) => !['This training', 'My models'].includes(name)).length).toBe(7);
   expect(screen.queryAllByTestId('counters').length).toBe(0);
   await back();
   await openLesson('The basics');

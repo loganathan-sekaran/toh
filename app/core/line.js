@@ -1,5 +1,5 @@
 // One neuron: price = weight x size + base. Learned from made-up house sales.
-const { gauss, seededRandom } = require('./nn');
+const { gauss, seededRandom, shuffle } = require('./nn');
 
 // Sizes in hundreds of square metres, prices in hundreds of thousands. The true rule behind
 // the made-up sales is price = 1.2 x size + 0.8, plus luck.
@@ -26,7 +26,7 @@ const two = (v) => (Math.abs(v) < 1e6 ? Math.round(v * 100) / 100 : v);
 class Line {
   constructor(settings, seed = 1) {
     const random = seededRandom(seed);
-    this.settings = settings; this.steps = 0;
+    this.settings = settings; this.steps = 0; this.seed = seed;
     this.train = houses(settings.houses, settings.luck, random);
     this.unseen = houses(60, settings.luck, random);
     this.w = 0; this.b = 0; this.last = null;
@@ -44,22 +44,28 @@ class Line {
     return this.w * x + this.b;
   }
 
+  // The houses that the next correction is made from: all of them, or a batch that is drawn for it. Which ones depends only on the
+  // luck and on the number of the correction, so that it can be looked at as often as one likes.
+  batch() {
+    const all = this.train.map((_, k) => k), { batch } = this.settings;
+    return !batch || batch >= all.length ? all : shuffle(all, seededRandom(1000 * this.seed + this.steps)).slice(0, batch);
+  }
   // How the error changes as each number goes up: the slope.
-  slope() {
+  slope(batch = this.batch()) {
     let w = 0, b = 0;
-    for (const { x, y } of this.train) { const e = this.predict(x) - y; w += e * x; b += e; }
-    return { w: w / this.train.length, b: b / this.train.length };
+    for (const k of batch) { const { x, y } = this.train[k], e = this.predict(x) - y; w += e * x; b += e; }
+    return { w: w / batch.length, b: b / batch.length };
   }
 
   // One correction in its six parts, with every number that comes up. One house is followed through it. The blame is
   // averaged over all of them, and that average is what moves the weight and the base. What is followed for the one
   // house is worked out with two places, as it is written, so that everybody can check the sums.
   look() {
-    const n = this.train.length, at = (this.steps * 7 + 3) % n, [x, y] = [two(this.train[at].x), two(this.train[at].y)], { w, b } = this, { rate } = this.settings, slope = this.slope();
+    const batch = this.batch(), n = batch.length, all = this.train.length, at = batch[(this.steps * 7 + 3) % n], [x, y] = [two(this.train[at].x), two(this.train[at].y)], { w, b } = this, { rate } = this.settings, slope = this.slope(batch);
     const weighed = two(two(w) * x), guess = two(weighed + two(b)), error = two(guess - y), after = { w: w - rate * slope.w, b: b - rate * slope.b };
     // the blame of every house, as it is written: what they add up to, divided by how many they are, is the average
-    const houses = this.train.map((e, k) => { const off = k === at ? error : two(this.predict(e.x) - e.y), size = two(e.x); return { k, size, off, blame: two(off * size) }; }), sum = (key) => two(houses.reduce((s, h) => s + h[key], 0));
-    return { houses, total: { w: sum('blame'), b: sum('off') }, at, n, x, y, w, b, rate, weighed, guess, error, blame: { w: error * x, b: error }, slope, after, miss: this.miss(this.train), missAfter: this.train.reduce((s, e) => s + Math.abs(after.w * e.x + after.b - e.y), 0) / n };
+    const houses = batch.map((k) => { const e = this.train[k], off = k === at ? error : two(this.predict(e.x) - e.y), size = two(e.x); return { k, size, off, blame: two(off * size) }; }), sum = (key) => two(houses.reduce((s, h) => s + h[key], 0));
+    return { all, houses, total: { w: sum('blame'), b: sum('off') }, at, n, x, y, w, b, rate, weighed, guess, error, blame: { w: error * x, b: error }, slope, after, miss: this.miss(this.train), missAfter: this.train.reduce((s, e) => s + Math.abs(after.w * e.x + after.b - e.y), 0) / all };
   }
   // Whether it can be watched part by part: only the neuron, and only as long as its numbers mean something.
   get inParts() { return this.settings.model === 'neuron' && !this.broken; }
@@ -90,4 +96,4 @@ class Line {
   scores() { return { training: this.miss(this.train), unseen: this.miss(this.unseen) }; }
 }
 
-module.exports = { Line, MODELS, PARTS, TRUE, LUCK };
+module.exports = { Line, MODELS, PARTS, TRUE, LUCK, houses };

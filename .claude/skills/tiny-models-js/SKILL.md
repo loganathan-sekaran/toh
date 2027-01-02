@@ -46,6 +46,9 @@ test will fail one day by bad luck.
 
 - To go back in a training, save the model and the state of its random numbers now and then, and make the steps from there again. It comes out
   exactly the same, needs little memory, and training can go on from any step.
+- Advice on what went wrong sounds convincing whether it is true or not. Measure it: train with random settings, follow the advice, test both models. "Stop earlier" for
+  overfitting made small models worse four times out of five, while "train for longer" after a curve that was still rising almost never did.
+- Compare models on one test that does not depend on their seed or settings, and call a difference below one standard error "about the same".
 - Ask the untrained model the same few questions as the trained one, and show both answers side by side. It says more than a score.
 - Adam's very first step is the learning rate times 1 or -1, whatever the gradient was. That makes a worked example easy to check.
 - Compare two settings only with the same seed, and only when neither changes the data. For many small models the standard settings turn out to be

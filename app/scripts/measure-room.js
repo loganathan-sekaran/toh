@@ -1,17 +1,17 @@
-// Is there room to do better than the standard settings of a lesson? Tries every mix of the settings that the learner may turn
-// in the challenge (see core/tune.js), with the same luck as the standard run, and prints how often each mix is better.
-//   node scripts/measure-room.js boundary        SEEDS=3 node scripts/measure-room.js chess
+// Where is there room to do better than the standard settings of a lesson? Trains it with one and with two settings changed, puts each
+// model to the same test (core/exam.js), and prints those that are better with the first luck and with a second one as well.
+//   node scripts/measure-room.js boundary        ONE=1 node scripts/measure-room.js diffusion    only single changes
 const { BY_KEY } = require('../lessons');
 const { fixedIn } = require('../core/tune');
+const { EXAM, compare, examine, percent } = require('../core/exam');
+const { stepsOf } = require('../core/length');
 
-const lesson = BY_KEY[process.argv[2]], seeds = Number(process.env.SEEDS || 5), main = lesson.measures.find((m) => m.main), fixed = fixedIn(lesson.key);
-const free = lesson.settings.filter((s) => !fixed.includes(s.key));
-const mixes = free.reduce((all, s) => all.flatMap((mix) => (s.options ? Object.keys(s.options) : s.values).map((v) => ({ ...mix, [s.key]: v }))), [{}]);
-const run = (settings, seed) => { const sim = lesson.create({ ...lesson.defaults, ...settings }, seed); while (!sim.finished && sim.steps < lesson.steps) sim.step(); return sim.scores()[main.key]; };
-const standard = Array.from({ length: seeds }, (_, i) => run({}, i + 1)), mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
-const better = (a, b) => (main.better === 'low' ? a < b : a > b) && main.format(a) !== main.format(b);
-console.log(`${lesson.key}: ${main.name}. Standard: ${standard.map(main.format).join(', ')}. May be changed: ${free.map((s) => s.key).join(', ') || 'nothing'}`);
-const rows = mixes.map((mix) => { const scores = standard.map((_, i) => run(mix, i + 1)); return { mix, scores, won: scores.filter((v, i) => better(v, standard[i])).length, lost: scores.filter((v, i) => better(standard[i], v)).length, mean: mean(scores.map((v) => (Number.isFinite(v) ? v : 1e9))) }; });
-rows.sort((a, b) => (main.better === 'low' ? a.mean - b.mean : b.mean - a.mean));
-console.log(`  ${rows.filter((r) => better(r.scores[0], standard[0])).length} of ${rows.length} mixes are better with the first luck`);
-for (const r of rows.slice(0, 5)) console.log(`  better ${r.won}, worse ${r.lost} of ${seeds}: ${JSON.stringify(r.mix)}  ${r.scores.map(main.format).join(', ')}`);
+const key = process.argv[2], lesson = BY_KEY[key], free = lesson.settings.filter((s) => !fixedIn(key).includes(s.key));
+const singles = free.flatMap((s) => (s.options ? Object.keys(s.options) : s.values).filter((v) => v !== lesson.defaults[s.key]).map((v) => ({ [s.key]: v })));
+const mixes = [...singles, ...(process.env.ONE ? [] : singles.flatMap((a, i) => singles.slice(i + 1).filter((b) => Object.keys(a)[0] !== Object.keys(b)[0]).map((b) => ({ ...a, ...b }))))];
+const run = (change, seed) => { const settings = { ...lesson.defaults, ...change }, sim = lesson.create(settings, seed), steps = stepsOf(lesson, settings); while (!sim.finished && sim.steps < steps) sim.step(); return examine(key, sim); };
+const standard = [run({}, 1), run({}, 2)], tell = (r) => `${percent(r.accuracy)} ${EXAM[key].error.format(r.error)}`;
+const rows = mixes.map((change) => { const a = run(change, 1), how = compare(key, a, standard[0]); const b = how > 0 ? run(change, 2) : null; return { change, a, b, both: how > 0 && compare(key, b, standard[1]) > 0 }; });
+const best = rows.filter((r) => r.both).sort((x, y) => (Object.keys(x.change).length - Object.keys(y.change).length) || compare(key, y.a, x.a));
+console.log(`${key}: standard ${standard.map(tell).join(' | ')}. Better with both lucks: ${best.length} of ${mixes.length}, ${best.filter((r) => Object.keys(r.change).length === 1).length} of them by one change`);
+for (const r of best.slice(0, 6)) console.log(`   ${JSON.stringify(r.change)}  ${tell(r.a)} | ${tell(r.b)}`);

@@ -23,11 +23,11 @@ const More = ({ open, onPress, all, c }) => <Pressable onPress={onPress} accessi
 // One neuron: every house with its error and its size. The one that was followed comes first.
 const FEW = 4;
 export function Houses({ r, c }) {
-  const [open, setOpen] = useState(false), list = [r.houses[r.at], ...r.houses.filter((h) => h.k !== r.at)], shown = open ? list : list.slice(0, FEW), left = list.length - shown.length;
+  const [open, setOpen] = useState(false), list = [r.houses.find((h) => h.k === r.at), ...r.houses.filter((h) => h.k !== r.at)], shown = open ? list : list.slice(0, FEW), left = list.length - shown.length;
   const cell = (text, wide, more) => <Text numberOfLines={1} style={{ flex: wide, color: c.ink, fontSize: 14, lineHeight: 20, textAlign: 'right', ...more }}>{text}</Text>, head = { color: c.soft, fontWeight: '700' };
   return (
     <Card title="Where the average comes from" c={c}>
-      <Say c={c}>{`What was done for house ${r.at + 1} is done for each of the ${r.n} houses. The blame of the weight is error × size. The blame of the base is the error itself.`}</Say>
+      <Say c={c}>{`What was done for house ${r.at + 1} is done for ${r.n < r.all ? `the ${r.n} houses of this batch` : `each of the ${r.n} houses`}. The blame of the weight is error × size. The blame of the base is the error itself.`}</Say>
       <View style={{ flexDirection: 'row', gap: 6, marginTop: 8 }}>{cell('House', 1.1, { ...head, textAlign: 'left' })}{cell('Error', 1, head)}{cell('Size', 1, head)}{cell('Error × size', 1.5, head)}</View>
       {shown.map((h) => (
         <View key={h.k} accessible accessibilityLabel={`House ${h.k + 1}: error ${short(h.off)}, times size ${short(h.size)}, is ${short(h.blame)}`} style={{ flexDirection: 'row', gap: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: h.k === r.at ? c.panel : 'transparent' }}>

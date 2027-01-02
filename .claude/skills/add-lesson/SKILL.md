@@ -47,6 +47,9 @@ Read the general skills beside this one as well: `teaching-lessons` for the text
     goes into `STAYS`. `test/rewind.test.js` goes back and forth in every model. Give `most` where the number of steps depends on the settings.
 13. With a model that learns from several examples at once: show where the average comes from. Let it write down the shares of the examples in one weight
     (`core/shares.js`), only while `this.slow` is set, and name its examples in `KINDS`. A result that appears without its sum is what learners ask about first.
+14. With a model: an entry in `EXAM` of `core/exam.js`, a test on data that no setting and no luck changes, with an accuracy and an error, and which of them decides.
+    If it learns step by step, an entry in `HAS` of `core/length.js` gives it a training length and a batch size. If only this lesson knows what can go wrong with a
+    setting, a line in `KNOWS` of `core/advice.js`. Then run `node scripts/measure-advice.js KEY 40`: an advice that does not help clearly more often than it harms goes out again.
 
 ## The order inside a lesson
 

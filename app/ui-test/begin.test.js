@@ -38,7 +38,7 @@ test('one neuron: explained, then asked before it knows anything, its start, a r
   // from there to the settings, which can be changed and put back
   await press(screen.getByText('Change its settings ›'));
   expect(screen.getByText('What do the settings do?')).toBeTruthy();
-  expect(screen.getAllByText('17 thousand').length).toBe(2); // in the card, and in the list of runs: the standard result
+  expect(screen.getAllByText('67.9% right, 20 thousand').length).toBe(1); // the standard result in the test
   expect(screen.getByText('These are the standard settings.')).toBeTruthy();
   await move('Learning rate', 'increment');
   await move('Houses to learn from', 'decrement');
@@ -67,15 +67,15 @@ test('a tree: settings of one\'s own are compared with the standard ones, and th
   await press(screen.getByText('Start with these'));
   await finish('Start asking');
   await tab('Design');
-  expect(screen.getByText('Better! 90.3% against 86.6% with the standard settings, with the same luck. Now see if it also wins with new luck.')).toBeTruthy();
+  expect(screen.getByText('86.7% right, 0.39')).toBeTruthy(); expect(screen.getByText('model 2: 90.3% right, 0.31')).toBeTruthy();
   await overview();
-  expect(screen.getByLabelText('Improve the model. You did better than the standard settings: 90.3%.')).toBeTruthy();
+  expect(screen.getByLabelText('Improve the model. Your settings beat the standard ones. 2 models kept.')).toBeTruthy();
   await press(screen.getByTestId('more-design')); // and the reasons are on the other side of the same tab
   expect(screen.queryByText('Give me a hint')).toBeNull();
   // it is still known after the app was closed
   await start({ settings: { sound: false }, again: true });
   await openLesson('Deciding by questions', 'keep');
-  expect(screen.getByLabelText('Improve the model. You did better than the standard settings: 90.3%.')).toBeTruthy();
+  expect(screen.getByLabelText('Improve the model. Your settings beat the standard ones. 2 models kept.')).toBeTruthy();
 }, 120000);
 
 test('every model can be looked at before its training', async () => {
@@ -111,7 +111,7 @@ test('the digits and a puzzle: before and after, the way back to the standard, a
   await press(screen.getByText('Train from scratch'));
   await finish('Train');
   await tab('Design');
-  expect(screen.getByText(/^Better! 97\.3% against 95\.3%/)).toBeTruthy();
+  expect(screen.getByText(/^model 2: 97\.3% right/)).toBeTruthy();
   await back();
   await openLesson('River crossing');
   await tab('Watch');
@@ -126,7 +126,7 @@ test('the digits and a puzzle: before and after, the way back to the standard, a
   await press(screen.getByText('Train again'));
   await finish();
   await tab('Design');
-  expect(screen.getByText(/^Better! 4 attempts against 9 attempts/)).toBeTruthy();
+  expect(screen.getByText('model 2: 100% right, 4 attempts')).toBeTruthy();
 }, 240000);
 
 test('the younger classes keep their simple view, without these steps', async () => {

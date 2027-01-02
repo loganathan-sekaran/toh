@@ -125,9 +125,9 @@ export function LessonShell({ c, width, height, bottom, room, title, onBack, sta
   // stand next to each other. It is the same tree both ways, so nothing starts again when the phone is turned.
   const wide = !!room, full = wide && current.key === 'ideas' && !menu;
   // while the menu is shown, nothing of the lesson itself is: no picture, no status, no controls
-  // The settings take the whole page, too: what is trained with them is seen under Watch.
-  const quiet = current.quiet || (!wide && current.key === 'design');
-  const showStage = !menu && !current.alone && (wide ? !current.quiet : current.key !== 'design' && !(quiet && height < 780)), beside = !menu && (!current.quiet || showStage);
+  // The settings and the comparison of models (`whole`) take the whole page, too: what is trained is seen under Watch.
+  const whole = current.key === 'design' || !!current.whole, quiet = current.quiet || (!wide && whole);
+  const showStage = !menu && !current.alone && (wide ? !current.quiet : !whole && !(quiet && height < 780)), beside = !menu && (!current.quiet || showStage);
   // what the locked tab is waiting for, in the words of its step
   const waiting = hint ? (flow.steps.find((step) => step.key === (hint === 'lab' ? 'labs' : hint)) || {}).note : null;
   // The menu of a lesson that was read before: its steps in their order, each with how it stands.
