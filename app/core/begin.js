@@ -19,28 +19,21 @@ const { MODELS: PLAYERS } = require('./models');
 const { ALL } = require('./digit-pictures');
 const { MODELS: READERS, best, shift } = require('./digits');
 const { highest } = require('./nn');
+const { kindOf, toldOf, written } = require('./shares');
 
 const percent = (v) => `${Math.round(100 * v)}%`, money = (v) => (Math.abs(v) < 0.005 ? 'nothing' : Math.abs(v) < 1e3 ? `${Math.round(100 * v)} thousand` : 'far too much');
 const largest = (list) => { let at = 0; for (let i = 1; i < list.length; i++) if (Math.abs(list[i]) > Math.abs(list[at])) at = i; return at; };
 const row = (ask, says, truth, right, more) => ({ ask, says, truth, right, ...more });
 
 // ---- the first correction of one weight: { before, slope, size, rate, after, way }
-// Plain gradient descent leaves the slope in the difference. Adam and its relatives keep it in their running averages.
-const plain = (rate, before, after) => { const at = largest(after.map((v, i) => v - before[i])); return { way: 'plain', rate, before: before[at], slope: (before[at] - after[at]) / rate, after: after[at] }; };
-const withPlain = (rate, weights, step) => { const before = Array.from(weights()); step(); return plain(rate, before, Array.from(weights())); };
-const withAdam = (rate, weights, step, averages, keeps = 0.9) => {
-  const before = Array.from(weights()); step();
-  const at = largest(averages()), slope = averages()[at] / (1 - keeps);
-  return { way: 'adam', rate, before: before[at], slope, size: Math.abs(slope), after: weights()[at] };
-};
-const withPace = (rate, weights, step, squares) => {
-  const before = Array.from(weights()); step();
-  const at = largest(squares()), size = Math.sqrt(squares()[at]), after = weights()[at];
-  return { way: 'pace', rate, before: before[at], slope: Math.sign(before[at] - after) * Math.sqrt(squares()[at] / 0.05), size, after };
-};
-const ofNet = (pick = (sim) => sim.net, keeps) => ({
-  numbers: (sim) => ({ weights: Array.from(pick(sim).layers[0].w.slice(0, 6)), biases: Array.from(pick(sim).layers[0].b.slice(0, 3)) }),
-  first: (sim, rate) => { const net = pick(sim); return withAdam(rate, () => net.layers[0].w, () => sim.step(), () => net.memory[0].w1, keeps); },
+// The model writes down how its examples come together in one weight (core/shares.js). Adam and its relatives divide that average by
+// its usual size, which is what is left when the step is compared with it.
+const told = (lesson, sim) => { const { shares, by, average, before, after, rate } = toldOf(sim), { many, way } = kindOf(lesson); return { way, rate, before, slope: average, after, shares, by, many, ...(way === 'plain' ? {} : { size: Math.abs((average * rate) / (before - after)) }) }; };
+const first = (lesson) => (sim) => { sim.slow = true; sim.step(); return told(lesson, sim); };
+// The network of the puzzles keeps its gradient in the running average of Adam.
+const withAdam = (rate, weights, step, averages) => { const before = Array.from(weights()); step(); const at = largest(averages()), slope = averages()[at] / 0.1; return { way: 'adam', rate, before: before[at], slope, size: Math.abs(slope), after: weights()[at] }; };
+const ofNet = (lesson, pick = (sim) => sim.net) => ({
+  numbers: (sim) => ({ weights: Array.from(pick(sim).layers[0].w.slice(0, 6)), biases: Array.from(pick(sim).layers[0].b.slice(0, 3)) }), first: first(lesson),
 });
 
 // ---- the questions
@@ -71,16 +64,16 @@ const BEGIN = {
     task: 'It will learn to tell the price of a house from its size.', learns: 'For that it has to find two numbers: the weight, which is the price of more space, and the bias, which is the price of the ground.',
     start: 'The weight and the bias both begin at 0, so at first every house costs nothing. With a single neuron that is fine. Larger networks need random starting weights, as you will see in the next lessons.',
     change: `${PLAIN} It is the average over all 30 houses.`,
-    numbers: (sim) => ({ weights: [sim.w], biases: [sim.b] }), first: (sim, rate) => { const r = sim.look(); return { way: 'plain', rate, before: r.w, slope: r.slope.w, after: r.after.w }; },
+    numbers: (sim) => ({ weights: [sim.w], biases: [sim.b] }), first: (sim, rate) => { const r = sim.look(); return { way: 'plain', rate, before: r.w, slope: r.slope.w, after: r.after.w, shares: r.houses.map((h) => h.blame), by: r.n, many: 'houses' }; },
     ask: (sim) => [1, 1.5, 2.2].map((x) => { const truth = 1.2 * x + 0.8, says = sim.predict(x); return row(`A house of ${Math.round(100 * x)} square metres`, money(says), `about ${money(truth)}`, Math.abs(says - truth) < 0.35); }),
   },
   boundary: {
     task: 'It will learn to tell for each place whether a dot there is blue or orange.', learns: 'For that its 17 weights and biases have to bend a border around the two groups.',
-    start: `The weights begin as small random numbers, and the biases at 0. ${UNITS}`, change: ADAM, ...ofNet(), ask: dots,
+    start: `The weights begin as small random numbers, and the biases at 0. ${UNITS}`, change: ADAM, ...ofNet('boundary'), ask: dots,
   },
   flowers: {
     task: 'It will learn to name the kind of an iris from the size of its petals.', learns: 'For that it has to find nine numbers, which say how much a long or a wide petal speaks for each kind.',
-    start: 'The weights begin as small random numbers, and the biases at 0. With a single layer, zeros would do as well. Random is the habit, because a network with more layers cannot learn without it.', change: ADAM, ...ofNet(),
+    start: 'The weights begin as small random numbers, and the biases at 0. With a single layer, zeros would do as well. Random is the habit, because a network with more layers cannot learn without it.', change: ADAM, ...ofNet('flowers'),
     ask: (sim) => FLOWERS.map((name, kind) => { const e = sim.unseen.find((flower) => flower.label === kind), p = sim.predict(e.x), says = highest(p); return row(`A petal of ${e.cm[2]} by ${e.cm[3]} cm`, `${FLOWERS[says]}, ${percent(p[says])} sure`, name, says === kind); }),
   },
   tree: {
@@ -98,36 +91,36 @@ const BEGIN = {
     start: `The weights begin as small random numbers, and the biases at 0. ${UNITS}`, change: `${PLAIN} It is the average over 16 pictures.`,
     make: (settings = {}, seed = 1) => { const random = seededRandom(seed), model = READERS[settings.model || 'conv'].create(random); return { model, random }; },
     numbers: ({ model }) => ({ weights: Array.from(model.kernel.slice(0, 6)), biases: Array.from(model.kernelBias.slice(0, 3)) }),
-    first: ({ model, random }, rate) => withPlain(rate, () => model.out, () => model.learn(Array.from({ length: 16 }, () => ALL[Math.floor(random() * 1200)]), rate)),
+    first: ({ model, random }, rate) => { model.learn(Array.from({ length: 16 }, () => ALL[Math.floor(random() * 1200)]), rate, true); return told('digits', model); },
     ask: ({ model }) => [3, 7, 0].map((label) => { const e = ALL.slice(1200, 1500).find((picture) => picture.label === label), { p } = model.forward(shift(e.x, 0, 0)), says = best(p); return row(`This picture of a ${label}`, `a ${says}, ${percent(p[says])} sure`, `a ${label}`, says === label, { pixels: e.x }); }),
   },
   squeeze: {
     task: 'It will learn to rebuild a picture from only two numbers.', learns: 'For that its first half has to learn what to write down about a digit, and its second half how to draw the digit from that.',
-    start: `The weights begin as small random numbers, and the biases at 0. ${UNITS}`, change: ADAM, ...ofNet(),
+    start: `The weights begin as small random numbers, and the biases at 0. ${UNITS}`, change: ADAM, ...ofNet('squeeze'),
     ask: (sim) => [0, 1, 2].filter((d) => d < sim.settings.digits).map((label) => { const e = sim.unseen.find((picture) => picture.label === label), { picture } = sim.rebuild(e.x), off = sim.miss(e.x, picture); return row(`Rebuild this ${label}`, `${percent(off)} off in each dot`, 'as little as possible', off < 0.9 * sim.miss(e.x, sim.average), { pixels: e.x, made: picture }); }),
   },
   letters: {
     task: 'It will learn to guess the next letter of a word.', learns: 'For that its 1,923 weights have to learn which letters follow each other, and what is worth remembering from the start of a word.',
     start: `The weights begin as small random numbers, and the biases at 0. ${UNITS}`, change: ADAM,
-    numbers: (sim) => ({ weights: Array.from(sim.w.x.slice(27, 33)), biases: Array.from(sim.w.b.slice(0, 3)) }), first: (sim, rate) => withAdam(rate, () => sim.w.y, () => sim.step(), () => sim.m.y[0]),
+    numbers: (sim) => ({ weights: Array.from(sim.w.x.slice(27, 33)), biases: Array.from(sim.w.b.slice(0, 3)) }), first: first('letters'),
     ask: (sim) => sim.unseen.slice(0, 3).map((word) => { const start = word.slice(0, -1), p = Array.from(sim.read(`.${start}`).pop().p), says = highest(p), truth = word[word.length - 1]; return row(`What comes after "${start}"?`, `${says ? LETTERS[says] : 'the end'}, ${percent(p[says])} sure`, truth, LETTERS[says] === truth); }),
   },
   meanings: {
     task: 'It will learn to place words on a map, so that words of one kind lie together.', learns: 'For that it has to find a place for every word, only from the words that stand around it.',
     start: 'Every word begins at a random place close to the middle. If all began at exactly 0, nothing would ever move: the pull on a word depends on where the other words are.', change: PACE,
-    numbers: (sim) => ({ weights: Array.from(sim.place.slice(0, 6)), name: 'The first places, across and up' }), first: (sim, rate) => withPace(rate, () => sim.place, () => sim.step(), () => sim.m[0]),
+    numbers: (sim) => ({ weights: Array.from(sim.place.slice(0, 6)), name: 'The first places, across and up' }), first: first('meanings'),
     ask: (sim) => [['cat', 'animals', 'an animal'], ['bus', 'vehicles', 'a vehicle'], ['soup', 'food', 'food']].map(([word, kind, name]) => { const [one] = sim.nearest(word, 1); return row(`Which word is closest to "${word}"?`, one.word, name, WORDS[kind].words.includes(one.word)); }),
   },
   mood: {
     task: 'It will learn to tell whether a sentence is happy or sad.', learns: 'For that it has to find a weight for every word: above zero for happy ones, below zero for sad ones.',
     start: 'Every word weight and the bias begin at 0, so no word says anything yet and each sentence is a coin toss. With a single layer that is fine, because each word gets a correction of its own.', change: `${PLAIN} It is the average over 8 sentences.`,
-    numbers: () => ({ weights: [0, 0, 0], biases: [0] }), first: (sim, rate) => { sim.step(); const after = Object.values(sim.weight); return plain(rate, after.map(() => 0), after); },
+    numbers: () => ({ weights: [0, 0, 0], biases: [0] }), first: first('mood'),
     ask: (sim) => [['the film was lovely', 1], ['what a boring book', 0], ['the food was not good', 0]].map(([text, label]) => { const { p } = sim.read(text), says = p > 0.5 ? 1 : 0, name = ['sad', 'happy'], none = Math.abs(p - 0.5) < 0.005; return row(`"${text}"`, none ? 'no idea, 50% each' : `${name[says]}, ${percent(says ? p : 1 - p)} sure`, name[label], !none && says === label); }),
   },
   attention: {
     task: 'It will learn to look at the right person when it is asked for a number.', learns: 'For that the query and the key of each name have to find each other. Nobody tells it where to look, only which number was right.',
     start: 'Queries and keys begin as small random numbers. If all were 0, nothing would ever move: the correction of a query is multiplied by the keys, and the other way round.', change: PACE,
-    numbers: (sim) => ({ weights: Array.from(sim.q.slice(0, 6)), name: 'The first numbers in its queries' }), first: (sim, rate) => withPace(rate, () => sim.q, () => sim.step(), () => sim.m[0]),
+    numbers: (sim) => ({ weights: Array.from(sim.q.slice(0, 6)), name: 'The first numbers in its queries' }), first: first('attention'),
     ask: (sim) => sim.tests.slice(0, 3).map((e) => { const says = e.asks.map((ask) => highest(sim.look(e, ask).p) + 1).join(' '), truth = e.wants.map((v) => v + 1).join(' '), given = e.digits.map((v) => v + 1); return row(sim.settings.task === 'lookup' ? `${e.keys.map((who, i) => `${PEOPLE[who]} ${given[i]}`).join(', ')}. What has ${PEOPLE[e.asks[0]]}?` : `${given.join(' ')}. Say it ${sim.settings.task === 'copy' ? 'again' : 'backwards'}.`, says, truth, says === truth); }),
   },
   maze: {
@@ -156,12 +149,12 @@ const BEGIN = {
   },
   gan: {
     task: 'The forger will learn to make dots that look real.', learns: 'For that it has to turn random numbers into the right places, and it only hears from the detective how real a dot looks.',
-    start: `In both networks the weights begin as small random numbers, and the biases at 0. ${UNITS}`, change: `${ADAM} Here is a weight of the detective.`, ...ofNet((sim) => sim.detective, 0.5),
+    start: `In both networks the weights begin as small random numbers, and the biases at 0. ${UNITS}`, change: `${ADAM} Here is a weight of the detective.`, ...ofNet('gan', (sim) => sim.detective),
     ask: (sim) => { const fakes = sim.fakes(); return crowd(near(fakes, sim.real), near(sim.real, fakes)); },
   },
   diffusion: {
     task: 'It will learn to make new dots that form the same shape as the real ones.', learns: 'For that it has to learn to see how much noise is in a dot, so that the noise can be taken away.',
-    start: `The weights begin as small random numbers, and the biases at 0. ${UNITS}`, change: ADAM, ...ofNet(),
+    start: `The weights begin as small random numbers, and the biases at 0. ${UNITS}`, change: ADAM, ...ofNet('diffusion'),
     ask: (sim) => { const made = sim.made(); return crowd(near(made, sim.real), near(sim.real, made)); },
   },
   tokens: {
@@ -171,7 +164,7 @@ const BEGIN = {
   },
   nextword: {
     task: 'It will learn to say which word comes next.', learns: 'For that its 5,165 weights and biases have to hold what stands in 34 sentences, such as the capitals of eight countries.',
-    start: `The weights begin as small random numbers, and the biases at 0. ${UNITS}`, change: ADAM, ...ofNet(),
+    start: `The weights begin as small random numbers, and the biases at 0. ${UNITS}`, change: ADAM, ...ofNet('nextword'),
     ask: (sim) => [['the capital of france is', 'paris'], ['the capital of japan is', 'tokyo'], ['the capital of atlantis is', null]].map(([start, truth]) => { const { word, share } = sim.best(start.split(' ')); return row(`"${start} ..."`, `${word === '.' ? 'the end' : word}, ${percent(share)} sure`, truth || 'nobody can know', truth ? word === truth : null); }),
   },
   rag: {
@@ -194,12 +187,14 @@ const rateOf = (lesson) => (BY_KEY[lesson] ? BY_KEY[lesson].defaults.rate : less
 // The sum for one weight as it is written. Each line is worked out with the numbers as they stand in it, so that it can be checked.
 const places = (rate, way) => (way === 'surprise' ? 4 : Math.max(2, Math.ceil(-Math.log10(rate))));
 const rounded = (v, n) => { const t = Number(v.toFixed(n)); return t === 0 ? 0 : t; };
-function sumOf({ way, rate, before, slope, size }) {
+function sumOf({ way, rate, before, slope: real, size, shares, by, many }) {
+  // the average is worked out from the shares as they are written, where they are known
+  const all = shares && written({ shares, by, average: real }), slope = all ? Number(all.average) : real;
   const n = places(rate, way), was = rounded(before, n), write = (v, k = n) => rounded(v, k).toFixed(k), fine = (v) => { let k = 2; while (k < 5 && Math.abs(v) < 10 ** ((way === 'surprise' ? 2 : 1) - k)) k++; return [rounded(v, k), k]; };
   const [g, k] = fine(slope), push = size === undefined ? g : rounded(g / Number(fine(size)[0]), 2), m = size === undefined ? k : 2, up = way === 'surprise', step = rounded(rate * push, n), after = up ? was + step : was - step;
   const sign = push < 0 ? `(${write(push, m)})` : write(push, m);
   return [
-    [way === 'surprise' ? 'The surprise' : 'The gradient', write(g, k)],
+    all ? [`The gradient: the blame of ${shares.length} ${many}, added up and averaged`, `${all.total} ÷ ${by} = ${all.average}`] : [way === 'surprise' ? 'The surprise' : 'The gradient', write(g, k)],
     ...(size === undefined ? [] : [['Divided by its usual size', `${write(g, k)} ÷ ${write(...fine(size))} = ${write(push, 2)}`]]),
     ['Old number', write(was)], ['New number', `${write(was)} ${up ? '+' : '-'} ${rate} × ${sign} = ${write(after)}`],
   ];

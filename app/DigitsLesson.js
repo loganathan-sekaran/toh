@@ -12,6 +12,7 @@ import { useMeeting } from './Meet';
 import { AtWork, Course } from './AtWork';
 import { Mascot } from './Mascot';
 import { Folded, PlayerBar } from './PlayerBar';
+import { Shares } from './Shares';
 import { useKept } from './useKept';
 import { ReadPage, Side } from './ReadAloud';
 import { sentences, settingWords } from './core/pageWords';
@@ -337,6 +338,7 @@ export function DigitsLesson({ c, width, height, room, bottom, active, onBack, j
     { key: 'watch', label: 'Watch', busy: t.playing, say: () => (way.easy ? sentences(watchFor('digits'), easyWords(mood)) : sentences(happens, corrects)), follow: asked, next: () => happens, render: () => way.easy ? <EasyWatch t={{ speed: t.speed, setSpeed: t.setSpeed, names: SPEED_NAMES, count: SPEEDS.length }} c={c} state={mood} /> : (
       <>
         {view.done && !t.playing && !view.lookingBack && <BeforeAfter key={`${view.runId}-${view.step}`} lesson="digits" settings={view.settings} seed={1} sim={view} measure={[UNSEEN_READ.name, percent(view.marks[0].unseen), percent(view.marks[view.marks.length - 1].unseen)]} onTune={() => { setDesign('settings'); setTab('design'); }} c={c} />}
+        {work && work.part === work.view.say.length - 1 && view.model.told && <View style={styles.block}><Shares told={view.model.told} lesson="digits" c={c} /></View>}
         <Progress view={view} c={c} />
         <View style={[styles.block, { paddingTop: 10 }]}><Folded title="What do I see here?" open={view.atStart} c={c}><Text style={{ color: c.ink, fontSize: 15, lineHeight: 21 }}>{corrects}</Text></Folded></View>
       </>

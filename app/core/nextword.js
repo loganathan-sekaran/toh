@@ -48,7 +48,7 @@ class NextWord {
     return out;
   }
 
-  step() { const batch = pickSome(this.examples, 16, this.random); this.example = batch[0]; this.net.learn(batch, this.settings.rate); this.steps++; }
+  step() { const batch = pickSome(this.examples, 16, this.random); this.example = batch[0]; this.net.learn(batch, this.settings.rate, this.slow); this.steps++; }
 
   scores() {
     const facts = QUESTIONS.filter((e) => this.best(e.start.split(' ')).word === e.answer).length / QUESTIONS.length;

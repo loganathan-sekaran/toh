@@ -7,6 +7,7 @@ import { Plot } from '../Plot';
 import { OnScreen, useMayMove } from '../Mascot';
 import { Line } from '../core/line';
 import { short, sums, NAMES } from './neuron-words';
+import { Houses } from '../Shares';
 
 const FRESH = '#1f9d63', TRUTH = '#ef8a2b';   // what is new, what is true
 // Sizes 0.3 to 2.7 and prices 0 to 5 are spread over the square.
@@ -191,6 +192,7 @@ export function Watch({ sim, c }) {
   const r = sim.round || sim.look(), now = sim.round ? sim.part : -1;
   return (
     <View>
+      {now === 5 && <Houses r={r} c={c} />}
       <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>This correction in numbers</Text>
       {sums(r).map(([part, name, sum], i) => (
         <View key={i} accessible accessibilityState={{ selected: part === now }} style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: part === now ? c.panel : 'transparent' }}>

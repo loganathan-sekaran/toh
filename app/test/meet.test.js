@@ -98,7 +98,12 @@ test('the followed house: every sum is right as it is written, and the average b
       if (Math.abs(r.guess) < 90) assert.ok(Math.abs(n(short(r.guess)) - n(short(r.y)) - n(short(r.error))) < 0.006);
       assert.ok(Math.abs(r.after.w - (r.w - rate * r.slope.w)) < 1e-9);
       for (let part = 0; part < PARTS.length; part++) assert.ok(sayPart(r, part).length <= 150, sayPart(r, part));
-      assert.equal(sums(r).length, 9);
+      assert.equal(sums(r).length, 10);
+      // the average can be worked out from the houses as they are written
+      const blames = r.houses.map((h) => { assert.ok(Math.abs(h.off * h.size - h.blame) < 0.0051); return h.blame; });
+      assert.equal(r.houses.length, r.n); assert.equal(r.houses[r.at].off, r.error);
+      assert.ok(Math.abs(blames.reduce((a, b) => a + b, 0) - r.total.w) < 0.006);
+      if (Math.abs(r.total.w) < 99 * r.n) { assert.ok(Math.abs(r.total.w / r.n - r.slope.w) < 0.011, `${r.total.w} ${r.slope.w}`); assert.ok(Math.abs(r.total.b / r.n - r.slope.b) < 0.011); }
       sim.step(); assert.ok(Math.abs(sim.miss(sim.train) - r.missAfter) < 1e-9);
     }
   }

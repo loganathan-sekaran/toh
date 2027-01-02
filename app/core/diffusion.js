@@ -27,7 +27,7 @@ class Diffusion {
     this.net.learn(Array.from({ length: BATCH }, () => {
       const real = make(this.random), t = this.random(), y = this.noise(), a = kept(t), n = Math.sqrt(1 - a * a);
       return { x: eyes(real.map((v, i) => a * WIDE * v + n * y[i]), t), y };
-    }), this.settings.rate);
+    }), this.settings.rate, this.slow);
     this.steps++;
   }
 

@@ -31,7 +31,7 @@ class Gan {
     const make = SHAPES[this.settings.shape].make;
     // The detective studies real dots (answer 1, softened to 0.9) and fakes (answer 0).
     for (let k = 0; k < balance; k++) {
-      this.detective.learn([...Array.from({ length: BATCH }, () => ({ x: make(this.random), y: [0.9] })), ...Array.from({ length: BATCH }, () => ({ x: this.forger.forward(this.noise()), y: [0] }))], rate);
+      this.detective.learn([...Array.from({ length: BATCH }, () => ({ x: make(this.random), y: [0.9] })), ...Array.from({ length: BATCH }, () => ({ x: this.forger.forward(this.noise()), y: [0] }))], rate, this.slow);
     }
     // The forger is told, through the detective, which way to move each fake to look more real.
     const g = this.forger.zeros(), unused = this.detective.zeros();

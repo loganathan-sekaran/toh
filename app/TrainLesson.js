@@ -19,6 +19,8 @@ import { BeforeAfter, Reset, TuneCard, Usual, tuneWords } from './Begin';
 import { useTune } from './useTune';
 import { Mascot } from './Mascot';
 import { Folded, PlayerBar } from './PlayerBar';
+import { Shares } from './Shares';
+import { toldOf } from './core/shares';
 import { Measure, Trend, Verdict } from './Scores';
 import { PICTURES } from './lessons/pictures';
 import { Practice } from './Practice';
@@ -188,6 +190,7 @@ export function TrainLesson({ lesson, c, width, height, room, bottom, active, on
       <View style={[styles.block, { paddingTop: 10 }]}>
         {over && !t.playing && <View style={{ marginHorizontal: -16, marginTop: -14, marginBottom: 16 }}><BeforeAfter key={`${t.runId}-${t.sim.steps}`} lesson={lesson.key} settings={t.settings} seed={t.seed} sim={t.sim} measure={[main.name, main.format(t.marks[0][main.key]), main.format(now[main.key])]} onTune={() => { setDesign('settings'); setTab('design'); }} c={c} /></View>}
         {(room ? !(view && view.clusters) : folded) && <View style={{ marginBottom: 14 }}><Course marks={t.marks} measure={main} step={lesson.stepName} wide={across} high={room ? 90 : 130} c={c} /></View>}
+        {round && !t.midway && toldOf(t.sim) && <Shares told={toldOf(t.sim)} lesson={lesson.key} c={c} />}
         {Watch && <Watch {...shared} />}
         {view ? (!small || folded || !!room || !t.playing) && <View style={{ marginTop: 14 }}><Stage {...shared} size={Math.max(size, folded ? 260 : 200)} bare={false} /></View> : (folded || !!room) && <View style={{ marginTop: 14 }}><Stage {...shared} size={260} plain /></View>}
         <Folded title="What do I see here?" open={t.atStart} c={c}>

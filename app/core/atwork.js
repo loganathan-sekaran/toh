@@ -17,7 +17,7 @@ const first = (n, all) => Array.from({ length: Math.min(n, all) }, (_, i) => i);
 const units = (n, all, name = 'units') => (n < all ? `${n} of ${all}` : name);
 const BACK = 'The error goes back the way the numbers came. The thicker a red line, the more its weight was to blame.';
 // What the correction did to the example that is followed. `close` is how near it is to the right answer: it can also move away.
-const CHANGE = (many, name, was, is) => `The same for ${many}, then each weight moves a little. ${name} ${was.now === is.now ? `is still ${is.now}: one step is small.` : `goes from ${was.now} to ${is.now}${is.close < was.close ? '. This time the others pulled it away' : ''}.`}`;
+const CHANGE = (many, name, was, is) => `All ${many} are averaged, then each weight moves. ${name} ${was.now === is.now ? `is still ${is.now}: one step is small.` : `goes from ${was.now} to ${is.now}${is.close < was.close ? '. This time the others pulled it away' : ''}.`}`;
 // The parts of a correction of a network with `n` layers: goes in, forward, output, error, back, change.
 const STAGES = (n, out = 1) => [{ to: 1 }, { to: Math.max(1, n - out), run: true }, { to: n }, { to: n, error: true }, { to: n, error: true, back: true }, { to: n, error: true, change: true }];
 

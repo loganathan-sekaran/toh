@@ -48,7 +48,7 @@ test('the numbers it begins with are the real ones: zeros where the text says so
 });
 
 test('the sum for one weight is the first correction that the model really makes', () => {
-  assert.deepEqual(TEXT.line.sum, [['The gradient', '-4.47'], ['Old number', '0.00'], ['New number', '0.00 - 0.1 × (-4.47) = 0.45']]);
+  assert.deepEqual(TEXT.line.sum, [['The gradient: the blame of 30 houses, added up and averaged', '-134.06 ÷ 30 = -4.47'], ['Old number', '0.00'], ['New number', '0.00 - 0.1 × (-4.47) = 0.45']]);
   for (const key of weighs) {
     const real = BEGIN[key].first(fresh(key), rateOf(key)), lines = TEXT[key].sum, [, was, sign, rate, push, now] = lines[lines.length - 1][1].match(/^(-?[\d.]+) ([-+]) ([\d.]+) × \(?(-?[\d.]+)\)? = (-?[\d.]+)$/);
     assert.equal(Number(rate), BY_KEY[key] ? BY_KEY[key].defaults.rate : rateOf(key), key);

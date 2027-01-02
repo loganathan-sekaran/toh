@@ -45,6 +45,8 @@ Read the general skills beside this one as well: `teaching-lessons` for the text
 12. With a model: it can go back to any step (`core/rewind.js`). For that its random numbers must come from `seededRandom` and be kept in
     `this.random`, and everything that training changes must be a field of the model. A field that never changes, or belongs to the learner,
     goes into `STAYS`. `test/rewind.test.js` goes back and forth in every model. Give `most` where the number of steps depends on the settings.
+13. With a model that learns from several examples at once: show where the average comes from. Let it write down the shares of the examples in one weight
+    (`core/shares.js`), only while `this.slow` is set, and name its examples in `KINDS`. A result that appears without its sum is what learners ask about first.
 
 ## The order inside a lesson
 

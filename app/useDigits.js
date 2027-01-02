@@ -94,7 +94,7 @@ export function useDigits(active, slow = false) {
     b.example = { ...batch[0], source: batch[0], kind: 'training', asked: answer(b.model, batch[0].x) };
     b.taught = null;
     b.notice = null;
-    b.model.learn(batch, rate);
+    b.model.learn(batch, rate, !!b.walker.round);
     b.run.steps++; b.past.note();
     if (b.run.steps % b.markEvery === 0) mark();
   };

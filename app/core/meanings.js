@@ -1,6 +1,7 @@
 // Word meanings as places on a map. Every word gets two numbers. They are learned from one
 // question only: which words turn up near this one?
 const { gauss, seededRandom } = require('./nn');
+const { open } = require('./shares');
 
 const KINDS = {
   animals: { words: ['cat', 'dog', 'horse', 'bird'], colour: 1 },
@@ -39,7 +40,7 @@ class Meanings {
 
   // One step: 12 words, each with the words within `reach` of it.
   step() {
-    const { D, V } = this, g = [this.place, this.pull, this.lean].map((w) => new Float64Array(w.length)); let n = 0;
+    const { D, V } = this, g = [this.place, this.pull, this.lean].map((w) => new Float64Array(w.length)), book = open(this.slow, this.place); let n = 0;
     for (let b = 0; b < 12; b++) {
       const sentence = this.sentences[Math.floor(this.random() * this.sentences.length)], c = Math.floor(this.random() * sentence.length), i = this.id[sentence[c]], p = this.chances(i);
       this.sentence = sentence; this.centre = c;
@@ -48,9 +49,11 @@ class Meanings {
         n++; const o = this.id[sentence[k]];
         for (let j = 0; j < V; j++) { const e = p[j] - (j === o ? 1 : 0); g[2][j] += e; for (let d = 0; d < D; d++) { g[0][i * D + d] += e * this.pull[j * D + d]; g[1][j * D + d] += e * this.place[i * D + d]; } }
       }
+      book.add(g[0]);
     }
     this.steps++;
     [this.place, this.pull, this.lean].forEach((w, q) => { for (let i = 0; i < w.length; i++) { const s = g[q][i] / n; this.m[q][i] = 0.95 * this.m[q][i] + 0.05 * s * s; w[i] -= this.settings.rate * s / (Math.sqrt(this.m[q][i]) + 1e-4); } });
+    this.told = book.close(this.place, { rate: this.settings.rate, by: n });
   }
 
   at(word) { const i = this.id[word]; return Array.from(this.place.slice(i * this.D, (i + 1) * this.D)); }

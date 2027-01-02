@@ -57,7 +57,9 @@ class Line {
   look() {
     const n = this.train.length, at = (this.steps * 7 + 3) % n, [x, y] = [two(this.train[at].x), two(this.train[at].y)], { w, b } = this, { rate } = this.settings, slope = this.slope();
     const weighed = two(two(w) * x), guess = two(weighed + two(b)), error = two(guess - y), after = { w: w - rate * slope.w, b: b - rate * slope.b };
-    return { at, n, x, y, w, b, rate, weighed, guess, error, blame: { w: error * x, b: error }, slope, after, miss: this.miss(this.train), missAfter: this.train.reduce((s, e) => s + Math.abs(after.w * e.x + after.b - e.y), 0) / n };
+    // the blame of every house, as it is written: what they add up to, divided by how many they are, is the average
+    const houses = this.train.map((e, k) => { const off = k === at ? error : two(this.predict(e.x) - e.y), size = two(e.x); return { k, size, off, blame: two(off * size) }; }), sum = (key) => two(houses.reduce((s, h) => s + h[key], 0));
+    return { houses, total: { w: sum('blame'), b: sum('off') }, at, n, x, y, w, b, rate, weighed, guess, error, blame: { w: error * x, b: error }, slope, after, miss: this.miss(this.train), missAfter: this.train.reduce((s, e) => s + Math.abs(after.w * e.x + after.b - e.y), 0) / n };
   }
   // Whether it can be watched part by part: only the neuron, and only as long as its numbers mean something.
   get inParts() { return this.settings.model === 'neuron' && !this.broken; }

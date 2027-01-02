@@ -1,5 +1,7 @@
 // What is said about each part of a correction, and how its numbers are written.
 const short = (v) => (!Number.isFinite(v) || Math.abs(v) >= 1e4 ? 'huge' : Math.abs(v) >= 100 ? String(Math.round(v)) : (Math.abs(v) < 0.005 ? 0 : v).toFixed(2));
+// A total is written with its places, however large: the average is worked out from it.
+const whole = (v) => (Math.abs(v) < 1e4 ? v.toFixed(2) : 'huge');
 const thousand = (v) => (!Number.isFinite(v) || Math.abs(v) >= 1e3 ? 'far too much' : `${Math.round(Math.abs(v) * 100)} thousand`);
 const NAMES = ['A house goes in', 'The weight works', 'The output', 'The error', 'The error goes back', 'All houses together', 'The numbers change'];
 
@@ -10,7 +12,7 @@ function sayPart(r, part) {
   if (part === 2) return `Plus the base, also called bias: ${short(r.weighed)} + ${short(r.b)} = ${short(r.guess)}. That is the output.`;
   if (part === 3) return `It was sold for ${short(r.y)}. The error is ${short(r.guess)} - ${short(r.y)} = ${short(r.error)}, so the guess is ${thousand(r.error)} too ${r.error > 0 ? 'high' : 'low'}.`;
   if (part === 4) return `The error goes back. The weight is to blame for error × size = ${short(r.blame.w)}, and the base for the error itself.`;
-  if (part === 5) return `The same for all ${r.n} houses, and then the average. One house alone would pull the line its own way.`;
+  if (part === 5) return `Each of the ${r.n} houses gives its own blame. Added up that is ${whole(r.total.w)} for the weight. Divided by ${r.n}, the average is ${short(r.slope.w)}.`;
   return `Each moves against its blame, times the learning rate ${r.rate}. The line follows, and the average miss is now ${thousand(r.missAfter)}.`;
 }
 
@@ -22,9 +24,10 @@ const sums = (r) => [
   [3, 'Error', `${short(r.guess)} - ${short(r.y)} = ${short(r.error)}`],
   [4, 'Blame of the weight', `${short(r.error)} × ${short(r.x)} = ${short(r.blame.w)}`],
   [4, 'Blame of the base', short(r.error)],
-  [5, 'Average blame', `weight ${short(r.slope.w)}, base ${short(r.slope.b)}`],
+  [5, 'Average for the weight', `${whole(r.total.w)} ÷ ${r.n} = ${short(r.slope.w)}`],
+  [5, 'Average for the base', `${whole(r.total.b)} ÷ ${r.n} = ${short(r.slope.b)}`],
   [6, 'New weight', `${short(r.w)} - ${r.rate} × ${short(r.slope.w)} = ${short(r.after.w)}`],
   [6, 'New base', `${short(r.b)} - ${r.rate} × ${short(r.slope.b)} = ${short(r.after.b)}`],
 ];
 
-module.exports = { NAMES, sayPart, short, sums, thousand };
+module.exports = { NAMES, sayPart, short, sums, thousand, whole };

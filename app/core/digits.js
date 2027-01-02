@@ -10,6 +10,7 @@
 // Each has forward(x) -> { p, ...what it saw on the way }, learn(batch, rate) for one
 // correction, and save()/at() so an earlier moment of training can be looked at again.
 
+const { open } = require('./shares');
 const SIZE = 8, PIXELS = 64, CLASSES = 10;
 
 function seededRandom(seed) {
@@ -105,8 +106,8 @@ class Conv {
   }
 
   // One correction (backpropagation), averaged over the batch.
-  learn(batch, rate) {
-    const { F } = this, g = this.weights().map((w) => new Float32Array(w.length));
+  learn(batch, rate, tell = false) {
+    const { F } = this, book = open(tell, this.out), g = this.weights().map((w) => new Float32Array(w.length));
     for (const { x, label } of batch) {
       const { pooled, from, p } = this.forward(x);
       const error = Float32Array.from(p);
@@ -121,8 +122,10 @@ class Conv {
         g[1][f] += back;
         for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) g[0][f * 9 + a * 3 + b] += back * x[(i + a) * SIZE + j + b];
       }
+      book.add(g[2]);
     }
     this.weights().forEach((w, k) => { for (let i = 0; i < w.length; i++) w[i] -= rate / batch.length * g[k][i]; });
+    this.told = book.close(this.out, { rate, by: batch.length });
   }
 }
 
@@ -150,8 +153,8 @@ class Dense {
     return { hidden, p: softmax(scores) };
   }
 
-  learn(batch, rate) {
-    const { H } = this, g = this.weights().map((w) => new Float32Array(w.length));
+  learn(batch, rate, tell = false) {
+    const { H } = this, book = open(tell, this.w2), g = this.weights().map((w) => new Float32Array(w.length));
     for (const { x, label } of batch) {
       const { hidden, p } = this.forward(x);
       const error = Float32Array.from(p);
@@ -164,8 +167,10 @@ class Dense {
         g[1][j] += back;
         for (let i = 0; i < PIXELS; i++) if (x[i]) g[0][i * H + j] += back * x[i];
       }
+      book.add(g[2]);
     }
     this.weights().forEach((w, k) => { for (let i = 0; i < w.length; i++) w[i] -= rate / batch.length * g[k][i]; });
+    this.told = book.close(this.w2, { rate, by: batch.length });
   }
 }
 
