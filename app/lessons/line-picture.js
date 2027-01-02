@@ -165,7 +165,8 @@ export function Misses({ marks, wide, high, c }) {
   );
 }
 
-export function Stage({ sim, marks, size, width, c, plain }) {
+// `slim`: the neuron alone, where the page beside it shows the rest.
+export function Stage({ sim, marks, size, width, c, plain, slim }) {
   const [room, setRoom] = useState(Math.min(width - 32, 460)), seen = useContext(OnScreen), may = useMayMove();
   if (plain || sim.settings.model !== 'neuron') return <Draws sim={sim} size={size} c={c} />;
   const wide = Math.min(room, 460), high = Math.round(Math.max(118, size * 0.58)), low = Math.round(Math.max(78, size * 0.46));
@@ -174,10 +175,10 @@ export function Stage({ sim, marks, size, width, c, plain }) {
       {sim.broken ? <Draws sim={sim} size={size} c={c} /> : (
         <>
           <Neuron r={sim.round || sim.look()} part={sim.round ? sim.part : -1} turn={sim.steps} wide={wide} high={high} c={c} moving={seen && may && sim.slow !== false} />
-          <View style={{ width: wide, flexDirection: 'row', gap: 14, marginTop: 8 }}>
+          {!slim && <View style={{ width: wide, flexDirection: 'row', gap: 14, marginTop: 8 }}>
             <Draws sim={sim} size={low} c={c} bare />
             <Misses marks={marks} wide={wide - low - 14} high={low} c={c} />
-          </View>
+          </View>}
         </>
       )}
     </View>
@@ -189,15 +190,15 @@ export function Watch({ sim, c }) {
   if (!sim.inParts) return null;
   const r = sim.round || sim.look(), now = sim.round ? sim.part : -1;
   return (
-    <View style={{ marginTop: 16 }}>
+    <View>
       <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>This correction in numbers</Text>
-      <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginBottom: 6 }}>Sizes are in hundreds of square metres, prices in hundreds of thousands. Blame is what others call the gradient. The numbers are rounded, so a last digit can be off by one.</Text>
       {sums(r).map(([part, name, sum], i) => (
         <View key={i} accessible accessibilityState={{ selected: part === now }} style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: part === now ? c.panel : 'transparent' }}>
           <Text style={{ width: 118, color: part <= now ? c.ink : c.soft, fontSize: 14, lineHeight: 20, fontWeight: '700' }}>{name}</Text>
           <Text style={{ flex: 1, color: part <= now ? c.ink : c.soft, fontSize: 14, lineHeight: 20 }}>{part <= now ? sum : '...'}</Text>
         </View>
       ))}
+      <Text style={{ color: c.soft, fontSize: 14, lineHeight: 20, marginTop: 6 }}>Sizes are in hundreds of square metres, prices in hundreds of thousands. Blame is what others call the gradient. The numbers are rounded, so a last digit can be off by one.</Text>
     </View>
   );
 }

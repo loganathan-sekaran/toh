@@ -60,6 +60,8 @@ last 60 keep their moves but drop the practice and study details, to save memory
   cannot answer yet, where its numbers begin, the real first correction of one weight, and afterwards the same questions side by side.
 - `core/tune.js`, `useTune.js`: settings of one's own, compared with the standard ones of the same luck, and the way back to them.
   Which lessons leave room comes from `scripts/measure-room.js` and `scripts/measure-room-own.js`.
+- `PlayerBar.js`, `core/rewind.js`: the controls of every training (to the beginning, back, play, on, and a line to go to any step), and
+  how a model gets back to an earlier step: it is saved now and then, and the steps from there are made again with the same random numbers.
 - `Meet.js`, `meet/`: the explanation of a model in front of its first training: what it is, what it is for (`meet/first.js`), input, what it learns, output, right answer,
   error, how that goes back, learning rate, one round. `meet/models.js` has the words and drawings, `Diagram.js` and
   `core/diagram.js` draw them. One neuron has its own in `lessons/line-model.js` and `lessons/line-picture.js`, and shows its first

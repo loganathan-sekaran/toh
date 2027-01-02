@@ -83,7 +83,7 @@ test('themes: each one can be chosen, and one of your own can be made and change
 }, 120000);
 
 // One correction, which is shown in so many parts.
-const correct = async (parts) => { for (let k = 0; k < parts; k++) await press(screen.getByText('Next part ›')); };
+const correct = async (parts) => { for (let k = 0; k < parts; k++) await press(screen.getByLabelText('Next part')); };
 
 test('a model trains while you watch, can be paused, and gives its scores', async () => {
   await start({ settings: { sound: false } });
@@ -92,7 +92,7 @@ test('a model trains while you watch, can be paused, and gives its scores', asyn
   await press(screen.getByText('Train'));
   await pass(20000);
   await press(screen.getByText(/Pause|Train more|Again,/));
-  await press(screen.getByText('Next part ›'));
+  await press(screen.getByLabelText('Next part'));
   await tab('Scores');
   expect(screen.getByText('How is it doing?')).toBeTruthy();
   await tab('Design');
@@ -136,11 +136,11 @@ test('from noise to picture: the slider goes back from the finished dots to the 
   await correct(6);
   await pass(300);
   const slider = () => screen.getByLabelText('From noise to picture', { exact: true }), move = async (actionName) => { await fireEvent(slider(), 'accessibilityAction', { nativeEvent: { actionName } }); await pass(100); };
-  expect(screen.getByLabelText('Real dots in blue, new dots in orange: finished')).toBeTruthy();
+  expect(screen.getAllByLabelText('Real dots in blue, new dots in orange: finished')[0]).toBeTruthy();
   await move('decrement');
-  expect(screen.getByLabelText('Real dots in blue, new dots in orange: turn 9 of 10')).toBeTruthy();
+  expect(screen.getAllByLabelText('Real dots in blue, new dots in orange: turn 9 of 10')[0]).toBeTruthy();
   for (let k = 0; k < 9; k++) await move('decrement');
-  expect(screen.getByLabelText('Real dots in blue, new dots in orange: only noise')).toBeTruthy();
+  expect(screen.getAllByLabelText('Real dots in blue, new dots in orange: only noise')[0]).toBeTruthy();
 }, 120000);
 
 test('deciding by questions: every step asks one more, and the questions can be read', async () => {

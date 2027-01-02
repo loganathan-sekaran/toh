@@ -42,6 +42,9 @@ Read the general skills beside this one as well: `teaching-lessons` for the text
     Asking must not draw random numbers from the model. And an entry in `TUNE` of `core/tune.js`: run `node scripts/measure-room.js KEY`
     first. Say `room` only where a change wins, with that change as `better`, and otherwise how many mixes were `tried`.
     Settings that change the task or its data are `fixed`, or an easier task would count as a better model.
+12. With a model: it can go back to any step (`core/rewind.js`). For that its random numbers must come from `seededRandom` and be kept in
+    `this.random`, and everything that training changes must be a field of the model. A field that never changes, or belongs to the learner,
+    goes into `STAYS`. `test/rewind.test.js` goes back and forth in every model. Give `most` where the number of steps depends on the settings.
 
 ## The order inside a lesson
 

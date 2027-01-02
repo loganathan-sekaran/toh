@@ -6,7 +6,7 @@ import { LESSONS } from '../path';
 
 afterEach(() => { jest.useRealTimers(); });
 const open = async (name, more = {}) => { await start({ settings: { sound: false }, ...more }); await openLesson(name); await tab('Watch'); };
-const model = () => screen.queryByLabelText(/^The model at work\./), next = () => press(screen.getByText('Next part ›'));
+const model = () => screen.queryByLabelText(/^The model at work\./), next = () => press(screen.getByLabelText('Next part'));
 
 test('decision boundaries: a dot goes in, the error goes back, and after some parts the network is another one', async () => {
   await open('Decision boundaries');
@@ -33,7 +33,7 @@ test('a setting with nothing to look into shows its picture as before', async ()
   await press(screen.getByText('Nearest flower'));
   await press(screen.getByText('Start with these'));
   expect(model()).toBeNull();
-  expect(screen.getByText('One step')).toBeTruthy();
+  expect(screen.getByLabelText('One step')).toBeTruthy();
 }, 60000);
 
 test('handwritten digits: the network under Watch, the picture and its answers in the other parts', async () => {
@@ -53,12 +53,12 @@ test('handwritten digits: the network under Watch, the picture and its answers i
 test('river crossing: the network tries, the notebook practises, and the blame goes back while it studies', async () => {
   await open('River crossing');
   expect(screen.getByText('its move')).toBeTruthy();
-  await press(screen.getByText('Step'));
-  await press(screen.getByText('Skip'));
-  await press(screen.getByText('Step'));
+  await press(screen.getByLabelText('Step'));
+  await press(screen.getByLabelText('Skip'));
+  await press(screen.getByLabelText('Step'));
   expect(screen.getByText('its notebook')).toBeTruthy();
-  await press(screen.getByText('Skip'));
-  await press(screen.getByText('Step')); await press(screen.getByText('Step'));
+  await press(screen.getByLabelText('Skip'));
+  await press(screen.getByLabelText('Step')); await press(screen.getByLabelText('Step'));
   expect(screen.getByText('notebook')).toBeTruthy(); // what the notebook says is the right answer
 }, 60000);
 

@@ -36,6 +36,7 @@ import { Concepts } from './Concepts';
 import { CONCEPTS } from './concepts';
 import { illustrated } from './scenes';
 import { Mascot, askCalm } from './Mascot';
+import { PlayerBar } from './PlayerBar';
 import { Opening, Page } from './Motion';
 import { DailyMix } from './DailyMix';
 import { Practice } from './Practice';
@@ -504,7 +505,7 @@ function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, 
   // Under Watch the network, or the notebook, stands below the board, and the board is smaller. On a small phone the
   // row of sizes makes room as well, so that something of the panel below is left.
   const work = t.view && tab === 'watch' && !way.easy ? seePuzzle(t.view, GAMES[t.view.game]) : null;
-  const boardHeight = Math.round(work && !room ? Math.max(height < 640 ? 100 : 120, Math.min(150, height * 0.155)) : Math.max(150, Math.min(300, height * (tab === 'ideas' ? 0.2 : 0.27))));
+  const boardHeight = Math.round(work && room ? 120 : work ? Math.max(height < 640 ? 100 : 120, Math.min(150, height * 0.155)) : Math.max(150, Math.min(300, height * (tab === 'ideas' ? 0.2 : 0.27))));
   // When the board changes height, the pieces are put in place, not flown there.
   const drawnAt = useRef(boardHeight), resized = drawnAt.current !== boardHeight;
   useEffect(() => { drawnAt.current = boardHeight; });
@@ -562,17 +563,13 @@ function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, 
     </View>
   );
 
-  const transport = (
-    <View style={[styles.buttons, { paddingHorizontal: 16, marginTop: 4 }]}>
-      {!way.easy && <Button c={c} grow title="Back" disabled={view.atStart} onPress={t.back} />}
-      <Button c={c} main grow title={t.playing ? 'Pause' : 'Play'} disabled={ended} onPress={() => t.setPlaying(!t.playing)} />
-      <Button c={c} grow title="Step" disabled={ended} onPress={() => { t.step(); ask(asked + 1); }} />
-      {!way.easy && <Button c={c} grow title="Skip" disabled={ended} onPress={t.skip} />}
-    </View>
-  );
-
   const counts = view.kind === 'attempt' ? `${view.moves} ${view.moves === 1 ? 'move' : 'moves'} so far. The fewest possible is ${view.fewest}.`
     : view.kind === 'practice' ? `Practice move ${view.step} of ${view.steps}.` : `Study step ${view.step} of ${view.steps}.`;
+  const transport = <PlayerBar c={c} note={way.easy ? null : counts} speed={way.easy ? null : { at: t.speed, names: SPEED_NAMES, set: t.setSpeed }}
+    restart={{ onPress: () => t.start(view.settings, t.seed, false), disabled: view.atStart }}
+    back={{ label: 'Back', disabled: view.atStart, onPress: t.back }} main={{ title: t.playing ? 'Pause' : 'Play', disabled: ended, onPress: () => t.setPlaying(!t.playing) }}
+    next={{ label: 'Step', disabled: ended, onPress: () => { t.step(); ask(asked + 1); } }} skip={way.easy ? null : { label: 'Skip', disabled: ended, onPress: t.skip }} />;
+
   const mood = view.done ? 'good' : view.gaveUp ? 'bad' : t.playing ? 'learning' : view.atStart ? 'new' : 'paused';
   const follows = `This panel follows the model while it plays on its own. Right now it is ${view.kind === 'practice' ? 'practising' : 'studying'}, which is shown under Watch.`;
   const inWords = () => (view.kind !== 'attempt' ? sentences('Inside the model', follows) : view.model === 'reader' ? sentences('Inside the network', readingWords(view), game.topRow) : sentences(`The model: ${MODELS[view.model].name}`, MODELS[view.model].about));
@@ -580,16 +577,10 @@ function PuzzleLesson({ c, width, height, room, bottom, active, lesson, onBack, 
     { key: 'ideas', label: 'Ideas', quiet: true, alone: illustrated(CONCEPTS[way.key(view.game)]), fill: true, render: () => (
       <Concepts lesson={view.game} jump={jump} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(!meeting.due); }} />
     ) },
-    { key: 'watch', label: 'Watch', say: () => (way.easy ? sentences(watchFor(view.game), easyWords(mood)) : sentences(whatHappened(view), counts, view.kind === 'attempt' && !view.done ? ALONE : null)), follow: asked, next: () => whatHappened(view), render: () => way.easy ? <EasyWatch t={{ speed: t.speed, setSpeed: t.setSpeed, names: SPEED_NAMES, count: SPEEDS.length }} c={c} state={mood} /> : (
+    { key: 'watch', label: 'Watch', busy: t.playing, say: () => (way.easy ? sentences(watchFor(view.game), easyWords(mood)) : sentences(whatHappened(view), counts, view.kind === 'attempt' && !view.done ? ALONE : null)), follow: asked, next: () => whatHappened(view), render: () => way.easy ? <EasyWatch t={{ speed: t.speed, setSpeed: t.setSpeed, names: SPEED_NAMES, count: SPEEDS.length }} c={c} state={mood} /> : (
       <>
         {!!room && inside}
         <View style={[styles.block, { paddingTop: 10 }]}>
-          <Text style={{ color: c.soft, fontSize: 15, lineHeight: 20 }}>{counts}</Text>
-          <View style={[styles.between, { marginTop: 8 }]}>
-            <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>Speed</Text>
-            <Text style={{ color: c.ink, fontSize: 16 }}>{SPEED_NAMES[t.speed]}</Text>
-          </View>
-          <Slider c={c} label="Speed" text={SPEED_NAMES[t.speed]} count={SPEEDS.length} value={t.speed} onChange={t.setSpeed} />
           <Pressable onPress={() => t.setShowPractice(!t.showPractice)} role="checkbox" aria-checked={t.showPractice} style={styles.check}>
             <View style={[styles.tick, { borderColor: c.accent, backgroundColor: t.showPractice ? c.accent : 'transparent' }]}>
               <Text style={{ color: c.onAccent, fontWeight: '800', fontSize: 15, lineHeight: 20 }}>{t.showPractice ? '✓' : ''}</Text>

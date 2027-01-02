@@ -118,7 +118,7 @@ class ChessLearner {
     const result = !end || end.winner === null ? 0.5 : end.winner === WHITE ? 1 : 0;
     if (exam) { this.exams.push(result === 0.5 ? 0.5 : (result === 1) === (side === WHITE) ? 1 : 0); if (this.exams.length > 200) this.exams.shift(); } else {
       this.results.push(result); if (this.results.length > 400) this.results.shift();
-      for (const f of seen) { const entry = { f, result }; if (this.memory.length < keep) this.memory.push(entry); else this.memory[this.at++ % keep] = entry; }
+      for (const f of seen) { const entry = Object.freeze({ f, result }); if (this.memory.length < keep) this.memory.push(entry); else this.memory[this.at++ % keep] = entry; }
       this.study();
     }
     this.steps++;

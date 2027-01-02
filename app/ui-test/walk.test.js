@@ -18,7 +18,7 @@ async function walk(grade, { train = [] } = {}) {
     for (const name of tabs) {
       await press(screen.getAllByRole('tab').find((t) => textOf(t) === name));
       await pass(300);
-      if (train.includes(name)) for (const title of ['One step', 'Next part ›', 'Step', 'Train', 'Play', 'Go!', 'Let it play itself']) { const button = screen.queryByText(title); if (button) { await press(button); await pass(1500); } }
+      if (train.includes(name)) for (const title of ['One step', 'Next part', 'One step back', 'Step', 'Train', 'Play', 'Go!', 'Let it play itself']) { const button = screen.queryByText(title) || screen.queryByLabelText(title, { exact: true }); if (button) { await press(button); await pass(1500); } }
     }
     seen.push(`${lesson.key}: ${tabs.join(' ')}`);
     await back();

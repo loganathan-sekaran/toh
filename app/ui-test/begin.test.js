@@ -9,7 +9,7 @@ const fresh = { settings: { sound: false }, untrained: true, begin: true };
 const nameOf = (lesson) => new RegExp(`^${lesson.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\.`);
 const move = async (label, actionName, times = 1) => { for (let k = 0; k < times; k++) await fireEvent(screen.getByLabelText(label, { exact: true }), 'accessibilityAction', { nativeEvent: { actionName } }); await pass(50); };
 // Trains to the end at the highest speed.
-const finish = async (go) => { await move('Speed', 'increment', 7); if (go) await press(screen.getByText(go)); for (let k = 0; k < 200 && screen.queryByText('Pause'); k++) await pass(1000); await pass(100); };
+const finish = async (go) => { const speed = screen.queryByLabelText(/^Speed: .+ Change it$/); if (speed) await press(speed); await move('Speed', 'increment', 7); if (go) await press(screen.getByText(go)); for (let k = 0; k < 200 && screen.queryByText('Pause'); k++) await pass(1000); await pass(100); };
 const overview = async () => { await press(screen.getByLabelText(/: the steps of this lesson$/)); };
 
 test('one neuron: explained, then asked before it knows anything, its start, a real correction, the training, and what that changed', async () => {

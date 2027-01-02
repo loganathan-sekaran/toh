@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ALL } from './core/digit-pictures';
 import { seeDigits } from './core/atwork';
-import { midway, walk } from './core/walk';
+import { Rewind } from './core/rewind';
+import { lastOf, midway, walk } from './core/walk';
 import { FIRST_SLOW, PART, READ } from './useSim';
 import { MODELS, accuracy, best, evaluate, seededRandom, shift } from './core/digits';
 
@@ -29,25 +30,26 @@ export function useDigits(active, slow = false) {
   const answer = (model, x) => { const out = model.forward(x); return { out, says: best(out.p) }; };
 
   const draw = useCallback(() => {
-    const b = box.current, w = b.walker, atWork = !slow || !w || b.lookAt !== null ? null : w.round ? { view: w.round, part: w.part } : { view: w.see(), part: -1 }, at = b.lookAt === null ? b.marks.length - 1 : b.lookAt;
-    const shown = b.lookAt === null ? b.model : b.model.at(b.marks[at].saved);
+    const b = box.current, w = b.walker, atWork = !slow || !w ? null : w.round ? { view: w.round, part: w.part } : { view: w.see(), part: -1 };
+    const shown = b.model, step = b.run.steps, marks = b.marks.filter((m) => m.step <= step);
     // A training picture keeps the answer the model gave before that correction.
     const example = b.example && { ...b.example, ...(b.example.asked || answer(shown, b.example.x)) };
     setView({
-      runId: b.runId, atWork: atWork && atWork.view ? atWork : null, settings: b.settings, step: b.lookAt === null ? b.step : b.marks[at].step, frontier: b.step, lookingBack: b.lookAt !== null,
-      notice: b.notice, version: `${b.runId}-${b.step}-${b.teachings}-${b.lookAt}`,
-      marks: b.marks, at, example, model: shown, taught: b.lookAt === null ? b.taught : null,
-      target: b.target, done: b.step >= b.target,
+      runId: b.runId, atWork: atWork && atWork.view ? atWork : null, settings: b.settings, step, far: b.past.far, atStart: step === 0 && !(w && w.round),
+      notice: b.notice, version: `${b.runId}-${step}-${b.teachings}`,
+      marks, at: marks.length - 1, lookingBack: step < b.past.far, example, model: shown, taught: b.taught,
+      target: b.target, done: step >= b.target,
     });
   }, [slow]);
 
   const mark = () => {
-    const b = box.current, began = Date.now();
+    const b = box.current, began = Date.now(), last = b.marks[b.marks.length - 1];
+    if (last && last.step >= b.run.steps) return; // gone back, and through the same steps again
     const report = evaluate(b.model, UNSEEN);
     // the training score is taken on up to 100 of the pictures it is learning from
     const own = TRAIN.slice(0, Math.min(b.settings.examples, 100));
-    b.marks.push({ step: b.step, unseen: report.accuracy, loss: report.loss, confusion: report.confusion, training: accuracy(b.model, own),
-      moved: accuracy(b.model, MOVED), size: b.model.size(), saved: b.model.save() });
+    b.marks.push({ step: b.run.steps, unseen: report.accuracy, loss: report.loss, confusion: report.confusion, training: accuracy(b.model, own),
+      moved: accuracy(b.model, MOVED), size: b.model.size() });
     // A model that is slow to mark is marked less often, so the screen keeps moving.
     b.markEvery = Date.now() - began > 40 ? 5 * MARK_EVERY : MARK_EVERY;
     // Keep the list bounded on a long run: thin out the oldest marks.
@@ -56,7 +58,7 @@ export function useDigits(active, slow = false) {
 
   const record = () => {
     const b = box.current;
-    if (!b.model || b.step < 50) return;
+    if (!b.model || b.run.steps < 50) return;
     const last = b.marks[b.marks.length - 1];
     setRuns((r) => [...r, { settings: b.settings, steps: last.step, unseen: last.unseen, moved: last.moved, size: last.size }]);
   };
@@ -66,12 +68,15 @@ export function useDigits(active, slow = false) {
     record();
     const random = seededRandom(seed);
     Object.assign(b, {
-      settings, random, runId: (b.runId || 0) + 1, model: MODELS[settings.model].create(random), step: 0, marks: [],
-      lookAt: null, taught: null, notice: null, teachings: 0, target: LESSON_STEPS, example: { ...UNSEEN[0], source: UNSEEN[0], kind: 'unseen' },
+      settings, random, runId: (b.runId || 0) + 1, model: MODELS[settings.model].create(random), marks: [],
+      taught: null, notice: null, teachings: 0, target: LESSON_STEPS, example: { ...UNSEEN[0], source: UNSEEN[0], kind: 'unseen' },
     });
     // the picture that is followed: a clear round 0, or another one that this model reads wrongly at the start
-    const followed = TRAIN.find((e) => e.label === 0 && best(b.model.forward(e.x).p) !== 0) || TRAIN.find((e) => best(b.model.forward(e.x).p) !== e.label) || TRAIN[0], { model } = b;
-    b.walker = { see: () => seeDigits(model, followed), step: () => learnOnce(), round: null, part: null };
+    const followed = TRAIN.find((e) => e.label === 0 && best(b.model.forward(e.x).p) !== 0) || TRAIN.find((e) => best(b.model.forward(e.x).p) !== e.label) || TRAIN[0];
+    // what core/rewind.js saves and puts back: the model and its random numbers
+    b.run = { steps: 0, random, model: b.model, step: () => { b.model = b.run.model; learnOnce(); } };
+    b.past = new Rewind(b.run, LESSON_STEPS);
+    b.walker = { see: () => seeDigits(b.model, followed), step: () => learnOnce(), round: null, part: null };
     mark();
     draw();
     setPlaying(false);
@@ -90,8 +95,8 @@ export function useDigits(active, slow = false) {
     b.taught = null;
     b.notice = null;
     b.model.learn(batch, rate);
-    b.step++;
-    if (b.step % b.markEvery === 0) mark();
+    b.run.steps++; b.past.note();
+    if (b.run.steps % b.markEvery === 0) mark();
   };
 
   useEffect(() => { if (!active) setPlaying(false); }, [active]);
@@ -100,30 +105,47 @@ export function useDigits(active, slow = false) {
   useEffect(() => {
     const b = box.current;
     if (!playing) return undefined;
-    b.lookAt = null;
-    if (b.step >= b.target) b.target += LESSON_STEPS; // Play after the end means: keep training
-    const { walker } = b, can = slow && !!walker.see(), bySlow = () => can && (b.speed === 0 || b.step < FIRST_SLOW || midway(walker));
+    if (b.run.steps >= b.target) b.target += LESSON_STEPS; // Play after the end means: keep training
+    const { walker } = b, can = slow && !!walker.see(), bySlow = () => can && (b.speed === 0 || b.run.steps < FIRST_SLOW || midway(walker));
     let timer = null;
     const turn = () => {
-      if (bySlow()) { const rest = b.speed === 0 || b.step === 0 ? READ : PART; walk(walker, walker.see); draw(); if (b.step >= b.target) setPlaying(false); else timer = setTimeout(turn, rest); return; }
+      if (bySlow()) { const rest = b.speed === 0 || b.run.steps === 0 ? READ : PART; walk(walker, walker.see); draw(); if (b.run.steps >= b.target) setPlaying(false); else timer = setTimeout(turn, rest); return; }
       walker.round = null; walker.part = null;
       const perSecond = SPEEDS[b.speed], frames = Math.min(perSecond, 12);
       b.owed = (b.owed || 0) + perSecond / frames;
-      while (b.owed >= 1 && b.step < b.target) { learnOnce(); b.owed--; }
+      while (b.owed >= 1 && b.run.steps < b.target) { learnOnce(); b.owed--; }
       draw();
-      if (b.step >= b.target) setPlaying(false); else timer = setTimeout(turn, 1000 / frames);
+      if (b.run.steps >= b.target) setPlaying(false); else timer = setTimeout(turn, 1000 / frames);
     };
     timer = setTimeout(turn, bySlow() ? 150 : 1000 / Math.min(SPEEDS[b.speed], 12));
     return () => clearTimeout(timer);
   }, [playing, speed, draw]);
 
-  const stepOnce = () => { setPlaying(false); const b = box.current; b.lookAt = null; if (b.step >= b.target) b.target += LESSON_STEPS; if (slow && b.walker.see()) walk(b.walker, b.walker.see); else learnOnce(); draw(); };
-  // Look at the model as it was at an earlier mark. null = now.
-  const look = (index) => {
+  const stepOnce = () => { setPlaying(false); const b = box.current; if (b.run.steps >= b.target) b.target += LESSON_STEPS; if (slow && b.walker.see()) walk(b.walker, b.walker.see); else learnOnce(); draw(); };
+  // To any correction so far, one step back, and back to the beginning: as in useSim.js.
+  const go = (step) => {
     setPlaying(false);
     const b = box.current;
-    b.lookAt = index >= b.marks.length - 1 ? null : index;
+    b.walker.round = null; b.walker.part = null;
+    b.past.go(step); b.model = b.run.model; b.taught = null; b.notice = null;
     if (b.example) b.example = { ...b.example, asked: null }; // ask the model of that moment afresh
+    draw();
+  };
+  const back = () => {
+    const b = box.current, w = b.walker, { steps } = b.run, parts = slow && !!w.see(), shown = parts && !!w.round, last = shown && w.part === lastOf(w);
+    if (!shown && (!parts || steps === 0)) { go(steps - 1); return; }
+    if (shown && w.part === 0) { go(steps); return; }
+    if (shown && !last) { setPlaying(false); w.part--; draw(); return; }
+    go(steps - 1);
+    do walk(w, w.see); while (w.part < lastOf(w) - (last ? 1 : 0));
+    draw();
+  };
+  const restart = () => {
+    const b = box.current;
+    if (b.run.steps >= LESSON_STEPS) record();
+    go(0);
+    b.past.note(true); b.marks = b.marks.slice(0, 1); b.target = LESSON_STEPS; b.runId++; b.teachings = 0;
+    b.example = { ...UNSEEN[0], source: UNSEEN[0], kind: 'unseen' };
     draw();
   };
   // Putting a picture up pauses training, or the next training picture would replace it at once.
@@ -131,7 +153,7 @@ export function useDigits(active, slow = false) {
   const unseen = (e) => ({ ...e, source: e, kind: 'unseen' });
   const nextUnseen = () => show(unseen(UNSEEN[Math.floor(Math.random() * UNSEEN.length)]));
   const showMistake = () => {
-    const b = box.current, shown = b.lookAt === null ? b.model : b.model.at(b.marks[b.lookAt].saved);
+    const b = box.current, shown = b.model;
     const from = Math.floor(Math.random() * UNSEEN.length);
     for (let k = 0; k < UNSEEN.length; k++) {
       const e = UNSEEN[(from + k) % UNSEEN.length];
@@ -146,16 +168,15 @@ export function useDigits(active, slow = false) {
     const b = box.current;
     if (!b.example || b.example.label === null) return;
     setPlaying(false);
-    b.lookAt = null;
     const before = b.model.forward(b.example.x).p;
     // `source` is the stored picture itself, so a memory model can tell it already has it.
     b.model.learn([b.example.source || { x: b.example.x, label: b.example.label }], b.settings.rate);
-    b.teachings++;
+    b.teachings++; b.past.note(true); b.marks = b.marks.filter((m) => m.step <= b.run.steps); // this correction is no step: what came later is no longer true
     b.walker.round = null; b.walker.part = null;
     b.example = { ...b.example, asked: null };
     b.taught = { before, wasUnseen: b.example.kind === 'unseen' };
     draw();
   };
 
-  return { view, runs, playing, speed, setPlaying, setSpeed, start, stepOnce, look, nextUnseen, showMistake, nudge, paint, teach };
+  return { view, runs, playing, speed, setPlaying, setSpeed, start, stepOnce, go, back, restart, nextUnseen, showMistake, nudge, paint, teach };
 }

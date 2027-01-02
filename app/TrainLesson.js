@@ -18,6 +18,7 @@ import { mainOf } from './core/tune';
 import { BeforeAfter, Reset, TuneCard, Usual, tuneWords } from './Begin';
 import { useTune } from './useTune';
 import { Mascot } from './Mascot';
+import { Folded, PlayerBar } from './PlayerBar';
 import { Measure, Trend, Verdict } from './Scores';
 import { PICTURES } from './lessons/pictures';
 import { Practice } from './Practice';
@@ -125,13 +126,15 @@ export function TrainLesson({ lesson, c, width, height, room, bottom, active, on
   const way = useWay(), meeting = useMeeting(lesson.key), t = useSim(lesson, active, !way.easy, SEE[lesson.key]), { learned } = useJourney();
   const [tab, setTab, quizOver] = useLessonTab(lesson.key, jump);
   const over = t.done && t.sim.steps > 0, tune = useTune(lesson.key, mainOf(lesson.key), lesson.defaults, Object.fromEntries(lesson.settings.map((s) => [s.key, s.name])));
+  const counted = useRef(0); // the run that was counted: one that goes back and comes to its end again is the same one
   useEffect(() => {
-    if (!t.done) return;
+    if (!t.done || counted.current === t.runId) return;
+    counted.current = t.runId;
     learned(POINTS.training, lesson.key);
     // only a run of the usual length is compared with the standard one: whoever trains on for longer has had more corrections
     if (over && t.sim.steps <= lesson.steps) tune.note({ settings: t.settings, seed: t.seed, score: t.sim.scores()[mainOf(lesson.key).key] });
   }, [t.done, t.runId]);
-  const [design, setDesign] = useState('settings');
+  const [design, setDesign] = useState('settings'), [folded, setFolded] = useKept('folded', false);
   useEffect(() => { if (tab === 'quiz' || (tab === 'test' && lesson.testName)) t.setPlaying(false); }, [tab]); // nothing runs behind the quiz or a game
   useTrainingSounds(t.playing, t.done && t.sim.steps > 0);
   const { Stage, Watch, Test } = PICTURES[lesson.key];
@@ -150,14 +153,14 @@ export function TrainLesson({ lesson, c, width, height, room, bottom, active, on
   // The model at work, with what it makes of it and how it gets better below. A model without such a view shows its own picture.
   const see = !way.easy && SEE[lesson.key], round = see && t.sim.slow && t.sim.round, view = see ? round || see(t.sim) : null, part = round ? t.sim.part : -1;
   const across = Math.min(width - 32, 460), high = Math.round(Math.max(130, size * 0.6)), low = room ? 60 : Math.round(Math.max(78, size * 0.46)), small = SMALL.includes(lesson.key), main = lesson.measures.find((m) => m.main);
-  const stage = <View style={{ paddingHorizontal: 16, paddingTop: 4 }}>{!view ? <Stage {...shared} size={size} plain={way.easy} /> : (
+  const stage = (folded && !way.easy && !room) ? null : <View style={{ paddingHorizontal: 16, paddingTop: 4 }}>{!view ? <Stage {...shared} size={size} plain={way.easy} slim={!!room} /> : (
     <View style={{ alignItems: 'center' }}>
       {!view.clusters && <AtWork view={view} sim={t.sim} part={part} turn={t.sim.steps} wide={across} high={high} c={c} />}
-      <View style={{ width: across, flexDirection: 'row', gap: 14, marginTop: 8 }}>
+      {(!room || view.clusters) && <View style={{ width: across, flexDirection: 'row', gap: 14, marginTop: 8 }}>
         {view.clusters && <AtWork view={view} sim={t.sim} part={part} high={Math.min(high + low, Math.round(across * 0.62))} c={c} />}
         {small && <View style={{ width: low }}><Stage {...shared} size={low} bare /></View>}
         <Course marks={t.marks} measure={main} step={lesson.stepName} wide={view.clusters ? across - Math.min(high + low, Math.round(across * 0.62)) - 14 : small ? across - low - 14 : across} high={view.clusters ? Math.max(low, 96) : low} c={c} />
-      </View>
+      </View>}
     </View>
   )}</View>;
   const good = lesson.diagnose(now, t.settings, t.sim).good;
@@ -166,34 +169,31 @@ export function TrainLesson({ lesson, c, width, height, room, bottom, active, on
   const mood = t.playing ? 'learning' : t.sim.steps === 0 ? 'new' : !t.done ? 'paused' : good ? 'good' : 'bad';
   const status = way.easy ? <EasyStatus lesson={lesson.key} pose={pose} c={c} /> : (
     <View style={{ paddingHorizontal: 16, paddingTop: 6, flexDirection: 'row', gap: 10 }}>
-      <Mascot pose={pose} size={76} />
+      {(!folded || !!room) && <Mascot pose={pose} size={76} />}
       <Text accessibilityLiveRegion="polite" numberOfLines={width < 350 ? 5 : 4} style={{ flex: 1, color: c.ink, fontSize: width < 350 ? 13.5 : 15, lineHeight: width < 350 ? 16 : 20, height: 80 }}>{happens}</Text>
     </View>
   );
-  const transport = (
-    <View style={[styles.buttons, { paddingHorizontal: 16, marginTop: 8 }]}>
-      {t.sim.finished
-        ? <Button c={c} main grow title={lesson.noLuck ? 'Again' : 'Again, new luck'} onPress={() => { start(t.settings, t.seed + 1); t.setPlaying(true); }} />
-        : <Button c={c} main grow title={t.playing ? 'Pause' : t.sim.steps === 0 && !t.sim.round ? (way.easy ? 'Go!' : lesson.go || 'Train') : t.done && !lesson.go ? 'Train more' : 'Go on'} onPress={() => t.setPlaying(!t.playing)} />}
-      <Button c={c} grow title={t.parts ? 'Next part ›' : 'One step'} disabled={!!t.sim.finished} onPress={() => { t.step(); if (t.parts) ask(asked + 1); }} />
-    </View>
-  );
+  const goes = t.playing ? 'Pause' : t.atStart ? (way.easy ? 'Go!' : lesson.go || 'Train') : t.done && !lesson.go ? 'Train more' : 'Go on';
+  const transport = <PlayerBar c={c} fold={way.easy || room ? null : { folded, set: setFolded }}
+    line={way.easy ? null : { at: t.sim.steps, far: t.far, of: lesson.most ? lesson.most(t.settings) : t.target, name: lesson.stepName, go: t.go }}
+    speed={way.easy ? null : { at: t.speed, names: SPEED_NAMES, set: t.setSpeed }}
+    restart={{ onPress: t.restart, disabled: t.atStart }} back={{ label: 'One step back', onPress: t.back, disabled: t.atStart }}
+    main={t.sim.finished ? { title: lesson.noLuck ? 'Again' : 'Again, new luck', onPress: () => { start(t.settings, t.seed + 1); t.setPlaying(true); } } : { title: goes, onPress: () => t.setPlaying(!t.playing) }}
+    next={{ label: t.parts ? 'Next part' : 'One step', disabled: !!t.sim.finished && !t.midway, onPress: () => { t.step(); if (t.parts) ask(asked + 1); } }} />;
   const tabs = [
     { key: 'ideas', label: 'Ideas', quiet: true, alone: illustrated(CONCEPTS[way.key(lesson.key)]), fill: true, render: () => (
       <Concepts lesson={lesson.key} jump={jump} c={c} active={active && tab === 'ideas'} onFinish={() => { setTab('watch'); t.setPlaying(!meeting.due); }} />
     ) },
-    { key: 'watch', label: 'Watch', say: () => (way.easy ? sentences(watchFor(lesson.key), easyWords(mood)) : sentences(happens, lesson.watch)), follow: asked, next: () => happens, render: () => way.easy ? <EasyWatch t={t} c={c} state={mood} /> : (
+    { key: 'watch', label: 'Watch', busy: t.playing, say: () => (way.easy ? sentences(watchFor(lesson.key), easyWords(mood)) : sentences(happens, lesson.watch)), follow: asked, next: () => happens, render: () => way.easy ? <EasyWatch t={t} c={c} state={mood} /> : (
       <View style={[styles.block, { paddingTop: 10 }]}>
         {over && !t.playing && <View style={{ marginHorizontal: -16, marginTop: -14, marginBottom: 16 }}><BeforeAfter key={`${t.runId}-${t.sim.steps}`} lesson={lesson.key} settings={t.settings} seed={t.seed} sim={t.sim} measure={[main.name, main.format(t.marks[0][main.key]), main.format(now[main.key])]} onTune={() => { setDesign('settings'); setTab('design'); }} c={c} /></View>}
-        <Text style={{ color: c.ink, fontSize: 15, lineHeight: 21 }}>{lesson.watch}</Text>
-        <View style={[styles.between, { marginTop: 12 }]}>
-          <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>Speed</Text>
-          <Text style={{ color: c.ink, fontSize: 16 }}>{SPEED_NAMES[t.speed]}</Text>
-        </View>
-        <Slider c={c} label="Speed" text={SPEED_NAMES[t.speed]} value={t.speed} count={SPEEDS.length} onChange={t.setSpeed} />
-        {view && <Legend view={view} c={c} />}
-        {view && !small && <View style={{ marginTop: 14 }}><Stage {...shared} size={Math.max(size, 200)} /></View>}
+        {(room ? !(view && view.clusters) : folded) && <View style={{ marginBottom: 14 }}><Course marks={t.marks} measure={main} step={lesson.stepName} wide={across} high={room ? 90 : 130} c={c} /></View>}
         {Watch && <Watch {...shared} />}
+        {view ? (!small || folded || !!room || !t.playing) && <View style={{ marginTop: 14 }}><Stage {...shared} size={Math.max(size, folded ? 260 : 200)} bare={false} /></View> : (folded || !!room) && <View style={{ marginTop: 14 }}><Stage {...shared} size={260} plain /></View>}
+        <Folded title="What do I see here?" open={t.atStart} c={c}>
+          <Text style={{ color: c.ink, fontSize: 15, lineHeight: 21 }}>{lesson.watch}</Text>
+          {view && <Legend view={view} c={c} />}
+        </Folded>
       </View>
     ) },
     { key: 'scores', label: 'Scores', say: () => scoreWords({ after: afterWords(lesson, t), verdict: lesson.diagnose(now, t.settings, t.sim), measures: lesson.measures.map((m) => ({ name: m.name, value: m.format(now[m.key]), about: m.about })) }), render: () => <LessonScores lesson={lesson} t={t} c={c} width={width} /> },

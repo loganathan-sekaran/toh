@@ -102,12 +102,13 @@ export function LessonShell({ c, width, height, bottom, room, title, onBack, sta
   // Above the training stands what it is for in the order of the lesson, and, once it is done, the way on to the quiz.
   const led = (t) => {
     if (t.key !== 'watch' || !lesson || touring || (!way.easy && part)) return t;
-    const lead = !flow.trained ? flow.strict && <Text style={{ color: c.ink, fontSize: 15, lineHeight: 20, fontWeight: '700', paddingHorizontal: 16, paddingTop: 10 }}>{flow.steps.find((step) => step.key === 'train').note} A higher speed gets there sooner.</Text>
+    const lead = t.busy ? null : !flow.trained ? flow.strict && <Text style={{ color: c.ink, fontSize: 15, lineHeight: 20, fontWeight: '700', paddingHorizontal: 16, paddingTop: 10 }}>{flow.steps.find((step) => step.key === 'train').note} A higher speed gets there sooner.</Text>
       : flow.open.quiz && !flow.quizDone && <Pressable onPress={() => { train(false); setTab('quiz'); }} accessibilityRole="button" style={({ pressed }) => ({ minHeight: 48, borderRadius: 14, marginHorizontal: 16, marginTop: 10, paddingHorizontal: 12, backgroundColor: c.accent, justifyContent: 'center', alignItems: 'center', opacity: pressed ? 0.75 : 1 })}><Text style={{ color: c.onAccent, fontSize: 16, fontWeight: '800' }}>The model is trained: take the quiz ›</Text></Pressable>;
     return { ...t, render: () => <>{lead || null}{t.render()}</> };
   };
   // The training pauses while it is read, so that the words on the screen stay the ones that are heard.
-  const read = (t) => (!t.say && !t.top ? t : { ...t, render: () => <><ReadPage text={t.say} when={[t.key]} c={c} grade={way.grade} before={t.key === 'watch' && train ? () => train(false) : undefined} follow={t.follow} next={t.next}>{t.top}</ReadPage>{t.render()}</> });
+  // While a model trains, its numbers and pictures come first on that page, and this line stands below them.
+  const read = (t) => (!t.say && !t.top ? t : { ...t, render: () => { const tools = <ReadPage key="tools" text={t.say} when={[t.key]} c={c} grade={way.grade} before={t.key === 'watch' && train ? () => train(false) : undefined} follow={t.follow} next={t.next}>{t.top}</ReadPage>, page = <View key="page">{t.render()}</View>; return t.key === 'watch' && !way.easy && !t.fill ? [page, tools] : t.fill ? <>{tools}{t.render()}</> : [tools, page]; } });
   const tabs = way.easy ? all.filter((t) => EASY_TABS[t.key] || t.easy).map((t) => ({ ...t, label: EASY_TABS[t.key] || t.label })).map(led).map(read) : all.map(explained).map(led).map(read);
   // While the tour shows this lesson, the part it speaks about is in view, whatever tab was open.
   const tourTab = useTourTab(), shownTab = touring && tabs.some((t) => t.key === tourTab) ? tourTab : tab;
@@ -124,7 +125,9 @@ export function LessonShell({ c, width, height, bottom, room, title, onBack, sta
   // stand next to each other. It is the same tree both ways, so nothing starts again when the phone is turned.
   const wide = !!room, full = wide && current.key === 'ideas' && !menu;
   // while the menu is shown, nothing of the lesson itself is: no picture, no status, no controls
-  const showStage = !menu && !current.alone && (wide ? !current.quiet : !(current.quiet && height < 780)), beside = !menu && (!current.quiet || showStage);
+  // The settings take the whole page, too: what is trained with them is seen under Watch.
+  const quiet = current.quiet || (!wide && current.key === 'design');
+  const showStage = !menu && !current.alone && (wide ? !current.quiet : current.key !== 'design' && !(quiet && height < 780)), beside = !menu && (!current.quiet || showStage);
   // what the locked tab is waiting for, in the words of its step
   const waiting = hint ? (flow.steps.find((step) => step.key === (hint === 'lab' ? 'labs' : hint)) || {}).note : null;
   // The menu of a lesson that was read before: its steps in their order, each with how it stands.
@@ -175,8 +178,8 @@ export function LessonShell({ c, width, height, bottom, room, title, onBack, sta
   const fixed = (
     <>
       {showStage && stage}
-      {!current.quiet && !menu && status}
-      {!current.quiet && !menu && transport}
+      {!quiet && !menu && status}
+      {!quiet && !menu && transport}
     </>
   );
   const bar = (

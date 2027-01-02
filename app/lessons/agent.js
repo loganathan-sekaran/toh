@@ -5,7 +5,7 @@ const percent = (v) => `${Math.round(v * 100)}%`;
 module.exports = {
   key: 'agent', name: 'An agent with tools', level: 6, place: 3, kind: 'Agents',
   about: 'Give it a goal, a price list and a calculator. Then take things away, and watch how it fails.',
-  steps: 80, stepName: 'turn', speed: 0, go: 'Give it the goals',
+  steps: 80, stepName: 'turn', most: () => 0, speed: 0, go: 'Give it the goals',
   create: (settings, seed) => new Agent(settings, seed),
   defaults: { tools: 'both', memory: 2, limit: 6 },
   settings: [

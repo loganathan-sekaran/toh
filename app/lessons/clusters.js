@@ -4,7 +4,7 @@ const { between, q } = require('../quiz-tools');
 module.exports = {
   key: 'clusters', name: 'Finding groups', level: 1, kind: 'Learning without labels',
   about: 'Nobody says which dot belongs where. Watch k-means discover the groups by itself, and sometimes get stuck.',
-  steps: 40, stepName: 'step', speed: 0, freshData: true, go: 'Find the groups',
+  steps: 40, stepName: 'step', most: () => 0, speed: 0, freshData: true, go: 'Find the groups',
   create: (settings, seed) => new Clusters(settings, seed),
   defaults: { k: 4, start: 'random', groups: 4, spread: 'tight' },
   settings: [
